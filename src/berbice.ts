@@ -292,6 +292,33 @@ export function fareAt(roadKm: number, perKm = PER_ROAD_KM): number {
  * and this returns nothing rather than a figure — an unpriced village asks
  * a question, and a wrongly priced one does not.
  */
+/**
+ * Which stretch of road a village is on, for a name that needs saying twice.
+ *
+ * The same thresholds the bands use, and the same idea the hand-written
+ * tariff already had: Golden Grove East Coast and Golden Grove East Bank
+ * are $800 apart and a customer who writes only "Golden Grove" is asked
+ * which one.
+ */
+const REGIONS = [
+  'East Coast',
+  'West Coast Berbice',
+  'Canje',
+  'Corentyne',
+  'Linden Highway',
+];
+
+/** A measured distance for this exact name, or nothing. */
+function saneKm(name: string, straightKm: number): number | undefined {
+  const km = ROAD.get(name.toLowerCase());
+  if (km === undefined) return undefined;
+  if (straightKm > 1) {
+    const ratio = km / straightKm;
+    if (ratio < 0.9 || ratio > 2) return undefined;
+  }
+  return km;
+}
+
 function roadKmFor(v: Village): number | undefined {
   const km = [v.name, ...namesFor(v.name)]
     .map((n) => ROAD.get(n.toLowerCase()))
@@ -342,6 +369,10 @@ export function namesFor(mapName: string): string[] {
     // says.
     const stripped = part.replace(/^(?:no[.]?|number)[ ]*[0-9]+[ ]*/i, '').trim();
     if (!stripped) continue;
+    // What is left after the number has to be a NAME. "Number 45 Village"
+    // leaves "Village", which is no more a place than "No. 45" is: it
+    // would answer to every village on the road.
+    if (/^(village|farm|scheme|settlement|estate)$/i.test(stripped)) continue;
     out.push(stripped);
     if (stripped.toLowerCase() !== part.toLowerCase()) out.push(part);
   }
@@ -496,11 +527,6 @@ function main(): void {
     const noRoadKm: string[] = [];
 
     for (const v of villages) {
-      // The same distance the fare is built from, so the label and the
-      // figure cannot disagree about which side of a river a place is on.
-      const band = bandFor(roadKmFor(v) ?? v.km, leg);
-      const zone = band.zone;
-
       // The drive, not the line. A village with no measured road distance
       // is not priced at all rather than priced on the straight-line
       // figure: two bases in one column is how the Linden highway came to
@@ -510,15 +536,84 @@ function main(): void {
       // was done against the tariff and the tariff holds the short ones:
       // the map calls it "No. 11 or Treumeit" and the tariff calls it
       // Treumeit, so the full name finds nothing.
-      const roadKm = roadKmFor(v);
-      if (band.flat === undefined && roadKm === undefined) {
-        noRoadKm.push(v.name);
-        continue;
-      }
-      const fee = band.flat ?? fareAt(roadKm!);
+      // Counted per village rather than per name.
+      //
+      // A village is looked up under every name it goes by, and only one of
+      // them has to be measured. Reporting each name that missed listed
+      // Rising Sun and Union as unpriced in the same run that priced them
+      // both, which sends somebody measuring roads that are already
+      // measured and hides the villages genuinely still missing.
+      let placed = false;
+      const unmeasured: string[] = [];
 
-      for (const name of namesFor(v.name)) {
-        if (already.has(name.toLowerCase())) continue;
+      for (const bare of namesFor(v.name)) {
+        // A name somebody else already has becomes its own name plus its
+        // road, measured from ITS own coordinates. Left bare it would take
+        // the other place's distance — which is how Friendship in Berbice
+        // came to be priced $1,900 for a hundred and twenty kilometres.
+        const taken = already.has(bare.toLowerCase());
+        const bareKm = taken ? undefined : saneKm(bare, v.km);
+
+        // Every road is tried rather than the one worked out from the
+        // distance. The measuring script decides the region from its own
+        // great-circle figure and this file has the survey's rounded one,
+        // so a village sitting on a band boundary was looked for under
+        // "Adventure Corentyne" while it had been measured as "Adventure
+        // Canje". Asking all four costs nothing and cannot disagree.
+        let long = '';
+        let longKm: number | undefined;
+        if (bareKm === undefined) {
+          for (const region of REGIONS) {
+            const tryName = `${bare} ${region}`;
+            const km = saneKm(tryName, v.km);
+            if (km !== undefined) {
+              long = tryName;
+              longKm = km;
+              break;
+            }
+          }
+        }
+
+        // Last of all, the name the survey wrote, number and all.
+        //
+        // The Corentyne has TWO villages called Friendship: one at 119 km
+        // and "No. 69 or Friendship" at 147. Naming them by their road
+        // cannot separate them — both are Friendship Corentyne — and the
+        // number is the only thing that can. A number on its own is no
+        // name, which is why it is set aside everywhere else, but attached
+        // to one it is exactly what the village is called out there.
+        if (bareKm === undefined && longKm === undefined && v.name.toLowerCase() !== bare.toLowerCase()) {
+          const full = v.name.replace(/ or /gi, ' ').trim();
+          const km = saneKm(v.name, v.km);
+          if (km !== undefined && !already.has(full.toLowerCase())) {
+            long = full;
+            longKm = km;
+          }
+        }
+
+        const name = bareKm !== undefined ? bare : longKm !== undefined ? long : '';
+        const km = bareKm ?? longKm;
+        if (!name || km === undefined) {
+          unmeasured.push(bare);
+          continue;
+        }
+        if (already.has(name.toLowerCase())) {
+          placed = true;
+          continue;
+        }
+
+        // Banded on the very kilometres the fare is built from.
+        //
+        // The band used to be worked out before the name was, from
+        // roadKmFor(v) — which looks the village up under its bare name and
+        // for a repeated name finds the OTHER place, or nothing. So the
+        // Corentyne Adventure was charged for its own 131 km and labelled
+        // "New Amsterdam and Canje" off the 118 of the straight line: the
+        // right money under a heading that says somewhere else. One figure
+        // decides both, and they cannot disagree.
+        const band = bandFor(km, leg);
+        const zone = band.zone;
+        const fee = band.flat ?? fareAt(km);
         const candidate: Zone = {
           place: name,
           zone,
@@ -529,8 +624,10 @@ function main(): void {
         const breaks = wouldChangeAnything(candidate, [...base, ...kept], probes, before);
         if (breaks) {
           spoiled.push(`${name} (${breaks})`);
+          placed = true;
           continue;
         }
+        placed = true;
         already.add(name.toLowerCase());
         kept.push(candidate);
         added += 1;
@@ -541,6 +638,11 @@ function main(): void {
           km: v.km,
           line: `${name},${zone},${fee},taxi`,
         });
+      }
+
+      if (!placed && unmeasured.length > 0) {
+        const say = unmeasured[0] as string;
+        if (!noRoadKm.includes(say)) noRoadKm.push(say);
       }
     }
 

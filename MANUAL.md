@@ -812,14 +812,55 @@ The survey measures every village as the crow flies when it finds it, so the
 two numbers have to agree about roughly where the place is — a road is never
 shorter than the line, and on these corridors runs about a fifth longer.
 Anything outside that belongs to somewhere else of the same name, and the
-village goes **unpriced** rather than cheaply priced. Nine are waiting on
-that: Grove, Hope, Zeelugt, Stanleytown, Lancaster, Adventure, Friendship,
-Bush Lot and Queenstown — every one of them a name that already exists
-somewhere else in the tariff.
+village goes **unpriced** rather than cheaply priced. Nine went unpriced on
+that rule, every one of them a name that already exists somewhere else.
 
-They want disambiguating the way the hand-written tariff already does it
-with `Golden Grove East Coast` and `Golden Grove East Bank`. That is a
-naming decision rather than an arithmetic one.
+**They are disambiguated now**, the way the hand-written tariff already does
+it with `Golden Grove East Coast` and `Golden Grove East Bank`. Each is
+measured from its own coordinates and carried under its own road:
+
+| | | |
+|---|---|---|
+| `Rising Sun` | 72 km, West Coast Berbice | **$7,200** |
+| `Rising Sun Corentyne` | 151 km | **$15,100** |
+| `Friendship East Coast` | 18 km | **$1,800** |
+| `Friendship East Bank` | 17 km | **$2,200** |
+| `Friendship Corentyne` | 132 km | **$13,300** |
+| `No. 69 Friendship` | 166 km | **$16,600** |
+
+**The Corentyne hides its repeats behind numbers.** *No. 47 or Rising Sun*,
+*No. 49 or Mary's Hope*, *No. 54 or Union*, *No. 69 or Friendship* — a
+number alone is no name and is set aside everywhere else, so neither the
+survey nor the tariff showed the repeat until the number was put aside and
+the name used. Four villages sat unpriced behind that.
+
+**And two of them are Friendship on the same road**, 119 km out and 147.
+Naming a village by its road cannot separate those, and the number is the
+only thing that can — the one place a number earns its keep, attached to a
+name rather than standing alone.
+
+Three more labels were wrong, and all three said somewhere else:
+
+- **"Adventure Canje", a hundred kilometres past Canje.** The label was cut
+  at 118 km as the crow flies, which puts Rose Hall and Albion in Canje as
+  well. Canje is the river settlements just past New Amsterdam at 95. Cut at
+  107 now.
+- **"Noitgedacht West Coast Berbice", a hundred kilometres from any coast.**
+  The labels read a coast, and the Linden highway runs inland from the same
+  point. The survey a village was read from says which road it is on, and
+  nothing else does.
+- **The right money under somewhere else's heading.** The band was worked
+  out before the name was, from the bare name's distance — so the Corentyne
+  Adventure was charged for its own 131 km and headed *New Amsterdam and
+  Canje* off the 118 of the straight line. One figure decides the fare and
+  the band both now, and they cannot disagree.
+
+**And a coordinate that was asked for and never filed.** The list of places
+to measure is seeded from the tariff, which after one run already holds the
+long names the last one wrote. The name came back already known, its
+coordinate was never recorded, and villages priced in one run went back to
+unpriced in the next — 184 rows, then 175, then 184 again. Nothing out there
+is unpriced now except the 29 villages the survey knows only as a number.
 
 ### Exactly where, not merely which road
 
@@ -835,14 +876,29 @@ kilometres**, from Plaisance to the Suriname ferry.
 What places somewhere on a coast road is its **distance** and the **villages
 either side of it**, and all three come from measurements already on disk:
 the road distances the fares are built from, and the tariff's own corridors.
-The base says the sentence itself and the agent is told to add nothing — a
-drive of an hour and eight minutes is not a thing to be rounded into "about
-an hour" by somebody guessing.
+The base writes the sentence and the agent is told to say it word for word —
+a drive of an hour and eight minutes is not a thing to be rounded into
+"about an hour" by somebody guessing.
 
-**Inside the city the distance is dropped.** *"Kitty is in Georgetown, 7.3
-km from Georgetown"* is two answers to a question nobody asked, and
-*"Georgetown is in Georgetown"* is not even that. A ward is placed by its
-neighbours.
+**It is handed over rather than announced.** The base used to send that
+sentence itself, and the tool is called to *resolve* an address as often as
+to answer a question. A passenger wrote *"Gordon St Kitty to Victoria East
+Coast Demerara, 4 people travelling"* and the base broke into the booking to
+say where Kitty is. Nobody had asked. Only the agent knows which of the two
+it is holding, so it gets the sentence and the instruction with it: say it
+exactly as it reads if they asked, say none of it if they were giving an
+address.
+
+**Inside the city there is nothing to add to the name of it.** *"Kitty is in
+Georgetown, 7.3 km from Georgetown"* is two answers to a question nobody
+asked, and *"Georgetown is in Georgetown"* is not even that.
+
+And the villages either side go with the distance, because *between* only
+means something on a road. The same passenger was told **"Kitty is in
+Georgetown, between South Ruimveldt and Prashad Nagar"** — two wards it does
+not touch, picked because their distance from the centre happens to bracket
+its own. That ordering is how somebody travels a coast road and is nothing
+at all in a city. In town the corridor is the whole answer.
 
 **And a place nobody measured says nothing about distance** rather than
 guessing at one — the fifteen variant names with no coordinate still answer
@@ -973,21 +1029,21 @@ fixed before that was true:
   fare after the insertion wrong by one place, with nothing to show it. Each
   batch is now cached under a hash of the question it asked.
 
-**15 places still have no coordinate** and keep their hand-written fees:
-Friendship East Coast, Canal Number One and Two, Eccles New Scheme, Long
-Creek, Loo Creek and nine others. They are the tariff's disambiguated and
-variant names, which no map node answers to.
+**14 places still have no coordinate** and keep their hand-written fees:
+Canal Number One and Two, Eccles New Scheme, Melanie Damishana, Long Creek,
+Loo Creek and eight others. They are the tariff's variant and back-dam
+names, which no map node answers to.
 
 ### There is a fare between any two places
 
-375 places is **70,125 pairs**, and not one of them is written down. The
+384 places is **73,536 pairs**, and not one of them is written down. The
 tariff prices one journey — out of Georgetown — and every pair is worked out
 from its two ends and what they share:
 
 | | |
 |---|---|
-| **One road** | the difference between two points on it. New Amsterdam to Corriverton is $6,200 |
-| **Out of town** | the far end alone. Georgetown to Linden is $9,300 |
+| **One road** | the difference between two points on it. New Amsterdam to Corriverton is $6,700 |
+| **Out of town** | the far end alone. Georgetown to Linden is $10,800 |
 | **Two roads** | what they share, taken off once. Vreed-en-Hoop to Parika is $3,400, not $7,900 |
 
 Three properties say whether that is a fare *structure* rather than

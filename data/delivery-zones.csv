@@ -263,9 +263,11 @@ Eldorado,West Coast Berbice near,6800,taxi
 Belladrum,West Coast Berbice near,6900,taxi
 Golden Fleece,West Coast Berbice near,7000,taxi
 Weldaad,West Coast Berbice near,7100,taxi
+Hope West Coast Berbice,West Coast Berbice near,7100,taxi
 Washington,West Coast Berbice near,7200,taxi
 Rising Sun,West Coast Berbice near,7200,taxi
 Seafield,West Coast Berbice near,7300,taxi
+Belle Vue West Coast Berbice,West Coast Berbice near,7400,taxi
 Lichfield,West Coast Berbice near,7500,taxi
 Cottage,West Coast Berbice near,7500,taxi
 Jacoba,West Coast Berbice near,7600,taxi
@@ -297,6 +299,7 @@ Friends Retreat,West Coast Berbice,9200,taxi
 Expectation,West Coast Berbice,9300,taxi
 Inverness,West Coast Berbice,9300,taxi
 Willemstad,West Coast Berbice,9400,taxi
+Zeelugt West Coast Berbice,West Coast Berbice,9500,taxi
 Edderton,West Coast Berbice,9600,taxi
 Mon Choisi,West Coast Berbice,9700,taxi
 Zee Zeight,West Coast Berbice,9700,taxi
@@ -311,6 +314,7 @@ Vryman's Erven,New Amsterdam and Canje,11100,taxi
 New Amsterdam,New Amsterdam and Canje,11100,taxi
 Smythfield,New Amsterdam and Canje,11100,taxi
 Treumeit,New Amsterdam and Canje,10700,taxi
+Stanleytown Canje,New Amsterdam and Canje,11200,taxi
 Canje,New Amsterdam and Canje,10900,taxi
 Stanleytown Savannah,New Amsterdam and Canje,11300,taxi
 Mount Sinai,New Amsterdam and Canje,11200,taxi
@@ -360,15 +364,19 @@ Bloomfield,Corentyne near,12700,taxi
 Letter Kenny,Corentyne near,12700,taxi
 Auchlyne,Corentyne near,12700,taxi
 Whim,Corentyne near,12800,taxi
+Lancaster Corentyne,Corentyne near,12800,taxi
 Liverpool,Corentyne near,12900,taxi
 Manchester,Corentyne near,12900,taxi
 Ulverston,Corentyne near,13000,taxi
 Alness,Corentyne near,13000,taxi
 Salton,Corentyne near,13100,taxi
 Hogstye,Corentyne near,13200,taxi
+Adventure Corentyne,Corentyne near,13200,taxi
 Limlair,Corentyne near,13300,taxi
+Friendship Corentyne,Corentyne near,13300,taxi
 Nurney,Corentyne near,13400,taxi
 Kildonan Ketting,Corentyne near,13400,taxi
+Bush Lot Corentyne,Corentyne near,13400,taxi
 Bush Lot Farm,Corentyne near,13600,taxi
 Maida,Corentyne near,13600,taxi
 KIlmarnock,Corentyne near,13600,taxi
@@ -387,21 +395,22 @@ No. 41 Java,Corentyne,14600,taxi
 Bengal,Corentyne,14600,taxi
 No. 42 Bengal,Corentyne,14600,taxi
 Jappa,Corentyne,14700,taxi
-Village,Corentyne,14900,taxi
-Number 45 Village,Corentyne,14900,taxi
+Good Hope Corentyne,Corentyne,14800,taxi
+Rising Sun Corentyne,Corentyne,15100,taxi
 Floyd Ward,Corentyne,15100,taxi
-Mary's Hope,Corentyne,15200,taxi
+Mary's Hope Corentyne,Corentyne,15200,taxi
 Leeds,Corentyne,15200,taxi
-Number 55 Village,Corentyne,15700,taxi
+Union Corentyne,Corentyne,15600,taxi
 Dead Tree,Corentyne,15900,taxi
 Benab,Corentyne,16200,taxi
 Babylon,Corentyne,16300,taxi
 New Market,Corentyne,16300,taxi
 Carnarvon,Corentyne,16500,taxi
-Friendship,Corentyne far,16600,taxi
+No. 69 Friendship,Corentyne far,16600,taxi
 Massiah,Corentyne far,16700,taxi
 Little Massiah,Corentyne far,16800,taxi
 Hong Kong,Corentyne far,16800,taxi
+Clonbrook Corentyne,Corentyne far,16900,taxi
 La Printemps,Corentyne far,16900,taxi
 Stockholm,Corentyne far,16900,taxi
 Balaam,Corentyne far,16900,taxi
@@ -415,7 +424,9 @@ Princetown,Corentyne far,17200,taxi
 Eliza and Mary,Corentyne far,17200,taxi
 Number 78 Eliza and Mary,Corentyne far,17200,taxi
 Corriverton,Corentyne far,17300,taxi
+Queenstown Corentyne,Corentyne far,17400,taxi
 Springlands,Corentyne far,17300,taxi
+Kingston Corentyne,Corentyne far,17400,taxi
 Line Path,Corentyne far,17600,taxi
 Grant 1806,Corentyne far,17800,taxi
 Grant 1805,Corentyne far,17800,taxi
@@ -435,5 +446,5 @@ Wismar,Linden,10800,taxi
 MacKenzie,Linden,10800,taxi
 Linden,Linden,10800,taxi
 Wisroc,Linden,10800,taxi
-Noitgedacht,Linden,10800,taxi
+Noitgedacht Linden Highway,Linden,10800,taxi
 Northinghamshire,Linden,10800,taxi

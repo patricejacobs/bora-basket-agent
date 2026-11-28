@@ -108,6 +108,16 @@ for (const file of fs.readdirSync(CACHE).filter((f) => f.endsWith('.json'))) {
   }
 }
 
+const straight = (a, b) => {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const l1 = (a.lat * Math.PI) / 180;
+  const l2 = (b.lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(l1) * Math.cos(l2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+
 console.log(`${coords.size} places located from files the shop already holds`);
 
 /* ----------------------------------------------------------- what is wanted */
@@ -123,13 +133,155 @@ console.log(`${coords.size} places located from files the shop already holds`);
 const candidates = new Map();
 for (const z of zones()) candidates.set(z.place.toLowerCase(), z.place);
 
-for (const survey of ['./data/coast-to-moleson-creek.csv', './data/highway-to-linden.csv']) {
+/**
+ * Which stretch of road a village is on, for a name that needs one.
+ *
+ * The tariff already does this where two villages share a name: Golden
+ * Grove East Coast and Golden Grove East Bank are $800 apart, and a
+ * customer who writes only "Golden Grove" is asked which. These are the
+ * same case — there is a Friendship, an Adventure and a Bush Lot in
+ * Berbice as well as nearer town.
+ */
+/**
+ * Which road a village is on, by how far out it is as the crow flies.
+ *
+ * Only ever used to tell two villages of one name apart, so what matters is
+ * that the label is one a passenger out there would use. Canje used to run
+ * to 118 km and named the Corentyne Adventure "Adventure Canje" — Canje is
+ * the river settlements just past New Amsterdam at 95, while Rose Hall at
+ * 108 and Albion at 115 are Corentyne coast and nobody calls them Canje.
+ */
+const regionAt = (km) => {
+  if (km < 50) return 'East Coast';
+  if (km < 92) return 'West Coast Berbice';
+  if (km < 107) return 'Canje';
+  return 'Corentyne';
+};
+
+/**
+ * Names the HAND-WRITTEN tariff already uses.
+ *
+ * Not the tariff as it stands: that already holds everything the generator
+ * put there last run, so every village it had priced looked like a name
+ * belonging to somewhere else, and 245 of them came back as "Topoo Canje"
+ * and "Mahaicony East Coast". The hand-written part is everything above the
+ * marker the generator writes.
+ */
+const takenByTariff = (() => {
+  const whole = fs.readFileSync(OUT.replace('road-distances.csv', 'delivery-zones.csv'), 'utf8');
+  const cut = whole.indexOf('# >>>>>> priced by npm run berbice');
+  const byHand = cut === -1 ? whole : whole.slice(0, cut);
+  return new Set(
+    byHand
+      .split(/\r?\n/)
+      .filter((l) => l && !l.startsWith('#') && !l.startsWith('place,'))
+      .map((l) => (l.split(',')[0] ?? '').trim().toLowerCase())
+      .filter(Boolean),
+  );
+})();
+
+const SURVEYS = ['./data/coast-to-moleson-creek.csv', './data/highway-to-linden.csv'];
+
+const surveyed = (file) =>
+  fs
+    .readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .slice(1)
+    .filter(Boolean)
+    .map((line) => {
+      const cells = line.split(',');
+      return { name: (cells[1] ?? '').trim(), lat: Number(cells[6]), lon: Number(cells[7]) };
+    })
+    .filter((v) => v.name);
+
+/**
+ * Names the Corentyne repeats from the West Coast Berbice.
+ *
+ * The tariff's own names are checked automatically — Grove, Hope, Zeelugt,
+ * Stanleytown, Lancaster and Queenstown all exist nearer town. These six do
+ * not, because both of each are out here: an Adventure, a Bush Lot, a
+ * Rising Sun, a Mary's Hope, a Union and a Friendship on the West Coast
+ * Berbice, and another of each on the Corentyne sixty to ninety kilometres
+ * further on. The Corentyne four hide behind their numbers — "No. 47 or
+ * Rising Sun", "No. 54 or Union" — so neither the survey nor the tariff
+ * shows the repeat until the number is set aside and the name is used.
+ *
+ * Friendship is here despite being in the tariff: the tariff spells it
+ * "Friendship East Coast", so the bare name never matched and the Corentyne
+ * one sat unpriced.
+ *
+ * Written out rather than detected. Two rounds of trying to spot repeats by
+ * rule produced two hundred and forty names like "Albion Canje" and "Topoo
+ * Canje" for villages that are not ambiguous at all — a cure worse than the
+ * handful of places it was for.
+ */
+const ALSO_TWO_PLACES = new Set([
+  'adventure',
+  'bush lot',
+  'rising sun',
+  "mary's hope",
+  'union',
+  'friendship',
+  'noitgedacht',
+]);
+
+for (const survey of SURVEYS) {
   if (!fs.existsSync(survey)) continue;
   for (const line of fs.readFileSync(survey, 'utf8').split(/\r?\n/).slice(1)) {
-    const name = (line.split(',')[1] ?? '').trim();
+    const cells = line.split(',');
+    const name = (cells[1] ?? '').trim();
     if (!name) continue;
+    const lat = Number(cells[6]);
+    const lon = Number(cells[7]);
+
     for (const alias of namesOf(name)) {
-      if (!candidates.has(alias.toLowerCase())) candidates.set(alias.toLowerCase(), alias);
+      const key = alias.toLowerCase();
+
+      // A name the tariff already uses for somewhere else gets measured
+      // under its own road as well, from ITS own coordinates. Measured by
+      // the bare name it would take the other place's distance, which is
+      // exactly how Friendship in Berbice came to be priced $1,900.
+      // Three ways a name can mean somewhere else: the tariff already uses
+      // it, the survey carries two of them, or the coordinate already on
+      // file for it is nowhere near this village. The third catches what
+      // the other two miss — the second Adventure is in the survey while
+      // the first came from a map cache, so neither name list saw a clash,
+      // and the Corentyne one quietly took a West Coast distance sixty
+      // kilometres away.
+      const needsItsRoad = takenByTariff.has(key) || ALSO_TWO_PLACES.has(key);
+      if (needsItsRoad && Number.isFinite(lat) && Number.isFinite(lon)) {
+        // The road it is on, which on the highway is the highway.
+        //
+        // regionAt reads a coast: it cuts the one line out of Georgetown
+        // into East Coast, West Coast Berbice, Canje and Corentyne. The
+        // Linden highway runs inland from the same point, so a village 92 km
+        // up it came out as "Noitgedacht West Coast Berbice" — a hundred
+        // kilometres from any coast. The survey it was read from says which
+        // road it is on, and that is the only thing that does.
+        const straightKm = straight(FROM, { lat, lon });
+        const road = survey.includes('linden') ? 'Linden Highway' : regionAt(straightKm);
+        const long = `${alias} ${road}`;
+        candidates.set(long.toLowerCase(), long);
+
+        // Remembered whether the name is new or not.
+        //
+        // The wanted list is seeded from the tariff, which after one run of
+        // this already HOLDS the long names it wrote. So the name was
+        // asked for, found to be known already, and its coordinate never
+        // filed — "25 with no coordinate", and nine villages that had been
+        // priced the run before went back to unpriced. remember() keeps
+        // the first coordinate it is given, so calling it twice is free.
+        remember(long, lat, lon, survey.replace('./data/', ''));
+        // And the bare name as well, rather than instead. Whichever of the
+        // two places was measured under it first keeps the short name; the
+        // other is found under its own road. Dropping the bare row left the
+        // FIRST village unmeasured too, which is worse than the fault.
+      }
+
+      candidates.set(key, alias);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        remember(alias, lat, lon, survey.replace('./data/', ''));
+      }
     }
   }
 }
@@ -149,15 +301,6 @@ for (const [key, place] of candidates) {
 console.log(`${wanted.length} to measure, ${unlocated.length} with no coordinate to measure from`);
 
 /* ------------------------------------------------------------- the routing */
-const straight = (a, b) => {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
-  const l1 = (a.lat * Math.PI) / 180;
-  const l2 = (b.lat * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(l1) * Math.cos(l2) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-};
 
 /**
  * A short hash of what was asked, so the cache cannot answer a different

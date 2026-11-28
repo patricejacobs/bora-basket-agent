@@ -128,6 +128,7 @@ export function describeWhere(facts: PlaceFacts): string {
     facts.corridor.toLowerCase() === 'georgetown'
       ? 'in Georgetown'
       : `on the ${facts.corridor}`;
+  const inTown = facts.corridor.toLowerCase() === 'georgetown';
   const bits: string[] = [
     facts.place.toLowerCase() === facts.corridor.toLowerCase()
       ? `*${facts.place}* is the city itself`
@@ -136,22 +137,29 @@ export function describeWhere(facts: PlaceFacts): string {
 
   // Not for a ward of the city. "Kitty is in Georgetown, 7.3 km from
   // Georgetown" is two answers to a question nobody asked, and "Georgetown
-  // is in Georgetown, 4.4 km from Georgetown" is not even that. Inside the
-  // city, the neighbours are what place a ward.
-  const inTown = facts.corridor.toLowerCase() === 'georgetown';
+  // is in Georgetown, 4.4 km from Georgetown" is not even that.
   if (facts.roadKm !== null && !inTown) {
     const hours = facts.minutes === null ? '' : ` — about ${saidAsTime(facts.minutes)} by road`;
     bits.push(`${facts.roadKm} km from Georgetown${hours}`);
   }
 
+  // "Between" only means something on a road.
+  //
+  // These neighbours are the places either side BY DISTANCE FROM
+  // GEORGETOWN, which is how somebody travels a coast road and is nothing
+  // at all inside a city. It told a customer that Kitty is "between South
+  // Ruimveldt and Prashad Nagar" — two wards it does not touch, picked
+  // because their distance from the centre happens to bracket its own.
   const between =
-    facts.before && facts.after
-      ? `between ${facts.before} and ${facts.after}`
-      : facts.before
-        ? `just past ${facts.before}`
-        : facts.after
-          ? `just before ${facts.after}`
-          : '';
+    inTown
+      ? ''
+      : facts.before && facts.after
+        ? `between ${facts.before} and ${facts.after}`
+        : facts.before
+          ? `just past ${facts.before}`
+          : facts.after
+            ? `just before ${facts.after}`
+            : '';
   if (between) bits.push(between);
 
   return `${bits.join(', ')}.`;

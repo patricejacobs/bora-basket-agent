@@ -1682,9 +1682,17 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           // corridor runs 184 km, from Plaisance to the Suriname ferry.
           // The distance and the villages either side are measurements, so
           // the base says them and the model repeats them.
+          // Handed back, not announced.
+          //
+          // This used to send the answer itself, and it fired in the middle
+          // of a booking: a passenger wrote "Gordon St Kitty to Victoria
+          // East Coast Demerara, 4 people travelling", the agent called
+          // this to place the street, and the base interrupted with where
+          // Kitty is. Nobody had asked. A tool called to RESOLVE something
+          // must not take the floor — only the agent knows whether the
+          // customer asked a question or was giving an address.
           const facts = placeFacts(asVillage.match.place);
           const said = facts ? describeWhere(facts) : '';
-          if (said) ctx.outbound.push({ kind: 'text', text: `📍 ${said}` });
           return ok({
             street,
             known: true,
@@ -1694,12 +1702,14 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
             road_km: facts?.roadKm ?? null,
             minutes_by_road: facts?.minutes ?? null,
             between: [facts?.before ?? null, facts?.after ?? null],
+            where: said,
             next: said
-              ? 'That is a village rather than a street, and the base has already told them' +
-                ' exactly where it is. Say nothing further about the distance, the drive or the' +
-                ' villages either side — do not round them or restate them. Do not say the base' +
-                ' has no record of it, and do not quote the fare: taxi_fare prices a trip when' +
-                ' they ask what one costs.'
+              ? 'That is a village rather than a street. If they ASKED where it is, say the' +
+                ` line in "where" exactly as it reads: ${said} Word for word — the distance and` +
+                ' the drive are measurements, not things to round. If they were simply giving' +
+                ' an address, say nothing about any of it and carry on with what they were' +
+                ' doing. Do not say the base has no record of it, and do not quote the fare:' +
+                ' taxi_fare prices a trip when they ask what one costs.'
               : `That is not a street — it is a village the base prices, ${asVillage.match.place}` +
                 ` on the ${asVillage.match.corridor}. Say so plainly. Do not say the base has no` +
                 ' record of it, and do not quote the fare here.',

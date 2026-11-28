@@ -224,6 +224,7 @@ for (const el of places) {
   kept.push({
     name,
     kind: el.tags.place,
+    lat: p.lat,
     lon: p.lon,
     km: Math.round(km(FROM, p) * 10) / 10,
     offRoad: Math.round(off * 10) / 10,
@@ -233,9 +234,13 @@ for (const el of places) {
 
 kept.sort((a, b) => a.km - b.km);
 
-const out = ['order,name,kind,km_from_georgetown,km_off_road,already_priced'];
+// The coordinates travel with the village. Without them a name is all the
+// rest of the shop has to go on, and Guyana repeats names: Friendship in
+// Berbice took the Friendship on the East Coast's road distance and was
+// priced $1,900 for a trip of a hundred and twenty kilometres.
+const out = ['order,name,kind,km_from_georgetown,km_off_road,already_priced,lat,lon'];
 kept.forEach((p, i) => {
-  out.push([i + 1, p.name, p.kind, p.km, p.offRoad, p.priced ? 'yes' : 'no'].join(','));
+  out.push([i + 1, p.name, p.kind, p.km, p.offRoad, p.priced ? 'yes' : 'no', p.lat, p.lon].join(','));
 });
 console.log(`dropped off this route (west side, East Bank): ${dropped.offRoute ?? 0}`);
 fs.writeFileSync(ROUTE.out, out.join('\n') + '\n', 'utf8');

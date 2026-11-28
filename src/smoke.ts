@@ -15534,11 +15534,20 @@ section('Exactly where, not merely which road');
   check('said as a sentence with all of it in',
     /67\.6 km/.test(said) && /hour/.test(said) && /between/.test(said), said);
 
-  // Inside the city the distance is two answers to a question nobody asked.
+  // Inside the city the distance is two answers to a question nobody asked,
+  // and the villages either side are not an answer at all.
+  //
+  // Reported from the live base, with a screenshot: "Kitty is in Georgetown,
+  // between South Ruimveldt and Prashad Nagar". Those two are the places
+  // whose distance from the centre happens to bracket Kitty's, which is how
+  // somebody travels a coast road and means nothing inside a city. Kitty
+  // touches neither of them. In town the corridor is the whole answer.
   const ward = placeFacts('Kitty');
   const wardSaid = ward ? describeWhere(ward) : '';
-  check('a ward is placed by its neighbours, not by its distance',
+  check('a ward of the city is placed by the city',
     /in Georgetown/.test(wardSaid) && !/km from Georgetown/.test(wardSaid), wardSaid);
+  check('and not by which wards bracket its distance',
+    !/between/.test(wardSaid) && !/Ruimveldt/.test(wardSaid), wardSaid);
   const city = placeFacts('Georgetown');
   check('and the city is not in itself',
     /is the city itself/.test(city ? describeWhere(city) : ''),
@@ -15549,13 +15558,26 @@ section('Exactly where, not merely which road');
   const answer = JSON.parse(
     askWhere2('where_is_street', { street: 'eldorado' }, ctxW as never),
   ) as Record<string, unknown>;
-  check('the base says where it is itself',
-    /67\.6 km/.test(ctxW.outbound[0]?.text ?? ''), ctxW.outbound[0]?.text ?? '');
+  // Handed back, not announced.
+  //
+  // This tool is called to RESOLVE an address as much as to answer a
+  // question, and it used to send the sentence itself. A passenger wrote
+  // "Gordon St Kitty to Victoria East Coast Demerara, 4 people travelling"
+  // and the base broke into the booking to say where Kitty is. Nobody had
+  // asked. Only the agent knows which of the two it is holding.
+  check('the base does not announce it unasked',
+    ctxW.outbound.length === 0, JSON.stringify(ctxW.outbound).slice(0, 110));
+  check('it hands the sentence over for the agent to say',
+    /67\.6 km/.test(String(answer.where)), String(answer.where));
   check('with the figures handed back as facts',
     answer.road_km === 67.6 && Array.isArray(answer.between), JSON.stringify(answer).slice(0, 110));
-  check('and the model told to add nothing to them',
-    /do not round them or restate them/.test(String(answer.next)),
-    String(answer.next).slice(0, 110));
+  check('told to say it word for word if they asked',
+    /If they ASKED where it is/.test(String(answer.next)) &&
+      /not things to round/.test(String(answer.next)),
+    String(answer.next).slice(0, 140));
+  check('and to say none of it if they were giving an address',
+    /simply giving an address, say nothing/.test(String(answer.next)),
+    String(answer.next).slice(0, 240));
 
   // A place nobody measured says nothing about distance rather than
   // guessing at one.
@@ -16547,6 +16569,58 @@ section('Berbice carries passengers, not shopping');
     namesFor('No. 15 Susannah').join('|'));
   check('and the map alternate is a name of its own',
     namesFor('No. 5 or Albion').includes('Albion'), namesFor('No. 5 or Albion').join('|'));
+
+  // A name is not a place, and seven of these names mean two places.
+  //
+  // Measured bare, the second one takes the first one's distance: that is
+  // how Friendship in Berbice came to be priced $1,900 for a hundred and
+  // twenty kilometres. Each is carried under its own road instead, measured
+  // from its own coordinates, and the fares are what say which is which.
+  const feeOf = (place: string): number =>
+    [...placesIn(road), ...placesIn('East Bank Demerara')].find((z) => z.place === place)?.fee ?? -1;
+
+  check('a name on two roads is two rows, priced apart',
+    feeOf('Rising Sun') === 7200 && feeOf('Rising Sun Corentyne') === 15100,
+    `${feeOf('Rising Sun')} / ${feeOf('Rising Sun Corentyne')}`);
+  check('and the far one is priced past New Amsterdam, not short of it',
+    feeOf('Rising Sun Corentyne') > feeOf('New Amsterdam') &&
+      feeOf('Union Corentyne') > feeOf('New Amsterdam') &&
+      feeOf("Mary's Hope Corentyne") > feeOf('New Amsterdam'),
+    [feeOf('Rising Sun Corentyne'), feeOf('Union Corentyne'), feeOf("Mary's Hope Corentyne"),
+      feeOf('New Amsterdam')].join('|'));
+
+  // Friendship is four villages: East Coast, East Bank, and TWO on the
+  // Corentyne, 119 km and 147 km out. Naming them by their road separates
+  // the first three and cannot separate the last two, so the far one keeps
+  // the number the Corentyne calls it by.
+  check('Friendship is four places, each at its own distance',
+    feeOf('Friendship East Coast') === 1800 &&
+      feeOf('Friendship East Bank') === 2200 &&
+      feeOf('Friendship Corentyne') === 13300 &&
+      feeOf('No. 69 Friendship') === 16600,
+    [feeOf('Friendship East Coast'), feeOf('Friendship East Bank'),
+      feeOf('Friendship Corentyne'), feeOf('No. 69 Friendship')].join('|'));
+
+  // The highway repeats the coast's names too, and the highway is not a
+  // coast: the Linden Noitgedacht came out as "Noitgedacht West Coast
+  // Berbice", a hundred kilometres from any coast.
+  check('the highway names its own road',
+    feeOf('Noitgedacht Linden Highway') === 10800 &&
+      !placesIn('East Bank Demerara').some((z) => /Noitgedacht West Coast/.test(z.place)),
+    String(feeOf('Noitgedacht Linden Highway')));
+
+  // And the label is built from the same kilometres as the fare. Adventure
+  // on the Corentyne was charged for its own 131 km and headed "New
+  // Amsterdam and Canje" — the right money under somewhere else's name.
+  const faraway = placesIn(road).filter((z) => /^Corentyne/.test(z.zone));
+  check('every row in a Corentyne band is priced past New Amsterdam',
+    faraway.length > 40 && faraway.every((z) => z.fee >= feeOf('New Amsterdam')),
+    `${faraway.length} rows, nearest ${Math.min(...faraway.map((z) => z.fee))}`);
+  check('and every row named for the Corentyne sits in one',
+    placesIn(road)
+      .filter((z) => / Corentyne$/.test(z.place))
+      .every((z) => /^Corentyne/.test(z.zone)),
+    placesIn(road).filter((z) => / Corentyne$/.test(z.place)).map((z) => `${z.place}: ${z.zone}`).join(', '));
 }
 section('A price asked before booking is a price given');
 {
