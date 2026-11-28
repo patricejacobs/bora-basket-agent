@@ -1665,6 +1665,42 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // street the base does not know, and the customer is the one who
       // does.
       if (places.length === 0) {
+        // Before saying it is unknown: it may not be a street at all.
+        //
+        // Reported from the live base. A customer asked "where is
+        // eldorado" and was told the base had no Eldorado on record and
+        // would not guess — about a village it prices at $6,800. This tool
+        // searches the STREET index, which holds streets, and a village is
+        // not in it. Saying "no record" about something the tariff has
+        // carried all along is the base calling itself ignorant of its own
+        // price list.
+        const asVillage = findZone(street);
+        if (asVillage.kind === 'found') {
+          return ok({
+            street,
+            known: true,
+            is_a_village: true,
+            place: asVillage.match.place,
+            corridor: asVillage.match.corridor,
+            next:
+              `That is not a street — it is a village the base prices, ${asVillage.match.place}` +
+              ` on the ${asVillage.match.corridor}. Say so plainly. Do not say the base has no` +
+              ' record of it, and do not quote the fare here: taxi_fare prices a trip when they' +
+              ' ask what one costs.',
+          });
+        }
+        if (asVillage.kind === 'ambiguous') {
+          return ok({
+            street,
+            known: false,
+            is_a_village: true,
+            candidates: asVillage.candidates.map((c) => c.place),
+            next:
+              'That is a village name rather than a street, and it means more than one place at' +
+              ' different prices. Ask which of these they mean, and name them.',
+          });
+        }
+
         // The misses are the worklist: these are the streets customers
         // actually ask for.
         repo.noteStreetMiss(street);

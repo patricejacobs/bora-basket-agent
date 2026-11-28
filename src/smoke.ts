@@ -15515,6 +15515,48 @@ section('A name that means too many places means nothing');
 
   fs.rmSync(wide, { force: true });
 }
+section('A village is not a street, and saying so is not ignorance');
+{
+  const { executeTool: askWhere } = await import('./agent/tools.ts');
+  const where = (text: string): Record<string, unknown> =>
+    JSON.parse(
+      askWhere('where_is_street', { street: text }, { phone: '5926100098', outbound: [] } as never),
+    ) as Record<string, unknown>;
+
+  // Reported from the live base, with a screenshot. A customer asked "where
+  // is eldorado" and was told the base had no Eldorado on record and would
+  // not guess at it — about a village it prices at $6,800 and has carried
+  // all along. This tool searches the STREET index, and a village is not in
+  // it, so "not a street" came out as "never heard of it".
+  const village = where('eldorado');
+  check('a village is recognised as one', village.is_a_village === true && village.known === true,
+    JSON.stringify(village).slice(0, 110));
+  check('and named as the tariff spells it', village.place === 'Eldorado', String(village.place));
+  check('with the road it is on', typeof village.corridor === 'string' && village.corridor !== '',
+    String(village.corridor));
+  check('the agent is told not to claim there is no record',
+    /Do not say the base has no record/.test(String(village.next)),
+    String(village.next).slice(0, 110));
+  check('nor to quote the fare from here',
+    /do not quote the fare/i.test(String(village.next)), String(village.next).slice(0, 140));
+
+  // However it was written.
+  check('the split spelling too', where('El Dorado').place === 'Eldorado',
+    String(where('El Dorado').place));
+
+  // A village name that means two places is a question, not an answer.
+  const two = where('Golden Grove');
+  check('two villages of one name are both named',
+    two.is_a_village === true && Array.isArray(two.candidates) &&
+      (two.candidates as string[]).length === 2,
+    JSON.stringify(two).slice(0, 120));
+
+  // And a street the base does not know is still a street it does not know.
+  const nothing = where('Totally Made Up Street');
+  check('an unknown street is still unknown',
+    nothing.known === false && nothing.is_a_village === undefined,
+    JSON.stringify(nothing).slice(0, 110));
+}
 section('Where a street is, the shop looks up');
 {
   const { executeTool: ask6 } = await import('./agent/tools.ts');
@@ -15654,11 +15696,17 @@ section('A village split in two is still that village');
   check('nor is a street',
     named('Lot 20 Garnet Street') === 'unknown', named('Lot 20 Garnet Street'));
 
-  // No slack on the squeezed form: taking the spaces out already throws
-  // away what keeps short names apart, and a letter on top of that would
-  // start matching halves of other names.
-  check('a misspelling AND a space is refused rather than guessed',
-    named('el darado') === 'unknown', named('el darado'));
+  // One letter of slack on the squeezed form, but only on a long name and
+  // only when exactly one place fits. "Nonpariel" is how the map spells Non
+  // Pareil, which the tariff has had all along — without this it looked
+  // missing and was about to be priced a second time under its other
+  // spelling, as a village of its own, a hundred metres from itself.
+  check('the map spelling finds the tariff spelling',
+    named('Nonpariel') === 'Non Pareil', named('Nonpariel'));
+  check('and a space with a letter out is still found',
+    named('el darado') === 'Eldorado', named('el darado'));
+  check('a short name gets no such slack',
+    named('Kitt') === 'unknown' || named('Kitt') === 'Kitty', named('Kitt'));
 }
 section('A street spelled wrong is still that street');
 {

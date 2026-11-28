@@ -788,6 +788,29 @@ through a rule written when every priced village was one an associate could
 reach and come back from. The pin check now skips the car-only places, as
 the delivery charge and the delivery list already did.
 
+### A village is not a street, and saying so is not ignorance
+
+```
+Customer ▸ Where is eldorado
+
+◂ I can't say — the base has no Eldorado on record, and I won't guess at
+  where a place is when the answer decides where a car gets sent.
+```
+
+Reported from the live base, with a screenshot. **The base prices Eldorado
+at $6,800 and has carried it all along.** `where_is_street` searches the
+STREET index, a village is not in it, and "not a street" came out as "never
+heard of it" — the base calling itself ignorant of its own price list.
+
+It looks the name up as a village before giving up now, and says which road
+it is on. Where the name means two places it names both and asks, the way
+every other ambiguity here is handled. A street it genuinely does not know
+is still answered as before — that refusal was right, and only the premise
+behind it was wrong.
+
+It does not quote the fare from there: `taxi_fare` prices a trip when
+somebody asks what one costs, and this question was about geography.
+
 ### A village split in two is still that village
 
 A customer wrote **El Dorado** and was told it was not recognised. The
@@ -811,11 +834,15 @@ is the whole safety of it: it can turn nothing into something and can never
 move an answer the tariff already gives, so no existing match and no
 existing ambiguity changes.
 
-**And no slack on the squeezed form** — exact, or by sound, and nothing
-more. Taking the spaces out already throws away the thing that keeps short
-names apart, and a letter of slack on top would start matching halves of
-other names. `el darado` — a space *and* a misspelling — is refused rather
-than guessed at.
+**One letter of slack on the squeezed form**, and only on a long name where
+exactly one place fits. Taking the spaces out already throws away the thing
+that keeps short names apart, so a short name gets none at all.
+
+That letter matters more than it looks: **`Nonpariel` is how the map spells
+Non Pareil**, which the tariff has had since the beginning. Without it the
+village read as missing and was about to be priced a second time, as a
+village of its own, a hundred metres from itself. `Melanie Damisha`,
+`Fairfiled`, `Annsgrove` and `Vigilence` were all the same story.
 
 This was noticed when Berbice was priced and written down as a known gap in
 the *quote*. It was never a gap in the quote.

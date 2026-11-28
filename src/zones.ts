@@ -503,8 +503,14 @@ function asOneWord(said: string): ZoneLookup {
   const words = said.replace(door, '').trim();
 
   const squeeze = (text: string): string => plain(text).replace(/ /g, '');
+  // Either side may be the one carrying the space. "El Dorado" is the
+  // customer splitting Eldorado; "Nonpariel" is the map joining up Non
+  // Pareil, which the tariff has had all along — and requiring a space in
+  // what was TYPED missed every one of those, so the village looked
+  // missing and was about to be priced a second time under its other
+  // spelling.
   const asked = squeeze(words);
-  if (asked.length < 5 || !words.includes(' ')) return { kind: 'unknown' };
+  if (asked.length < 5) return { kind: 'unknown' };
 
   const exact: Zone[] = [];
   const sounded: Zone[] = [];
@@ -515,8 +521,27 @@ function asOneWord(said: string): ZoneLookup {
     else if (soundalike(theirs) === soundalike(asked)) sounded.push(z);
   }
 
-  const hits = exact.length > 0 ? exact : sounded;
+  // And one letter of slack, but only on a long name and only when exactly
+  // one place fits.
+  //
+  // "Nonpariel" is how the map spells Non Pareil, which the tariff has had
+  // all along: squeezed they are nonpariel and nonpareil, one swap apart,
+  // and without this the village looked missing and was about to be priced
+  // a second time under its other spelling. Long names only, because a
+  // letter of slack on a short one is a different place, and a single
+  // candidate only, because this is already the second guess.
+  const nearly: Zone[] = [];
+  if (exact.length === 0 && sounded.length === 0 && asked.length >= 8) {
+    for (const z of zones()) {
+      const theirs = squeeze(z.place);
+      if (theirs.length < 8) continue;
+      if (distance(soundalike(theirs), soundalike(asked), 2) <= 1) nearly.push(z);
+    }
+  }
+
+  const hits = exact.length > 0 ? exact : sounded.length > 0 ? sounded : nearly;
   if (hits.length === 0) return { kind: 'unknown' };
+  if (hits === nearly && hits.length > 1) return { kind: 'unknown' };
   if (hits.length > 1 && new Set(hits.map((z) => z.fee)).size > 1) {
     return {
       kind: 'ambiguous',
