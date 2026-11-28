@@ -733,6 +733,45 @@ No. 58, No. 59, No. 60, No. 61, No. 62, No. 66, No. 67, No. 80
 goes out to every associate in Georgetown. A stand out there is what makes
 the band mean anything — see **`stand`** above.
 
+### There is a fare between any two places
+
+375 places is **70,125 pairs**, and not one of them is written down. The
+tariff prices one journey — out of Georgetown — and every pair is worked out
+from its two ends and what they share:
+
+| | |
+|---|---|
+| **One road** | the difference between two points on it. New Amsterdam to Corriverton is $6,200 |
+| **Out of town** | the far end alone. Georgetown to Linden is $9,300 |
+| **Two roads** | what they share, taken off once. Vreed-en-Hoop to Parika is $3,400, not $7,900 |
+
+Three properties say whether that is a fare *structure* rather than
+arithmetic, and the suite checks all three across a spread of every
+corridor, both ways round — 306 pairs:
+
+- **every pair has a fare** — none falls through;
+- **it is the same both ways** — a fare that depended on which end you asked
+  from would be an argument waiting to happen;
+- **it is never dearer than going via Georgetown**, because that route is
+  always available. This is the one the $24,800 from New Amsterdam to
+  Corriverton broke, and the fault was never in that pair — it was in a
+  corridor. One pair would not have caught it.
+
+**It is a hub tariff, and that is a real assumption.** Two places on
+different roads are priced as if the journey went through Georgetown, which
+is how the road network here actually works — there is no way from the West
+Coast to the East Coast that misses the city, and none from Linden to Berbice
+either. If a road is ever built that shortcuts two corridors, the fare
+between them will be too high and nothing in the code will notice.
+
+**And the rate is per straight-line kilometre, not per road kilometre.** The
+$100 that prices Berbice and Linden is measured as the crow flies. On this
+corridor the road runs about a fifth longer, so it works out at roughly **$84
+a road kilometre** — which is where the old tariff's far end already sat:
+Mahaicony is $88, Cane Grove $80, Naamryck $91. The two agree, but the
+headline figure and the road figure are not the same number and should not be
+quoted as though they were.
+
 ### A price asked before booking is a price given
 
 Somebody asking what a car costs was being asked to book one to find out.

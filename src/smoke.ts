@@ -16020,6 +16020,73 @@ section('What the customer said is not thrown away');
   repo.clearTaxiPicks(rider10);
   repo.clearTaxiPicks(rider12);
 }
+section('There is a fare between any two places');
+{
+  const { fareBetween: between, findZone: zoneOf } = await import('./zones.ts');
+
+  // 375 places is 70,125 pairs, and not one of them is written down: the
+  // tariff prices ONE journey, out of Georgetown, and every pair is worked
+  // out from the two ends and what they share.
+  //
+  // Three properties say whether that is a fare structure or just
+  // arithmetic, and the $24,800 that New Amsterdam to Corriverton once cost
+  // broke the third of them. A spread across all six corridors, both ways
+  // round, is enough to catch it: the fault was never in one pair, it was
+  // in a corridor.
+  const SPREAD = [
+    'Georgetown', 'Kitty',
+    'Beterverwagting', 'Mahaica', 'Mahaicony',
+    'Rosignol', 'New Amsterdam', 'Rose Hall', 'Corriverton', 'Moleson Creek',
+    'Diamond', 'Timehri', 'Soesdyke', 'Linden', 'Wisroc',
+    'Vreed-en-Hoop', 'Parika', 'Leonora',
+  ];
+
+  const feeOf = (place: string): number => {
+    const found = zoneOf(place);
+    return found.kind === 'found' ? found.match.fee : 0;
+  };
+
+  let pairs = 0;
+  const unpriced: string[] = [];
+  const lopsided: string[] = [];
+  const dearerThanTown: string[] = [];
+
+  for (const a of SPREAD) {
+    for (const b of SPREAD) {
+      if (a === b) continue;
+      pairs += 1;
+      const there = between(a, b)?.fee ?? null;
+      if (there === null) {
+        unpriced.push(`${a} -> ${b}`);
+        continue;
+      }
+      // It cannot matter which way round you ask.
+      const back = between(b, a)?.fee ?? null;
+      if (back !== there) lopsided.push(`${a} -> ${b} = ${there}, back = ${back}`);
+      // And no trip should ever cost more than going out to town and
+      // starting again, because that route is always available.
+      const viaTown = feeOf(a) + feeOf(b);
+      if (there > viaTown) dearerThanTown.push(`${a} -> ${b} = ${there} vs ${viaTown} via town`);
+    }
+  }
+
+  check('every pair of places has a fare', unpriced.length === 0, unpriced.slice(0, 3).join('; '));
+  check('and it is the same both ways', lopsided.length === 0, lopsided.slice(0, 3).join('; '));
+  check('and never dearer than going via Georgetown',
+    dearerThanTown.length === 0, dearerThanTown.slice(0, 3).join('; '));
+  check('across a spread of every corridor', pairs === 306, String(pairs));
+
+  // The three ways it decides, each with a pair that proves it.
+  check('one road: the difference between two points on it',
+    (between('New Amsterdam', 'Corriverton')?.fee ?? 0) === 6200,
+    String(between('New Amsterdam', 'Corriverton')?.fee));
+  check('out of town: the far end alone',
+    (between('Georgetown', 'Linden')?.fee ?? 0) === 9300,
+    String(between('Georgetown', 'Linden')?.fee));
+  check('two roads: what they share taken off once',
+    (between('Vreed-en-Hoop', 'Parika')?.fee ?? 0) < feeOf('Vreed-en-Hoop') + feeOf('Parika'),
+    `${between('Vreed-en-Hoop', 'Parika')?.fee} vs ${feeOf('Vreed-en-Hoop') + feeOf('Parika')}`);
+}
 section('Linden is up the highway, and priced from it');
 {
   const { quoteTrip } = await import('./taxi-quote.ts');
