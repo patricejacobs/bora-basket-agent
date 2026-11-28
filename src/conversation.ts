@@ -32,6 +32,7 @@ import {
   wantsServiceMenu,
 } from './services.ts';
 import { findZone } from './zones.ts';
+import { endMeant, changingTheirMind } from './which-end.ts';
 import { destAnswerFromButtonId } from './order-status.ts';
 import {
   AISLE_BASKET,
@@ -1318,11 +1319,32 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const said = text.trim();
 
     if (missing && said.length <= 40) {
-      const found = findZone(said);
-      if (found.kind === 'found') {
-        const lang = languageFor(msg.phone);
-        repo.setTaxiPick(msg.phone, missing, found.match.place);
-        return shopAnswered(msg, [spotAsk(missing, found.match.place, lang)], said);
+      // The sentence outranks the empty blank.
+      //
+      // Reported from the live base, with a screenshot. A passenger wrote
+      // "i want to go to campellville instead" and was told "Campbellville
+      // — got it, send your exact location and the chauffeur will come
+      // straight to you", then asked where they were going. They had just
+      // said. The pickup was the blank and the blank won, so a change of
+      // destination became a pickup in a village they were not standing in.
+      //
+      // Where the words say nothing either way — which is nearly always,
+      // because nearly every answer is a place and nothing else — the blank
+      // decides as it did before.
+      const meant = endMeant(said);
+      const side = meant ?? missing;
+
+      // And a correction that names no end is not an answer to the blank.
+      // "Make it Diamond" with both questions still open is for the agent,
+      // which can ask which they meant; filling the empty one is a guess
+      // with a car on the end of it.
+      if (meant !== null || !changingTheirMind(said)) {
+        const found = findZone(said);
+        if (found.kind === 'found') {
+          const lang = languageFor(msg.phone);
+          repo.setTaxiPick(msg.phone, side, found.match.place);
+          return shopAnswered(msg, [spotAsk(side, found.match.place, lang)], said);
+        }
       }
     }
   }

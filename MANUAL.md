@@ -4708,6 +4708,39 @@ missing, when the message is short enough to be an answer, and when the
 tariff is sure which place it means. Once both ends are known, *"2 of us"* is
 an answer to a different question and goes to the agent untouched.
 
+**And the sentence outranks the empty blank.** Reported from the live base,
+with a screenshot:
+
+```
+Customer ▸ i want to go to campellville instead
+
+◂ *Campbellville* — got it. If you are there now, send your exact location
+  and the chauffeur will come straight to you.                [📍] [Skip]
+
+Customer ▸ (Skip)
+
+◂ And where are you going?
+```
+
+They had just said where they were going. Typed text filled whichever end
+was still empty, the empty one was the pickup, and so a change of
+destination became a pickup in a village the passenger was not standing in —
+with a car sent to it.
+
+A handful of plain phrases decide it now, in all four languages: *going to*,
+*take me to*, a message opening with *to*, against *pick me up*, *I'm at*,
+*from*. What they name is the end that gets set, whether or not it was the
+one still open — which is what a correction IS. Where the words say nothing
+either way the blank decides exactly as before, and that is nearly every
+answer, because nearly every answer is a place and nothing else.
+
+Two things it deliberately will not read. *"From Kitty to Diamond"* names
+both ends and is a whole journey rather than an answer to one question, so
+it goes to the agent, which can take two places in a sentence where this
+cannot. And *"make it Grove"* names no end at all: a correction that could
+mean either one is a question for the agent to ask, not a blank to fill,
+because filling it is a guess with a car on the end of it.
+
 **The name prices the trip; the pin finds the door.** Asked in this order the
 two never collide: the fare is already known when the pin arrives, so a pin
 can neither price a trip nor fail to. It refines the end that was just

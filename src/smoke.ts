@@ -5382,6 +5382,87 @@ section('Picking a place instead of typing one');
     repo.resetConversation(typer);
   }
 
+  /* --- and the sentence says which end, when it says anything ---------- */
+
+  // Reported from the live base, with a screenshot. A passenger wrote "i
+  // want to go to campellville instead" and was answered "Campbellville —
+  // got it, send your exact location and the chauffeur will come straight to
+  // you", then asked where they were going. They had just said. Free text
+  // filled whichever end was still empty, and the empty one was the pickup,
+  // so a change of destination became a pickup in a village the passenger
+  // was not standing in — with a car sent to it.
+  {
+    const { endMeant, changingTheirMind } = await import('./which-end.ts');
+    const { handleIncoming } = await import('./conversation.ts');
+
+    for (const [said, want] of [
+      ['i want to go to campellville instead', 'to'],
+      ['going to Diamond', 'to'],
+      ['to Kitty', 'to'],
+      ['take me to Grove', 'to'],
+      ['pick me up at Kitty', 'from'],
+      ['from Diamond', 'from'],
+      ["i'm at Meadow Bank", 'from'],
+      ['Meadow Bank', null],
+      ['Lot 5 Public Road', null],
+      ['from Kitty to Diamond', null],
+    ] as const) {
+      check(`"${said}" means ${want ?? 'neither end'}`, endMeant(said) === want,
+        String(endMeant(said)));
+    }
+    check('and a mind being changed is recognised',
+      changingTheirMind('campbellville instead') && !changingTheirMind('campbellville'),
+      '');
+
+    const says = '5920009501';
+    repo.chooseLanguage(says, 'en');
+    const send = (text: string) =>
+      handleIncoming({ phone: says, text, channel: 'smoke' } as never);
+
+    repo.resetConversation(says);
+    repo.clearTaxiPicks(says);
+    await send('hello');
+    await send('1');
+
+    const out = await send('i want to go to campellville instead');
+    check('a destination said in a sentence is filed as one',
+      repo.taxiPicks(says).to === 'Campbellville', JSON.stringify(repo.taxiPicks(says)));
+    check('and the pickup is left where it was: unanswered',
+      !repo.taxiPicks(says).from, String(repo.taxiPicks(says).from));
+    check('so the base offers the spot for where they are GOING',
+      out[0]?.kind === 'buttons' && /take you right there/i.test(out[0].text),
+      out[0]?.kind === 'buttons' ? out[0].text : String(out[0]?.kind));
+
+    // And it corrects the end it names rather than the one left open.
+    repo.clearTaxiPicks(says);
+    repo.setTaxiPick(says, 'to', 'Diamond');
+    await send('i want to go to campellville instead');
+    check('a correction changes the end the words name',
+      repo.taxiPicks(says).to === 'Campbellville' && !repo.taxiPicks(says).from,
+      JSON.stringify(repo.taxiPicks(says)));
+
+    // A correction naming neither end is a question for the agent, which can
+    // ask which they meant. Filling the empty one is a guess with a car on
+    // the end of it.
+    repo.clearTaxiPicks(says);
+    repo.setTaxiPick(says, 'to', 'Diamond');
+    await send('make it Grove');
+    check('and one that names no end is not filed at all',
+      repo.taxiPicks(says).to === 'Diamond' && !repo.taxiPicks(says).from,
+      JSON.stringify(repo.taxiPicks(says)));
+
+    // The plain answer is untouched: a place and nothing else still fills
+    // the end that is open, which is what nearly every answer is.
+    repo.clearTaxiPicks(says);
+    await send('meadow bank');
+    check('a bare place still answers the open question',
+      repo.taxiPicks(says).from === 'Meadow Bank', JSON.stringify(repo.taxiPicks(says)));
+
+    repo.setService(says, null);
+    repo.clearTaxiPicks(says);
+    repo.resetConversation(says);
+  }
+
   /* --- an address the tariff has never heard of ------------------------ */
 
   // "Lot 5 Public Road" is a perfectly good pickup and the tariff cannot
