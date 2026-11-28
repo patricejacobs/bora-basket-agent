@@ -463,17 +463,17 @@ correction.
 The tariff reaches **Moleson Creek**, 158 km out. It did not before: the
 priced road stopped at Mahaicony and Berbice was not in it at all.
 
-| | km | Fare |
+| | road km | Fare |
 |---|---|---|
-| Fort Wellington | 78 | $8,100 |
-| Rosignol | 91 | $9,400 |
-| **New Amsterdam** | 95 | $9,800 |
-| Albion | 105 | $10,800 |
-| Rose Hall | 108 | $11,100 |
-| Port Mourant | 109 | $11,200 |
-| Corriverton | 152 | $15,500 |
-| Crabwood Creek | 155 | $15,800 |
-| **Moleson Creek** | 158 | **$16,000** |
+| Fort Wellington | 85 | $8,600 |
+| Rosignol | 104 | $10,500 |
+| **New Amsterdam** | 111 | $11,100 |
+| Albion | 118 | $11,900 |
+| Rose Hall | 122 | $12,200 |
+| Port Mourant | 123 | $12,300 |
+| Corriverton | 172 | $17,300 |
+| Crabwood Creek | 176 | $17,700 |
+| **Moleson Creek** | 184 | **$18,500** |
 
 **$100 a kilometre beyond Mahaicony, which is the tariff's own rate** —
 Georgetown is $500 at 2 km and Mahaicony $5,000 at 47. The new fares
@@ -512,12 +512,12 @@ East Coast's corridor and the fare between them is the difference: **$6,200**.
 The Soesdyke–Linden highway was priced to **Moblissa** and stopped five
 kilometres short of the town it goes to.
 
-| | km | Fare |
+| | road km | Fare |
 |---|---|---|
-| Amelia's Ward | 88 | $9,300 |
-| Wismar | 90 | $9,300 |
-| MacKenzie | 90 | $9,300 |
-| **Linden** | 90 | **$9,300** |
+| Amelia's Ward | 104 | $10,800 |
+| Wismar | 107 | $10,800 |
+| MacKenzie | 107 | $10,800 |
+| **Linden** | 107 | **$10,800** |
 
 **One town, one price.** Priced by their own distances the wards came out
 between $9,100 and $9,300, and the tariff treats candidates of *different*
@@ -733,6 +733,54 @@ No. 58, No. 59, No. 60, No. 61, No. 62, No. 66, No. 67, No. 80
 goes out to every associate in Georgetown. A stand out there is what makes
 the band mean anything — see **`stand`** above.
 
+### The fares are measured by road, not by the line
+
+```powershell
+npm run distances
+```
+
+**$100 a road kilometre, on one line from Georgetown**, which starts at $500
+at 4.4 road km. That rate is not a figure chosen to suit Berbice: across the
+51 places the tariff already priced beyond 25 road km, the median works out
+at **$100 a road kilometre exactly**. Only the distances changed when the
+basis did.
+
+They changed by more than they look. The drive to Moleson Creek is **184
+km** where the crow flies 158, so measuring by the line was charging for
+three quarters of the journey:
+
+| | line | road | drive | was | now |
+|---|---|---|---|---|---|
+| Fort Wellington | 78 | 85 | 1h 24 | $8,100 | $8,600 |
+| New Amsterdam | 95 | 111 | 1h 50 | $9,800 | $11,100 |
+| Corriverton | 152 | 172 | 2h 45 | $15,500 | $17,300 |
+| Moleson Creek | 158 | 184 | 2h 57 | $16,000 | $18,500 |
+| Linden | 90 | 107 | 1h 40 | $9,300 | $10,800 |
+
+The road runs a median of **1.12 times** the straight line on these
+corridors — and twice as far inside town, which is why the old review file
+measured roads in the first place.
+
+**Nothing is priced on a distance nobody measured.** A village with no road
+distance is left out rather than quietly priced off the line; the generator
+says which, and `npm run distances` is the answer. Two faults had to be
+fixed before that was true:
+
+- **The measuring only looked at places already in the tariff**, and a
+  village could not get into the tariff without a distance. Treumeit went
+  round that loop twice. The surveys are read as well now, so a name is
+  measured before it is priced.
+- **A router's answer is a row of distances by position**, and the batches
+  were numbered. Adding one place shifts every position after it, so a
+  cached answer to the old batch would have been read as the new one — every
+  fare after the insertion wrong by one place, with nothing to show it. Each
+  batch is now cached under a hash of the question it asked.
+
+**15 places still have no coordinate** and keep their hand-written fees:
+Friendship East Coast, Canal Number One and Two, Eccles New Scheme, Long
+Creek, Loo Creek and nine others. They are the tariff's disambiguated and
+variant names, which no map node answers to.
+
 ### There is a fare between any two places
 
 375 places is **70,125 pairs**, and not one of them is written down. The
@@ -764,13 +812,9 @@ Coast to the East Coast that misses the city, and none from Linden to Berbice
 either. If a road is ever built that shortcuts two corridors, the fare
 between them will be too high and nothing in the code will notice.
 
-**And the rate is per straight-line kilometre, not per road kilometre.** The
-$100 that prices Berbice and Linden is measured as the crow flies. On this
-corridor the road runs about a fifth longer, so it works out at roughly **$84
-a road kilometre** — which is where the old tariff's far end already sat:
-Mahaicony is $88, Cane Grove $80, Naamryck $91. The two agree, but the
-headline figure and the road figure are not the same number and should not be
-quoted as though they were.
+**The rate is per road kilometre, measured.** It was per straight line when
+Berbice was first priced, which charged for about three quarters of the
+drive. See *The fares are measured by road* above.
 
 ### A price asked before booking is a price given
 

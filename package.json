@@ -27,6 +27,7 @@
     "streets": "node --env-file-if-exists=.env src/streets.ts",
     "coast": "node scripts/coast-villages.mjs coast",
     "linden": "node scripts/coast-villages.mjs linden",
+    "distances": "node scripts/road-distances.mjs",
     "berbice": "node --env-file-if-exists=.env src/berbice.ts"
   },
   "dependencies": {

@@ -31,8 +31,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseZones, loadZones, findZone, type Zone } from './zones.ts';
 
-/** Dollars per kilometre beyond the last priced place. The tariff's own rate. */
-const PER_KM = 100;
+/**
+ * Dollars per ROAD kilometre. The tariff's own rate, measured.
+ *
+ * $100 was first taken from two places measured as the crow flies —
+ * Georgetown at 2 km and Mahaicony at 47 — which happened to give the same
+ * figure. It is also what the existing tariff works out at per ROAD
+ * kilometre: across its 51 places beyond 25 km, the median is $100 exactly.
+ * So the rate did not change when the basis did; only the distances did,
+ * and they are the honest ones now.
+ *
+ * It does move the money, because the road is longer than the line. The
+ * drive to Moleson Creek is 184 km and the crow flies 158, so a fare
+ * measured the old way was charging for three quarters of the journey.
+ */
+const PER_ROAD_KM = 100;
 
 /** Fares are round hundreds everywhere else in this file. */
 const ROUND_TO = 100;
@@ -74,18 +87,13 @@ type Leg = {
   key: string;
   villages: string;
   /**
-   * The point the $100 line is drawn from: a place already priced, and its
-   * distance from the map rather than assumed.
-   */
-  from: { place: string; km: number; fee: number };
-  /**
-   * The first kilometre this leg is allowed to price, which is NOT always
-   * where the line starts.
+   * The first kilometre of this road the leg is allowed to price, as the
+   * crow flies — a filter, not money.
    *
-   * Linden is priced on the line from Georgetown, but only the places past
-   * the end of the priced highway are its business. Without this it reached
-   * back down the road and re-priced the East Bank hamlets below Soesdyke,
-   * which have a band of their own and nothing to do with Linden.
+   * Every fare is on one line from Georgetown, but each leg only prices
+   * what lies past the end of its own road. Without this, Linden reached
+   * back down the highway and re-priced the East Bank hamlets below
+   * Soesdyke, which have a band of their own and nothing to do with Linden.
    */
   beyondKm: number;
   /** Where the end of the priced road is, for the log line. */
@@ -125,7 +133,6 @@ const LEGS: Leg[] = [
   {
     key: 'berbice',
     villages: './data/coast-to-moleson-creek.csv',
-    from: { place: 'Mahaicony', km: 47.2, fee: 5000 },
     beyondKm: 47.2,
     beyondPlace: 'Mahaicony',
     corridor: 'East Coast Demerara',
@@ -140,38 +147,54 @@ const LEGS: Leg[] = [
   {
     key: 'linden',
     villages: './data/highway-to-linden.csv',
-    // From GEORGETOWN, on the same $100 a kilometre as everything else,
-    // rather than continuing the highway from its own edge.
-    //
-    // Continuing from Moblissa was the literal answer and gave Linden
-    // $6,000 at 90 km, because Moblissa is $5,000 at 80 km and that works
-    // out at $56 a kilometre — the highway has always been one flat band
-    // rather than priced by distance. It left Linden $3,800 cheaper than
-    // New Amsterdam five kilometres nearer, on the other road. Priced from
-    // Georgetown the two roads agree with each other.
-    //
-    // It does leave a step on the highway itself: Moblissa at 80 km is
-    // still $5,000 and Linden at 90 km is $9,300. That is the old flat band
-    // showing through, and re-pricing it is a separate decision about
-    // places the map does not carry as settlements.
-    from: { place: 'Georgetown', km: 1.9, fee: 500 },
     // Only past the end of the priced highway. Moblissa is not a place node
     // in the map, so its distance comes from the things that are: the
     // Moblissa health centre at 80.3 km and the Moblissa river at 81.3.
     beyondKm: 80.3,
     beyondPlace: 'Moblissa',
     corridor: 'East Bank Demerara',
-    // One town, one price: $100/km from Georgetown at Linden's own 90.2 km.
-    // The wards and the few places around them are all within three
-    // kilometres of it.
-    bands: [{ upTo: 999, zone: 'Linden', flat: 9300 }],
+    // One town, one price: the line from Georgetown at Linden's own road
+    // distance, 107.4 km. The wards and the few places around them are all
+    // within three kilometres of it, and charging them apart only bought
+    // ambiguity — see the band's own note above.
+    bands: [{ upTo: 999, zone: 'Linden', flat: 10800 }],
     byHand: ['Wisroc', 'Blueberry Hill'],
   },
 ];
 
-type Village = { name: string; km: number; priced: boolean };
+type Village = { name: string; km: number; priced: boolean; roadKm?: number };
 
 const BY_HAND = path.resolve('./data/places-by-hand.csv');
+
+/**
+ * Road distance from Georgetown, per place, from both files that hold one.
+ *
+ * `road-distances.csv` is the older review of 149 places; the 168 the
+ * routing script measured are in `road-distances-added.csv`. Neither was
+ * written from memory: an invented coordinate put Mahaicony at 44 road km
+ * against the 57 the review records, which is why the measuring is a script.
+ */
+function roadDistances(): Map<string, number> {
+  const out = new Map<string, number>();
+  const take = (file: string, at: number): void => {
+    const where = path.resolve(file);
+    if (!fs.existsSync(where)) return;
+    for (const line of fs.readFileSync(where, 'utf8').split(/\r?\n/).slice(1)) {
+      const cells = line.split(',');
+      const place = (cells[0] ?? '').trim().toLowerCase();
+      const km = Number(cells[at]);
+      if (place && Number.isFinite(km) && km > 0 && !out.has(place)) out.set(place, km);
+    }
+  };
+  take('./data/road-distances.csv', 4);
+  take('./data/road-distances-added.csv', 2);
+  return out;
+}
+
+const ROAD = roadDistances();
+
+/** Georgetown's own road distance, which is where the line starts. */
+const TOWN_ROAD_KM = 4.4;
 
 /** Straight-line kilometres from Stabroek, which is where the tariff is measured from. */
 function kmFromTown(lat: number, lon: number): number {
@@ -235,9 +258,9 @@ function read(leg: Leg): Village[] {
 }
 
 /** What a car to this village costs, continuing the tariff's own line. */
-export function fareAt(km: number, leg: Leg = LEGS[0]!, perKm = PER_KM): number {
-  const beyond = Math.max(0, km - leg.from.km);
-  const raw = leg.from.fee + beyond * perKm;
+export function fareAt(roadKm: number, perKm = PER_ROAD_KM): number {
+  const beyond = Math.max(0, roadKm - TOWN_ROAD_KM);
+  const raw = 500 + beyond * perKm;
   return Math.round(raw / ROUND_TO) * ROUND_TO;
 }
 
@@ -430,10 +453,30 @@ function main(): void {
     const spoiled: string[] = [];
     let added = 0;
 
+    const noRoadKm: string[] = [];
+
     for (const v of villages) {
       const band = bandFor(v.km, leg);
       const zone = band.zone;
-      const fee = band.flat ?? fareAt(v.km, leg);
+
+      // The drive, not the line. A village with no measured road distance
+      // is not priced at all rather than priced on the straight-line
+      // figure: two bases in one column is how the Linden highway came to
+      // disagree with the Berbice coast in the first place.
+      //
+      // Looked up under any of the village's names, because the measuring
+      // was done against the tariff and the tariff holds the short ones:
+      // the map calls it "No. 11 or Treumeit" and the tariff calls it
+      // Treumeit, so the full name finds nothing.
+      const roadKm = [v.name, ...namesFor(v.name)]
+        .map((n) => ROAD.get(n.toLowerCase()))
+        .find((km) => km !== undefined);
+      if (band.flat === undefined && roadKm === undefined) {
+        noRoadKm.push(v.name);
+        continue;
+      }
+      const fee = band.flat ?? fareAt(roadKm!);
+
       for (const name of namesFor(v.name)) {
         if (already.has(name.toLowerCase())) continue;
         const candidate: Zone = {
@@ -462,10 +505,15 @@ function main(): void {
     }
 
     const skipped = villages.filter((v) => namesFor(v.name).length === 0);
+    if (noRoadKm.length > 0) {
+      notes.push(`  ${noRoadKm.length} not priced, with no measured road distance:`);
+      notes.push(`    ${noRoadKm.slice(0, 14).join(', ')}${noRoadKm.length > 14 ? ', ...' : ''}`);
+      notes.push('    run npm run distances, then this again');
+    }
     notes.push(
       `${leg.key}: ${added} row(s) from ${villages.length - skipped.length} village(s) ` +
-        `beyond ${leg.beyondPlace} (${leg.beyondKm} km), priced at $${PER_KM}/km ` +
-        `from ${leg.from.place} ($${leg.from.fee} at ${leg.from.km} km)`,
+        `past ${leg.beyondPlace}, priced at $${PER_ROAD_KM}/road km on the line from ` +
+        `Georgetown ($500 at ${TOWN_ROAD_KM} road km)`,
     );
     if (spoiled.length > 0) {
       notes.push(`  ${spoiled.length} refused, for changing an answer already given:`);
@@ -506,13 +554,18 @@ function main(): void {
     '# charge skips every row that carries it. Moleson Creek is a 190 km',
     '# drive each way: a car can be sent, a bag of rice cannot.',
     '#',
-    `# Priced at $${PER_KM} the kilometre beyond the last place each road`,
-    '# already priced, continuing that road rather than starting a new line:',
-    ...LEGS.map(
-      (leg) =>
-        `#   ${leg.key}: past ${leg.beyondPlace} (${leg.beyondKm} km), on the line from ` +
-        `${leg.from.place} ($${leg.from.fee} at ${leg.from.km} km)`,
-    ),
+    `# Priced at $${PER_ROAD_KM} the ROAD kilometre on one line from`,
+    `# Georgetown ($500 at ${TOWN_ROAD_KM} road km), which is what the existing`,
+    '# tariff already works out at: across its 51 places beyond 25 km, the',
+    '# median is $100 a road kilometre exactly.',
+    '#',
+    '# Distances are the DRIVE, from a router, in data/road-distances.csv and',
+    '# road-distances-added.csv. Measured as the crow flies, Moleson Creek is',
+    '# 158 km and the drive is 184, so the old basis charged for three',
+    '# quarters of the journey.',
+    '#',
+    '# Each leg prices only what lies past the end of its road:',
+    ...LEGS.map((leg) => `#   ${leg.key}: everything past ${leg.beyondPlace}`),
     '#',
     '# Both roads are on the one line from Georgetown, so they agree with',
     '# each other: Linden at 90 km and New Amsterdam at 95 are $9,300 and',

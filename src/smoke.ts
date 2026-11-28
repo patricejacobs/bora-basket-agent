@@ -7835,7 +7835,7 @@ section('What a delivery costs, by where it goes');
   // up the Soesdyke highway. Somewhere genuinely outside the tariff stands
   // in for it: the point is that the matcher gives up rather than reaching.
   check('somewhere not in the tariff is unknown', fee('Lethem') === 'unknown', fee('Lethem'));
-  check('and Linden is in it now', fee('Linden') === 'Linden=9300', fee('Linden'));
+  check('and Linden is in it now', fee('Linden') === 'Linden=10800', fee('Linden'));
   check('and so is nonsense', fee('asdfgh') === 'unknown', fee('asdfgh'));
 
   /* --- the tool will not price what was not agreed -------------------- */
@@ -16078,10 +16078,10 @@ section('There is a fare between any two places');
 
   // The three ways it decides, each with a pair that proves it.
   check('one road: the difference between two points on it',
-    (between('New Amsterdam', 'Corriverton')?.fee ?? 0) === 6200,
+    (between('New Amsterdam', 'Corriverton')?.fee ?? 0) === 6700,
     String(between('New Amsterdam', 'Corriverton')?.fee));
   check('out of town: the far end alone',
-    (between('Georgetown', 'Linden')?.fee ?? 0) === 9300,
+    (between('Georgetown', 'Linden')?.fee ?? 0) === 10800,
     String(between('Georgetown', 'Linden')?.fee));
   check('two roads: what they share taken off once',
     (between('Vreed-en-Hoop', 'Parika')?.fee ?? 0) < feeOf('Vreed-en-Hoop') + feeOf('Parika'),
@@ -16100,7 +16100,7 @@ section('Linden is up the highway, and priced from it');
 
   // The highway was priced to Moblissa and stopped five kilometres short of
   // the town it goes to.
-  check('a car to Linden is priced', fareFor('Georgetown', 'Linden') === 9300,
+  check('a car to Linden is priced', fareFor('Georgetown', 'Linden') === 10800,
     String(fareFor('Georgetown', 'Linden')));
   // One town, one price. Priced by their own distances the wards came out
   // $9,100 to $9,300, and the tariff treats candidates of DIFFERENT prices
@@ -16108,16 +16108,16 @@ section('Linden is up the highway, and priced from it');
   // near both MacKenzie and Amelia's Ward would have been asked which, to
   // settle $200, about a town whose wards face each other across a bridge.
   check('and so are its wards, at the same price',
-    fareFor('Georgetown', 'Wismar') === 9300 &&
-      fareFor('Georgetown', 'MacKenzie') === 9300 &&
-      fareFor('Georgetown', "Amelia's Ward") === 9300,
+    fareFor('Georgetown', 'Wismar') === 10800 &&
+      fareFor('Georgetown', 'MacKenzie') === 10800 &&
+      fareFor('Georgetown', "Amelia's Ward") === 10800,
     [fareFor('Georgetown', 'Wismar'), fareFor('Georgetown', 'MacKenzie'),
       fareFor('Georgetown', "Amelia's Ward")].join('|'));
 
   // Same road, so a trip along it is a difference. Giving the highway a
   // corridor of its own would have added the two fares instead.
   check('a trip up the highway is a difference, not a sum',
-    fareFor('Soesdyke', 'Linden') === 6600, String(fareFor('Soesdyke', 'Linden')));
+    fareFor('Soesdyke', 'Linden') === 8100, String(fareFor('Soesdyke', 'Linden')));
   check('and it prices the same both ways',
     fareFor('Linden', 'Georgetown') === fareFor('Georgetown', 'Linden'));
 
@@ -16146,7 +16146,7 @@ section('Linden is up the highway, and priced from it');
     Math.abs(fareFor('Georgetown', 'Linden') - fareFor('Georgetown', 'New Amsterdam')) <= 600,
     `${fareFor('Georgetown', 'Linden')} vs ${fareFor('Georgetown', 'New Amsterdam')}`);
   check('and both sit on the same line as the places already priced',
-    fareFor('Georgetown', 'Linden') === 9300 &&
+    fareFor('Georgetown', 'Linden') === 10800 &&
       fareFor('Georgetown', 'Mahaicony') === 5000,
     `${fareFor('Georgetown', 'Linden')} / ${fareFor('Georgetown', 'Mahaicony')}`);
 
@@ -16176,14 +16176,23 @@ section('Berbice carries passengers, not shopping');
   // Georgetown is $500 at 2 km and Mahaicony $5,000 at 47, which is $100 a
   // kilometre, continued rather than restarted so the same road does not
   // change rate halfway along it.
-  check('a car to New Amsterdam is priced', fareFor('Georgetown', 'New Amsterdam') === 9800,
+  check('a car to New Amsterdam is priced', fareFor('Georgetown', 'New Amsterdam') === 11100,
     String(fareFor('Georgetown', 'New Amsterdam')));
   check('and one to Moleson Creek, which is the far end',
-    fareFor('Georgetown', 'Moleson Creek') === 16000,
+    fareFor('Georgetown', 'Moleson Creek') === 18500,
     String(fareFor('Georgetown', 'Moleson Creek')));
-  check('the rate is the one the tariff already used',
-    fareAt(47.2) === 5000 && fareAt(147.2) === 15000,
-    `${fareAt(47.2)} / ${fareAt(147.2)}`);
+  // $100 a ROAD kilometre, on one line from Georgetown at 4.4 road km.
+  // That is not a figure picked to suit Berbice: across the 51 places the
+  // tariff already prices beyond 25 road km, the median works out at $100
+  // exactly. Only the distances changed when the basis did — the drive to
+  // Moleson Creek is 184 km where the crow flies 158, so measuring by the
+  // line was charging for three quarters of the journey.
+  check('the rate is the one the tariff already worked out at',
+    fareAt(4.4) === 500 && fareAt(104.4) === 10500,
+    `${fareAt(4.4)} / ${fareAt(104.4)}`);
+  check('and it is the drive that is measured, not the line',
+    fareFor('Georgetown', 'Moleson Creek') > 100 * 157.6,
+    `${fareFor('Georgetown', 'Moleson Creek')} vs ${100 * 157.6} on the line`);
 
   // A trip WITHIN Berbice is the difference between two points on one road,
   // not the sum of two journeys out of Georgetown. Given corridors of its
@@ -16191,12 +16200,12 @@ section('Berbice carries passengers, not shopping');
   // whole 158 km run to Moleson Creek — because two places on different
   // corridors are treated as opposite directions and added.
   check('a trip inside Berbice is a difference, not a sum',
-    fareFor('New Amsterdam', 'Corriverton') === 6200,
+    fareFor('New Amsterdam', 'Corriverton') === 6700,
     String(fareFor('New Amsterdam', 'Corriverton')));
   check('and costs less than the whole road',
     fareFor('New Amsterdam', 'Corriverton') < fareFor('Georgetown', 'Moleson Creek'));
   check('the East Coast runs into it without a step',
-    fareFor('Mahaicony', 'New Amsterdam') === 5300,
+    fareFor('Mahaicony', 'New Amsterdam') === 6600,
     String(fareFor('Mahaicony', 'New Amsterdam')));
   check('and it prices the same both ways',
     fareFor('New Amsterdam', 'Georgetown') === fareFor('Georgetown', 'New Amsterdam'));

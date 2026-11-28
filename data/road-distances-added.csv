@@ -1,0 +1,359 @@
+place,straight_km,road_km,minutes,road_over_straight,located_from
+The Village of Dallawalla,87.2,111.7,108,1.28,linden-1-places.json
+Number 78 Eliza and Mary,151.8,171.8,165,1.13,berbice-3-corentyne.json
+Golden Grove East Coast,20.8,24.2,27,1.16,places-found.csv
+Golden Grove East Bank,20.8,24.2,27,1.16,places-found.csv
+Meadow Brook Gardens,3,3.7,6,1.23,places-found.csv
+Friendship East Bank,15.6,17.1,22,1.10,places-found.csv
+Stanleytown Savannah,95.6,112,113,1.17,berbice-2-west-coast-berbice.json
+No. 33 East Lothian,100.7,113.9,111,1.13,berbice-3-corentyne.json
+Enterprise Gardens,17.3,20.7,24,1.20,places-found.csv
+Portuguese Quarter,108.7,122.2,119,1.12,berbice-3-corentyne.json
+Number 45 Village,133.2,148.1,143,1.11,berbice-3-corentyne.json
+Number 55 Village,139.8,156.1,150,1.12,berbice-3-corentyne.json
+No. 77 New Scheme,150.9,171.1,166,1.13,berbice-3-corentyne.json
+No. 35 Marysburg,101.6,114.8,112,1.13,berbice-3-corentyne.json
+Kildonan Ketting,119.5,133.1,129,1.11,berbice-3-corentyne.json
+Northinghamshire,93.4,108.7,101,1.16,linden-1-places.json
+South Ruimveldt,4.5,6.7,9,1.49,places-found.csv
+Second Compound,73.3,81.5,83,1.11,berbice-2-west-coast-berbice.json
+Fort Wellington,77.8,85.3,84,1.10,berbice-2-west-coast-berbice.json
+Friends Retreat,83,91.2,90,1.10,berbice-2-west-coast-berbice.json
+No. 15 Susannah,96.1,108.6,107,1.13,berbice-2-west-coast-berbice.json
+No. 19 Kendalls,97.2,109.3,107,1.12,berbice-2-west-coast-berbice.json
+No. 23 Dunrobin,97.9,110.2,108,1.13,berbice-2-west-coast-berbice.json
+Lamaha Springs,4.8,7.9,11,1.65,places-found.csv
+Rahaman's Park,2.3,3.3,4,1.43,places-found.csv
+Windsor Forest,9.2,21.4,23,2.33,places-found.csv
+Vryman's Erven,94.9,110.4,110,1.16,berbice-2-west-coast-berbice.json
+No. 17 Bohemia,97,108.9,107,1.12,berbice-2-west-coast-berbice.json
+Eliza and Mary,151.8,171.8,165,1.13,berbice-3-corentyne.json
+Crabwood Creek,154.8,178.3,171,1.15,berbice-3-corentyne.json
+Blueberry Hill,89.9,108.7,101,1.21,places-by-hand.csv
+Hope Lowlands,30,35.8,39,1.19,places-found.csv
+Free and Easy,17.8,26,35,1.46,east-bank-demerara-places.json
+Golden Fleece,62.3,69.2,69,1.11,berbice-2-west-coast-berbice.json
+New Amsterdam,95,110.7,110,1.17,berbice-2-west-coast-berbice.json
+No. 21 Warren,97.4,109.7,108,1.13,berbice-2-west-coast-berbice.json
+Bush Lot Farm,121.6,135.1,131,1.11,berbice-3-corentyne.json
+No. 42 Bengal,131.3,145.8,141,1.11,berbice-3-corentyne.json
+Moleson Creek,157.6,184.5,177,1.17,coast-1-places.json
+Amelia's Ward,88.1,100.2,91,1.14,linden-1-places.json
+Zes Kinderen,47.6,55,57,1.16,berbice-2-west-coast-berbice.json
+Onderneeming,77.2,84.8,84,1.10,berbice-2-west-coast-berbice.json
+Naarstigheid,78.4,85.9,85,1.10,berbice-2-west-coast-berbice.json
+Waterloo Jib,80.5,88.5,88,1.10,berbice-2-west-coast-berbice.json
+Woodley Park,80.8,89.2,88,1.10,berbice-2-west-coast-berbice.json
+Sheet Anchor,94.8,108,108,1.14,berbice-2-west-coast-berbice.json
+East Lothian,100.7,113.9,111,1.13,berbice-3-corentyne.json
+Williamsburg,107.5,121,118,1.13,berbice-3-corentyne.json
+Port Mourant,108.9,122.2,119,1.12,berbice-3-corentyne.json
+Letter Kenny,112.8,126.2,123,1.12,berbice-3-corentyne.json
+La Printemps,149,168.2,162,1.13,berbice-3-corentyne.json
+Meadow Bank,2.3,3.6,5,1.57,places-found.csv
+Yarrowkabra,30.7,33.9,39,1.10,places-found.csv
+Lovely Lass,74.1,81.5,81,1.10,berbice-2-west-coast-berbice.json
+Expectation,83,92.1,91,1.11,berbice-2-west-coast-berbice.json
+Cotton Tree,89.1,98,96,1.10,berbice-2-west-coast-berbice.json
+Shieldstown,90.7,101,100,1.11,berbice-2-west-coast-berbice.json
+Mount Sinai,95.6,111.4,112,1.17,berbice-2-west-coast-berbice.json
+Overwinning,96.4,112.4,113,1.17,berbice-2-west-coast-berbice.json
+Ankersville,109.3,122.7,119,1.12,berbice-3-corentyne.json
+Miss Phoebe,110.3,124,121,1.12,berbice-3-corentyne.json
+No. 41 Java,130.9,145.4,140,1.11,berbice-3-corentyne.json
+Mary's Hope,28.3,32.9,37,1.16,berbice-1-east-coast-demerara.json
+Corriverton,152,171.9,165,1.13,berbice-3-corentyne.json
+Springlands,152.4,172.2,165,1.13,berbice-3-corentyne.json
+Noitgedacht,12.5,20,26,1.60,east-bank-demerara-places.json
+Liliendaal,3.8,5.5,9,1.45,places-found.csv
+Non Pareil,17,20.2,23,1.19,places-found.csv
+Good Faith,53,59.7,61,1.13,berbice-2-west-coast-berbice.json
+Sans Souci,55.2,61.8,63,1.12,berbice-2-west-coast-berbice.json
+Washington,64.2,71.1,71,1.11,berbice-2-west-coast-berbice.json
+Rising Sun,64.6,71.8,72,1.11,berbice-2-west-coast-berbice.json
+Experiment,80.3,88.6,88,1.10,berbice-2-west-coast-berbice.json
+Willemstad,84.1,93.2,92,1.11,berbice-2-west-coast-berbice.json
+Mon Choisi,87.5,96.1,94,1.10,berbice-2-west-coast-berbice.json
+Zee Zeight,88,96.7,95,1.10,berbice-2-west-coast-berbice.json
+Smythstown,94.7,110.6,110,1.17,berbice-2-west-coast-berbice.json
+Smythfield,95,109.9,110,1.16,berbice-2-west-coast-berbice.json
+Cumberland,96.1,108.6,108,1.13,berbice-2-west-coast-berbice.json
+Cane Field,96.9,109.4,109,1.13,berbice-2-west-coast-berbice.json
+Guava Bush,106.4,120.6,120,1.13,berbice-3-corentyne.json
+Bound Yard,109.2,122.9,121,1.13,berbice-3-corentyne.json
+Bangladesh,109.7,123.3,121,1.12,berbice-3-corentyne.json
+Bloomfield,112.6,125.9,122,1.12,berbice-3-corentyne.json
+Manchester,115,128.5,125,1.12,berbice-3-corentyne.json
+Friendship,15.4,18.4,21,1.19,berbice-1-east-coast-demerara.json
+KIlmarnock,122.2,135.8,131,1.11,berbice-3-corentyne.json
+Scottsburg,150.9,170.5,164,1.13,berbice-3-corentyne.json
+New Scheme,150.9,171.1,166,1.13,berbice-3-corentyne.json
+Princetown,151.4,171.2,165,1.13,berbice-3-corentyne.json
+Grant 1806,154.3,177,170,1.15,berbice-3-corentyne.json
+Grant 1805,154.5,177.3,170,1.15,berbice-3-corentyne.json
+Grant 1804,154.6,177.6,170,1.15,berbice-3-corentyne.json
+Grant 1803,154.8,177.9,170,1.15,berbice-3-corentyne.json
+Grant 1802,154.9,178.4,171,1.15,berbice-3-corentyne.json
+Grant 1651,155.2,179.5,172,1.16,berbice-3-corentyne.json
+Grant 1779,155.3,180.2,173,1.16,berbice-3-corentyne.json
+Robbstown,0.7,0.9,1,1.29,places-found.csv
+Eve Leary,1.8,1.9,3,1.06,places-found.csv
+Belle Vue,66.6,73.7,74,1.11,berbice-2-west-coast-berbice.json
+Airy Hall,51,57.7,59,1.13,berbice-2-west-coast-berbice.json
+Catherine,54.3,61.2,63,1.13,berbice-2-west-coast-berbice.json
+Belladrum,61.2,68.1,68,1.11,berbice-2-west-coast-berbice.json
+Lichfield,67.1,74.2,74,1.11,berbice-2-west-coast-berbice.json
+Trafalgar,72.6,80.6,81,1.11,berbice-2-west-coast-berbice.json
+Onverwagt,73.6,81.2,81,1.10,berbice-2-west-coast-berbice.json
+Woodlands,82.2,90.5,89,1.10,berbice-2-west-coast-berbice.json
+Inverness,83.6,92.8,92,1.11,berbice-2-west-coast-berbice.json
+Hermitage,95.7,107.2,105,1.12,berbice-2-west-coast-berbice.json
+Marysburg,101.6,114.8,112,1.13,berbice-3-corentyne.json
+Belvedere,106.4,119.9,117,1.13,berbice-3-corentyne.json
+Hampshire,107.2,120.6,117,1.13,berbice-3-corentyne.json
+Rose Hall,108.3,121.7,118,1.12,berbice-3-corentyne.json
+Free Yard,109,122.7,120,1.13,berbice-3-corentyne.json
+Liverpool,114.5,128,124,1.12,berbice-3-corentyne.json
+Ulverston,115.4,129,125,1.12,berbice-3-corentyne.json
+Adventure,56.2,62.9,64,1.12,berbice-2-west-coast-berbice.json
+Dead Tree,141.3,158,152,1.12,berbice-3-corentyne.json
+Dukestown,151.2,170.8,164,1.13,berbice-3-corentyne.json
+Line Path,153.8,175.7,169,1.14,berbice-3-corentyne.json
+MacKenzie,90.1,104,93,1.15,linden-1-places.json
+Madewini,32.8,35.5,42,1.08,places-found.csv
+Moblissa,82.4,91.7,82,1.11,places-found.csv
+Calcutta,53.7,60.8,62,1.13,berbice-2-west-coast-berbice.json
+Eldorado,60.7,67.6,68,1.11,berbice-2-west-coast-berbice.json
+Seafield,65.1,72.1,72,1.11,berbice-2-west-coast-berbice.json
+Moorpark,68.1,75.2,75,1.10,berbice-2-west-coast-berbice.json
+Kingelly,68.8,76,76,1.10,berbice-2-west-coast-berbice.json
+Britania,70.7,78,78,1.10,berbice-2-west-coast-berbice.json
+Armadale,75.8,83.7,83,1.10,berbice-2-west-coast-berbice.json
+St. John,76.4,83.9,83,1.10,berbice-2-west-coast-berbice.json
+Hopetown,76.8,84.4,84,1.10,berbice-2-west-coast-berbice.json
+Edderton,86.4,95.3,94,1.10,berbice-2-west-coast-berbice.json
+D'Edward,90.3,99.8,99,1.11,berbice-2-west-coast-berbice.json
+Rosignol,90.9,100.4,99,1.10,berbice-2-west-coast-berbice.json
+Voorburg,94.4,108.1,107,1.15,berbice-2-west-coast-berbice.json
+Susannah,96.1,108.6,107,1.13,berbice-2-west-coast-berbice.json
+Kendalls,97.2,109.3,107,1.12,berbice-2-west-coast-berbice.json
+Dunrobin,97.9,110.2,108,1.13,berbice-2-west-coast-berbice.json
+Resource,110.2,123.7,121,1.12,berbice-3-corentyne.json
+Auchlyne,113.3,126.7,123,1.12,berbice-3-corentyne.json
+Bush Lot,75.1,82.8,82,1.10,berbice-2-west-coast-berbice.json
+Sisters,97.3,120.6,125,1.24,berbice-2-west-coast-berbice.json
+Huntley,50.6,56.8,58,1.12,berbice-2-west-coast-berbice.json
+Weldaad,62.9,69.9,70,1.11,berbice-2-west-coast-berbice.json
+Cottage,67.5,74.7,75,1.11,berbice-2-west-coast-berbice.json
+Phoenix,68.4,75.5,75,1.10,berbice-2-west-coast-berbice.json
+Chester,70.3,77.7,77,1.11,berbice-2-west-coast-berbice.json
+Bohemia,97,108.9,107,1.12,berbice-2-west-coast-berbice.json
+Chesney,105.3,120.2,121,1.14,berbice-3-corentyne.json
+Haswell,109.7,123.2,120,1.12,berbice-3-corentyne.json
+Clifton,111.3,124.8,122,1.12,berbice-3-corentyne.json
+Hogstye,117.5,131.1,127,1.12,berbice-3-corentyne.json
+Limlair,118.4,131.9,128,1.11,berbice-3-corentyne.json
+Village,139.8,156.1,150,1.12,berbice-3-corentyne.json
+Dundee,51.7,58.4,60,1.13,berbice-2-west-coast-berbice.json
+Recess,53.4,60,61,1.12,berbice-2-west-coast-berbice.json
+Jacoba,67.8,74.9,75,1.10,berbice-2-west-coast-berbice.json
+Brahan,69.1,76.3,76,1.10,berbice-2-west-coast-berbice.json
+Yeovil,70,77.2,77,1.10,berbice-2-west-coast-berbice.json
+Tempie,71.2,78.5,78,1.10,berbice-2-west-coast-berbice.json
+Warren,97.4,109.7,108,1.13,berbice-2-west-coast-berbice.json
+Alness,116,129.6,126,1.12,berbice-3-corentyne.json
+Salton,116.5,130.2,126,1.12,berbice-3-corentyne.json
+Nurney,119.1,132.9,129,1.12,berbice-3-corentyne.json
+Bengal,131.3,145.8,141,1.11,berbice-3-corentyne.json
+Wismar,90,107.3,99,1.19,linden-1-places.json
+Linden,90.2,107.4,100,1.19,linden-1-places.json
+Wisroc,91.4,108.9,99,1.19,places-by-hand.csv
+Perth,48.8,56.4,61,1.16,berbice-2-west-coast-berbice.json
+Novar,52.4,59,60,1.13,berbice-2-west-coast-berbice.json
+Abary,54.8,61.3,62,1.12,berbice-2-west-coast-berbice.json
+Union,71.9,79.5,80,1.11,berbice-2-west-coast-berbice.json
+Canje,95.4,107.9,107,1.13,berbice-2-west-coast-berbice.json
+Topoo,107.2,121.6,120,1.13,berbice-3-corentyne.json
+Maida,121.9,135.5,131,1.11,berbice-3-corentyne.json
+Ross,69.5,76.7,76,1.10,berbice-2-west-coast-berbice.json
+Tain,110.8,124.2,121,1.12,berbice-3-corentyne.json
+John,111.8,125.4,122,1.12,berbice-3-corentyne.json
+Whim,113.7,127.4,124,1.12,berbice-3-corentyne.json
+Java,130.9,145.4,140,1.11,berbice-3-corentyne.json
+Better Hope North,8.3,9.7,11,1.17,berbice-1-east-coast-demerara.json
+Atlantic Garden,8.5,11.2,13,1.32,berbice-1-east-coast-demerara.json
+Brothers,8.8,11.1,14,1.26,berbice-1-east-coast-demerara.json
+Ujama,10.8,13.4,16,1.24,berbice-1-east-coast-demerara.json
+De Endragt,12.5,14.8,17,1.18,berbice-1-east-coast-demerara.json
+Courabane Park,14.4,17.4,20,1.21,berbice-1-east-coast-demerara.json
+La Reconnaisance,14.8,17.7,20,1.20,berbice-1-east-coast-demerara.json
+Vigilence,15.8,18.8,22,1.19,berbice-1-east-coast-demerara.json
+Coldingen,16.6,19.6,22,1.18,berbice-1-east-coast-demerara.json
+Nonpariel,17,20.2,23,1.19,berbice-1-east-coast-demerara.json
+Melanie Damisha,17.1,20.7,24,1.21,berbice-1-east-coast-demerara.json
+Elizabeth Hall,17.8,21,24,1.18,berbice-1-east-coast-demerara.json
+Bachelors Adventure,18.2,21.7,25,1.19,berbice-1-east-coast-demerara.json
+Logwood,19.5,23.2,26,1.19,berbice-1-east-coast-demerara.json
+Cove & John,21.8,25.4,28,1.17,berbice-1-east-coast-demerara.json
+Craig Milne,22.5,26.2,29,1.16,berbice-1-east-coast-demerara.json
+Nooten Zuil,23.3,26.9,30,1.15,berbice-1-east-coast-demerara.json
+Lowlands,23.7,27.4,31,1.16,berbice-1-east-coast-demerara.json
+Annsgrove,25,28.8,32,1.15,berbice-1-east-coast-demerara.json
+Orange Nassau,26.6,30.5,34,1.15,berbice-1-east-coast-demerara.json
+Mosquito Hall,28.4,32.7,37,1.15,berbice-1-east-coast-demerara.json
+Tranquility Hall,29.8,35.1,40,1.18,berbice-1-east-coast-demerara.json
+Hand-En-Veldt,29.9,35.7,40,1.19,berbice-1-east-coast-demerara.json
+Vereeniging,30,39.1,44,1.30,coast-1-places.json
+Helena No. 2,30.1,36.9,40,1.23,coast-1-places.json
+Helena No. 1,30.1,37.2,41,1.24,coast-1-places.json
+Belmont,42,48.1,50,1.15,berbice-2-west-coast-berbice.json
+Cambridge,30.2,35.8,41,1.19,berbice-1-east-coast-demerara.json
+Good Intent,30.3,35.9,41,1.18,berbice-1-east-coast-demerara.json
+Bygeval,30.8,38.3,43,1.24,coast-1-places.json
+Belvidere,34,39.7,42,1.17,berbice-2-west-coast-berbice.json
+De Hoop,34.2,40.7,45,1.19,berbice-2-west-coast-berbice.json
+De Vriend,34.4,41.1,46,1.19,berbice-2-west-coast-berbice.json
+La Jeanette,34.5,41.6,47,1.21,berbice-2-west-coast-berbice.json
+Manilla,34.5,40.2,43,1.17,berbice-2-west-coast-berbice.json
+Klyzenaar,34.6,41.9,48,1.21,berbice-2-west-coast-berbice.json
+Strangroen,34.8,40.6,43,1.17,berbice-2-west-coast-berbice.json
+Mes Delices,35.1,40.9,43,1.17,berbice-2-west-coast-berbice.json
+Content,35.6,41.3,44,1.16,berbice-2-west-coast-berbice.json
+Dantzig,35.9,41.7,44,1.16,berbice-2-west-coast-berbice.json
+Columbia,36.4,42.3,44,1.16,berbice-2-west-coast-berbice.json
+Glaziers Lust,36.8,42.7,45,1.16,berbice-2-west-coast-berbice.json
+Harmony Hall,37.5,43.3,45,1.15,berbice-2-west-coast-berbice.json
+Rebecca's Rust,37.7,43.5,46,1.15,berbice-2-west-coast-berbice.json
+Highdam,37.9,43.8,46,1.16,berbice-2-west-coast-berbice.json
+Carlton Hall,38.1,43.9,46,1.15,berbice-2-west-coast-berbice.json
+Carlton Hall Primary,38.2,44.1,46,1.15,berbice-2-west-coast-berbice.json
+Broomhall,38.6,44.5,47,1.15,berbice-2-west-coast-berbice.json
+Fairfiled,39.1,45,47,1.15,berbice-2-west-coast-berbice.json
+Bath,39.4,45.3,47,1.15,berbice-2-west-coast-berbice.json
+Quakers Hall,39.8,45.8,48,1.15,berbice-2-west-coast-berbice.json
+Zealand,40.6,46.6,48,1.15,berbice-2-west-coast-berbice.json
+Planters Hall,41.1,47,49,1.14,berbice-2-west-coast-berbice.json
+Perservance,42.4,48.5,51,1.14,berbice-2-west-coast-berbice.json
+Now or Never,43.2,49.2,51,1.14,berbice-2-west-coast-berbice.json
+Now,43.2,49.2,51,1.14,berbice-2-west-coast-berbice.json
+Never,43.2,49.2,51,1.14,berbice-2-west-coast-berbice.json
+Sarah,43.9,49.9,52,1.14,berbice-2-west-coast-berbice.json
+La Raisonable,46.2,52.4,54,1.13,berbice-2-west-coast-berbice.json
+Blenheim,46.6,53.7,57,1.15,berbice-2-west-coast-berbice.json
+Mary,47.2,53.4,55,1.13,berbice-2-west-coast-berbice.json
+No. 41,65.6,72.8,74,1.11,berbice-2-west-coast-berbice.json
+No. 40,66.1,73.2,73,1.11,berbice-2-west-coast-berbice.json
+No. 10,82.7,90.9,89,1.10,berbice-2-west-coast-berbice.json
+No. 9,83.3,91.6,90,1.10,berbice-2-west-coast-berbice.json
+No. 8,84.1,92.5,91,1.10,berbice-2-west-coast-berbice.json
+No. 6,85.2,93.6,92,1.10,berbice-2-west-coast-berbice.json
+No. 5,86,94.7,93,1.10,berbice-2-west-coast-berbice.json
+No. 4,86.7,95.2,93,1.10,berbice-2-west-coast-berbice.json
+No. 3,87.3,95.8,94,1.10,berbice-2-west-coast-berbice.json
+No. 7,94.6,105.8,104,1.12,berbice-2-west-coast-berbice.json
+West Canje,94.8,109.5,111,1.16,berbice-2-west-coast-berbice.json
+East Canje,94.9,107.4,106,1.13,berbice-2-west-coast-berbice.json
+No. 2,95,106.9,106,1.13,berbice-2-west-coast-berbice.json
+No. 11 or Treumeit,95.3,106.7,105,1.12,berbice-2-west-coast-berbice.json
+Treumeit,95.3,106.7,105,1.12,berbice-2-west-coast-berbice.json
+No. 13 or Hermitage,95.7,107.2,105,1.12,berbice-2-west-coast-berbice.json
+No. 39 or Gibraltar,102.8,118.1,118,1.15,berbice-3-corentyne.json
+Gibraltar,102.8,118.1,118,1.15,berbice-3-corentyne.json
+No. 1,103.2,116.5,114,1.13,berbice-3-corentyne.json
+No. 2 or Courtland,103.8,118.4,117,1.14,berbice-3-corentyne.json
+Courtland,103.8,118.4,117,1.14,berbice-3-corentyne.json
+No. 3 or Fyrish,104,117.7,115,1.13,berbice-3-corentyne.json
+Fyrish,104,117.7,115,1.13,berbice-3-corentyne.json
+No. 4 or KIlcoy Chesney,104.6,118.3,116,1.13,berbice-3-corentyne.json
+KIlcoy Chesney,104.6,118.3,116,1.13,berbice-3-corentyne.json
+No. 5 or Albion,105.2,118.8,116,1.13,berbice-3-corentyne.json
+Albion,105.2,118.8,116,1.13,berbice-3-corentyne.json
+No. 6 or Nigg,105.8,119.3,117,1.13,berbice-3-corentyne.json
+Nigg,105.8,119.3,117,1.13,berbice-3-corentyne.json
+No. 31 or Phiilippi,123,136.5,132,1.11,berbice-3-corentyne.json
+Phiilippi,123,136.5,132,1.11,berbice-3-corentyne.json
+No. 32 or Cromarty,123.6,137.1,133,1.11,berbice-3-corentyne.json
+Cromarty,123.6,137.1,133,1.11,berbice-3-corentyne.json
+No. 33 or Wellington Park,124.4,138,134,1.11,berbice-3-corentyne.json
+Wellington Park,124.4,138,134,1.11,berbice-3-corentyne.json
+No. 34 or Tarlogie,124.8,138.8,135,1.11,berbice-3-corentyne.json
+Tarlogie,124.8,138.8,135,1.11,berbice-3-corentyne.json
+No. 35 or Macedonia,125.8,139.8,135,1.11,berbice-3-corentyne.json
+Macedonia,125.8,139.8,135,1.11,berbice-3-corentyne.json
+No. 36 or Neville,126.9,140.7,136,1.11,berbice-3-corentyne.json
+Neville,126.9,140.7,136,1.11,berbice-3-corentyne.json
+No. 37 or Brighton,127.8,142.1,137,1.11,berbice-3-corentyne.json
+Brighton,127.8,142.1,137,1.11,berbice-3-corentyne.json
+No. 38 or Kiltairn,128.3,142.6,138,1.11,berbice-3-corentyne.json
+Kiltairn,128.3,142.6,138,1.11,berbice-3-corentyne.json
+No. 39 or Eversham,129,143.4,138,1.11,berbice-3-corentyne.json
+Eversham,129,143.4,138,1.11,berbice-3-corentyne.json
+No. 40 or Dingwall,130.1,144.5,139,1.11,berbice-3-corentyne.json
+Dingwall,130.1,144.5,139,1.11,berbice-3-corentyne.json
+No. 43 or Jappa,131.6,146.2,141,1.11,berbice-3-corentyne.json
+Jappa,131.6,146.2,141,1.11,berbice-3-corentyne.json
+No. 44 or Good Hope,132.6,147.4,142,1.11,berbice-3-corentyne.json
+No. 46,133.7,148.8,143,1.11,berbice-3-corentyne.json
+No. 47 or Rising Sun,134.4,149.9,145,1.12,berbice-3-corentyne.json
+No. 48 or Floyd Ward,134.8,150.6,145,1.12,berbice-3-corentyne.json
+Floyd Ward,134.8,150.6,145,1.12,berbice-3-corentyne.json
+No. 49 or Mary's Hope,135.4,151,145,1.12,berbice-3-corentyne.json
+No. 50 or Leeds,136.2,151.8,146,1.11,berbice-3-corentyne.json
+Leeds,136.2,151.8,146,1.11,berbice-3-corentyne.json
+No. 51,137.5,153.5,148,1.12,berbice-3-corentyne.json
+No. 52,138,154.1,148,1.12,berbice-3-corentyne.json
+No. 53,138.6,154.8,149,1.12,berbice-3-corentyne.json
+No. 54 or Union,139.1,155.5,150,1.12,berbice-3-corentyne.json
+No. 0,139.3,155.7,150,1.12,berbice-3-corentyne.json
+No. 56,140.2,156.9,151,1.12,berbice-3-corentyne.json
+No. 57,140.8,157.5,152,1.12,berbice-3-corentyne.json
+Dead Tree or Farm,141.3,158,152,1.12,berbice-3-corentyne.json
+No. 58,141.7,158.4,153,1.12,berbice-3-corentyne.json
+No. 59,142,158.8,153,1.12,berbice-3-corentyne.json
+No. 60,142.8,159.5,153,1.12,berbice-3-corentyne.json
+No. 61,143.4,160.1,154,1.12,berbice-3-corentyne.json
+No. 62,143.8,160.6,154,1.12,berbice-3-corentyne.json
+No. 63 or Benab,144.7,161.5,156,1.12,berbice-3-corentyne.json
+Benab,144.7,161.5,156,1.12,berbice-3-corentyne.json
+No. 64 or Babylon,145,162.2,156,1.12,berbice-3-corentyne.json
+Babylon,145,162.2,156,1.12,berbice-3-corentyne.json
+No. 65 or New Market,145.4,162.8,157,1.12,berbice-3-corentyne.json
+New Market,145.4,162.8,157,1.12,berbice-3-corentyne.json
+No. 66,145.9,163.5,157,1.12,berbice-3-corentyne.json
+No. 67,146.3,164.1,158,1.12,berbice-3-corentyne.json
+No. 68 or Carnarvon,146.9,164.8,159,1.12,berbice-3-corentyne.json
+Carnarvon,146.9,164.8,159,1.12,berbice-3-corentyne.json
+No. 69 or Friendship,147.3,165.6,159,1.12,berbice-3-corentyne.json
+No. 70 or Massiah,147.7,166.4,160,1.13,berbice-3-corentyne.json
+Massiah,147.7,166.4,160,1.13,berbice-3-corentyne.json
+No. 71 or Little Massiah,147.8,166.9,161,1.13,berbice-3-corentyne.json
+Little Massiah,147.8,166.9,161,1.13,berbice-3-corentyne.json
+No. 72 or Hong Kong,148.6,167.7,162,1.13,berbice-3-corentyne.json
+Hong Kong,148.6,167.7,162,1.13,berbice-3-corentyne.json
+No. 73 or Clonbrook or La Printemps,149,168.2,162,1.13,berbice-3-corentyne.json
+No. 74 or Stockholm or Balaam,149.3,168.6,162,1.13,berbice-3-corentyne.json
+Stockholm,149.3,168.6,162,1.13,berbice-3-corentyne.json
+Balaam,149.3,168.6,162,1.13,berbice-3-corentyne.json
+No. 75 or Spring Garden,149.8,169.3,162,1.13,berbice-3-corentyne.json
+Spring Garden,149.8,169.3,162,1.13,berbice-3-corentyne.json
+No. 76 or Harriet,150.2,171,165,1.14,berbice-3-corentyne.json
+Harriet,150.2,171,165,1.14,berbice-3-corentyne.json
+No. 79 or Kingston,152.5,173.6,167,1.14,berbice-3-corentyne.json
+No. 80,152.8,174.1,167,1.14,berbice-3-corentyne.json
+Vive La Force,15.8,23.7,29,1.50,coast-1-places.json
+Potosi,16.9,24.8,32,1.47,east-bank-demerara-places.json
+Reynstein,19.7,28.1,40,1.43,east-bank-demerara-places.json
+Brickery,20.2,22,27,1.09,east-bank-demerara-places.json
+Maria's Lodge,20.7,29,42,1.40,east-bank-demerara-places.json
+Support,20.9,22.8,27,1.09,east-bank-demerara-places.json
+Relief,21.5,23.6,29,1.10,east-bank-demerara-places.json
+Vreed en Stein,21.5,30,44,1.40,east-bank-demerara-places.json
+Catherina Sophia,22.2,30.8,46,1.39,east-bank-demerara-places.json
+L'incertitude,22.7,31.2,47,1.37,east-bank-demerara-places.json
+Pearl,25.2,27.5,32,1.09,east-bank-demerara-places.json
+T'huist Te Coverden,27.3,29.7,34,1.09,east-bank-demerara-places.json
+Den Huevel,29.5,32.1,37,1.09,east-bank-demerara-places.json
+Hyde Park,30.2,45.8,46,1.52,east-bank-essequibo-places.json
+Low Wood,45.4,52.9,56,1.17,linden-1-places.json
+St. Cuthbert's Mission,49.9,82,89,1.64,coast-1-places.json
+Silver Hill,74,82.6,76,1.12,linden-1-places.json
