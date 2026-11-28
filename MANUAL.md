@@ -788,6 +788,38 @@ through a rule written when every priced village was one an associate could
 reach and come back from. The pin check now skips the car-only places, as
 the delivery charge and the delivery list already did.
 
+### A village split in two is still that village
+
+A customer wrote **El Dorado** and was told it was not recognised. The
+spelling was never the problem — `Eldarado` matches by sound without
+trouble — the **space** was. The matcher works on whole words, so a name
+somebody splits in two is a pair of words that are not villages.
+
+| | |
+|---|---|
+| `Eldarado` | always worked, matched by sound |
+| `El Dorado` | **found nothing** |
+
+So after the ordinary lookup comes up empty, it tries once more with the
+spaces taken out of both sides. `El Dorado` is Eldorado, `george town` is
+Georgetown, `New Amster dam` is New Amsterdam, and `Lot 5 El Dorado` is an
+address in Eldorado — the house number comes off first, as it does
+everywhere else.
+
+**It is only ever reached when the answer would otherwise be nothing.** That
+is the whole safety of it: it can turn nothing into something and can never
+move an answer the tariff already gives, so no existing match and no
+existing ambiguity changes.
+
+**And no slack on the squeezed form** — exact, or by sound, and nothing
+more. Taking the spaces out already throws away the thing that keeps short
+names apart, and a letter of slack on top would start matching halves of
+other names. `el darado` — a space *and* a misspelling — is refused rather
+than guessed at.
+
+This was noticed when Berbice was priced and written down as a known gap in
+the *quote*. It was never a gap in the quote.
+
 ### The fares are measured by road, not by the line
 
 ```powershell
@@ -924,13 +956,12 @@ there is no service check on it, because somebody halfway through their
 shopping who asks what a car to Parika costs should be told, not moved to
 another counter first.
 
-**One known gap.** Spelling inside a word is matched on sound, as everywhere
-else in the tariff — `Georgtown`, `Diamand` and `Geogetown` all price. A
-space pushed into the middle of a name is not: `george town` is two words to
-the tariff and neither is a village, so it is honestly refused. The fix
-belongs in the matcher the whole base shares, and a quote that accepted
-names a *booking* would refuse is worse than the gap, because it prices a
-trip that cannot then be sold.
+**A space in the middle of a name is matched too** — see *A village split
+in two* below. It was not when Berbice was priced: `george town` was two
+words to the tariff and neither was a village, and that was written down
+here as a known gap on the reasoning that the fix belonged in the shared
+matcher. It did belong there. It took a customer being told *El Dorado* was
+not recognised to go and put it there.
 
 ### The area is what prices the trip
 

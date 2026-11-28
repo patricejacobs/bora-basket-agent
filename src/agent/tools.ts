@@ -2440,12 +2440,37 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
 
       ctx.outbound.push({ kind: 'text', text: quoteMessage(quote, lang) });
 
+      // And if there is no car to send but one is already going their way,
+      // that is said in the same breath as the price.
+      //
+      // Driving this on WhatsApp: the passenger asked for a car from
+      // Crabwood Creek, the agent called THIS tool rather than book_taxi,
+      // got the fare, and stopped — because this tool tells it to say
+      // nothing further, which is right. The offer was sitting inside
+      // book_taxi, so it never ran. Whether a passenger hears about the car
+      // coming back cannot depend on which tool the model reaches for
+      // first, so both of them say it.
+      let alsoDue = '';
+      if (quote.kind === 'priced' && !repo.anyoneOnDuty()) {
+        const due = carDueNear(quote.from, quote.to);
+        if (due) {
+          ctx.outbound.push(
+            comingFreeMessage(due, lang, config.store.timezone),
+          );
+          alsoDue =
+            ` They have also been told a car is due at ${due.leg.place}, finishing another trip,` +
+            ' and asked whether to hold it — in the base\'s own words. Do not promise that car,' +
+            ' do not name a time yourself, and wait for their answer.';
+        }
+      }
+
       // Said, and said properly, so there is nothing for the model to add.
       // It must not repeat the figure in its own words: a number read back
       // is a number that can come back wrong.
       const sent =
         'The base has told them, in its own words. Say nothing further about the figure' +
-        ' — do not repeat it, round it or explain it.';
+        ' — do not repeat it, round it or explain it.' +
+        alsoDue;
 
       switch (quote.kind) {
         case 'priced':

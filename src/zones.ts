@@ -475,6 +475,57 @@ export function findZone(text: string): ZoneLookup {
   return lookupZone(expandAliases(said));
 }
 
+/**
+ * A last try with the spaces taken out, both sides.
+ *
+ * The matcher works on whole words, so a name somebody splits in two is a
+ * pair of words that are not villages: **El Dorado** found nothing while
+ * Eldarado — the same name misspelled — was matched by sound without
+ * trouble. Reported by a customer, and the same fault as "george town" for
+ * Georgetown, which was noticed when Berbice was priced and left alone as a
+ * gap in the quote. It is not a gap in the quote. It is a gap here.
+ *
+ * Only ever reached when the answer would otherwise be "unknown", so it can
+ * turn nothing into something and can never change an answer the tariff
+ * already gives. That is the whole safety of it: no existing match, and no
+ * existing ambiguity, moves.
+ *
+ * Exact first, then by sound, and NO near-match slack. Collapsing the
+ * spaces already throws away the one thing that keeps short names apart,
+ * and a letter of slack on top of that would start matching halves of other
+ * names.
+ */
+function asOneWord(said: string): ZoneLookup {
+  // The house number goes first, as it does everywhere else in the shop:
+  // "Lot 5 El Dorado" is an address, and squeezing it whole would look for
+  // a village called lot5eldorado.
+  const door = /^(?:lot|plot|no[.]?|number|#)?[ ]*[0-9]+[a-z]?[ ,-]+/i;
+  const words = said.replace(door, '').trim();
+
+  const squeeze = (text: string): string => plain(text).replace(/ /g, '');
+  const asked = squeeze(words);
+  if (asked.length < 5 || !words.includes(' ')) return { kind: 'unknown' };
+
+  const exact: Zone[] = [];
+  const sounded: Zone[] = [];
+  for (const z of zones()) {
+    const theirs = squeeze(z.place);
+    if (theirs.length < 5) continue;
+    if (theirs === asked) exact.push(z);
+    else if (soundalike(theirs) === soundalike(asked)) sounded.push(z);
+  }
+
+  const hits = exact.length > 0 ? exact : sounded;
+  if (hits.length === 0) return { kind: 'unknown' };
+  if (hits.length > 1 && new Set(hits.map((z) => z.fee)).size > 1) {
+    return {
+      kind: 'ambiguous',
+      candidates: hits.slice(0, 4).map((z) => ({ ...z, exact: false, distance: 0 })),
+    };
+  }
+  return { kind: 'found', match: { ...hits[0]!, exact: false, distance: 0 } };
+}
+
 function lookupZone(said: string): ZoneLookup {
   const table = zones();
   if (table.length === 0) return { kind: 'unknown' };
@@ -561,7 +612,7 @@ function lookupZone(said: string): ZoneLookup {
   }
 
   const all = [...found.values()];
-  if (all.length === 0) return { kind: 'unknown' };
+  if (all.length === 0) return asOneWord(said);
 
   // The most specific name wins before the closest spelling does. A name that
   // accounts for more of what the customer wrote beats one that accounts for

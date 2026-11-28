@@ -120,31 +120,54 @@ export function buildTurnContext(phone: string): string {
 function taxiLine(phone: string): string | null {
   if (repo.getService(phone) !== 'taxi') return null;
 
-  // A trip already on the road is a different conversation from one being
-  // assembled. Somebody saying "actually, Buxton" about a booked taxi is
-  // changing it, not starting another — and the picker is no help, having
-  // cleared itself the moment the car was booked.
+  /**
+   * Nobody on duty is not the end of a taxi conversation any more.
+   *
+   * The time context says NO DELIVERY ASSOCIATE IS ON DUTY and tells the
+   * agent to say so before anything else. That is right for a basket and was
+   * wrong here: a car booked to Corriverton an hour ago is about to be
+   * standing there empty, and since no associate works past Mahaicony, that
+   * returning car is the only one a passenger in Berbice can be offered.
+   *
+   * Driving it on WhatsApp proved the point — the agent answered "there is
+   * nobody out on the road at the moment", never called book_taxi, and the
+   * offer inside book_taxi never ran. So this says to call the tool anyway.
+   * No figure and no time is handed to the model: the base says those
+   * itself, in its own words, and book_taxi still refuses to book.
+   */
+  const dutyNote = repo.anyoneOnDuty()
+    ? ''
+    : 'For a taxi, nobody on duty means no CHAUFFEUR is out and no car can be sent — not that nothing can be delivered.' +
+      ' Do NOT announce that and stop there: once you have both ends, call book_taxi anyway. A car may already be going' +
+      " their way on somebody else's trip, and if one is, the base tells them where it is due and when and asks whether" +
+      ' to hold it. Say nothing about a time or a place yourself.';
+
+  const withNote = (rest: string | null): string | null => {
+    const said = [dutyNote, rest ?? ''].filter(Boolean).join(' ');
+    return said === '' ? null : said;
+  };
+
   const live = repo.liveTaxi(phone);
   if (live) {
-    return `${live.orderNo} is already booked: ${live.pickup?.address || 'their pickup'} to ${live.address || 'their destination'}${live.quotedFare > 0 ? `, ${money(live.quotedFare)}` : ''}. If they name somewhere else they are CHANGING that trip, not booking another — call change_destination, which re-prices it and tells the driver. Never start a second booking unless they plainly ask for one.`;
+    return withNote(`${live.orderNo} is already booked: ${live.pickup?.address || 'their pickup'} to ${live.address || 'their destination'}${live.quotedFare > 0 ? `, ${money(live.quotedFare)}` : ''}. If they name somewhere else they are CHANGING that trip, not booking another — call change_destination, which re-prices it and tells the driver. Never start a second booking unless they plainly ask for one.`);
   }
 
   const { from, to } = repo.taxiPicks(phone);
-  if (!from && !to) return null;
+  if (!from && !to) return withNote(null);
 
   const fare = from && to ? fareBetween(from, to) : null;
   const settled = [from ? `pickup *${from}*` : null, to ? `destination *${to}*` : null]
     .filter(Boolean)
     .join(', ');
 
-  return [
+  return withNote([
     `This taxi already has its ${settled}, chosen off the place picker — treat that as said and do not ask for it again.`,
     from && to
       ? fare
         ? `The tariff prices the trip at ${money(fare.fee)}; book_taxi quotes it properly.`
         : 'The tariff cannot price that pair, so the driver agrees the fare.'
       : `Still needed: the ${from ? 'destination' : 'pickup'}.`,
-  ].join(' ');
+  ].join(' '));
 }
 
 /**

@@ -1,0 +1,309 @@
+order,name,km_from_georgetown,road_km,kind,priced
+1,Goedverwagting,7.3,13.1,hamlet,yes
+2,Sparendaam,7.7,13.0,hamlet,yes
+3,Plaisance,7.9,13.4,town,yes
+4,Better Hope,8.1,14.0,town,yes
+5,Better Hope North,8.3,9.7,hamlet,no
+6,Atlantic Garden,8.5,11.2,neighbourhood,no
+7,Vryheid's Lust,8.7,14.2,hamlet,yes
+8,Brothers,8.8,11.1,hamlet,no
+9,Montrose,9.2,15.9,neighbourhood,yes
+10,Felicity,9.3,15.3,hamlet,yes
+11,Le Ressouvenir,9.7,16.9,hamlet,yes
+12,Success,10.1,15.5,hamlet,yes
+13,Chateau Margot,10.6,16.2,hamlet,yes
+14,Ujama,10.8,13.4,neighbourhood,no
+15,La Bonne Intention,11,16.9,hamlet,yes
+16,Beterverwagting,11.1,17.6,hamlet,yes
+17,Triumph,11.7,17.5,town,yes
+18,Mon Repos,12.1,17.9,hamlet,yes
+19,De Endragt,12.5,14.8,hamlet,no
+20,Good Hope,12.9,18.8,hamlet,yes
+21,Lusignan,13.8,19.9,town,yes
+22,Annandale,14.3,20.0,hamlet,yes
+23,Courabane Park,14.4,17.4,neighbourhood,no
+24,La Reconnaisance,14.8,17.7,hamlet,no
+25,Buxton,15.1,21.6,town,yes
+26,Vigilence,15.8,18.8,hamlet,no
+27,Bladen Hall,16.1,22.5,hamlet,yes
+28,Strathspey,16.3,22.6,hamlet,yes
+29,Coldingen,16.6,19.6,hamlet,no
+30,Nonpariel,17,20.2,hamlet,no
+31,Melanie Damisha,17.1,20.7,neighbourhood,no
+32,Enterprise,17.5,24.7,hamlet,yes
+33,Elizabeth Hall,17.8,21.0,hamlet,no
+34,Bachelors Adventure,18.2,21.7,hamlet,no
+35,Paradise,18.6,25.0,city,yes
+36,Foulis,19.1,26.0,hamlet,yes
+37,Logwood,19.5,23.2,neighbourhood,no
+38,Enmore,19.7,26.4,town,yes
+39,Haslington,20.3,26.8,hamlet,yes
+40,Nabaclis,21.2,27.6,town,yes
+41,Cove & John,21.8,25.4,hamlet,no
+42,Craig Milne,22.5,26.2,neighbourhood,no
+43,Victoria,22.6,29.0,hamlet,yes
+44,Belfield,22.8,30.3,hamlet,yes
+45,Nooten Zuil,23.3,26.9,hamlet,no
+46,Lowlands,23.7,27.4,hamlet,no
+47,Two Friends,24.5,10.1,neighbourhood,yes
+48,Dochfour,24.7,32.1,hamlet,yes
+49,Annsgrove,25,28.8,hamlet,no
+50,Clonbrook,25.3,33.5,hamlet,yes
+51,Bee Hive,25.8,32.6,hamlet,yes
+52,Greenfield,26.1,34.3,hamlet,yes
+53,Orange Nassau,26.6,30.5,hamlet,no
+54,Unity,27.5,36.3,hamlet,yes
+55,Mary's Hope,28.3,32.9,hamlet,yes
+56,Mosquito Hall,28.4,32.7,hamlet,no
+57,Tranquility Hall,29.8,35.1,hamlet,no
+58,Mahaica,29.9,38.0,town,yes
+59,Hand-En-Veldt,29.9,35.7,hamlet,no
+60,Vereeniging,30,39.1,hamlet,no
+61,Helena No. 2,30.1,36.9,hamlet,no
+62,Helena No. 1,30.1,37.2,hamlet,no
+63,Belmont,30.2,48.1,hamlet,no
+64,Cambridge,30.2,35.8,hamlet,no
+65,Good Intent,30.3,35.9,hamlet,no
+66,Supply,30.8,20.7,hamlet,yes
+67,Bygeval,30.8,38.3,hamlet,no
+68,Belvidere,34,39.7,hamlet,no
+69,De Hoop,34.2,40.7,hamlet,no
+70,De Vriend,34.4,41.1,hamlet,no
+71,La Jeanette,34.5,41.6,hamlet,no
+72,Manilla,34.5,40.2,hamlet,no
+73,Klyzenaar,34.6,41.9,hamlet,no
+74,De Kinderen,34.7,48.7,hamlet,yes
+75,Strangroen,34.8,40.6,hamlet,no
+76,Mes Delices,35.1,40.9,hamlet,no
+77,Content,35.6,41.3,hamlet,no
+78,Dantzig,35.9,41.7,hamlet,no
+79,Columbia,36.4,42.3,hamlet,no
+80,Glaziers Lust,36.8,42.7,hamlet,no
+81,Harmony Hall,37.5,43.3,hamlet,no
+82,Rebecca's Rust,37.7,43.5,hamlet,no
+83,Highdam,37.9,43.8,hamlet,no
+84,Carlton Hall,38.1,43.9,hamlet,no
+85,Carlton Hall Primary,38.2,44.1,hamlet,no
+86,Broomhall,38.6,44.5,hamlet,no
+87,Fairfiled,39.1,45.0,hamlet,no
+88,Bath,39.4,45.3,hamlet,no
+89,Quakers Hall,39.8,45.8,hamlet,no
+90,Zealand,40.6,46.6,hamlet,no
+91,Planters Hall,41.1,47.0,hamlet,no
+92,Perservance,42.4,48.5,hamlet,no
+93,Now or Never,43.2,49.2,hamlet,no
+94,Sarah,43.9,49.9,hamlet,no
+95,La Raisonable,46.2,52.4,hamlet,no
+96,Blenheim,46.6,53.7,hamlet,no
+97,Mahaicony,47.2,57.0,town,yes
+98,Mary,47.2,53.4,hamlet,no
+99,Zes Kinderen,47.6,55.0,hamlet,yes
+100,Perth,48.8,56.4,town,yes
+101,Grove,49.7,35.3,hamlet,yes
+102,Huntley,50.6,56.8,hamlet,yes
+103,Airy Hall,51,57.7,hamlet,yes
+104,Dundee,51.7,58.4,town,yes
+105,Novar,52.4,59.0,hamlet,yes
+106,Good Faith,53,59.7,hamlet,yes
+107,Recess,53.4,60.0,hamlet,yes
+108,Calcutta,53.7,60.8,hamlet,yes
+109,Catherine,54.3,61.2,hamlet,yes
+110,Abary,54.8,61.3,hamlet,yes
+111,Sans Souci,55.2,61.8,hamlet,yes
+112,Eldorado,60.7,67.6,hamlet,yes
+113,Belladrum,61.2,68.1,town,yes
+114,Golden Fleece,62.3,69.2,hamlet,yes
+115,Weldaad,62.9,69.9,hamlet,yes
+116,Hope,63.6,26.6,hamlet,yes
+117,Washington,64.2,71.1,hamlet,yes
+118,Rising Sun,64.6,71.8,hamlet,yes
+119,Seafield,65.1,72.1,hamlet,yes
+120,No. 41,65.6,72.8,hamlet,no
+121,No. 40,66.1,73.2,hamlet,no
+122,Belle Vue,66.6,73.7,hamlet,yes
+123,Lichfield,67.1,74.2,town,yes
+124,Cottage,67.5,74.7,hamlet,yes
+125,Jacoba,67.8,74.9,hamlet,yes
+126,Moorpark,68.1,75.2,hamlet,yes
+127,Phoenix,68.4,75.5,hamlet,yes
+128,Kingelly,68.8,76.0,hamlet,yes
+129,Brahan,69.1,76.3,hamlet,yes
+130,Ross,69.5,76.7,hamlet,yes
+131,Yeovil,70,77.2,hamlet,yes
+132,Chester,70.3,77.7,hamlet,yes
+133,Britania,70.7,78.0,hamlet,yes
+134,Tempie,71.2,78.5,hamlet,yes
+135,Union,71.9,79.5,hamlet,yes
+136,Trafalgar,72.6,80.6,hamlet,yes
+137,Second Compound,73.3,81.5,hamlet,yes
+138,Onverwagt,73.6,81.2,hamlet,yes
+139,Lovely Lass,74.1,81.5,hamlet,yes
+140,Armadale,75.8,83.7,hamlet,yes
+141,St. John,76.4,83.9,hamlet,yes
+142,Hopetown,76.8,84.4,hamlet,yes
+143,Onderneeming,77.2,84.8,hamlet,yes
+144,Fort Wellington,77.8,85.3,city,yes
+145,Naarstigheid,78.4,85.9,hamlet,yes
+146,Experiment,80.3,88.6,hamlet,yes
+147,Waterloo Jib,80.5,88.5,hamlet,yes
+148,Woodley Park,80.8,89.2,town,yes
+149,Woodlands,82.2,90.5,hamlet,yes
+150,No. 10,82.7,90.9,hamlet,no
+151,Friends Retreat,83,91.2,hamlet,yes
+152,Expectation,83,92.1,hamlet,yes
+153,No. 9,83.3,91.6,hamlet,no
+154,Inverness,83.6,92.8,hamlet,yes
+155,No. 8,84.1,92.5,town,no
+156,Willemstad,84.1,93.2,hamlet,yes
+157,No. 6,85.2,93.6,hamlet,no
+158,Zeelugt,85.9,36.6,hamlet,yes
+159,No. 5,86,94.7,hamlet,no
+160,Edderton,86.4,95.3,hamlet,yes
+161,No. 4,86.7,95.2,hamlet,no
+162,No. 3,87.3,95.8,hamlet,no
+163,Mon Choisi,87.5,96.1,hamlet,yes
+164,Zee Zeight,88,96.7,hamlet,yes
+165,Cotton Tree,89.1,98.0,hamlet,yes
+166,D'Edward,90.3,99.8,hamlet,yes
+167,Shieldstown,90.7,101.0,hamlet,yes
+168,Rosignol,90.9,100.4,town,yes
+169,Voorburg,94.4,108.1,hamlet,yes
+170,No. 7,94.6,105.8,hamlet,no
+171,Smythstown,94.7,110.6,hamlet,yes
+172,Sheet Anchor,94.8,108.0,hamlet,yes
+173,West Canje,94.8,109.5,neighbourhood,no
+174,East Canje,94.9,107.4,hamlet,no
+175,Vryman's Erven,94.9,110.4,hamlet,yes
+176,New Amsterdam,95,110.7,city,yes
+177,No. 2,95,106.9,hamlet,no
+178,Smythfield,95,109.9,hamlet,yes
+179,No. 11 or Treumeit,95.3,106.7,hamlet,no
+180,Stanleytown,95.3,18.1,hamlet,yes
+181,Canje,95.4,107.9,hamlet,yes
+182,Stanleytown Savannah,95.6,112.0,hamlet,yes
+183,Mount Sinai,95.6,111.4,hamlet,yes
+184,No. 13 or Hermitage,95.7,107.2,hamlet,no
+185,Cumberland,96.1,108.6,town,yes
+186,No. 15 Susannah,96.1,108.6,hamlet,yes
+187,Overwinning,96.4,112.4,hamlet,yes
+188,Cane Field,96.9,109.4,town,yes
+189,No. 17 Bohemia,97,108.9,town,yes
+190,No. 19 Kendalls,97.2,109.3,hamlet,yes
+191,No. 21 Warren,97.4,109.7,hamlet,yes
+192,No. 23 Dunrobin,97.9,110.2,hamlet,yes
+193,No. 33 East Lothian,100.7,113.9,hamlet,yes
+194,No. 35 Marysburg,101.6,114.8,hamlet,yes
+195,No. 39 or Gibraltar,102.8,118.1,hamlet,no
+196,No. 1,103.2,116.5,hamlet,no
+197,No. 2 or Courtland,103.8,118.4,hamlet,no
+198,No. 3 or Fyrish,104,117.7,hamlet,no
+199,No. 4 or KIlcoy Chesney,104.6,118.3,hamlet,no
+200,No. 5 or Albion,105.2,118.8,town,no
+201,Chesney,105.3,120.2,hamlet,yes
+202,No. 6 or Nigg,105.8,119.3,hamlet,no
+203,Belvedere,106.4,119.9,hamlet,yes
+204,Guava Bush,106.4,120.6,hamlet,yes
+205,Hampshire,107.2,120.6,hamlet,yes
+206,Topoo,107.2,121.6,hamlet,yes
+207,Williamsburg,107.5,121.0,hamlet,yes
+208,Rose Hall,108.3,121.7,town,yes
+209,Portuguese Quarter,108.7,122.2,hamlet,yes
+210,Port Mourant,108.9,122.2,town,yes
+211,Free Yard,109,122.7,neighbourhood,yes
+212,Bound Yard,109.2,122.9,hamlet,yes
+213,Ankersville,109.3,122.7,hamlet,yes
+214,Haswell,109.7,123.2,hamlet,yes
+215,Bangladesh,109.7,123.3,neighbourhood,yes
+216,Resource,110.2,123.7,hamlet,yes
+217,Miss Phoebe,110.3,124.0,hamlet,yes
+218,Tain,110.8,124.2,hamlet,yes
+219,Clifton,111.3,124.8,hamlet,yes
+220,John,111.8,125.4,hamlet,yes
+221,Bloomfield,112.6,125.9,town,yes
+222,Letter Kenny,112.8,126.2,hamlet,yes
+223,Auchlyne,113.3,126.7,hamlet,yes
+224,Whim,113.7,127.4,hamlet,yes
+225,Lancaster,114.1,37.0,hamlet,yes
+226,Liverpool,114.5,128.0,hamlet,yes
+227,Manchester,115,128.5,hamlet,yes
+228,Ulverston,115.4,129.0,hamlet,yes
+229,Alness,116,129.6,town,yes
+230,Salton,116.5,130.2,hamlet,yes
+231,Hogstye,117.5,131.1,hamlet,yes
+232,Adventure,118,62.9,hamlet,yes
+233,Limlair,118.4,131.9,hamlet,yes
+234,Friendship,118.8,18.4,hamlet,yes
+235,Nurney,119.1,132.9,hamlet,yes
+236,Kildonan Ketting,119.5,133.1,town,yes
+237,Bush Lot,120.2,82.8,hamlet,yes
+238,Bush Lot Farm,121.6,135.1,hamlet,yes
+239,Maida,121.9,135.5,hamlet,yes
+240,KIlmarnock,122.2,135.8,hamlet,yes
+241,No. 31 or Phiilippi,123,136.5,hamlet,no
+242,No. 32 or Cromarty,123.6,137.1,hamlet,no
+243,No. 33 or Wellington Park,124.4,138.0,hamlet,no
+244,No. 34 or Tarlogie,124.8,138.8,town,no
+245,No. 35 or Macedonia,125.8,139.8,hamlet,no
+246,No. 36 or Neville,126.9,140.7,hamlet,no
+247,No. 37 or Brighton,127.8,142.1,hamlet,no
+248,No. 38 or Kiltairn,128.3,142.6,hamlet,no
+249,No. 39 or Eversham,129,143.4,town,no
+250,No. 40 or Dingwall,130.1,144.5,hamlet,no
+251,No. 41 Java,130.9,145.4,hamlet,yes
+252,No. 42 Bengal,131.3,145.8,hamlet,yes
+253,No. 43 or Jappa,131.6,146.2,hamlet,no
+254,No. 44 or Good Hope,132.6,147.4,hamlet,no
+255,Number 45 Village,133.2,148.1,hamlet,yes
+256,No. 46,133.7,148.8,hamlet,no
+257,No. 47 or Rising Sun,134.4,149.9,town,no
+258,No. 48 or Floyd Ward,134.8,150.6,hamlet,no
+259,No. 49 or Mary's Hope,135.4,151.0,hamlet,no
+260,No. 50 or Leeds,136.2,151.8,hamlet,no
+261,No. 51,137.5,153.5,hamlet,no
+262,No. 52,138,154.1,hamlet,no
+263,No. 53,138.6,154.8,hamlet,no
+264,No. 54 or Union,139.1,155.5,town,no
+265,No. 0,139.3,155.7,hamlet,no
+266,Number 55 Village,139.8,156.1,hamlet,yes
+267,No. 56,140.2,156.9,hamlet,no
+268,No. 57,140.8,157.5,hamlet,no
+269,Dead Tree or Farm,141.3,158.0,hamlet,no
+270,No. 58,141.7,158.4,hamlet,no
+271,No. 59,142,158.8,hamlet,no
+272,No. 60,142.8,159.5,hamlet,no
+273,No. 61,143.4,160.1,hamlet,no
+274,No. 62,143.8,160.6,hamlet,no
+275,No. 63 or Benab,144.7,161.5,hamlet,no
+276,No. 64 or Babylon,145,162.2,hamlet,no
+277,No. 65 or New Market,145.4,162.8,hamlet,no
+278,No. 66,145.9,163.5,hamlet,no
+279,No. 67,146.3,164.1,hamlet,no
+280,No. 68 or Carnarvon,146.9,164.8,hamlet,no
+281,No. 69 or Friendship,147.3,165.6,hamlet,no
+282,No. 70 or Massiah,147.7,166.4,hamlet,no
+283,No. 71 or Little Massiah,147.8,166.9,hamlet,no
+284,No. 72 or Hong Kong,148.6,167.7,hamlet,no
+285,No. 73 or Clonbrook or La Printemps,149,168.2,hamlet,no
+286,No. 74 or Stockholm or Balaam,149.3,168.6,hamlet,no
+287,No. 75 or Spring Garden,149.8,169.3,hamlet,no
+288,No. 76 or Harriet,150.2,171.0,hamlet,no
+289,Scottsburg,150.9,170.5,hamlet,yes
+290,No. 77 New Scheme,150.9,171.1,hamlet,yes
+291,Dukestown,151.2,170.8,hamlet,yes
+292,Princetown,151.4,171.2,hamlet,yes
+293,Number 78 Eliza and Mary,151.8,171.8,hamlet,yes
+294,Corriverton,152,171.9,town,yes
+295,Queenstown,152.3,5.3,village,yes
+296,Springlands,152.4,172.2,hamlet,yes
+297,No. 79 or Kingston,152.5,173.6,hamlet,no
+298,No. 80,152.8,174.1,hamlet,no
+299,Line Path,153.8,175.7,hamlet,yes
+300,Grant 1806,154.3,177.0,hamlet,yes
+301,Grant 1805,154.5,177.3,hamlet,yes
+302,Grant 1804,154.6,177.6,hamlet,yes
+303,Grant 1803,154.8,177.9,hamlet,yes
+304,Crabwood Creek,154.8,178.3,town,yes
+305,Grant 1802,154.9,178.4,hamlet,yes
+306,Grant 1651,155.2,179.5,hamlet,yes
+307,Grant 1779,155.3,180.2,hamlet,yes
+308,Moleson Creek,157.6,184.5,hamlet,yes

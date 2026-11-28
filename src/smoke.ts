@@ -15618,6 +15618,48 @@ section('A street named after a village is still a street');
   check('but a street with that village in its name is',
     streetKey('Diamond New Scheme') !== '', streetKey('Diamond New Scheme'));
 }
+section('A village split in two is still that village');
+{
+  const { findZone: zoneOf2 } = await import('./zones.ts');
+  const named = (text: string): string => {
+    const found = zoneOf2(text);
+    return found.kind === 'found' ? found.match.place : found.kind;
+  };
+
+  // Reported by a customer: *El Dorado* was not recognised. The spelling
+  // was never the problem — "Eldarado" matches by sound — the SPACE was.
+  // The matcher works on whole words, so a name somebody splits in two is a
+  // pair of words that are not villages.
+  check('the misspelling always worked', named('Eldarado') === 'Eldorado', named('Eldarado'));
+  check('and now the space does too', named('El Dorado') === 'Eldorado', named('El Dorado'));
+  check('either case', named('el dorado') === 'Eldorado', named('el dorado'));
+  check('with a house number in front, as an address has',
+    named('Lot 5 El Dorado') === 'Eldorado', named('Lot 5 El Dorado'));
+
+  // The same fault was noticed when Berbice was priced, written down as a
+  // known gap, and left. It was not a gap in the quote.
+  check('george town is Georgetown', named('george town') === 'Georgetown', named('george town'));
+  check('and New Amster dam is New Amsterdam',
+    named('New Amster dam') === 'New Amsterdam', named('New Amster dam'));
+
+  // It is only ever reached when the answer would otherwise be nothing, so
+  // it cannot move an answer the tariff already gives.
+  check('names already matched are untouched',
+    named('Mon Repos') === 'Mon Repos' &&
+      named('Vreed-en-Hoop') === 'Vreed-en-Hoop' &&
+      named('Beterverwagting') === 'Beterverwagting',
+    [named('Mon Repos'), named('Vreed-en-Hoop'), named('Beterverwagting')].join('|'));
+  check('and an address that is not a place still is not',
+    named('by the big mango tree') === 'unknown', named('by the big mango tree'));
+  check('nor is a street',
+    named('Lot 20 Garnet Street') === 'unknown', named('Lot 20 Garnet Street'));
+
+  // No slack on the squeezed form: taking the spaces out already throws
+  // away what keeps short names apart, and a letter on top of that would
+  // start matching halves of other names.
+  check('a misspelling AND a space is refused rather than guessed',
+    named('el darado') === 'unknown', named('el darado'));
+}
 section('A street spelled wrong is still that street');
 {
   const nl10 = String.fromCharCode(10);
@@ -16439,13 +16481,16 @@ section('A price asked before booking is a price given');
   check('a misspelled end is still priced',
     sloppy.kind === 'priced' && sloppy.fee === 1800, JSON.stringify(sloppy));
 
-  // A space pushed into the middle of a name is NOT matched — "george town"
-  // is two words to the tariff and neither is a village. Left alone on
-  // purpose: the fix belongs in the matcher the whole shop shares, and a
-  // quote that accepted names a booking would refuse is worse than this,
-  // because it prices a trip that cannot then be sold.
-  check('but a name split in two is honestly refused',
-    quoteTrip('george town', 'Diamond').kind === 'unknown',
+  // A space pushed into the middle of a name is matched now too.
+  //
+  // It was not, and this check used to say so and call it deliberate: the
+  // fix belonged in the matcher the whole base shares, so a quote that
+  // accepted names a booking would refuse would have been worse. Then a
+  // customer wrote *El Dorado* and was told it was not recognised — while
+  // "Eldarado", the same name misspelled, matched by sound without trouble.
+  // A gap in the quote was never what it was. It was a gap in the matcher.
+  check('a name split in two is matched',
+    quoteTrip('george town', 'Diamond').kind === 'priced',
     JSON.stringify(quoteTrip('george town', 'Diamond')));
 
   // A name that means two places is a real question, and the two answers
