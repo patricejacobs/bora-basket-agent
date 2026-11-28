@@ -214,6 +214,14 @@ for (let i = 0; i < wanted.length; i += BATCH) {
       straightKm: Math.round(straight(FROM, p) * 10) / 10,
       roadKm: Math.round((metres / 1000) * 10) / 10,
       minutes: Math.round((seconds ?? 0) / 60),
+      // Kept with the distance, because the shop has nothing else that
+      // knows where these places are: `places-found.csv` covers the 151
+      // reviewed long ago, and everything priced since was located from the
+      // map for this file and then forgotten. Without them a car coming
+      // free at Corriverton cannot be matched to a passenger at Crabwood
+      // Creek, four kilometres away.
+      lat: p.lat,
+      lon: p.lon,
       source: note.get(p.place.toLowerCase()) ?? '',
     });
   });
@@ -221,11 +229,13 @@ for (let i = 0; i < wanted.length; i += BATCH) {
 }
 
 /* ------------------------------------------------------------- written down */
-const lines = ['place,straight_km,road_km,minutes,road_over_straight,located_from'];
+const lines = [
+  'place,straight_km,road_km,minutes,road_over_straight,lat,lon,located_from,status',
+];
 for (const m of measured) {
   const ratio = m.straightKm > 0 ? (m.roadKm / m.straightKm).toFixed(2) : '';
   lines.push(
-    [m.place, m.straightKm, m.roadKm, m.minutes, ratio, m.source].join(','),
+    [m.place, m.straightKm, m.roadKm, m.minutes, ratio, m.lat, m.lon, m.source, 'ok'].join(','),
   );
 }
 fs.writeFileSync('./data/road-distances-added.csv', lines.join('\n') + '\n', 'utf8');

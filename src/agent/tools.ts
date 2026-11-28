@@ -4,6 +4,7 @@ import * as repo from '../db/repo.ts';
 import { recordTurnedAway } from '../waiting-list.ts';
 import { proposeDestinationToDriver } from '../dispatch.ts';
 import { pickupLooksWrong, askWhichArea } from '../taxi-pickup.ts';
+import { noteCarGoingOut, carDueNear, comingFreeMessage } from '../return-leg.ts';
 import { quoteTrip, quoteMessage } from '../taxi-quote.ts';
 import type { OutboundMessage } from '../channels/types.ts';
 import {
@@ -2506,6 +2507,35 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           from && to ? `${from} to ${to}` : from || to,
           JSON.stringify({ from, to }),
         );
+
+        // Before saying there is no car: there may be one already going
+        // their way, finishing somebody else's trip.
+        //
+        // This is the only way the far end gets served at all. Nobody is
+        // based past Mahaicony, so "nobody is on duty" was the honest and
+        // final answer to every passenger in Berbice — while a car booked
+        // to Corriverton an hour ago is about to be standing there empty,
+        // three hours from home.
+        const due = from ? carDueNear(from, to) : null;
+        if (due) {
+          ctx.outbound.push(
+            comingFreeMessage(due, languageFor(ctx.phone), config.store.timezone),
+          );
+          return ok({
+            booked: false,
+            nobody_on_duty: true,
+            car_due_at: due.leg.place,
+            car_due_when: due.leg.freeAt,
+            km_from_them: due.km,
+            next:
+              'The base has told them a car is due near them and asked whether to hold it,' +
+              ' in its own words — say nothing further about the time or the place, and do' +
+              ' not promise the car. It is somebody else\'s trip finishing and it may run' +
+              ' late. Wait for their answer. If they say yes, call request_staff_help so a' +
+              ' person can arrange it with the chauffeur; there is no booking to make here.',
+          });
+        }
+
         return fail('Cannot book a car — nobody is on duty, so there is no car to send. ' + SAY_IT_THIS_WAY);
       }
 
@@ -2781,6 +2811,13 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       void offerNearestFirst(job.orderNo).catch((err) =>
         console.error('[tools] could not offer the taxi:', err),
       );
+
+      // A car is now going out there, so the base knows where one will be
+      // free and roughly when. That is the only way the far end gets served
+      // at all: nobody is based past Mahaicony, so a passenger in Berbice
+      // can only be carried by a car that happens to be out that way — and
+      // after this booking, one is.
+      noteCarGoingOut(job.orderNo);
 
       // What the passenger is told now the car is booked.
       //

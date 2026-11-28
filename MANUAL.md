@@ -733,6 +733,61 @@ No. 58, No. 59, No. 60, No. 61, No. 62, No. 66, No. 67, No. 80
 goes out to every associate in Georgetown. A stand out there is what makes
 the band mean anything — see **`stand`** above.
 
+### The car that is already going out there
+
+A trip to Moleson Creek is **$18,500 for two hours fifty-seven minutes** —
+and then the same drive back with nobody in the car. The tariff charges for
+one direction because that is all a customer buys, and nothing anywhere knew
+about the other one.
+
+It matters most where nobody is based. **No associate works past
+Mahaicony**, so a passenger in Berbice could not be sent a car at all, and
+the honest answer to them was *"nobody is on duty"* — while a car booked to
+Corriverton an hour earlier was about to be standing there empty, three
+hours from home.
+
+So a booked trip now puts a car on a board, with where it will be and
+roughly when, and a passenger out that way is told:
+
+```
+🚕 Nobody is out your way at the moment — but a car is due at *Corriverton*
+   around *3:57 pm*, finishing another trip.
+
+   Shall I ask them to pick you up after? I will come straight back to you
+   either way.
+```
+
+```powershell
+returns
+```
+
+shows staff the same board. Three rules hold it down:
+
+- **Nothing is promised.** The time is worked out from the road distances
+  and the trip has not happened yet, so every message says *due*, never
+  *will be*, and names it as somebody else's trip finishing. The model is
+  told in as many words not to promise the car.
+- **One car, one passenger.** The claim is a write that fails if somebody
+  else got there first — two people told the same car is coming is one
+  person left on a road.
+- **It is only an offer.** Nothing here books anything. It answers a
+  question that used to have no answer, and the passenger decides.
+
+A car found **near** the pickup counts, not only one at the same place: a
+passenger at Crabwood Creek is served by a car finishing at Corriverton four
+kilometres away, and the far end has too few named places for anything
+stricter to answer anybody. An ended trip comes off the board at once —
+delivered, cancelled or returned — because a stale row sends somebody to a
+kerb to meet nobody.
+
+**And a hole this opened in the taxi-only rule, found by the suite.** Pins
+are checked against the tariff, and *any* priced village counted as somewhere
+the base serves — so with Berbice priced, a pin at New Amsterdam was
+"served" and **a grocery order to it was accepted**: 111 km, taxi-only,
+through a rule written when every priced village was one an associate could
+reach and come back from. The pin check now skips the car-only places, as
+the delivery charge and the delivery list already did.
+
 ### The fares are measured by road, not by the line
 
 ```powershell

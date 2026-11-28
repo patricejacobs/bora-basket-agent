@@ -183,6 +183,10 @@ const STRINGS: Record<Language, Dictionary> = {
     taxi_driver_outside:
       '🚕 Your chauffeur is outside and will say your safety code *{code}* before you get in.',
     taxi_driver_outside_nocode: '🚕 Your chauffeur is outside.',
+    taxi_car_due:
+      '🚕 Nobody is out your way at the moment — but a car is due at *{place}* around *{clock}*, finishing another trip.{nl}{nl}Shall I ask them to pick you up after? I will come straight back to you either way.',
+    taxi_car_due_nofare:
+      '🚕 Nobody is out your way at the moment — but a car is due at *{place}* around *{clock}*, finishing another trip.{nl}{nl}Shall I ask them to pick you up after?',
     taxi_safety_code: '🔐 Your safety code is *{code}*. The chauffeur will say these four digits to you before you get in. If they say anything else, do not get into the car — message us.',
     // Reward points. Said in points, because that is what the shop promised,
     // with the money beside it so nobody has to work out what a point is.
@@ -452,6 +456,10 @@ const STRINGS: Record<Language, Dictionary> = {
     taxi_driver_outside:
       '🚕 Su chófer está afuera y le dirá su código de seguridad *{code}* antes de que suba.',
     taxi_driver_outside_nocode: '🚕 Su chófer está afuera.',
+    taxi_car_due:
+      '🚕 Por ahora no hay nadie por su zona, pero un coche llega a *{place}* hacia las *{clock}*, terminando otro viaje.{nl}{nl}¿Le pido que le recoja después? De cualquier modo le aviso.',
+    taxi_car_due_nofare:
+      '🚕 Por ahora no hay nadie por su zona, pero un coche llega a *{place}* hacia las *{clock}*, terminando otro viaje.{nl}{nl}¿Le pido que le recoja después?',
     taxi_safety_code: '🔐 Su código de seguridad es *{code}*. El chófer le dirá estas cuatro cifras antes de que suba. Si dice otras, no suba al coche — escríbanos.',
     points_earned: '⭐ *+{points} puntos* por esta entrega.',
     points_welcome: '🎁 *+{points} puntos* de bienvenida — gracias por su primer pedido.',
@@ -693,6 +701,10 @@ const STRINGS: Record<Language, Dictionary> = {
     taxi_driver_outside:
       '🚕 O seu chofer está lá fora e vai dizer-lhe o seu código de segurança *{code}* antes de entrar.',
     taxi_driver_outside_nocode: '🚕 O seu chofer está lá fora.',
+    taxi_car_due:
+      '🚕 Por agora não há ninguém na sua zona, mas um carro chega a *{place}* por volta das *{clock}*, a terminar outra viagem.{nl}{nl}Quer que lhe peça para o apanhar depois? De qualquer maneira eu aviso.',
+    taxi_car_due_nofare:
+      '🚕 Por agora não há ninguém na sua zona, mas um carro chega a *{place}* por volta das *{clock}*, a terminar outra viagem.{nl}{nl}Quer que lhe peça para o apanhar depois?',
     taxi_safety_code: '🔐 O seu código de segurança é *{code}*. O chofer vai dizer-lhe estes quatro algarismos antes de entrar. Se disser outros, não entre no carro — escreva-nos.',
     points_earned: '⭐ *+{points} pontos* por esta entrega.',
     points_welcome: '🎁 *+{points} pontos* de boas-vindas — obrigado pelo seu primeiro pedido.',
@@ -931,6 +943,10 @@ const STRINGS: Record<Language, Dictionary> = {
     taxi_driver_outside:
       '🚕 专车司机已在外面等候，上车前会先告知您安全码 *{code}*。',
     taxi_driver_outside_nocode: '🚕 专车司机已在外面等候。',
+    taxi_car_due:
+      '🚕 目前您附近没有车，但有一辆车在跑另一趟，约 *{clock}* 会到 *{place}*。{nl}{nl}要我请他们之后来接您吗？无论如何我都会回覆您。',
+    taxi_car_due_nofare:
+      '🚕 目前您附近没有车，但有一辆车在跑另一趟，约 *{clock}* 会到 *{place}*。{nl}{nl}要我请他们之后来接您吗？',
     taxi_safety_code: '🔐 您的安全码是 *{code}*。上车前专车司机会把这四位数字告诉您。如果数字不符，请不要上车，并立即联系我们。',
     points_earned: '⭐ 本次配送获得 *+{points} 积分*。',
     points_welcome: '🎁 欢迎您 *+{points} 积分*——感谢您的首次下单。',

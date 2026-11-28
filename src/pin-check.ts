@@ -102,8 +102,18 @@ function nearestTariffPlace(pin: Point, exclude: string): string | null {
 let places: string[] | null = null;
 
 /** Every priced place, read once: the tariff is loaded from disk at boot. */
+/**
+ * The places a DELIVERY can go to, which is not every place in the tariff.
+ *
+ * Berbice and Linden are priced for a car only — Moleson Creek is a 184 km
+ * drive each way — and this function decides whether a pin is somewhere the
+ * base delivers. Counting them made a pin at New Amsterdam "served", and a
+ * grocery order to it was accepted: 111 km, taxi-only, through a rule that
+ * was written when every priced village was one an associate could reach
+ * and come back from.
+ */
 function tariffPlaces(): string[] {
-  if (!places) places = tariff().map((z) => z.place);
+  if (!places) places = tariff().filter((z) => !z.taxiOnly).map((z) => z.place);
   return places;
 }
 

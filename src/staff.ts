@@ -555,6 +555,7 @@ const HELP = [
   '',
   '`wanted` — what customers asked for and we did not have',
   '`streets` — streets customers asked about that we cannot place',
+  '`returns` — cars coming free out of town, and when',
   '`street Garnet Street = Kitty` — tell the base where a street is',
   '',
   '`where` — where the delivery associates are',
@@ -732,6 +733,40 @@ export async function handleStaffMessage(
   {
     const answered = fareAnswerFor(phone, trimmed);
     if (answered) return reply(answered);
+  }
+
+  // Where a car is going to be, and when. The emptiest part of the day: a
+  // trip to Moleson Creek is three hours out and three hours back with
+  // nobody in the car, and nobody is based past Mahaicony to take the
+  // return.
+  if (/^(returns?|coming free|empty legs?)$/i.test(trimmed)) {
+    const due = repo.returnLegsOpen();
+    if (due.length === 0) {
+      return reply('🚕 No cars are out on a long trip, so nothing is coming free out of town.');
+    }
+    const clock = (iso: string): string =>
+      new Date(iso).toLocaleTimeString('en-GB', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: config.store.timezone,
+      });
+    return reply(
+      [
+        `🚕 *${due.length} car(s) coming free out of town*`,
+        '',
+        ...due.map((leg) => {
+          const who = leg.driverPhone ? repo.getAssociate(leg.driverPhone) : null;
+          return (
+            `• *${leg.place}* about ${clock(leg.freeAt)} — ${leg.orderNo}` +
+            `${who?.name ? `, ${who.name}` : ''}` +
+            `${leg.claimedBy ? ' (spoken for)' : ''}`
+          );
+        }),
+        '',
+        'A passenger out that way is told about these instead of being told nobody is on duty.',
+      ].join(chr10),
+    );
   }
 
   {

@@ -69,6 +69,15 @@ function all(): Map<string, Point> {
   for (const [place, point] of readCsv('./data/zone-coordinates-review.csv', 4, 5, 7)) {
     map.set(place.toLowerCase(), point);
   }
+  // And the places located for the road distances, which is everything
+  // priced since that review: the Berbice coast, the Corentyne and Linden.
+  // Without these a car coming free at Corriverton cannot be matched to a
+  // passenger at Crabwood Creek four kilometres away, because the shop has
+  // nothing else that knows where either of them is.
+  for (const [place, point] of readCsv('./data/road-distances-added.csv', 5, 6, 8)) {
+    if (!map.has(place.toLowerCase())) map.set(place.toLowerCase(), point);
+  }
+
   for (const [place, point] of readCsv('./data/places-found.csv', 3, 4, -1)) {
     if (!map.has(place.toLowerCase())) map.set(place.toLowerCase(), point);
   }

@@ -380,6 +380,28 @@ CREATE INDEX IF NOT EXISTS idx_ratings_phone ON ratings(phone, asked_at);
 -- row per order per direction, and the order number is unique per direction,
 -- which is what stops a re-sent delivery notice awarding the same order
 -- twice.
+-- A car that will be somewhere far away, free, at a time the base can work out.
+--
+-- The fare to Moleson Creek is $18,500 for a drive of two hours fifty-seven
+-- minutes, and then the same drive back with nobody in the car. Nothing in
+-- the tariff knows that; this is what lets the base do something about it.
+--
+-- It matters most where nobody is based. No associate works past Mahaicony,
+-- so a passenger in Berbice can only be carried by a car that happens to be
+-- out there — and after a booking, one is, at a time that can be named.
+--
+-- One row per job, cleared when the trip ends. The free_at time is an
+-- estimate from the road distances, so nothing here is ever promised as a
+-- certainty.
+CREATE TABLE IF NOT EXISTS return_legs (
+  order_no     TEXT PRIMARY KEY,
+  place        TEXT NOT NULL,
+  free_at      TEXT NOT NULL,
+  driver_phone TEXT NOT NULL DEFAULT '',
+  claimed_by   TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS points_ledger (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   phone      TEXT NOT NULL,

@@ -3502,6 +3502,100 @@ export function awardPoints(orderNo: string): number {
   return done.changes > 0 ? points : 0;
 }
 
+export type ReturnLeg = {
+  orderNo: string;
+  place: string;
+  freeAt: string;
+  driverPhone: string;
+  claimedBy: string;
+};
+
+/**
+ * Writes down that a car will be free somewhere, at about a time.
+ *
+ * One row per job. Re-booking the same job rewrites it rather than adding a
+ * second, because the destination can change mid-trip and the old row would
+ * send somebody to a kerb the car is no longer driving to.
+ */
+export function noteCarGoingOut(
+  orderNo: string,
+  place: string,
+  freeAt: Date,
+  driverPhone = '',
+  now = new Date(),
+): void {
+  const where = place.trim();
+  if (!orderNo.trim() || !where) return;
+  db.prepare(
+    `INSERT INTO return_legs (order_no, place, free_at, driver_phone, created_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(order_no) DO UPDATE SET place = excluded.place,
+       free_at = excluded.free_at, driver_phone = excluded.driver_phone`,
+  ).run(orderNo, where, freeAt.toISOString(), driverPhone.replace(/[^0-9]/g, ''), now.toISOString());
+}
+
+/** The trip is over, so the car is not coming free there any more. */
+export function clearCarGoingOut(orderNo: string): void {
+  db.prepare(`DELETE FROM return_legs WHERE order_no = ?`).run(orderNo);
+}
+
+/**
+ * Cars due to be free somewhere, soonest first.
+ *
+ * Where is not asked here. Which of them is near enough to answer a
+ * particular pickup is a question about coordinates, and that lives with
+ * the coordinates rather than in SQL.
+ *
+ * Only the unclaimed ones, and only inside the window: a car due in six
+ * hours is not an answer to somebody standing on a road now, and one due
+ * forty minutes ago has either gone or is late, neither of which is
+ * something to offer a stranger.
+ */
+export function carsComingFree(
+  now = new Date(),
+  aheadMinutes = 240,
+  lateMinutes = 20,
+): ReturnLeg[] {
+  const from = new Date(now.getTime() - lateMinutes * 60_000).toISOString();
+  const to = new Date(now.getTime() + aheadMinutes * 60_000).toISOString();
+  return db
+    .prepare(
+      `SELECT order_no AS orderNo, place, free_at AS freeAt, driver_phone AS driverPhone,
+              claimed_by AS claimedBy
+         FROM return_legs
+        WHERE claimed_by = '' AND free_at >= ? AND free_at <= ?
+        ORDER BY free_at ASC`,
+    )
+    .all(from, to) as unknown as ReturnLeg[];
+}
+
+/** Everything on the board, for staff to look at. */
+export function returnLegsOpen(now = new Date()): ReturnLeg[] {
+  return db
+    .prepare(
+      `SELECT order_no AS orderNo, place, free_at AS freeAt, driver_phone AS driverPhone,
+              claimed_by AS claimedBy
+         FROM return_legs WHERE free_at >= ? ORDER BY free_at ASC`,
+    )
+    .all(new Date(now.getTime() - 60 * 60_000).toISOString()) as unknown as ReturnLeg[];
+}
+
+/**
+ * Spoken for, once.
+ *
+ * Returns false when somebody else got there first, which is the whole
+ * point of checking: two passengers told the same car is coming is one
+ * passenger left on a road.
+ */
+export function claimReturnLeg(orderNo: string, phone: string): boolean {
+  const digits = phone.replace(/[^0-9]/g, '');
+  if (!digits) return false;
+  const done = db
+    .prepare(`UPDATE return_legs SET claimed_by = ? WHERE order_no = ? AND claimed_by = ''`)
+    .run(digits, orderNo);
+  return done.changes > 0;
+}
+
 /**
  * The welcome gift, credited once per number, on the first delivery that
  * actually arrived.
@@ -4993,6 +5087,13 @@ export function setOrderStatus(orderNo: string, status: OrderStatus): void {
     if (done && done.kind !== 'taxi' && done.address && done.deliveryZone) {
       rememberStreetArea(done.address, done.deliveryZone);
     }
+  }
+
+  // A trip that has ended is no longer a car coming free somewhere: the car
+  // is already there, or it never went. Cleared on every ending, because a
+  // stale row sends a passenger to a kerb to meet nobody.
+  if (status === 'delivered' || status === 'cancelled' || status === 'returned') {
+    clearCarGoingOut(orderNo);
   }
 
   // The stall stamp is cleared with every move, so each stage gets its own

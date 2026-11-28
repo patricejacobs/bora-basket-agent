@@ -13474,7 +13474,15 @@ section('A pin that disagrees with the village');
     String(placesLocated()));
   check('read from both files, not just the audit',
     coordsFor('Robbstown') !== null, JSON.stringify(coordsFor('Robbstown')));
-  check('and nothing for a village nobody placed', coordsFor('Eve Leary') === null);
+  // And nothing for a village nobody placed. Eve Leary used to be the
+  // example and is located now — measuring the road distances put 497
+  // places on the map where 151 were there before. What is left unplaced
+  // are the tariff's disambiguated and variant names, which no map node
+  // answers to.
+  check('and nothing for a village nobody placed',
+    coordsFor('Canal Number One') === null,
+    JSON.stringify(coordsFor('Canal Number One')));
+  check('which is now 497 places, not 151', placesLocated() > 400, String(placesLocated()));
 
   // Shawn's pin: 22 km from the village he chose, with the village it IS in
   // written on its own label.
@@ -13504,12 +13512,20 @@ section('A pin that disagrees with the village');
 
   // A village with no coordinate cannot be checked, and silence is right:
   // a false accusation about somebody's own address is worse than no check.
+  //
+  // Eve Leary used to stand in for that and no longer can: measuring the
+  // road distances located 497 places where 151 were located before, and it
+  // is one of them. These are the ones left — the tariff's disambiguated
+  // and variant names, which no map node answers to.
+  const nowhere = 'Canal Number One';
+  check('the stand-in really has no coordinate', coordsFor(nowhere) === null,
+    JSON.stringify(coordsFor(nowhere)));
   check('an unplaced village says nothing about distance',
-    checkPin({ ...inMocha, label: '' }, 'Eve Leary').state === 'ok',
-    JSON.stringify(checkPin({ ...inMocha, label: '' }, 'Eve Leary')));
+    checkPin({ ...inMocha, label: '' }, nowhere).state === 'ok',
+    JSON.stringify(checkPin({ ...inMocha, label: '' }, nowhere)));
   // Unless the label itself names a different place, which needs no geometry.
   check('though a label naming another village still counts',
-    checkPin(uitvlugt, 'Eve Leary').state === 'elsewhere');
+    checkPin(uitvlugt, nowhere).state === 'elsewhere');
 
   check('and the check can be switched off', checkPin(uitvlugt, 'Mocha', 0).state === 'ok');
 
@@ -14204,6 +14220,10 @@ section('Nobody out, and the shop goes back to them');
   repo.chooseLanguage(shawn, 'en');
   repo.logMessage(shawn, 'in', 'smoke', 'taxi');
   repo.setService(shawn, 'taxi');
+  // Nobody out AND nothing coming free, which is the case this is about. A
+  // car already on its way somewhere is a different answer now, and has a
+  // section of its own.
+  db.prepare(`DELETE FROM return_legs`).run();
   const noCar = JSON.parse(
     callTool(
       'book_taxi',
@@ -16019,6 +16039,124 @@ section('What the customer said is not thrown away');
   repo.clearTaxiPicks(rider9);
   repo.clearTaxiPicks(rider10);
   repo.clearTaxiPicks(rider12);
+}
+section('The car that is already going out there');
+{
+  const { noteCarGoingOut, carDueNear, comingFreeMessage, driveMinutes } =
+    await import('./return-leg.ts');
+  const { executeTool: bookTool } = await import('./agent/tools.ts');
+  const { handleStaffMessage: staffSay9 } = await import('./staff.ts');
+
+  db.prepare(`DELETE FROM return_legs`).run();
+
+  // A trip to Moleson Creek is $18,500 for a drive of two hours fifty-seven
+  // minutes, and then the same drive back with nobody in the car. Nothing
+  // knew about the second half.
+  //
+  // It matters most where nobody is based. No associate works past
+  // Mahaicony, so "nobody is on duty" was the honest and FINAL answer to
+  // every passenger in Berbice — while a car booked to Corriverton an hour
+  // earlier is about to be standing there empty, three hours from home.
+  check('the drive out is measured, not guessed',
+    (driveMinutes('Georgetown', 'Corriverton') ?? 0) > 120,
+    String(driveMinutes('Georgetown', 'Corriverton')));
+  check('and a trip along one road is the difference, like the fare',
+    (driveMinutes('New Amsterdam', 'Corriverton') ?? 0) <
+      (driveMinutes('Georgetown', 'Corriverton') ?? 0),
+    `${driveMinutes('New Amsterdam', 'Corriverton')} vs ${driveMinutes('Georgetown', 'Corriverton')}`);
+  check('somewhere unmeasured gives no time at all, rather than a guess',
+    driveMinutes('Georgetown', 'Lethem') === null,
+    String(driveMinutes('Georgetown', 'Lethem')));
+
+  // A car is sent to the Corentyne.
+  const far = repo.createTaxiJob({
+    phone: '5926200001', passengerName: 'Long Trip', passengerPhone: '5926200001',
+    pickup: null, pickupAddress: 'Georgetown', destination: null,
+    destinationAddress: 'Corriverton', note: '', wantedAt: '', wantedNote: '', fare: 17300,
+  });
+  check('a booked trip puts a car on the board', noteCarGoingOut(far.orderNo));
+  const board = repo.returnLegsOpen();
+  check('with where it will be', board[0]?.place === 'Corriverton', JSON.stringify(board[0]));
+  check('and when, which is hours out not minutes',
+    new Date(board[0]!.freeAt).getTime() - Date.now() > 120 * 60_000,
+    board[0]?.freeAt);
+
+  // Now somebody in Berbice asks for a car, with nobody on duty.
+  const stranded = '5926200002';
+  repo.saveCustomer(stranded, { name: 'Stranded', contactPhone: stranded });
+  repo.chooseLanguage(stranded, 'en');
+  repo.setService(stranded, 'taxi');
+  const offered = carDueNear('Crabwood Creek', 'Georgetown');
+  check('the car is found from a village nearby, not only the same one',
+    offered?.leg.place === 'Corriverton', JSON.stringify(offered?.leg.place));
+  check('and how far off it is, is known',
+    (offered?.km ?? 999) > 0 && (offered?.km ?? 999) < 25, String(offered?.km));
+  check('a passenger far from it is not offered it',
+    carDueNear('Parika', 'Georgetown') === null,
+    JSON.stringify(carDueNear('Parika', 'Georgetown')));
+
+  // What the base says. Never a promise: it is somebody else's trip
+  // finishing, and it may run late.
+  const said = comingFreeMessage(offered!, 'en', 'America/Guyana').text ?? '';
+  check('the offer names the place and the time', /Corriverton/.test(said) && /\d/.test(said), said.slice(0, 90));
+  check('and says it is another trip finishing',
+    /another trip/.test(said), said.slice(0, 120));
+  check('it asks rather than promises',
+    /Shall I/.test(said) && !/your car/i.test(said), said.slice(0, 120));
+
+  // Through the tool, which is where a passenger meets it.
+  // Nobody on duty, which is the whole premise: a passenger in Berbice can
+  // only be carried by a car that happens to be out that way. Earlier
+  // sections leave associates clocked on, so this says so rather than
+  // hoping.
+  const onDutyBefore = config.driverNumbers.filter((d) => repo.isOnDuty(d));
+  for (const d of onDutyBefore) repo.setDuty(d, false);
+
+  const ctx9 = { phone: stranded, outbound: [] as { kind: string; text?: string }[] };
+  const answer = JSON.parse(
+    bookTool(
+      'book_taxi',
+      { pickup_address: 'Crabwood Creek', destination_address: 'Georgetown', passenger_name: 'Stranded' },
+      ctx9 as never,
+    ),
+  ) as Record<string, unknown>;
+  check('nobody on duty is no longer the end of it',
+    answer.car_due_at === 'Corriverton' && answer.booked === false,
+    JSON.stringify(answer).slice(0, 120));
+  check('the base tells them itself', /Corriverton/.test(ctx9.outbound[0]?.text ?? ''),
+    (ctx9.outbound[0]?.text ?? '').slice(0, 80));
+  check('and the model is told not to promise the car',
+    /do not promise the car/.test(String(answer.next)), String(answer.next).slice(0, 90));
+  check('they are still written down as waiting',
+    repo.waitingRow(stranded)?.service === 'taxi', JSON.stringify(repo.waitingRow(stranded)));
+
+  for (const d of onDutyBefore) repo.setDuty(d, true);
+
+  // One car, one passenger.
+  check('a car can be spoken for', repo.claimReturnLeg(far.orderNo, stranded));
+  check('but only once', !repo.claimReturnLeg(far.orderNo, '5926200003'));
+  check('and a spoken-for car is not offered again',
+    carDueNear('Crabwood Creek', 'Georgetown') === null,
+    JSON.stringify(carDueNear('Crabwood Creek', 'Georgetown')));
+
+  // Staff can see the board.
+  const seen = (await staffSay9('returns', '5926497570'))[0]?.text ?? '';
+  check('staff can see what is coming free', /Corriverton/.test(seen), seen.slice(0, 90));
+  check('and that it is spoken for', /spoken for/.test(seen), seen.slice(0, 120));
+  check('it is in the staff help',
+    ((await staffSay9('help', '5926497570'))[0]?.text ?? '').includes('`returns`'));
+
+  // The trip ends, so the car is not coming free there any more: it is
+  // already there, and a stale row sends somebody to meet nobody.
+  repo.setOrderStatus(far.orderNo, 'delivered');
+  check('an ended trip comes off the board', repo.returnLegsOpen().length === 0,
+    JSON.stringify(repo.returnLegsOpen()));
+  const quiet = (await staffSay9('returns', '5926497570'))[0]?.text ?? '';
+  check('and the board says so plainly', /No cars are out/.test(quiet), quiet.slice(0, 70));
+
+  db.prepare(`DELETE FROM order_events WHERE order_no = ?`).run(far.orderNo);
+  db.prepare(`DELETE FROM orders WHERE order_no = ?`).run(far.orderNo);
+  repo.setService(stranded, null);
 }
 section('There is a fare between any two places');
 {
