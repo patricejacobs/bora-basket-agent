@@ -7835,7 +7835,7 @@ section('What a delivery costs, by where it goes');
   // up the Soesdyke highway. Somewhere genuinely outside the tariff stands
   // in for it: the point is that the matcher gives up rather than reaching.
   check('somewhere not in the tariff is unknown', fee('Lethem') === 'unknown', fee('Lethem'));
-  check('and Linden is in it now', fee('Linden') === 'Linden=6000', fee('Linden'));
+  check('and Linden is in it now', fee('Linden') === 'Linden=9300', fee('Linden'));
   check('and so is nonsense', fee('asdfgh') === 'unknown', fee('asdfgh'));
 
   /* --- the tool will not price what was not agreed -------------------- */
@@ -15994,19 +15994,19 @@ section('Linden is up the highway, and priced from it');
 
   // The highway was priced to Moblissa and stopped five kilometres short of
   // the town it goes to.
-  check('a car to Linden is priced', fareFor('Georgetown', 'Linden') === 6000,
+  check('a car to Linden is priced', fareFor('Georgetown', 'Linden') === 9300,
     String(fareFor('Georgetown', 'Linden')));
   check('and so are its wards',
-    fareFor('Georgetown', 'Wismar') === 6000 &&
-      fareFor('Georgetown', 'MacKenzie') === 6000 &&
-      fareFor('Georgetown', "Amelia's Ward") === 5800,
+    fareFor('Georgetown', 'Wismar') === 9300 &&
+      fareFor('Georgetown', 'MacKenzie') === 9300 &&
+      fareFor('Georgetown', "Amelia's Ward") === 9100,
     [fareFor('Georgetown', 'Wismar'), fareFor('Georgetown', 'MacKenzie'),
       fareFor('Georgetown', "Amelia's Ward")].join('|'));
 
   // Same road, so a trip along it is a difference. Giving the highway a
   // corridor of its own would have added the two fares instead.
   check('a trip up the highway is a difference, not a sum',
-    fareFor('Soesdyke', 'Linden') === 3300, String(fareFor('Soesdyke', 'Linden')));
+    fareFor('Soesdyke', 'Linden') === 6600, String(fareFor('Soesdyke', 'Linden')));
   check('and it prices the same both ways',
     fareFor('Linden', 'Georgetown') === fareFor('Georgetown', 'Linden'));
 
@@ -16022,21 +16022,32 @@ section('Linden is up the highway, and priced from it');
   }
   repo.setService(shopper2, null);
 
-  // Each road continues from ITS OWN edge, which is what "the same way"
-  // means — and it does not give the two roads the same money per
-  // kilometre, because the two edges are not on the same line. Mahaicony is
-  // $5,000 at 47 km, which is $100/km from Georgetown; Moblissa is $5,000 at
-  // 80 km, which is $56. The highway has always been one flat band rather
-  // than priced by distance, so Linden at 90 km is $6,000 while New
-  // Amsterdam at 95 km is $9,800. Written down because it is in the tariff
-  // rather than in the generator, and because somebody will ask.
-  check('Linden is cheaper than a shorter trip into Berbice',
-    fareFor('Georgetown', 'Linden') < fareFor('Georgetown', 'New Amsterdam'),
+  // Both roads are priced on the ONE line from Georgetown, so they agree
+  // with each other: 90 km up the highway and 95 km along the coast are
+  // within five hundred dollars.
+  //
+  // Continuing each road from its own edge was the first answer and did not
+  // hold. Moblissa is $5,000 at 80 km, which is $56 a kilometre, because
+  // the highway was always one flat band rather than priced by distance —
+  // so Linden came out at $6,000 while New Amsterdam, five kilometres
+  // nearer on the other road, was $9,800.
+  check('the two roads agree with each other',
+    Math.abs(fareFor('Georgetown', 'Linden') - fareFor('Georgetown', 'New Amsterdam')) <= 600,
     `${fareFor('Georgetown', 'Linden')} vs ${fareFor('Georgetown', 'New Amsterdam')}`);
-  check('which is the old highway band showing through, not a new rule',
-    fareFor('Georgetown', 'Moblissa') === 5000 &&
+  check('and both sit on the same line as the places already priced',
+    fareFor('Georgetown', 'Linden') === 9300 &&
       fareFor('Georgetown', 'Mahaicony') === 5000,
-    `${fareFor('Georgetown', 'Moblissa')} / ${fareFor('Georgetown', 'Mahaicony')}`);
+    `${fareFor('Georgetown', 'Linden')} / ${fareFor('Georgetown', 'Mahaicony')}`);
+
+  // It does leave a step on the highway itself, which is the old flat band
+  // showing through rather than anything new: Moblissa at 80 km is still
+  // $5,000 and Linden at 90 km is $9,300. Re-pricing that band is a
+  // separate decision, and about places the map does not carry at all.
+  check('the old highway band is untouched',
+    fareFor('Georgetown', 'Moblissa') === 5000, String(fareFor('Georgetown', 'Moblissa')));
+  check('and nothing below the highway edge was re-priced',
+    fareFor('Georgetown', 'Timehri') === 3800 && fareFor('Georgetown', 'Soesdyke') === 3200,
+    `${fareFor('Georgetown', 'Timehri')} / ${fareFor('Georgetown', 'Soesdyke')}`);
 }
 section('Berbice carries passengers, not shopping');
 {

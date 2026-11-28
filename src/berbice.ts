@@ -40,6 +40,17 @@ const ROUND_TO = 100;
 const TARIFF = path.resolve('./data/delivery-zones.csv');
 
 /**
+ * Where the hand-written tariff ends and this file's output begins.
+ *
+ * Everything below it is replaced on every run. Appending instead left two
+ * generated blocks in the file the first time a rate changed, and left the
+ * old figures in place: the names were already priced, so the second run
+ * skipped them and wrote a second header with nothing under it. A generated
+ * section that cannot be regenerated is not generated, it is just pasted.
+ */
+const MARK = '# >>>>>> priced by npm run berbice — everything below is regenerated';
+
+/**
  * A road, where its pricing stops today, and the bands beyond that.
  *
  * `from` is the furthest place on that road the tariff already prices, and
@@ -62,7 +73,23 @@ const TARIFF = path.resolve('./data/delivery-zones.csv');
 type Leg = {
   key: string;
   villages: string;
+  /**
+   * The point the $100 line is drawn from: a place already priced, and its
+   * distance from the map rather than assumed.
+   */
   from: { place: string; km: number; fee: number };
+  /**
+   * The first kilometre this leg is allowed to price, which is NOT always
+   * where the line starts.
+   *
+   * Linden is priced on the line from Georgetown, but only the places past
+   * the end of the priced highway are its business. Without this it reached
+   * back down the road and re-priced the East Bank hamlets below Soesdyke,
+   * which have a band of their own and nothing to do with Linden.
+   */
+  beyondKm: number;
+  /** Where the end of the priced road is, for the log line. */
+  beyondPlace: string;
   corridor: string;
   bands: { upTo: number; zone: string }[];
 };
@@ -72,6 +99,8 @@ const LEGS: Leg[] = [
     key: 'berbice',
     villages: './data/coast-to-moleson-creek.csv',
     from: { place: 'Mahaicony', km: 47.2, fee: 5000 },
+    beyondKm: 47.2,
+    beyondPlace: 'Mahaicony',
     corridor: 'East Coast Demerara',
     bands: [
       { upTo: 80, zone: 'West Coast Berbice near' },
@@ -84,10 +113,26 @@ const LEGS: Leg[] = [
   {
     key: 'linden',
     villages: './data/highway-to-linden.csv',
-    // Moblissa is the last priced place on the highway. It is not a place
-    // node in the map, so its distance is taken from the things that are:
-    // the Moblissa health centre at 80.3 km and the Moblissa river at 81.3.
-    from: { place: 'Moblissa', km: 80.3, fee: 5000 },
+    // From GEORGETOWN, on the same $100 a kilometre as everything else,
+    // rather than continuing the highway from its own edge.
+    //
+    // Continuing from Moblissa was the literal answer and gave Linden
+    // $6,000 at 90 km, because Moblissa is $5,000 at 80 km and that works
+    // out at $56 a kilometre — the highway has always been one flat band
+    // rather than priced by distance. It left Linden $3,800 cheaper than
+    // New Amsterdam five kilometres nearer, on the other road. Priced from
+    // Georgetown the two roads agree with each other.
+    //
+    // It does leave a step on the highway itself: Moblissa at 80 km is
+    // still $5,000 and Linden at 90 km is $9,300. That is the old flat band
+    // showing through, and re-pricing it is a separate decision about
+    // places the map does not carry as settlements.
+    from: { place: 'Georgetown', km: 1.9, fee: 500 },
+    // Only past the end of the priced highway. Moblissa is not a place node
+    // in the map, so its distance comes from the things that are: the
+    // Moblissa health centre at 80.3 km and the Moblissa river at 81.3.
+    beyondKm: 80.3,
+    beyondPlace: 'Moblissa',
     corridor: 'East Bank Demerara',
     bands: [{ upTo: 999, zone: 'Linden' }],
   },
@@ -266,6 +311,13 @@ function asCsv(zones: Zone[]): string {
 }
 
 function main(): void {
+  // The hand-written part, with any previous output cut away. Read before
+  // anything else, because every figure below is derived from it.
+  const whole = fs.readFileSync(TARIFF, 'utf8');
+  const cut = whole.indexOf(MARK);
+  const byHand = (cut === -1 ? whole : whole.slice(0, cut)).replace(/\s*$/, '');
+  fs.writeFileSync(TARIFF, `${byHand}\n`, 'utf8');
+
   const already = new Set(
     fs
       .readFileSync(TARIFF, 'utf8')
@@ -288,8 +340,13 @@ function main(): void {
   const notes: string[] = [];
 
   for (const leg of LEGS) {
+    // What is already priced is read from the TARIFF, not from the village
+    // list's own column. That column records what the tariff held when the
+    // survey last ran, and it went stale the moment a rate changed and the
+    // generated rows were cut to be rewritten — 181 Berbice villages
+    // reported themselves priced into a tariff they were no longer in.
     const villages = read(leg)
-      .filter((v) => v.km > leg.from.km && !v.priced && v.name)
+      .filter((v) => v.km > leg.beyondKm && v.name)
       .sort((a, b) => a.km - b.km);
 
     const spoiled: string[] = [];
@@ -328,7 +385,8 @@ function main(): void {
     const skipped = villages.filter((v) => namesFor(v.name).length === 0);
     notes.push(
       `${leg.key}: ${added} row(s) from ${villages.length - skipped.length} village(s) ` +
-        `beyond ${leg.from.place} ($${leg.from.fee} at ${leg.from.km} km), at $${PER_KM}/km`,
+        `beyond ${leg.beyondPlace} (${leg.beyondKm} km), priced at $${PER_KM}/km ` +
+        `from ${leg.from.place} ($${leg.from.fee} at ${leg.from.km} km)`,
     );
     if (spoiled.length > 0) {
       notes.push(`  ${spoiled.length} refused, for changing an answer already given:`);
@@ -363,6 +421,7 @@ function main(): void {
 
   const out: string[] = [
     '',
+    MARK,
     '# ================================================================',
     '# TAXI FARES ONLY — the fourth column says so, and the delivery',
     '# charge skips every row that carries it. Moleson Creek is a 190 km',
@@ -371,14 +430,17 @@ function main(): void {
     `# Priced at $${PER_KM} the kilometre beyond the last place each road`,
     '# already priced, continuing that road rather than starting a new line:',
     ...LEGS.map(
-      (leg) => `#   ${leg.key}: beyond ${leg.from.place}, $${leg.from.fee} at ${leg.from.km} km`,
+      (leg) =>
+        `#   ${leg.key}: past ${leg.beyondPlace} (${leg.beyondKm} km), on the line from ` +
+        `${leg.from.place} ($${leg.from.fee} at ${leg.from.km} km)`,
     ),
     '#',
-    '# The two roads do NOT work out at the same money per kilometre, because',
-    '# their edges are not on the same line: Mahaicony is $100/km from',
-    '# Georgetown and Moblissa is $56. The Linden highway has always been one',
-    '# flat band rather than priced by distance. That is in this file as it',
-    '# stands, not something the generator did.',
+    '# Both roads are on the one line from Georgetown, so they agree with',
+    '# each other: Linden at 90 km and New Amsterdam at 95 are $9,300 and',
+    '# $9,800. It does leave a step on the highway itself — Moblissa at 80 km',
+    '# is still $5,000, because that band was always flat rather than priced',
+    '# by distance — and re-pricing it is a separate decision about places',
+    '# the map does not carry as settlements.',
     '#',
     '# Places and distances from OpenStreetMap, not from memory: every',
     '# settlement within 2.5 km of the through road, Guyana only, ordered by',

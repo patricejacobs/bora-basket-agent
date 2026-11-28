@@ -514,27 +514,49 @@ kilometres short of the town it goes to.
 
 | | km | Fare |
 |---|---|---|
-| Amelia's Ward | 88 | $5,800 |
-| Wismar | 90 | $6,000 |
-| MacKenzie | 90 | $6,000 |
-| **Linden** | 90 | **$6,000** |
+| Amelia's Ward | 88 | $9,100 |
+| Wismar | 90 | $9,300 |
+| MacKenzie | 90 | $9,300 |
+| **Linden** | 90 | **$9,300** |
 
 Taxi only, same as Berbice. Same corridor as the East Bank road it
-continues, so a trip up it is a difference: **Soesdyke to Linden is $3,300**,
+continues, so a trip up it is a difference: **Soesdyke to Linden is $6,600**,
 not the two fares added.
 
-**Each road continues from its own edge — and that does not give the two
-roads the same money per kilometre.** Mahaicony is $5,000 at 47 km, which is
-$100 a kilometre from Georgetown. Moblissa is $5,000 at **80** km, which is
-$56. The highway has always been priced as one flat band rather than by
-distance, so continuing it from its own edge puts **Linden at 90 km on
-$6,000 while New Amsterdam at 95 km is $9,800**.
+**Priced on the one line from Georgetown, so the two roads agree with each
+other** — 90 km up the highway is $9,300 and 95 km along the coast is
+$9,800.
 
-That difference is in the tariff as it stands, not something the generator
-invented, and it is worth a decision rather than a shrug: either the highway
-band is low, or the Berbice fares are high. Priced from Georgetown on the
-same $100/km line as everything else, Linden would be about **$9,300**. One
-line in `src/berbice.ts` either way.
+Continuing each road from its own edge was the first answer and it did not
+hold. Moblissa is $5,000 at **80** km, which works out at $56 a kilometre,
+because the highway was always priced as one flat band rather than by
+distance. Linden came out at $6,000 — **$3,800 cheaper than New Amsterdam,
+five kilometres nearer, on the other road.** Two roads out of the same city
+disagreeing by that much is not a tariff, it is two tariffs.
+
+**It does leave a step on the highway itself.** Moblissa at 80 km is still
+$5,000 and Linden at 90 km is $9,300, which is that old flat band showing
+through. Re-pricing it is a separate decision — and about places
+OpenStreetMap does not carry as settlements at all, so it cannot be done
+from the map the way this was.
+
+**Nothing below the highway's edge was touched.** The rate line is drawn
+from Georgetown, but only places past Moblissa are priced from it: an
+earlier version drew the line and then priced everything along it, which
+reached back down the road and re-priced the East Bank hamlets below
+Soesdyke at figures that disagreed with the band they already sit in — Potosi
+at $2,000 against Craig's $2,800 three kilometres nearer town. The anchor
+and the range are two different things in `src/berbice.ts` now.
+
+**The generator owns its own section of the tariff.** Everything below the
+`# >>>>>> priced by npm run berbice` line is cut and rewritten on every run,
+which is what makes a change of rate one command. Appending instead left two
+generated blocks in the file the first time a rate changed, and left the old
+figures in place underneath — the names were already priced, so the second
+run skipped them and wrote a header with nothing under it. And what counts as
+already priced is read from the tariff, not from the survey's own column:
+that column records what the tariff held when the survey last ran, and it
+went stale the moment the generated rows were cut to be rewritten.
 
 **Moblissa is not a place node in the map**, so its 80 km is taken from the
 things that are: the Moblissa health centre at 80.3 km and the Moblissa

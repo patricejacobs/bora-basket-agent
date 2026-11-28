@@ -214,15 +214,23 @@ Greenwich Park,West Coast far,4800
 Hydronie,West Coast far,4800
 Parika,West Coast far,5000
 
+# >>>>>> priced by npm run berbice — everything below is regenerated
 # ================================================================
 # TAXI FARES ONLY — the fourth column says so, and the delivery
 # charge skips every row that carries it. Moleson Creek is a 190 km
 # drive each way: a car can be sent, a bag of rice cannot.
 #
-# Priced at $100 the kilometre beyond Mahaicony, which is the
-# tariff's own rate — Mahaicony is $5000 at 47.2 km, and
-# Georgetown $500 at 2 km. Continuing that line rather than starting a
-# new one, so the same road does not change rate halfway along it.
+# Priced at $100 the kilometre beyond the last place each road
+# already priced, continuing that road rather than starting a new line:
+#   berbice: past Mahaicony (47.2 km), on the line from Mahaicony ($5000 at 47.2 km)
+#   linden: past Moblissa (80.3 km), on the line from Georgetown ($500 at 1.9 km)
+#
+# Both roads are on the one line from Georgetown, so they agree with
+# each other: Linden at 90 km and New Amsterdam at 95 are $9,300 and
+# $9,800. It does leave a step on the highway itself — Moblissa at 80 km
+# is still $5,000, because that band was always flat rather than priced
+# by distance — and re-pricing it is a separate decision about places
+# the map does not carry as settlements.
 #
 # Places and distances from OpenStreetMap, not from memory: every
 # settlement within 2.5 km of the through road, Guyana only, ordered by
@@ -412,32 +420,11 @@ Grant 1651,Corentyne far,15800,taxi
 Grant 1779,Corentyne far,15800,taxi
 Moleson Creek,Corentyne far,16000,taxi
 
-# ================================================================
-# TAXI FARES ONLY — the fourth column says so, and the delivery
-# charge skips every row that carries it. Moleson Creek is a 190 km
-# drive each way: a car can be sent, a bag of rice cannot.
-#
-# Priced at $100 the kilometre beyond the last place each road
-# already priced, continuing that road rather than starting a new line:
-#   berbice: beyond Mahaicony, $5000 at 47.2 km
-#   linden: beyond Moblissa, $5000 at 80.3 km
-#
-# The two roads do NOT work out at the same money per kilometre, because
-# their edges are not on the same line: Mahaicony is $100/km from
-# Georgetown and Moblissa is $56. The Linden highway has always been one
-# flat band rather than priced by distance. That is in this file as it
-# stands, not something the generator did.
-#
-# Places and distances from OpenStreetMap, not from memory: every
-# settlement within 2.5 km of the through road, Guyana only, ordered by
-# distance from Georgetown. See src/berbice.ts and npm run berbice.
-# ================================================================
-
 # ---------------------------------------------------------------- East Bank Demerara
-The Village of Dallawalla,Linden,5700,taxi
-Amelia's Ward,Linden,5800,taxi
-Wismar,Linden,6000,taxi
-MacKenzie,Linden,6000,taxi
-Linden,Linden,6000,taxi
-Noitgedacht,Linden,6200,taxi
-Northinghamshire,Linden,6300,taxi
+The Village of Dallawalla,Linden,9000,taxi
+Amelia's Ward,Linden,9100,taxi
+Wismar,Linden,9300,taxi
+MacKenzie,Linden,9300,taxi
+Linden,Linden,9300,taxi
+Noitgedacht,Linden,9500,taxi
+Northinghamshire,Linden,9700,taxi
