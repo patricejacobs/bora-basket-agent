@@ -5048,6 +5048,51 @@ section('Picking a place instead of typing one');
       liveTripActions({ orderNo: 'ORD-00001', kind: 'grocery', status: 'on_the_way', waitingSince: '' })
         .length === 0);
 
+    // ---- and the road to the pickup is part of the trip ---------------
+    //
+    // Reported from the live base. A passenger changed their destination
+    // before the chauffeur reached them, the chauffeur acknowledged it —
+    // and was left with no way to say they had arrived, that nobody was
+    // there, or that the passenger had called it off. The card was built
+    // for a driver with somebody already in the car and gave back nothing
+    // at all before that, so the change notice went out as plain text:
+    // exactly the stranding this card exists to prevent, fixed for the
+    // second half of the trip and not the first.
+    repo.setOrderStatus(ride.orderNo, 'confirmed');
+    const toPickup = liveTripActions(repo.findOrder(ride.orderNo)!);
+    check('driving to the pickup, there are two things that can happen',
+      toPickup.map((b) => b.title).join('|') === 'Arrived at pickup|Passenger cancelled',
+      JSON.stringify(toPickup.map((b) => b.title)));
+
+    repo.markArrivedAtPickup(ride.orderNo);
+    const atKerb = liveTripActions(repo.findOrder(ride.orderNo)!);
+    check('and at the kerb there are three',
+      atKerb.map((b) => b.title).join('|') ===
+        'Passenger onboard|Passenger not found|Passenger cancelled',
+      JSON.stringify(atKerb.map((b) => b.title)));
+
+    // All the way through, with a real tap: the chauffeur's own answer ends
+    // in the card rather than in plain text, because the tap that agreed
+    // the change spent the buttons on the message it came on.
+    repo.setOrderStatus(ride.orderNo, 'confirmed');
+    repo.proposeDestination(ride.orderNo, 'Kitty', 2600);
+    const acked = await driverSays(tapped(`dest_ok_${digits}`, 'Acknowledged', drv), drv);
+    check('the trip is changed before the chauffeur ever gets there',
+      repo.findOrder(ride.orderNo)?.address === 'Kitty',
+      String(repo.findOrder(ride.orderNo)?.address));
+    check('and the answer leaves the card under their thumb',
+      acked[0]?.kind === 'buttons', acked[0]?.kind);
+    const after = (acked[0] as { buttons?: { title: string }[] }).buttons ?? [];
+    check('with the three answers a kerb has',
+      after.some((b) => b.title === 'Passenger not found') &&
+        after.some((b) => b.title === 'Passenger cancelled'),
+      JSON.stringify(after.map((b) => b.title)));
+
+    // Put back where the rest of the section expects it: this suite shares
+    // one trip, and the cards below are checked against Buxton at $3,100.
+    repo.changeTaxiDestination(ride.orderNo, 'Buxton', 3100);
+    repo.setOrderStatus(ride.orderNo, 'on_the_way');
+
     // ---- a misspelling is written down as the place it is -------------
     // The matcher could always PRICE `Bagotvile`. What went out was the
     // typing, so a passenger was asked to agree to a place that does not

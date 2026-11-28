@@ -4077,10 +4077,29 @@ answered in plain text had nothing left on screen to tap, and no way to ask
 for a *second* change. Every message sent to a driver carrying somebody now
 ends in the card for that moment:
 
-| While the car is | At the bottom of their chat |
+| Where the trip is | At the bottom of their chat |
 |---|---|
-| Moving | `[Waiting]` `[Change destination]` `[Passenger arrived]` |
+| Driving to the pickup | `[Arrived at pickup]` `[Passenger cancelled]` |
+| Standing at the kerb | `[Passenger onboard]` `[Passenger not found]` `[Passenger cancelled]` |
+| Moving, with somebody aboard | `[Waiting]` `[Change destination]` `[Passenger arrived]` |
 | Stopped, clock running | `[Moving]` — on its own, because everything else there is a way to end a trip without closing the clock, at $30 a minute of the driver's money |
+
+**The first two rows were missing**, and a chauffeur found it before the
+suite did. A passenger changed their destination before the car reached
+them; the chauffeur was asked, acknowledged it — and was left with nothing
+to tap. No way to say they had arrived, that nobody was there, or that the
+passenger had called it off, until some later card happened along.
+
+The card was written for a driver with somebody already in the car and gave
+back nothing at all before that, so the change notice fell through to plain
+text: the very stranding it exists to prevent, fixed for the second half of
+the trip and not the first. The road to the pickup is part of the trip, and
+it is the half where a passenger is most likely to change their mind.
+
+Their own acknowledgement ends in the card too. The tap that agreed the
+change spent the buttons on the message it came on, so the answer to it is
+the last thing in their chat — and it carries the same buttons the job card
+would.
 
 Which also means the question *"where are they going now?"* can be answered
 by tapping rather than typing: a tap on `Passenger arrived` stands the

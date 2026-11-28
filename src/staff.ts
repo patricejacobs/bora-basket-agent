@@ -2092,7 +2092,20 @@ export async function handleDriverMessage(
       }
 
       const { settleProposedAddress } = await import('./dispatch.ts');
-      return reply(await settleProposedAddress(order.orderNo, answered.ok));
+      const settled = await settleProposedAddress(order.orderNo, answered.ok);
+
+      // Ending in the card, like every other message to a driver on a trip.
+      //
+      // Their tap spent the buttons on the message they tapped, and this
+      // answer is the last thing in their chat afterwards. Plain, it leaves
+      // a chauffeur who has just agreed a change with nothing to say they
+      // have arrived, that nobody is there, or that the passenger called it
+      // off — until the next card happens along.
+      const now = repo.findOrder(order.orderNo);
+      const card = now ? liveTripActions(now) : [];
+      return card.length > 0
+        ? [{ kind: 'buttons', text: settled, buttons: card }]
+        : reply(settled);
     }
   }
 

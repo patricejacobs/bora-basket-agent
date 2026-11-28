@@ -326,7 +326,7 @@ export function commandFromButtonId(id: string): string | null {
 }
 
 /**
- * The card for a trip as it stands right now, for a driver carrying somebody.
+ * The card for a trip as it stands right now, for the driver on it.
  *
  * A WhatsApp reply button is spent the moment it is tapped: the message it
  * came on keeps its words and loses its buttons. So a driver who taps
@@ -340,15 +340,42 @@ export function commandFromButtonId(id: string): string | null {
  * stopped with the waiting clock running there is deliberately one button,
  * `Moving`, because anything else there is a way to end a trip without
  * closing the clock - and the clock is $30 a minute of the driver's money.
+ *
+ * And the moment includes the road to the pickup, which it did not.
+ *
+ * Reported from the live base. A passenger changed their destination before
+ * the chauffeur reached them; the chauffeur was told, correctly, and was
+ * left with no way to say they had arrived, that nobody was there, or that
+ * the passenger had called it off. This returned nothing at all unless
+ * somebody was already in the car, so the change notice went out as plain
+ * text - the very stranding the function exists to prevent, fixed for the
+ * second half of the trip and not the first.
  */
 export function liveTripActions(
-  order: Pick<OrderRecord, 'orderNo' | 'kind' | 'status' | 'waitingSince'>,
+  order: Pick<OrderRecord, 'orderNo' | 'kind' | 'status' | 'waitingSince'> & {
+    arrivedAt?: string;
+  },
 ): { id: string; title: string; command: string }[] {
-  if (order.kind !== 'taxi' || order.status !== 'on_the_way') return [];
-  return nextActions(order.orderNo, 'on_the_way', 'driver', {
-    canWait: true,
-    waitingOpen: Boolean(order.waitingSince),
-  });
+  if (order.kind !== 'taxi') return [];
+
+  if (order.status === 'on_the_way') {
+    return nextActions(order.orderNo, 'on_the_way', 'driver', {
+      canWait: true,
+      waitingOpen: Boolean(order.waitingSince),
+    });
+  }
+
+  // Driving to the pickup: the same two or three buttons the job card
+  // itself carries at this stage, so a message sent in the middle of it
+  // leaves the driver exactly where the card did.
+  if (order.status === 'confirmed') {
+    return nextActions(order.orderNo, 'confirmed', 'driver', {
+      canWait: true,
+      atPickup: Boolean(order.arrivedAt),
+    });
+  }
+
+  return [];
 }
 
 /**
