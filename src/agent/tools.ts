@@ -5,6 +5,7 @@ import { recordTurnedAway } from '../waiting-list.ts';
 import { proposeDestinationToDriver } from '../dispatch.ts';
 import { pickupLooksWrong, askWhichArea } from '../taxi-pickup.ts';
 import { noteCarGoingOut, carDueNear, comingFreeMessage } from '../return-leg.ts';
+import { placeFacts, describeWhere } from '../where-is.ts';
 import { quoteTrip, quoteMessage } from '../taxi-quote.ts';
 import type { OutboundMessage } from '../channels/types.ts';
 import {
@@ -1676,17 +1677,32 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // price list.
         const asVillage = findZone(street);
         if (asVillage.kind === 'found') {
+          // Where it is, not merely which road it is on. "A village on the
+          // East Coast Demerara" is true and is not an answer: that
+          // corridor runs 184 km, from Plaisance to the Suriname ferry.
+          // The distance and the villages either side are measurements, so
+          // the base says them and the model repeats them.
+          const facts = placeFacts(asVillage.match.place);
+          const said = facts ? describeWhere(facts) : '';
+          if (said) ctx.outbound.push({ kind: 'text', text: `📍 ${said}` });
           return ok({
             street,
             known: true,
             is_a_village: true,
             place: asVillage.match.place,
             corridor: asVillage.match.corridor,
-            next:
-              `That is not a street — it is a village the base prices, ${asVillage.match.place}` +
-              ` on the ${asVillage.match.corridor}. Say so plainly. Do not say the base has no` +
-              ' record of it, and do not quote the fare here: taxi_fare prices a trip when they' +
-              ' ask what one costs.',
+            road_km: facts?.roadKm ?? null,
+            minutes_by_road: facts?.minutes ?? null,
+            between: [facts?.before ?? null, facts?.after ?? null],
+            next: said
+              ? 'That is a village rather than a street, and the base has already told them' +
+                ' exactly where it is. Say nothing further about the distance, the drive or the' +
+                ' villages either side — do not round them or restate them. Do not say the base' +
+                ' has no record of it, and do not quote the fare: taxi_fare prices a trip when' +
+                ' they ask what one costs.'
+              : `That is not a street — it is a village the base prices, ${asVillage.match.place}` +
+                ` on the ${asVillage.match.corridor}. Say so plainly. Do not say the base has no` +
+                ' record of it, and do not quote the fare here.',
           });
         }
         if (asVillage.kind === 'ambiguous') {

@@ -100,6 +100,13 @@ const TILES: Tile[] = [
   // like Georgetown's wards rather than like coast villages — a three
   // kilometre reach here would put every street in all three at once.
   { name: 'Linden', south: 5.94, west: -58.36, north: 6.08, east: -58.22 },
+  // Berbice and the Corentyne. 181 villages are priced out here and not one
+  // of their streets was ever imported, so a customer in New Amsterdam
+  // naming a street got the same answer as somebody naming a street that
+  // does not exist. The road runs from the Abary to the Suriname ferry.
+  { name: 'West Coast Berbice', south: 6.10, west: -57.95, north: 6.60, east: -57.44 },
+  { name: 'New Amsterdam and Canje', south: 6.10, west: -57.62, north: 6.38, east: -57.38 },
+  { name: 'Corentyne', south: 5.78, west: -57.55, north: 6.30, east: -56.95 },
 ];
 
 const ENDPOINTS = [
@@ -235,10 +242,32 @@ const inLinden = new Set([
   'Blueberry Hill',
 ]);
 
+/**
+ * New Amsterdam is a town too, and its wards sit on top of each other.
+ *
+ * Out on the coast three kilometres is right, because the villages are
+ * strung along one road a kilometre or two apart. Here they are not:
+ * Vryman's Erven, Smythfield and Stanleytown are all New Amsterdam, and a
+ * coast reach would file every street in the town under whichever marker
+ * happened to be nearest, which is the Georgetown problem again.
+ *
+ * Same reach as Linden, and for the same reason — a wrong ward inside one
+ * town costs nothing here, because they are all one price.
+ */
+const inNewAmsterdam = new Set([
+  'New Amsterdam',
+  "Vryman's Erven",
+  'Smythfield',
+  'Stanleytown',
+  'Canje',
+  'East Canje',
+  'West Canje',
+]);
+
 /** Three reaches, each measured against the place it is for. */
 const reachFor = (place: string): number => {
   if (inGeorgetown.has(place)) return GEORGETOWN_KM;
-  if (inLinden.has(place)) return LINDEN_KM;
+  if (inLinden.has(place) || inNewAmsterdam.has(place)) return LINDEN_KM;
   return COAST_KM;
 };
 

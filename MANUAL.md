@@ -788,6 +788,56 @@ through a rule written when every priced village was one an associate could
 reach and come back from. The pin check now skips the car-only places, as
 the delivery charge and the delivery list already did.
 
+### Exactly where, not merely which road
+
+Asked where Eldorado is, the base used to answer *"a village on the East
+Coast Demerara"*. True, and not an answer: that corridor now runs **184
+kilometres**, from Plaisance to the Suriname ferry.
+
+```
+📍 *Eldorado* is on the East Coast Demerara, 67.6 km from Georgetown —
+   about 1 hour 8 minutes by road, between Adventure and Belladrum.
+```
+
+What places somewhere on a coast road is its **distance** and the **villages
+either side of it**, and all three come from measurements already on disk:
+the road distances the fares are built from, and the tariff's own corridors.
+The base says the sentence itself and the agent is told to add nothing — a
+drive of an hour and eight minutes is not a thing to be rounded into "about
+an hour" by somebody guessing.
+
+**Inside the city the distance is dropped.** *"Kitty is in Georgetown, 7.3
+km from Georgetown"* is two answers to a question nobody asked, and
+*"Georgetown is in Georgetown"* is not even that. A ward is placed by its
+neighbours.
+
+**And a place nobody measured says nothing about distance** rather than
+guessing at one — the fifteen variant names with no coordinate still answer
+with their road and their neighbours, and no figure.
+
+### The streets of Berbice and the Corentyne
+
+181 villages were priced out there and **not one of their streets had ever
+been imported**, so a customer in New Amsterdam naming a street got the same
+answer as somebody naming a street that does not exist.
+
+```powershell
+npm run streets
+```
+
+Three tiles now cover the rest of the road — West Coast Berbice, New
+Amsterdam and Canje, and the Corentyne — and the index went from **1,475
+pairs to 2,067**. Rosignol has 29 streets on it, Rose Hall 16, Springlands
+12, New Amsterdam 9.
+
+**New Amsterdam is a town, so it gets the town's reach.** Out on the coast
+three kilometres is right, because the villages are strung along one road a
+kilometre or two apart. In a town they sit on top of each other — Vryman's
+Erven, Smythfield and Stanleytown are all New Amsterdam — and a coast reach
+would file every street under whichever marker happened to be nearest. Same
+1.5 km as Linden, and for the same reason: a wrong ward inside one town
+costs nothing, because they are all one price.
+
 ### A village is not a street, and saying so is not ignorance
 
 ```

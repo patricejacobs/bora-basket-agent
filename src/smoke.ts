@@ -15515,6 +15515,57 @@ section('A name that means too many places means nothing');
 
   fs.rmSync(wide, { force: true });
 }
+section('Exactly where, not merely which road');
+{
+  const { placeFacts, describeWhere } = await import('./where-is.ts');
+  const { executeTool: askWhere2 } = await import('./agent/tools.ts');
+
+  // "A village on the East Coast Demerara" is true and is not an answer:
+  // that corridor now runs 184 km, from Plaisance to the Suriname ferry.
+  // What places somewhere on a coast road is its distance and the villages
+  // either side, and all three are measurements already on disk.
+  const far = placeFacts('Eldorado');
+  check('a village carries its road distance', far?.roadKm === 67.6, String(far?.roadKm));
+  check('and the drive, in minutes', (far?.minutes ?? 0) > 30, String(far?.minutes));
+  check('and the villages either side of it on its own road',
+    Boolean(far?.before) && Boolean(far?.after), `${far?.before} | ${far?.after}`);
+
+  const said = far ? describeWhere(far) : '';
+  check('said as a sentence with all of it in',
+    /67\.6 km/.test(said) && /hour/.test(said) && /between/.test(said), said);
+
+  // Inside the city the distance is two answers to a question nobody asked.
+  const ward = placeFacts('Kitty');
+  const wardSaid = ward ? describeWhere(ward) : '';
+  check('a ward is placed by its neighbours, not by its distance',
+    /in Georgetown/.test(wardSaid) && !/km from Georgetown/.test(wardSaid), wardSaid);
+  const city = placeFacts('Georgetown');
+  check('and the city is not in itself',
+    /is the city itself/.test(city ? describeWhere(city) : ''),
+    city ? describeWhere(city) : '');
+
+  // Through the tool a customer actually reaches.
+  const ctxW = { phone: '5926100097', outbound: [] as { kind: string; text?: string }[] };
+  const answer = JSON.parse(
+    askWhere2('where_is_street', { street: 'eldorado' }, ctxW as never),
+  ) as Record<string, unknown>;
+  check('the base says where it is itself',
+    /67\.6 km/.test(ctxW.outbound[0]?.text ?? ''), ctxW.outbound[0]?.text ?? '');
+  check('with the figures handed back as facts',
+    answer.road_km === 67.6 && Array.isArray(answer.between), JSON.stringify(answer).slice(0, 110));
+  check('and the model told to add nothing to them',
+    /do not round them or restate them/.test(String(answer.next)),
+    String(answer.next).slice(0, 110));
+
+  // A place nobody measured says nothing about distance rather than
+  // guessing at one.
+  const unplaced = placeFacts('Canal Number One');
+  check('an unmeasured place offers no distance',
+    unplaced !== null && unplaced.roadKm === null, JSON.stringify(unplaced));
+  check('and its sentence simply leaves it out',
+    unplaced !== null && !/km from Georgetown/.test(describeWhere(unplaced)),
+    unplaced ? describeWhere(unplaced) : '');
+}
 section('A village is not a street, and saying so is not ignorance');
 {
   const { executeTool: askWhere } = await import('./agent/tools.ts');
