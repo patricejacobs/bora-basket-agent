@@ -15996,10 +15996,15 @@ section('Linden is up the highway, and priced from it');
   // the town it goes to.
   check('a car to Linden is priced', fareFor('Georgetown', 'Linden') === 9300,
     String(fareFor('Georgetown', 'Linden')));
-  check('and so are its wards',
+  // One town, one price. Priced by their own distances the wards came out
+  // $9,100 to $9,300, and the tariff treats candidates of DIFFERENT prices
+  // as an ambiguity it must ask about — so somebody on a street the map puts
+  // near both MacKenzie and Amelia's Ward would have been asked which, to
+  // settle $200, about a town whose wards face each other across a bridge.
+  check('and so are its wards, at the same price',
     fareFor('Georgetown', 'Wismar') === 9300 &&
       fareFor('Georgetown', 'MacKenzie') === 9300 &&
-      fareFor('Georgetown', "Amelia's Ward") === 9100,
+      fareFor('Georgetown', "Amelia's Ward") === 9300,
     [fareFor('Georgetown', 'Wismar'), fareFor('Georgetown', 'MacKenzie'),
       fareFor('Georgetown', "Amelia's Ward")].join('|'));
 

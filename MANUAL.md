@@ -514,10 +514,17 @@ kilometres short of the town it goes to.
 
 | | km | Fare |
 |---|---|---|
-| Amelia's Ward | 88 | $9,100 |
+| Amelia's Ward | 88 | $9,300 |
 | Wismar | 90 | $9,300 |
 | MacKenzie | 90 | $9,300 |
 | **Linden** | 90 | **$9,300** |
+
+**One town, one price.** Priced by their own distances the wards came out
+between $9,100 and $9,300, and the tariff treats candidates of *different*
+prices as an ambiguity it has to ask about — so somebody on a street the map
+puts near both MacKenzie and Amelia's Ward would have been asked which, to
+settle two hundred dollars, about a town whose wards face each other across
+one bridge.
 
 Taxi only, same as Berbice. Same corridor as the East Bank road it
 continues, so a trip up it is a difference: **Soesdyke to Linden is $6,600**,
@@ -569,6 +576,43 @@ Moblissa and the rule only prices beyond it: Hyde Park (38 km), Low Wood
 (45), St. Cuthbert's Mission (50) and Silver Hill (74). Extending the line
 backwards does not work — it would put Hyde Park at $800 against Timehri's
 $3,800 four kilometres closer — so they want a figure of their own.
+
+### Linden's streets
+
+```powershell
+npm run streets
+```
+
+65 streets across the town, in `data/streets.csv` beside Georgetown's — so
+the base can place a Linden address, not merely price the town.
+
+| Ward | Streets |
+|---|---|
+| MacKenzie | 26 |
+| Linden | 14 |
+| Wismar | 13 |
+| Amelia's Ward | 9 |
+| Noitgedacht, Dallawalla | 3 |
+
+**A reach measured for it, which is neither the city's nor the coast's.**
+Georgetown's wards sit 370 m apart and get 600 m; coast villages are strung
+along a road and get 3 km. Linden is neither: **MacKenzie and Wismar are 510
+metres apart** with the Linden marker between them, and Amelia's Ward is
+nearly four kilometres off. At 600 m only 77 of the town's 157 named roads
+were caught at all, and 41 survived; at **1.5 km**, 65 do.
+
+**A street going to the nearest of three markers half a kilometre apart will
+sometimes get the neighbouring ward, and here that costs nothing** — the
+whole town is one price, so there is no figure to be wrong about, and a
+chauffeur navigates by the street name and the pin rather than by the ward.
+In Georgetown the same slack cost $800 between two Golden Groves, which is
+why that one stays tight.
+
+Some names repeat across the river, as they do in any town: **Danjou Road**
+and **Bucktown Road** are in both Wismar and Linden, **Sun Flower Street**
+in Linden and **Sunflower Street** in Wismar, and 1st, 2nd and 3rd Street in
+MacKenzie against 1st, 2nd and 3rd Alley in Wismar. All one price, so the
+base does not have to ask.
 
 ### Where the villages came from
 

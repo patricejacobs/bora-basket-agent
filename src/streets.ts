@@ -58,6 +58,23 @@ type Tile = { name: string; south: number; west: number; north: number; east: nu
 const GEORGETOWN_KM = 0.6;
 const COAST_KM = 3;
 
+/**
+ * Linden, measured rather than guessed, the way Georgetown's 600 metres was.
+ *
+ * Its markers are not spread like a city's wards: MacKenzie and Wismar sit
+ * **510 metres** apart with the Linden marker between them, and Amelia's
+ * Ward is nearly four kilometres off. At 600 m only 77 of the town's 157
+ * named roads were caught; at 1.5 km, 121 of them.
+ *
+ * A street taking the nearest of three markers half a kilometre apart will
+ * sometimes get the neighbouring ward, and here that costs nothing: the
+ * whole town is one price, so there is no figure to be wrong about, and a
+ * chauffeur navigates by the street name and the pin rather than by the
+ * ward. In Georgetown the same slack cost $800 between two Golden Groves,
+ * which is why that one is tight.
+ */
+const LINDEN_KM = 1.5;
+
 const TILES: Tile[] = [
   // Georgetown's wards sit 370 metres apart on average — I measured the
   // markers — so a wide radius stops meaning "which ward is this street in"
@@ -77,6 +94,12 @@ const TILES: Tile[] = [
   { name: 'East Coast Demerara', south: 6.75, west: -58.11, north: 6.87, east: -57.88 },
   { name: 'West Bank and West Coast', south: 6.72, west: -58.42, north: 6.87, east: -58.14 },
   { name: 'East Bank Essequibo', south: 6.76, west: -58.72, north: 6.92, east: -58.38 },
+  // Linden is a town with wards, not a village on a road: MacKenzie on the
+  // east bank of the Demerara, Wismar on the west, Amelia's Ward south-east
+  // of MacKenzie. They are a kilometre or two apart, so they are treated
+  // like Georgetown's wards rather than like coast villages — a three
+  // kilometre reach here would put every street in all three at once.
+  { name: 'Linden', south: 5.94, west: -58.36, north: 6.08, east: -58.22 },
 ];
 
 const ENDPOINTS = [
@@ -185,13 +208,32 @@ function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }): n
  */
 /**
  * The city's own wards, read from the tariff rather than listed here: the
- * corridor is already the shop's own answer to "is this Georgetown?".
+ * corridor is already the base's own answer to "is this Georgetown?".
  */
 const inGeorgetown = new Set(
   tariff()
     .filter((z) => /georgetown/i.test(z.corridor))
     .map((z) => z.place),
 );
+
+/**
+ * Linden's wards, which need a reach of their own.
+ *
+ * The corridor cannot say so: Linden sits on the East Bank corridor, which
+ * is the road it is at the end of, and that corridor is otherwise villages
+ * strung out along a highway where three kilometres is right. These four
+ * are a town — MacKenzie and Wismar face each other across the Demerara,
+ * half a kilometre apart — so neither a city reach nor a coast one fits.
+ * See LINDEN_KM.
+ */
+const inLinden = new Set(['Linden', 'MacKenzie', 'Wismar', "Amelia's Ward"]);
+
+/** Three reaches, each measured against the place it is for. */
+const reachFor = (place: string): number => {
+  if (inGeorgetown.has(place)) return GEORGETOWN_KM;
+  if (inLinden.has(place)) return LINDEN_KM;
+  return COAST_KM;
+};
 
 const found = new Map<string, { street: string; place: string; km: number }>();
 let streetsSeen = 0;
@@ -224,7 +266,7 @@ for (const tile of TILES) {
     markers.push({
       place: known.match.place,
       at,
-      reach: inGeorgetown.has(known.match.place) ? GEORGETOWN_KM : COAST_KM,
+      reach: reachFor(known.match.place),
     });
   }
   placesSeen += markers.length;

@@ -91,7 +91,19 @@ type Leg = {
   /** Where the end of the priced road is, for the log line. */
   beyondPlace: string;
   corridor: string;
-  bands: { upTo: number; zone: string }[];
+  /**
+   * `flat` prices every place in the band alike, instead of by its own
+   * distance.
+   *
+   * A town is one price. Priced individually, Linden's wards came out
+   * between $9,100 and $9,300 — two hundred dollars apart over two
+   * kilometres of the same town — and the tariff treats candidates of
+   * DIFFERENT prices as an ambiguity it has to ask about. So a customer on
+   * a street the map puts near both MacKenzie and Amelia's Ward would have
+   * been asked which, to settle $200, about a town whose wards face each
+   * other across one bridge.
+   */
+  bands: { upTo: number; zone: string; flat?: number }[];
 };
 
 const LEGS: Leg[] = [
@@ -134,7 +146,10 @@ const LEGS: Leg[] = [
     beyondKm: 80.3,
     beyondPlace: 'Moblissa',
     corridor: 'East Bank Demerara',
-    bands: [{ upTo: 999, zone: 'Linden' }],
+    // One town, one price: $100/km from Georgetown at Linden's own 90.2 km.
+    // The wards and the few places around them are all within three
+    // kilometres of it.
+    bands: [{ upTo: 999, zone: 'Linden', flat: 9300 }],
   },
 ];
 
@@ -163,9 +178,9 @@ export function fareAt(km: number, leg: Leg = LEGS[0]!, perKm = PER_KM): number 
   return Math.round(raw / ROUND_TO) * ROUND_TO;
 }
 
-function bandFor(km: number, leg: Leg): string {
-  for (const band of leg.bands) if (km <= band.upTo) return band.zone;
-  return leg.bands[leg.bands.length - 1]!.zone;
+function bandFor(km: number, leg: Leg): { zone: string; flat?: number } {
+  for (const band of leg.bands) if (km <= band.upTo) return band;
+  return leg.bands[leg.bands.length - 1]!;
 }
 
 /**
@@ -353,8 +368,9 @@ function main(): void {
     let added = 0;
 
     for (const v of villages) {
-      const zone = bandFor(v.km, leg);
-      const fee = fareAt(v.km, leg);
+      const band = bandFor(v.km, leg);
+      const zone = band.zone;
+      const fee = band.flat ?? fareAt(v.km, leg);
       for (const name of namesFor(v.name)) {
         if (already.has(name.toLowerCase())) continue;
         const candidate: Zone = {
