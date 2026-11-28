@@ -279,16 +279,16 @@ Chester,West Coast Berbice near,7800,taxi
 Britania,West Coast Berbice near,7900,taxi
 Tempie,West Coast Berbice near,7900,taxi
 Union,West Coast Berbice near,8000,taxi
-Trafalgar,West Coast Berbice near,8100,taxi
-Second Compound,West Coast Berbice near,8200,taxi
-Onverwagt,West Coast Berbice near,8200,taxi
-Lovely Lass,West Coast Berbice near,8200,taxi
-Armadale,West Coast Berbice near,8400,taxi
-St. John,West Coast Berbice near,8500,taxi
-Hopetown,West Coast Berbice near,8500,taxi
-Onderneeming,West Coast Berbice near,8500,taxi
-Fort Wellington,West Coast Berbice near,8600,taxi
-Naarstigheid,West Coast Berbice near,8700,taxi
+Trafalgar,West Coast Berbice,8100,taxi
+Second Compound,West Coast Berbice,8200,taxi
+Onverwagt,West Coast Berbice,8200,taxi
+Lovely Lass,West Coast Berbice,8200,taxi
+Armadale,West Coast Berbice,8400,taxi
+St. John,West Coast Berbice,8500,taxi
+Hopetown,West Coast Berbice,8500,taxi
+Onderneeming,West Coast Berbice,8500,taxi
+Fort Wellington,West Coast Berbice,8600,taxi
+Naarstigheid,West Coast Berbice,8700,taxi
 Experiment,West Coast Berbice,8900,taxi
 Waterloo Jib,West Coast Berbice,8900,taxi
 Woodley Park,West Coast Berbice,9000,taxi
@@ -304,37 +304,37 @@ Cotton Tree,West Coast Berbice,9900,taxi
 D'Edward,West Coast Berbice,10000,taxi
 Shieldstown,West Coast Berbice,10200,taxi
 Rosignol,West Coast Berbice,10100,taxi
-Voorburg,West Coast Berbice,10900,taxi
-Smythstown,West Coast Berbice,11100,taxi
-Sheet Anchor,West Coast Berbice,10900,taxi
-Vryman's Erven,West Coast Berbice,11100,taxi
-New Amsterdam,West Coast Berbice,11100,taxi
-Smythfield,West Coast Berbice,11100,taxi
-Treumeit,West Coast Berbice,10700,taxi
-Canje,West Coast Berbice,10900,taxi
-Stanleytown Savannah,West Coast Berbice,11300,taxi
-Mount Sinai,West Coast Berbice,11200,taxi
-Hermitage,West Coast Berbice,10800,taxi
-Cumberland,West Coast Berbice,10900,taxi
-Susannah,West Coast Berbice,10900,taxi
-No. 15 Susannah,West Coast Berbice,10900,taxi
-Overwinning,West Coast Berbice,11300,taxi
-Cane Field,West Coast Berbice,11000,taxi
-Bohemia,West Coast Berbice,11000,taxi
-No. 17 Bohemia,West Coast Berbice,11000,taxi
-Kendalls,West Coast Berbice,11000,taxi
-No. 19 Kendalls,West Coast Berbice,11000,taxi
-Warren,West Coast Berbice,11000,taxi
-No. 21 Warren,West Coast Berbice,11000,taxi
-Dunrobin,West Coast Berbice,11100,taxi
-No. 23 Dunrobin,West Coast Berbice,11100,taxi
-East Lothian,Corentyne near,11500,taxi
-No. 33 East Lothian,Corentyne near,11500,taxi
-Marysburg,Corentyne near,11500,taxi
-No. 35 Marysburg,Corentyne near,11500,taxi
+Voorburg,New Amsterdam and Canje,10900,taxi
+Smythstown,New Amsterdam and Canje,11100,taxi
+Sheet Anchor,New Amsterdam and Canje,10900,taxi
+Vryman's Erven,New Amsterdam and Canje,11100,taxi
+New Amsterdam,New Amsterdam and Canje,11100,taxi
+Smythfield,New Amsterdam and Canje,11100,taxi
+Treumeit,New Amsterdam and Canje,10700,taxi
+Canje,New Amsterdam and Canje,10900,taxi
+Stanleytown Savannah,New Amsterdam and Canje,11300,taxi
+Mount Sinai,New Amsterdam and Canje,11200,taxi
+Hermitage,New Amsterdam and Canje,10800,taxi
+Cumberland,New Amsterdam and Canje,10900,taxi
+Susannah,New Amsterdam and Canje,10900,taxi
+No. 15 Susannah,New Amsterdam and Canje,10900,taxi
+Overwinning,New Amsterdam and Canje,11300,taxi
+Cane Field,New Amsterdam and Canje,11000,taxi
+Bohemia,New Amsterdam and Canje,11000,taxi
+No. 17 Bohemia,New Amsterdam and Canje,11000,taxi
+Kendalls,New Amsterdam and Canje,11000,taxi
+No. 19 Kendalls,New Amsterdam and Canje,11000,taxi
+Warren,New Amsterdam and Canje,11000,taxi
+No. 21 Warren,New Amsterdam and Canje,11000,taxi
+Dunrobin,New Amsterdam and Canje,11100,taxi
+No. 23 Dunrobin,New Amsterdam and Canje,11100,taxi
+East Lothian,New Amsterdam and Canje,11500,taxi
+No. 33 East Lothian,New Amsterdam and Canje,11500,taxi
+Marysburg,New Amsterdam and Canje,11500,taxi
+No. 35 Marysburg,New Amsterdam and Canje,11500,taxi
 Gibraltar,Corentyne near,11900,taxi
 Courtland,Corentyne near,11900,taxi
-Fyrish,Corentyne near,11800,taxi
+Fyrish,New Amsterdam and Canje,11800,taxi
 KIlcoy Chesney,Corentyne near,11900,taxi
 Albion,Corentyne near,11900,taxi
 Chesney,Corentyne near,12100,taxi
@@ -366,12 +366,9 @@ Ulverston,Corentyne near,13000,taxi
 Alness,Corentyne near,13000,taxi
 Salton,Corentyne near,13100,taxi
 Hogstye,Corentyne near,13200,taxi
-Adventure,Corentyne near,6400,taxi
 Limlair,Corentyne near,13300,taxi
-Friendship,Corentyne near,1900,taxi
 Nurney,Corentyne near,13400,taxi
 Kildonan Ketting,Corentyne near,13400,taxi
-Bush Lot,Corentyne near,8300,taxi
 Bush Lot Farm,Corentyne near,13600,taxi
 Maida,Corentyne near,13600,taxi
 KIlmarnock,Corentyne near,13600,taxi
@@ -379,7 +376,7 @@ Phiilippi,Corentyne near,13700,taxi
 Cromarty,Corentyne near,13800,taxi
 Wellington Park,Corentyne near,13900,taxi
 Tarlogie,Corentyne near,13900,taxi
-Macedonia,Corentyne,14000,taxi
+Macedonia,Corentyne near,14000,taxi
 Neville,Corentyne,14100,taxi
 Brighton,Corentyne,14300,taxi
 Kiltairn,Corentyne,14300,taxi
@@ -399,8 +396,9 @@ Number 55 Village,Corentyne,15700,taxi
 Dead Tree,Corentyne,15900,taxi
 Benab,Corentyne,16200,taxi
 Babylon,Corentyne,16300,taxi
-New Market,Corentyne far,16300,taxi
-Carnarvon,Corentyne far,16500,taxi
+New Market,Corentyne,16300,taxi
+Carnarvon,Corentyne,16500,taxi
+Friendship,Corentyne far,16600,taxi
 Massiah,Corentyne far,16700,taxi
 Little Massiah,Corentyne far,16800,taxi
 Hong Kong,Corentyne far,16800,taxi

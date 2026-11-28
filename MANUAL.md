@@ -788,6 +788,39 @@ through a rule written when every priced village was one an associate could
 reach and come back from. The pin check now skips the car-only places, as
 the delivery charge and the delivery list already did.
 
+### A band is not decoration, and a name is not a place
+
+Two faults found by being asked a plain question — *name the villages in
+West Coast Berbice*.
+
+**New Amsterdam was in it.** So were Canje, Cumberland and Smythfield, all
+sitting on the far bank of the Berbice river. The bands were cut by
+straight-line distance, and a straight line does not know about a river. The
+band is what prints on the receipt and on the associate's card, so an
+associate sent to *"West Coast Berbice, New Amsterdam"* would have been
+right to wonder which side. Bands are cut by **road** distance now, split
+where the river is — D'Edward and Rosignol are the last on the west bank at
+about 100 km, Treumeit and Canje the first on the east at about 107 — and a
+band of its own for **New Amsterdam and Canje**.
+
+**And Friendship in Berbice was priced $1,900.** The road distances are
+keyed by name, and Guyana repeats names: it had taken the Friendship on the
+East Coast's 18.4 km for a trip of a hundred and twenty. A chauffeur would
+have had to argue that one at a kerb.
+
+The survey measures every village as the crow flies when it finds it, so the
+two numbers have to agree about roughly where the place is — a road is never
+shorter than the line, and on these corridors runs about a fifth longer.
+Anything outside that belongs to somewhere else of the same name, and the
+village goes **unpriced** rather than cheaply priced. Nine are waiting on
+that: Grove, Hope, Zeelugt, Stanleytown, Lancaster, Adventure, Friendship,
+Bush Lot and Queenstown — every one of them a name that already exists
+somewhere else in the tariff.
+
+They want disambiguating the way the hand-written tariff already does it
+with `Golden Grove East Coast` and `Golden Grove East Bank`. That is a
+naming decision rather than an arithmetic one.
+
 ### Exactly where, not merely which road
 
 Asked where Eldorado is, the base used to answer *"a village on the East

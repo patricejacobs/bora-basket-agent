@@ -136,11 +136,24 @@ const LEGS: Leg[] = [
     beyondKm: 47.2,
     beyondPlace: 'Mahaicony',
     corridor: 'East Coast Demerara',
+    // By ROAD kilometre, and split where the river is.
+    //
+    // These were straight-line thresholds, and a straight line does not
+    // know about the Berbice river: New Amsterdam, Canje, Cumberland and
+    // Smythfield all came out labelled "West Coast Berbice" while sitting
+    // on the far bank. The band is not decoration — it is what prints on
+    // the receipt and on the associate's card, and an associate sent to
+    // "West Coast Berbice, New Amsterdam" would be right to wonder which.
+    //
+    // D'Edward and Rosignol are the last villages on the west bank, at
+    // about 100 road km; Treumeit and Canje are the first on the east, at
+    // about 107.
     bands: [
       { upTo: 80, zone: 'West Coast Berbice near' },
-      { upTo: 100, zone: 'West Coast Berbice' },
-      { upTo: 125, zone: 'Corentyne near' },
-      { upTo: 145, zone: 'Corentyne' },
+      { upTo: 103, zone: 'West Coast Berbice' },
+      { upTo: 118, zone: 'New Amsterdam and Canje' },
+      { upTo: 140, zone: 'Corentyne near' },
+      { upTo: 165, zone: 'Corentyne' },
       { upTo: 999, zone: 'Corentyne far' },
     ],
   },
@@ -262,6 +275,33 @@ export function fareAt(roadKm: number, perKm = PER_ROAD_KM): number {
   const beyond = Math.max(0, roadKm - TOWN_ROAD_KM);
   const raw = 500 + beyond * perKm;
   return Math.round(raw / ROUND_TO) * ROUND_TO;
+}
+
+/**
+ * This village's road distance, if the one on file can actually be its own.
+ *
+ * The distances are keyed by NAME, and Guyana repeats names. Friendship in
+ * Berbice took the Friendship on the East Coast's 18.4 km and was priced
+ * $1,900 for a trip of a hundred and twenty — a figure a chauffeur would
+ * have had to argue about at a kerb. Adventure and Bush Lot the same.
+ *
+ * The survey measured each village as the crow flies when it found it, so
+ * the two numbers have to agree about roughly where the place is: a road is
+ * never shorter than the line, and on these corridors it runs about a fifth
+ * longer. Anything outside that belongs to somewhere else of the same name,
+ * and this returns nothing rather than a figure — an unpriced village asks
+ * a question, and a wrongly priced one does not.
+ */
+function roadKmFor(v: Village): number | undefined {
+  const km = [v.name, ...namesFor(v.name)]
+    .map((n) => ROAD.get(n.toLowerCase()))
+    .find((found) => found !== undefined);
+  if (km === undefined) return undefined;
+  if (v.km > 1) {
+    const ratio = km / v.km;
+    if (ratio < 0.9 || ratio > 2) return undefined;
+  }
+  return km;
 }
 
 function bandFor(km: number, leg: Leg): { zone: string; flat?: number } {
@@ -456,7 +496,9 @@ function main(): void {
     const noRoadKm: string[] = [];
 
     for (const v of villages) {
-      const band = bandFor(v.km, leg);
+      // The same distance the fare is built from, so the label and the
+      // figure cannot disagree about which side of a river a place is on.
+      const band = bandFor(roadKmFor(v) ?? v.km, leg);
       const zone = band.zone;
 
       // The drive, not the line. A village with no measured road distance
@@ -468,9 +510,7 @@ function main(): void {
       // was done against the tariff and the tariff holds the short ones:
       // the map calls it "No. 11 or Treumeit" and the tariff calls it
       // Treumeit, so the full name finds nothing.
-      const roadKm = [v.name, ...namesFor(v.name)]
-        .map((n) => ROAD.get(n.toLowerCase()))
-        .find((km) => km !== undefined);
+      const roadKm = roadKmFor(v);
       if (band.flat === undefined && roadKm === undefined) {
         noRoadKm.push(v.name);
         continue;
