@@ -18,7 +18,7 @@
  * It starts knowing nothing and gets quietly better, which is how a new
  * dispatcher learns a city.
  */
-import { findZone } from './zones.ts';
+import { findZone, plain } from './zones.ts';
 
 /**
  * A street, stripped to the part that repeats.
@@ -63,8 +63,25 @@ export function streetKey(written: string, place = ''): string {
   if (!/\b(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)\b/.test(said)) {
     return '';
   }
-  // A village the tariff already knows is not a street worth remembering.
-  if (findZone(said).kind === 'found') return '';
+  // A village the tariff already knows is not a street worth remembering —
+  // but only when the whole name IS that village.
+  //
+  // This used to refuse any name the tariff could find a place inside, and
+  // the tariff finds places inside a great many street names: Mocha Road
+  // was refused as Mocha, Providence Road as Providence, Eccles Road as
+  // Eccles, Diamond Sea Dam as Diamond, and once Linden was priced, Wismar
+  // Street as Wismar. The matcher also reaches — Temple Street was refused
+  // as "Tempie", Perry Street as "Perth", Cross Street as "Ross". 147 real
+  // street names across the index, about one in ten, thrown away for being
+  // named after somewhere.
+  //
+  // The rule was never needed for the case it describes. A bare village
+  // name cannot get this far: the street-type word above is required, and
+  // "Kitty" has none. What it does still catch is a village whose own name
+  // carries a street-type word — the tariff has a place called New Scheme —
+  // and for that an exact match is enough.
+  const known = findZone(said);
+  if (known.kind === 'found' && plain(known.match.place) === plain(said)) return '';
 
   return said;
 }

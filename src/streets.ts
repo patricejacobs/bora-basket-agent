@@ -226,7 +226,14 @@ const inGeorgetown = new Set(
  * half a kilometre apart — so neither a city reach nor a coast one fits.
  * See LINDEN_KM.
  */
-const inLinden = new Set(['Linden', 'MacKenzie', 'Wismar', "Amelia's Ward"]);
+const inLinden = new Set([
+  'Linden',
+  'MacKenzie',
+  'Wismar',
+  "Amelia's Ward",
+  'Wisroc',
+  'Blueberry Hill',
+]);
 
 /** Three reaches, each measured against the place it is for. */
 const reachFor = (place: string): number => {
@@ -234,6 +241,33 @@ const reachFor = (place: string): number => {
   if (inLinden.has(place)) return LINDEN_KM;
   return COAST_KM;
 };
+
+/**
+ * Places the tariff carries that the map has no node for, located by hand.
+ *
+ * Without this they get no marker and none of their streets are placed —
+ * Wisroc and Blueberry Hill are two of Linden's housing schemes and
+ * OpenStreetMap holds neither as a settlement, only the school, the health
+ * centre and the playground named after them. The coordinates and the
+ * source for each are in data/places-by-hand.csv.
+ */
+const byHand = ((): { place: string; at: { lat: number; lon: number } }[] => {
+  const file = path.resolve('./data/places-by-hand.csv');
+  if (!fs.existsSync(file)) return [];
+  const out: { place: string; at: { lat: number; lon: number } }[] = [];
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('place,')) continue;
+    const cells = row.split(',');
+    const place = (cells[0] ?? '').trim();
+    const lat = Number(cells[1]);
+    const lon = Number(cells[2]);
+    if (!place || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (findZone(place).kind !== 'found') continue;
+    out.push({ place, at: { lat, lon } });
+  }
+  return out;
+})();
 
 const found = new Map<string, { street: string; place: string; km: number }>();
 let streetsSeen = 0;
@@ -269,6 +303,22 @@ for (const tile of TILES) {
       reach: reachFor(known.match.place),
     });
   }
+  // And the ones the map has no node for, if this tile covers them. Without
+  // these, a place the tariff carries but OpenStreetMap does not hold as a
+  // settlement gets no marker at all and none of its streets are placed.
+  for (const extra of byHand) {
+    if (
+      extra.at.lat < tile.south ||
+      extra.at.lat > tile.north ||
+      extra.at.lon < tile.west ||
+      extra.at.lon > tile.east
+    ) {
+      continue;
+    }
+    if (markers.some((m) => m.place === extra.place)) continue;
+    markers.push({ place: extra.place, at: extra.at, reach: reachFor(extra.place) });
+  }
+
   placesSeen += markers.length;
 
   for (const s of streets) {

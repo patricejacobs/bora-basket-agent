@@ -104,6 +104,21 @@ type Leg = {
    * other across one bridge.
    */
   bands: { upTo: number; zone: string; flat?: number }[];
+  /**
+   * Places on this road that the map does not hold as settlements.
+   *
+   * Wisroc and Blueberry Hill are two of Linden's own housing schemes and
+   * neither is in OpenStreetMap as a village, ward or hamlet — so the
+   * survey, which reads place nodes, cannot see them. What the map does
+   * hold is the things named after them: Wisroc Health Centre, Blueberry
+   * Hill School, Wismar Hospital Blueberry Hill. Their coordinates come
+   * from those, in data/places-by-hand.csv, with the source written down.
+   *
+   * Priced by the same bands as everything else on the leg. For Linden that
+   * is one flat figure, so the distance only has to be good enough to put
+   * them in the town — and it is good to a few hundred metres.
+   */
+  byHand?: string[];
 };
 
 const LEGS: Leg[] = [
@@ -150,10 +165,58 @@ const LEGS: Leg[] = [
     // The wards and the few places around them are all within three
     // kilometres of it.
     bands: [{ upTo: 999, zone: 'Linden', flat: 9300 }],
+    byHand: ['Wisroc', 'Blueberry Hill'],
   },
 ];
 
 type Village = { name: string; km: number; priced: boolean };
+
+const BY_HAND = path.resolve('./data/places-by-hand.csv');
+
+/** Straight-line kilometres from Stabroek, which is where the tariff is measured from. */
+function kmFromTown(lat: number, lon: number): number {
+  const R = 6371;
+  const from = { lat: 6.8077, lon: -58.1622 };
+  const dLat = ((lat - from.lat) * Math.PI) / 180;
+  const dLon = ((lon - from.lon) * Math.PI) / 180;
+  const l1 = (from.lat * Math.PI) / 180;
+  const l2 = (lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(l1) * Math.cos(l2) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
+}
+
+/**
+ * The leg's hand-placed places, located from the things named after them.
+ *
+ * Read from the file rather than written here, so the coordinate and the
+ * reason for it sit together and can be checked.
+ */
+function byHandFor(leg: Leg): Village[] {
+  if (!leg.byHand || leg.byHand.length === 0) return [];
+  if (!fs.existsSync(BY_HAND)) {
+    throw new Error(`${BY_HAND} is missing, and ${leg.key} names places that need it`);
+  }
+  const wanted = new Set(leg.byHand.map((n) => n.toLowerCase()));
+  const out: Village[] = [];
+  for (const line of fs.readFileSync(BY_HAND, 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('place,')) continue;
+    const cells = row.split(',');
+    const name = (cells[0] ?? '').trim();
+    if (!wanted.has(name.toLowerCase())) continue;
+    const lat = Number(cells[1]);
+    const lon = Number(cells[2]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    out.push({ name, km: kmFromTown(lat, lon), priced: false });
+    wanted.delete(name.toLowerCase());
+  }
+  if (wanted.size > 0) {
+    throw new Error(
+      `${leg.key} names ${[...wanted].join(', ')} by hand, and data/places-by-hand.csv has no row for them`,
+    );
+  }
+  return out;
+}
 
 function read(leg: Leg): Village[] {
   const where = path.resolve(leg.villages);
@@ -360,7 +423,7 @@ function main(): void {
     // survey last ran, and it went stale the moment a rate changed and the
     // generated rows were cut to be rewritten — 181 Berbice villages
     // reported themselves priced into a tariff they were no longer in.
-    const villages = read(leg)
+    const villages = [...read(leg), ...byHandFor(leg)]
       .filter((v) => v.km > leg.beyondKm && v.name)
       .sort((a, b) => a.km - b.km);
 

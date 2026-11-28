@@ -15559,6 +15559,45 @@ section('Where a street is, the shop looks up');
 
   fs.rmSync(where, { force: true });
 }
+section('A street named after a village is still a street');
+{
+  const { streetKey } = await import('./street-memory.ts');
+
+  // The rule was "a village the tariff already knows is not a street worth
+  // remembering", and it refused any name the tariff could find a place
+  // INSIDE. The tariff finds places inside a great many street names: Mocha
+  // Road was refused as Mocha, Providence Road as Providence, Eccles Road
+  // as Eccles, and once Linden was priced, Wismar Street as Wismar. The
+  // matcher reaches, too — Temple Street was refused as "Tempie", Perry
+  // Street as "Perth", Cross Street as "Ross". 147 real street names across
+  // the index, about one in ten, thrown away for being named after
+  // somewhere.
+  for (const named of [
+    'Mocha Road',
+    'Providence Road',
+    'Eccles Road',
+    'Wismar Street',
+    'Diamond Sea Dam',
+    'Victoria Avenue',
+    'Temple Street',
+    'Cross Street',
+  ]) {
+    check(`"${named}" is a street`, streetKey(named) !== '', `${named} -> ""`);
+  }
+
+  // The rule was never needed for the case it describes: a bare village
+  // name cannot get this far, because a street-type word is required first.
+  for (const village of ['Kitty', 'Diamond', 'Beterverwagting', 'New Amsterdam']) {
+    check(`"${village}" is not a street`, streetKey(village) === '', village);
+  }
+
+  // What it does still catch is a village whose own name carries a
+  // street-type word, and the tariff has one: New Scheme.
+  check('a village that names a road type is still not a street',
+    streetKey('New Scheme') === '', streetKey('New Scheme'));
+  check('but a street with that village in its name is',
+    streetKey('Diamond New Scheme') !== '', streetKey('Diamond New Scheme'));
+}
 section('A street spelled wrong is still that street');
 {
   const nl10 = String.fromCharCode(10);

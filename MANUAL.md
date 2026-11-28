@@ -588,11 +588,23 @@ the base can place a Linden address, not merely price the town.
 
 | Ward | Streets |
 |---|---|
-| MacKenzie | 26 |
-| Linden | 14 |
-| Wismar | 13 |
-| Amelia's Ward | 9 |
+| MacKenzie | 30 |
+| Wismar | 12 |
+| Amelia's Ward | 11 |
+| Linden | 9 |
+| Blueberry Hill | 5 |
+| Wisroc | 2 |
 | Noitgedacht, Dallawalla | 3 |
+
+**Wisroc and Blueberry Hill are priced too**, at the town's one figure, and
+neither is in OpenStreetMap as a settlement — only the school, the health
+centre and the playground named after them. Their coordinates come from
+those, in `data/places-by-hand.csv` with the source written beside each, and
+the street importer takes a marker from there when the map has no node to
+take one from. It is the same reasoning that gave Moblissa its distance.
+Blueberry Hill's five streets were filed under Linden before it had a marker
+of its own — Tantalite Avenue is 80 metres from it and 440 from the Linden
+marker.
 
 **A reach measured for it, which is neither the city's nor the coast's.**
 Georgetown's wards sit 370 m apart and get 600 m; coast villages are strung
@@ -613,6 +625,40 @@ and **Bucktown Road** are in both Wismar and Linden, **Sun Flower Street**
 in Linden and **Sunflower Street** in Wismar, and 1st, 2nd and 3rd Street in
 MacKenzie against 1st, 2nd and 3rd Alley in Wismar. All one price, so the
 base does not have to ask.
+
+### A street named after a village is still a street
+
+Found while placing Wisroc: **Wismar Street was being thrown away because
+Wismar is a place.**
+
+The rule read *"a village the tariff already knows is not a street worth
+remembering"*, and it refused any name the tariff could find a place
+**inside**. The tariff finds places inside a great many street names:
+
+| Thrown away | Refused as |
+|---|---|
+| Mocha Road | Mocha |
+| Providence Road | Providence |
+| Eccles Road | Eccles |
+| Diamond Sea Dam | Diamond |
+| Wismar Street | Wismar |
+| Temple Street | *"Tempie"* |
+| Perry Street | *"Perth"* |
+| Cross Street | *"Ross"* |
+
+The last three are the matcher reaching — it forgives a letter per seven,
+and it was being asked whether a street name was a village. **147 real
+street names, about one in ten of the index, dropped for being named after
+somewhere.** The index went from 1,328 pairs to 1,475 when it stopped.
+
+**The rule was never needed for the case it describes.** A bare village name
+cannot get that far: a street-type word is required first, and "Kitty" has
+none. What it does still catch is a village whose own name carries a road
+type — the tariff has a place called **New Scheme** — and for that an exact
+match is enough. So `New Scheme` is still not a street, and `Diamond New
+Scheme` is.
+
+It was never a Berbice problem; tripling the tariff only made it visible.
 
 ### Where the villages came from
 

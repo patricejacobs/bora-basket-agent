@@ -225,7 +225,7 @@ export function loadZonesFromDisk(): number {
 /* ------------------------------------------------------------- the matching */
 
 /** Punctuation and case gone, so "Vreed-en-Hoop" and "vreed en hoop" are one. */
-function plain(s: string): string {
+export function plain(s: string): string {
   return s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

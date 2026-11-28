@@ -1,0 +1,19 @@
+# Places the tariff carries that OpenStreetMap does not hold as settlements.
+#
+# Every other place in this shop is located from a map node. These are not
+# in the map as villages, wards or hamlets at all — but the things NAMED
+# AFTER them are, and that is where these coordinates come from. The source
+# column says which, so the next person can check rather than trust.
+#
+# This is the same reasoning that gave Moblissa its distance: a health
+# centre called Moblissa Health Centre is evidence of where Moblissa is.
+#
+# Used for two things: the street importer takes a marker from here when the
+# map has no node to take one from, and `npm run berbice` prices them.
+#
+# Add a row only from something on the map. A coordinate typed from memory
+# is worse than a missing one, because a missing one asks and a wrong one
+# does not.
+place,lat,lon,source
+Wisroc,6.0025,-58.3298,"mean of Wisroc Health Centre, Wisrock Police Station and Wisroc Nursery School"
+Blueberry Hill,6.0134,-58.3145,"mean of Blueberry Hill Playground, Blueberry Hill School and Wismar Hospital Blueberry Hill"
