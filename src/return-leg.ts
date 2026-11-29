@@ -90,14 +90,25 @@ export function driveMinutes(from: string, to: string): number | null {
   const b = named(to);
   if (!a || !b) return null;
 
-  const corridorOf = (place: string): string => {
+  // The TRUNK, not the stretch, and the suite caught me moving it.
+  //
+  // This is the same arithmetic as a fare: two places on one road out of
+  // town are a difference apart and two on different roads are a sum through
+  // town. New Amsterdam and Corriverton are different STRETCHES - New
+  // Amsterdam and Canje, and the Corentyne - and reading the stretch here
+  // made the drive between them 266 minutes instead of 156, because it
+  // routed the car home through Georgetown and back out.
+  //
+  // Where somebody IS is the stretch. Which road their distance is measured
+  // along is the trunk. This wants the second.
+  const trunkOf = (place: string): string => {
     const found = findZone(place);
     return found.kind === 'found' ? found.match.corridor : '';
   };
   const sameRoad =
-    corridorOf(a.place) === corridorOf(b.place) ||
-    corridorOf(a.place) === 'Georgetown' ||
-    corridorOf(b.place) === 'Georgetown';
+    trunkOf(a.place) === trunkOf(b.place) ||
+    trunkOf(a.place) === 'Georgetown' ||
+    trunkOf(b.place) === 'Georgetown';
 
   const mins = sameRoad
     ? Math.abs(a.mins - b.mins)

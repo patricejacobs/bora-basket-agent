@@ -1920,7 +1920,7 @@ section('Tapping the delivery address');
   check('it offers a way to type instead',
     listRows.some((r) => /type/i.test(r.title)), JSON.stringify(listRows.map((r) => r.title)));
 
-  const page = handleDropPick(shopper, 'pick:drop:corr:0:East Coast Demerara', 'en');
+  const page = handleDropPick(shopper, 'pick:drop:corr:0:East Coast', 'en');
   const rows = page?.kind === 'reply' ? (page.outbound[0] as { rows: { description?: string }[] }).rows : [];
   check('a corridor page shows the delivery charge',
     rows.some((r) => /\$/.test(r.description ?? '')),
@@ -4554,7 +4554,7 @@ section('Picking a place instead of typing one');
   check('it opens with a corridor', Boolean(rows[0]?.id.includes(':corr:')), rows[0]?.id);
   check('and offers typing', rows.some((r) => r.id === 'pick:from:type'));
   check('with every corridor between them',
-    ['Georgetown', 'East Bank Demerara', 'West Coast Demerara'].every((c) =>
+    ['Georgetown', 'East Bank', 'West Coast'].every((c) =>
       rows.some((r) => r.title === c)),
     JSON.stringify(rows.map((r) => r.title)));
 
@@ -4608,7 +4608,7 @@ section('Picking a place instead of typing one');
   // priced from town — which is what the tariff alone says — it would be
   // Agricola and McDoom, which is the whole reason the fare does the sorting.
   repo.setTaxiPick(rider, 'from', 'Diamond');
-  const page0 = corridorPicker(rider, 'to', 'East Bank Demerara', 0);
+  const page0 = corridorPicker(rider, 'to', 'East Bank', 0);
   const p0 = page0?.kind === 'list' ? page0.rows : [];
 
   check('a corridor page fits', p0.length <= 10, String(p0.length));
@@ -4625,7 +4625,7 @@ section('Picking a place instead of typing one');
   // choosing where to be collected from read "Diamond $1,800" as the cost of
   // their trip.
   {
-    const fromPage = corridorPicker(rider, 'from', 'East Bank Demerara', 0);
+    const fromPage = corridorPicker(rider, 'from', 'East Bank', 0);
     const fp = fromPage?.kind === 'list' ? fromPage.rows : [];
     check('a pickup page quotes nothing',
       fp.filter((r) => r.id.includes(':place:')).every((r) => !r.description),
@@ -4686,18 +4686,18 @@ section('Picking a place instead of typing one');
 
   // The count falls as the pages go by, and the last page has neither the
   // row nor the line — there is nothing left to explain.
-  const deep = corridorPicker(rider, 'to', 'East Coast Demerara', 1);
+  const deep = corridorPicker(rider, 'to', 'East Coast', 1);
   const deepRows = deep?.kind === 'list' ? deep.rows : [];
   const countOn = (rs: typeof p0) =>
     Number((rs.find((r) => r.id.includes(':corr:'))?.description ?? '0').match(/\d+/)?.[0] ?? 0);
-  const firstPage = corridorPicker(rider, 'to', 'East Coast Demerara', 0);
+  const firstPage = corridorPicker(rider, 'to', 'East Coast', 0);
   check('the count falls page by page',
     countOn(deepRows) < countOn(firstPage?.kind === 'list' ? firstPage.rows : []),
     `${countOn(firstPage?.kind === 'list' ? firstPage.rows : [])} then ${countOn(deepRows)}`);
 
   let last = 0;
-  while (corridorPicker(rider, 'to', 'East Coast Demerara', last + 1)) last++;
-  const tail = corridorPicker(rider, 'to', 'East Coast Demerara', last);
+  while (corridorPicker(rider, 'to', 'East Coast', last + 1)) last++;
+  const tail = corridorPicker(rider, 'to', 'East Coast', last);
   const tailRows = tail?.kind === 'list' ? tail.rows : [];
   check('the last page offers no More row', !tailRows.some((r) => r.id.includes(':corr:')));
   check('and drops the line that explains it',
@@ -4787,7 +4787,7 @@ section('Picking a place instead of typing one');
 
     // Declining is a real answer: somebody booking for later has nothing to
     // send.
-    await sendBare({ text: 'pick:to:corr:0:East Bank Demerara' });
+    await sendBare({ text: 'pick:to:corr:0:East Bank' });
     await sendBare({ text: 'pick:to:place:Grove' });
     check('the destination is asked for its spot too',
       repo.taxiPicks(bare).to === 'Grove', repo.taxiPicks(bare).to);
@@ -4800,7 +4800,7 @@ section('Picking a place instead of typing one');
 
   /* --- paging never loses or repeats a place --------------------------- */
 
-  const page1 = corridorPicker(rider, 'to', 'East Bank Demerara', 1);
+  const page1 = corridorPicker(rider, 'to', 'East Bank', 1);
   const p1 = page1?.kind === 'list' ? page1.rows : [];
   const placesOn = (rs: typeof p0) =>
     rs.filter((r) => r.id.includes(':place:')).map((r) => r.title);
@@ -5542,7 +5542,7 @@ section('Picking a place instead of typing one');
     // A destination list cannot price its rows against a pickup the tariff
     // does not know, and a column of "fare agreed with the driver" down
     // every row says less than no column at all.
-    const page = corridorPicker(odd, 'to', 'West Coast Demerara', 0);
+    const page = corridorPicker(odd, 'to', 'West Coast', 0);
     const rows = page?.kind === 'list' ? page.rows.filter((r) => r.id.includes(':place:')) : [];
     check('and the destination rows quote nothing',
       rows.length > 0 && rows.every((r) => !r.description),
@@ -5618,7 +5618,7 @@ section('Picking a place instead of typing one');
     await tap('pick:from:corr:0:Georgetown');
     await tap('pick:from:place:Meadow Bank');
     await tap('pick:from:skip');
-    await tap('pick:to:corr:0:West Coast Demerara');
+    await tap('pick:to:corr:0:West Coast');
     await tap('pick:to:place:Zeelugt');
 
     const { history } = repo.loadHistory(booked);
@@ -16993,7 +16993,8 @@ section('Berbice carries passengers, not shopping');
 {
   const { quoteTrip } = await import('./taxi-quote.ts');
   const { quoteDeliveryPlace: deliveryTo } = await import('./delivery-place.ts');
-  const { findZone: zoneOf, carOnlyPlace, deliverablePlacesIn, placesIn } = await import('./zones.ts');
+  const { findZone: zoneOf, carOnlyPlace, placesOnTrunk } = await import('./zones.ts');
+  const deliverablePlacesOnTrunk = (t: string) => placesOnTrunk(t).filter((z) => !z.taxiOnly);
   const { fareAt, namesFor } = await import('./berbice.ts');
 
   const fareFor = (a: string, b: string): number => {
@@ -17059,13 +17060,16 @@ section('Berbice carries passengers, not shopping');
 
   // The list a basket is shown must not offer them either, or the base has
   // promised a delivery nobody is going to make.
+  // The TRUNK, deliberately: what follows is about the arithmetic of a fare
+  // and the names a road carries, which is the trunk's job. The stretch is
+  // for menus and for telling somebody where they are.
   const road = 'East Coast Demerara';
   check('the delivery list leaves the car-only places out',
-    deliverablePlacesIn(road).every((z) => !z.taxiOnly) &&
-      deliverablePlacesIn(road).length < placesIn(road).length,
-    `${deliverablePlacesIn(road).length} of ${placesIn(road).length}`);
+    deliverablePlacesOnTrunk(road).every((z) => !z.taxiOnly) &&
+      deliverablePlacesOnTrunk(road).length < placesOnTrunk(road).length,
+    `${deliverablePlacesOnTrunk(road).length} of ${placesOnTrunk(road).length}`);
   check('and a passenger is still offered the whole road',
-    placesIn(road).some((z) => z.place === 'Moleson Creek'));
+    placesOnTrunk(road).some((z) => z.place === 'Moleson Creek'));
 
   // Adding 181 names to a matcher that forgives a letter per seven is not
   // only adding names. Three were refused for changing an answer the tariff
@@ -17103,8 +17107,8 @@ section('Berbice carries passengers, not shopping');
   // the village is in the tariff but whether the address still answers what
   // it always did.
   check('East Canje is in the tariff now that it collides with nothing',
-    placesIn(road).some((z) => z.place === 'East Canje'),
-    placesIn(road).filter((z) => /canje/i.test(z.place)).map((z) => z.place).join('|'));
+    placesOnTrunk(road).some((z) => z.place === 'East Canje'),
+    placesOnTrunk(road).filter((z) => /canje/i.test(z.place)).map((z) => z.place).join('|'));
   const stillDiamond = zoneOf('Diamond, East Bank');
   check('and "Diamond, East Bank" is still Diamond',
     stillDiamond.kind === 'found' && stillDiamond.match.place === 'Diamond',
@@ -17126,7 +17130,7 @@ section('Berbice carries passengers, not shopping');
   // twenty kilometres. Each is carried under its own road instead, measured
   // from its own coordinates, and the fares are what say which is which.
   const feeOf = (place: string): number =>
-    [...placesIn(road), ...placesIn('East Bank Demerara')].find((z) => z.place === place)?.fee ?? -1;
+    [...placesOnTrunk(road), ...placesOnTrunk('East Bank Demerara')].find((z) => z.place === place)?.fee ?? -1;
 
   check('a name on two roads is two rows, priced apart',
     feeOf('Rising Sun') === 7200 && feeOf('Rising Sun Corentyne') === 15100,
@@ -17155,21 +17159,21 @@ section('Berbice carries passengers, not shopping');
   // Berbice", a hundred kilometres from any coast.
   check('the highway names its own road',
     feeOf('Noitgedacht Linden Highway') === 10800 &&
-      !placesIn('East Bank Demerara').some((z) => /Noitgedacht West Coast/.test(z.place)),
+      !placesOnTrunk('East Bank Demerara').some((z) => /Noitgedacht West Coast/.test(z.place)),
     String(feeOf('Noitgedacht Linden Highway')));
 
   // And the label is built from the same kilometres as the fare. Adventure
   // on the Corentyne was charged for its own 131 km and headed "New
   // Amsterdam and Canje" — the right money under somewhere else's name.
-  const faraway = placesIn(road).filter((z) => /^Corentyne/.test(z.zone));
+  const faraway = placesOnTrunk(road).filter((z) => /^Corentyne/.test(z.zone));
   check('every row in a Corentyne band is priced past New Amsterdam',
     faraway.length > 40 && faraway.every((z) => z.fee >= feeOf('New Amsterdam')),
     `${faraway.length} rows, nearest ${Math.min(...faraway.map((z) => z.fee))}`);
   check('and every row named for the Corentyne sits in one',
-    placesIn(road)
+    placesOnTrunk(road)
       .filter((z) => / Corentyne$/.test(z.place))
       .every((z) => /^Corentyne/.test(z.zone)),
-    placesIn(road).filter((z) => / Corentyne$/.test(z.place)).map((z) => `${z.place}: ${z.zone}`).join(', '));
+    placesOnTrunk(road).filter((z) => / Corentyne$/.test(z.place)).map((z) => `${z.place}: ${z.zone}`).join(', '));
 }
 section('A price asked before booking is a price given');
 {

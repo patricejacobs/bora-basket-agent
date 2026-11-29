@@ -37,14 +37,36 @@ export type Zone = {
    */
   taxiOnly: boolean;
   /**
-   * The road it is on, from the file's own section headings.
+   * THE TRUNK: which road out of Georgetown, for working out a fare.
    *
-   * Bands say how far; corridors say which way. Dispatch needs the second to
-   * decide who is "in the general area" of a pickup - two places 20 minutes
-   * apart on the same road are nearer each other than two bands of the same
-   * price on opposite sides of the river.
+   * Read from the file's own section headings, and it is not where somebody
+   * IS - it is the road their fare is built along. The whole of Berbice says
+   * `East Coast Demerara` and the whole of Linden says `East Bank Demerara`,
+   * because that is the road each is at the end of, and that is exactly what
+   * `sharedTrunk` needs: two places on one trunk cost the difference between
+   * them, two on different trunks cost the sum through town. Linden to
+   * Diamond is $9,000 differenced and would be $12,600 added.
+   *
+   * So this is right, and reading it as geography is what was wrong. Use
+   * `stretch` for that - the two were one field doing two jobs, and about
+   * thirty-five places in the shop were asking this one the other question.
    */
   corridor: string;
+  /**
+   * THE STRETCH: where somebody actually is, for saying so and for finding
+   * who is near them.
+   *
+   * Taken from the band, which has recorded it all along: New Amsterdam and
+   * Canje, West Coast Berbice, Corentyne, Linden. Nothing had to be added to
+   * the tariff for this - only read from the right column.
+   *
+   * What it fixed: `where-is` told a customer in Berbice they were "on the
+   * East Coast Demerara", a hundred kilometres from where they stood; the
+   * destination picker offered one East Coast Demerara list holding the
+   * whole of Berbice; and a staged dispatch offer widened a Linden job to
+   * every driver on the East Bank, which means Georgetown.
+   */
+  stretch: string;
 };
 
 export type ZoneMatch = Zone & {
@@ -103,9 +125,36 @@ export function parseZones(text: string): Zone[] {
       fee,
       taxiOnly: fourth === 'taxi' || fourth === 'taxi_only' || fourth === '1' || fourth === 'yes',
       corridor: corridor || cells[1] || cells[0]!,
+      stretch: stretchOfBand(cells[1] || corridor || cells[0]!),
     });
   }
   return out;
+}
+
+/**
+ * The bands that are not the name of anywhere.
+ *
+ * Three of them are catch-alls rather than stretches of road, and a customer
+ * told "you are in Outer" has learned nothing. Each is mapped to the stretch
+ * it is really part of: Mahaicony's `Outer` is the far East Coast, Madewini's
+ * `Highway` is the Soesdyke-Linden road, and `Greater Georgetown` is the city.
+ */
+const BAND_IS_REALLY: Record<string, string> = {
+  Outer: 'East Coast',
+  Highway: 'Linden Highway',
+  'Greater Georgetown': 'Georgetown',
+};
+
+/**
+ * The stretch a band belongs to: the band with any `near` or `far` taken off.
+ *
+ * `West Coast Berbice near` and `West Coast Berbice` are one stretch priced
+ * in two halves, and somebody standing in either is in West Coast Berbice.
+ * The suffix says how far along, which is the band's other job.
+ */
+export function stretchOfBand(band: string): string {
+  const bare = band.replace(/ (near|far)$/i, '').trim();
+  return BAND_IS_REALLY[bare] ?? bare;
 }
 
 export function loadZones(text: string): number {
@@ -153,21 +202,42 @@ export function tariff(): Zone[] {
 }
 
 /**
- * The corridors, in the order the tariff lists them.
+ * The stretches of road, in the order the tariff lists them.
  *
- * Four roads out of town and the town itself, read from the section headings
- * rather than from the band names — see parseZones, which explains why those
- * two are not the same thing.
+ * These are for MENUS and for saying where somebody is, so they are stretches
+ * and not trunks. It used to return the five trunks, which put the whole of
+ * Berbice - about a hundred and ninety places - behind one heading reading
+ * `East Coast Demerara`, paged four at a time. Now it reads East Coast, West
+ * Coast Berbice, New Amsterdam and Canje, Corentyne, and a customer can find
+ * where they are going.
  */
-export function corridors(): string[] {
+export function stretches(): string[] {
+  const out: string[] = [];
+  for (const z of tariff()) if (!out.includes(z.stretch)) out.push(z.stretch);
+  return out;
+}
+
+/**
+ * The trunks, in the order the tariff lists them.
+ *
+ * Five: the four roads out of town and the town itself. Not for menus and
+ * not for telling anybody where they are - for the arithmetic of a fare and
+ * for reports that group by the road a price is built along.
+ */
+export function trunks(): string[] {
   const out: string[] = [];
   for (const z of tariff()) if (!out.includes(z.corridor)) out.push(z.corridor);
   return out;
 }
 
-/** Every place on one corridor, in the tariff's own order. */
-export function placesIn(corridor: string): Zone[] {
-  return tariff().filter((z) => z.corridor === corridor);
+/** Every place whose fare is measured along one trunk. */
+export function placesOnTrunk(trunk: string): Zone[] {
+  return tariff().filter((z) => z.corridor === trunk);
+}
+
+/** Every place on one stretch, in the tariff's own order. */
+export function placesOn(stretch: string): Zone[] {
+  return tariff().filter((z) => z.stretch === stretch);
 }
 
 /**
@@ -178,13 +248,13 @@ export function placesIn(corridor: string): Zone[] {
  * list offering it to somebody with a basket would be the base promising
  * something nobody is going to do.
  */
-export function deliverablePlacesIn(corridor: string): Zone[] {
-  return placesIn(corridor).filter((z) => !z.taxiOnly);
+export function deliverablePlacesOn(stretch: string): Zone[] {
+  return placesOn(stretch).filter((z) => !z.taxiOnly);
 }
 
-/** The corridors a delivery can be sent along. */
-export function deliverableCorridors(): string[] {
-  return corridors().filter((c) => deliverablePlacesIn(c).length > 0);
+/** The stretches a delivery can be sent along. */
+export function deliverableStretches(): string[] {
+  return stretches().filter((c) => deliverablePlacesOn(c).length > 0);
 }
 
 /**

@@ -32,10 +32,10 @@ import { config, money } from './config.ts';
 import { t, type Language } from './language.ts';
 import * as repo from './db/repo.ts';
 import {
-  corridors,
-  deliverableCorridors,
-  placesIn,
-  deliverablePlacesIn,
+  stretches,
+  deliverableStretches,
+  placesOn,
+  deliverablePlacesOn,
   fareBetween,
   findZone,
 } from './zones.ts';
@@ -266,7 +266,7 @@ export function endPicker(phone: string, side: PickSide, lang: Language = 'en'):
   // is offered all of them. Berbice is on the list for a car and not for a
   // bag, and showing it to somebody shopping would promise a delivery that
   // is not going to happen.
-  for (const corridor of side === 'drop' ? deliverableCorridors() : corridors()) {
+  for (const corridor of side === 'drop' ? deliverableStretches() : stretches()) {
     if (rows.length >= MAX_ROWS - 2) break;
     rows.push(corridorRow(side, corridor));
   }
@@ -314,7 +314,7 @@ export function corridorPicker(
 ): OutboundMessage | null {
   const from = side === 'to' ? repo.taxiPicks(phone).from : '';
 
-  const priced = (side === 'drop' ? deliverablePlacesIn(corridor) : placesIn(corridor))
+  const priced = (side === 'drop' ? deliverablePlacesOn(corridor) : placesOn(corridor))
     .map((z) => {
       // For a DESTINATION this is the real fare, from the pickup already
       // chosen, and it goes on the row.
@@ -690,7 +690,7 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
  * than the question it replaced.
  */
 export function pickerAvailable(): boolean {
-  return corridors().length > 0 && Boolean(config.store.zonesPath);
+  return stretches().length > 0 && Boolean(config.store.zonesPath);
 }
 
 /**

@@ -745,6 +745,73 @@ geometry is the real repair, and it is not this change.
 goes quietly wrong. `/health` lists every base exactly as written, next to how
 many work from it, so `Lindon` is visible rather than silent.
 
+### A trunk and a stretch are different questions
+
+One field was answering two, and about thirty-five places in the shop were
+asking it the wrong one. **Both answers were already in the tariff.** Nothing
+had to be added; the columns only had to be read for what they are.
+
+| From | Field | Means | Berbice says | Linden says |
+|---|---|---|---|---|
+| The section heading | `corridor` — **the trunk** | which road out of Georgetown a fare is measured along | `East Coast Demerara` | `East Bank Demerara` |
+| The band | `zone` → **`stretch`** | where somebody actually is | `West Coast Berbice`, `Corentyne`, `New Amsterdam and Canje` | `Linden` |
+
+**The trunk labels were never wrong.** Berbice does run out along the East
+Coast road and Linden does run up the East Bank road, and that is exactly
+what `sharedTrunk` needs: two places on one trunk cost the difference between
+them, two on different trunks cost the sum through town. Linden to Diamond is
+**$9,000 differenced** and would be **$12,600 added**. Reading those labels as
+geography is what was wrong, and this manual said so for a while.
+
+`stretch` is the band with any `near` or `far` taken off — `West Coast Berbice
+near` and `West Coast Berbice` are one stretch priced in two halves. Three
+bands are catch-alls rather than roads and are mapped by hand: Mahaicony's
+`Outer` is the far East Coast, Madewini's `Highway` is the Soesdyke–Linden
+road, and `Greater Georgetown` is the city. **Five trunks, ten stretches:**
+
+| Stretch | Places |
+|---|---|
+| Corentyne | 101 |
+| Georgetown | 62 |
+| West Coast Berbice | 61 |
+| East Coast | 52 |
+| East Bank | 33 |
+| New Amsterdam and Canje | 32 |
+| West Coast | 26 |
+| Linden | 24 |
+| West Bank | 22 |
+| Linden Highway | 7 |
+
+**What it fixes, today:**
+
+- **`where-is` was telling customers the wrong place.** Somebody in Berbice
+  was told they were *"on the East Coast Demerara"* — a hundred kilometres
+  from where they stood. Now: *"on the West Coast Berbice"*.
+- **The destination picker is navigable.** One heading reading `East Coast
+  Demerara` held the whole of Berbice, about a hundred and ninety places,
+  offered four at a time. Now it reads East Coast, West Coast Berbice, New
+  Amsterdam and Canje, Corentyne.
+- **The city knows itself.** `inGeorgetown` in the street importer is read
+  off the stretch, so `Greater Georgetown` counts as the city and gets the
+  600-metre reach rather than the coast's three kilometres.
+
+**And one thing it nearly broke, which is the lesson.** `return-leg.ts` works
+out the drive home, and it was reading the corridor to ask *"are these two
+places on one road?"* — so I moved it to the stretch with the rest. That is
+the same arithmetic as a fare: New Amsterdam and Corriverton are different
+stretches, so the car was routed home through Georgetown and back out, and
+the drive between them went from **156 minutes to 266**. The suite caught it
+on the next run.
+
+The rule that came out of it, worth applying to anything else that reads
+either field: **where somebody IS is the stretch; which road their distance
+is measured along is the trunk.** A question about words gets the stretch. A
+question about arithmetic gets the trunk.
+
+`trunks()` and `placesOnTrunk()` exist for the second kind, and the suite's
+own tariff checks use them — what they test is the arithmetic of a fare and
+the names a road carries, which is the trunk's job.
+
 ### The names that mean two places
 
 ```powershell

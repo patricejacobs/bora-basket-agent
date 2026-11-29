@@ -1698,7 +1698,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
             known: true,
             is_a_village: true,
             place: asVillage.match.place,
-            corridor: asVillage.match.corridor,
+            corridor: asVillage.match.stretch,
             road_km: facts?.roadKm ?? null,
             minutes_by_road: facts?.minutes ?? null,
             between: [facts?.before ?? null, facts?.after ?? null],
@@ -1711,7 +1711,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
                 ' doing. Do not say the base has no record of it, and do not quote the fare:' +
                 ' taxi_fare prices a trip when they ask what one costs.'
               : `That is not a street — it is a village the base prices, ${asVillage.match.place}` +
-                ` on the ${asVillage.match.corridor}. Say so plainly. Do not say the base has no` +
+                ` on the ${asVillage.match.stretch}. Say so plainly. Do not say the base has no` +
                 ' record of it, and do not quote the fare here.',
           });
         }

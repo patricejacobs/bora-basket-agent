@@ -78,7 +78,7 @@ function neighbours(of: Zone, km: number): { before: string | null; after: strin
   let after: { place: string; km: number } | null = null;
 
   for (const z of zones()) {
-    if (z.place === of.place || z.corridor !== of.corridor) continue;
+    if (z.place === of.place || z.stretch !== of.stretch) continue;
     const theirs = road.get(z.place.toLowerCase());
     if (!theirs) continue;
     if (theirs.km < km && (!before || theirs.km > before.km)) {
@@ -103,7 +103,7 @@ export function placeFacts(text: string): PlaceFacts | null {
 
   return {
     place: found.match.place,
-    corridor: found.match.corridor,
+    corridor: found.match.stretch,
     zone: found.match.zone,
     fee: found.match.fee,
     taxiOnly: found.match.taxiOnly,

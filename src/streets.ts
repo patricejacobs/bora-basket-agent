@@ -220,7 +220,7 @@ function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }): n
  */
 const inGeorgetown = new Set(
   tariff()
-    .filter((z) => /georgetown/i.test(z.corridor))
+    .filter((z) => /georgetown/i.test(z.stretch))
     .map((z) => z.place),
 );
 

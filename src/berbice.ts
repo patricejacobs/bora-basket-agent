@@ -29,7 +29,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseZones, loadZones, findZone, type Zone } from './zones.ts';
+import { parseZones, loadZones, findZone, stretchOfBand, type Zone } from './zones.ts';
 
 /**
  * Dollars per ROAD kilometre. The tariff's own rate, measured.
@@ -708,7 +708,12 @@ function main(): void {
           zone,
           fee,
           taxiOnly: true,
+          // The trunk is the leg's - the road this village is at the end of,
+          // which is what its fare is built along. The stretch comes from the
+          // band, which is where somebody standing there actually is: the
+          // Corentyne, not "East Coast Demerara".
           corridor: leg.corridor,
+          stretch: stretchOfBand(zone),
         };
         const breaks = wouldChangeAnything(candidate, [...base, ...kept], probes, before);
         if (breaks) {
