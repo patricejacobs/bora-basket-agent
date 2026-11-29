@@ -745,6 +745,74 @@ geometry is the real repair, and it is not this change.
 goes quietly wrong. `/health` lists every base exactly as written, next to how
 many work from it, so `Lindon` is visible rather than silent.
 
+### The border, and the wards of the city
+
+```powershell
+npm run streets
+```
+
+Two things came out of counting the map nodes the importer has no tariff name
+for. It reports them per tile now, which is what made either visible.
+
+**The importer had no border check.** The Corentyne tile runs east to −56.95,
+past the river, so it was offering **Nieuw Nickerie** — a Surinamese town of
+thirteen thousand — as a marker, along with Waldeck, Van Pettenpolder,
+Corantijnpolder and five more. Nothing was mispriced, and only by luck: the
+tariff has no name for any of them, so they were refused on that account.
+They would have been the first thing priced by anybody working down the list
+of unnamed nodes.
+
+`coast-villages.mjs` had already learned this and says so in its own header —
+*"South Drain is the Suriname side of the ferry and the river test let it
+through, so the admin boundary itself now decides which country a place is
+in."* The lesson never reached `streets.ts`. It now does the same thing from
+the same `admin_level=2` ways: **13 nodes and ways left alone**, and 280
+Surinamese street ways no longer considered at all.
+
+**And seventeen wards the city has that the tariff did not.** Every one a
+place node inside Georgetown, every one answering *"I do not know where that
+is"*: Alexander Village, Atlantic Ville, Century Palm Gardens, Cummings Park,
+Durban, Eccleston Gardens, Lahama Park, Laing Avenue, Lodge Housing Scheme,
+Nando Gardens, New Haven, Newburg, Plantain Walk, Plastic City, Roxanne
+Burnham Gardens, Stevedor & Postal Scheme and Yarrow Dam.
+
+Georgetown is one flat fare, so none of them could ever have been mispriced —
+this is about being understood, and about the street importer giving them the
+**city reach of 600 metres** instead of the coast's three kilometres, which it
+works out from the corridor on its own. **1,217 probes** over every address
+the tariff already answered were run before and after: not one answer changed.
+
+| | Before | After |
+|---|---|---|
+| Street-and-place rows | 2,056 | 2,065 |
+| Mean distance to the marker | 0.462 km | **0.437 km** |
+| Median | 0.320 km | **0.300 km** |
+| Rows over 1 km from their marker | 184 | **170** |
+
+120 rows moved onto the new wards and 111 off neighbours that had been
+reaching across the city to claim them — Ruimveldt, Houston, Eccles and
+Meadow Brook Gardens the biggest givers. Every measure improved, which is the
+difference between this and the earlier run that had to be thrown away.
+
+**What was left out is the more important half.** Sophia and Turkeyen are laid
+out as `Section A`–`E` and `Block 6`–`14`, and those are the same hazard as a
+bare number, which this tariff already refuses: *"Lot 4 Section C, Diamond"*
+is a real address on the East Bank, and a Georgetown place called `Section C`
+would turn it into a question about $1,300. Left out too: the Botanical
+Gardens, Le Repentir Cemetery, the Industrial Estate, the Guysuco Estate
+Compound and a single plot called Fay. A landmark is not an address, and
+nobody lives in a cemetery.
+
+**What the refusal list is for.** After both fixes it reads 118 on the
+Corentyne, 126 in West Coast Berbice, 82 around New Amsterdam and Canje, 80 on
+the East Bank, 65 on the West Bank and West Coast, 24 on the East Bank
+Essequibo, 19 left in Georgetown and 10 on the East Coast. **37 of them are
+names the tariff already holds somewhere else** — unfinished splits, the same
+shape as `Hope West Coast Berbice` and `Bush Lot West Coast Berbice`, and the
+cheapest work on the board. The rest are villages the tariff has never heard
+of, and they cost nothing while unnamed: an unknown place asks rather than
+guesses.
+
 ### The wards of Linden, and Christianburg
 
 ```powershell
@@ -1291,7 +1359,7 @@ village is in the tariff: *"Diamond, East Bank"* still answers Diamond.
 
 ### There is a fare between any two places
 
-403 places is **81,003 pairs**, and not one of them is written down. The
+420 places is **87,990 pairs**, and not one of them is written down. The
 tariff prices one journey — out of Georgetown — and every pair is worked out
 from its two ends and what they share:
 

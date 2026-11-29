@@ -7946,6 +7946,79 @@ section('What a delivery costs, by where it goes');
     fee('Metin Meer Zorg'),
   );
 
+  /* --- the wards of the city it did not know -------------------------- */
+
+  // Seventeen wards Georgetown has and the tariff did not. Every one is a
+  // place node in OpenStreetMap inside the city, and every one answered
+  // "I do not know where that is" to anybody who named one.
+  //
+  // Georgetown is a single flat fare, so none of them could ever have been
+  // mispriced. This is about being understood - and about the street
+  // importer giving them the CITY reach of 600 metres rather than the
+  // coast's three kilometres, which it works out from the corridor by
+  // itself. 120 street rows moved onto them off neighbours that had been
+  // reaching across the city to claim them.
+  for (const ward of [
+    'Alexander Village',
+    'Atlantic Ville',
+    'Century Palm Gardens',
+    'Cummings Park',
+    'Durban',
+    'Eccleston Gardens',
+    'Lahama Park',
+    'Laing Avenue',
+    'Lodge Housing Scheme',
+    'Nando Gardens',
+    'New Haven',
+    'Newburg',
+    'Plantain Walk',
+    'Plastic City',
+    'Roxanne Burnham Gardens',
+    'Stevedor & Postal Scheme',
+    'Yarrow Dam',
+  ]) {
+    check(`${ward} is a place in the city`, fee(`Lot 12 ${ward}`) === `${ward}=500`,
+      `${ward} -> ${fee(`Lot 12 ${ward}`)}`);
+  }
+
+  // The spelling the map uses is not always the spelling a customer uses,
+  // and the matcher covers the gap without an alias: the map writes Lahama
+  // Park, Georgetown says Lamaha Park.
+  check('Lamaha Park reaches Lahama Park', fee('Lamaha Park') === 'Lahama Park=500',
+    fee('Lamaha Park'));
+  check('and a misspelt Newburg still does', fee('Newberg') === 'Newburg=500', fee('Newberg'));
+
+  // WHAT WAS LEFT OUT, and why it is the more important half.
+  //
+  // Sophia and Turkeyen are laid out as Section A to E and Block 6 to 14.
+  // Those are the same hazard as a bare number, which this tariff already
+  // refuses: "Lot 4 Section C, Diamond" is a real address on the East Bank,
+  // and a Georgetown place called "Section C" would turn it into a question
+  // about $1,300. Nor the Botanical Gardens, Le Repentir Cemetery or the
+  // Guysuco Estate Compound - a landmark is not an address.
+  for (const generic of ['Section A', 'Section C', 'Block 8', 'Block 14']) {
+    check(`"${generic}" is deliberately not a place`, findZone(generic).kind !== 'found',
+      `${generic} -> ${JSON.stringify(findZone(generic).kind)}`);
+  }
+  check('so an address on the East Bank keeps its own fare',
+    fee('Lot 4 Section C, Diamond') === 'Diamond=1800', fee('Lot 4 Section C, Diamond'));
+
+  // And nothing in the street file is across the national border. The
+  // Corentyne tile runs past the river, so the importer was offering Nieuw
+  // Nickerie - a Surinamese town of thirteen thousand - as a marker, with
+  // Waldeck, Van Pettenpolder and Corantijnpolder behind it. Nothing was
+  // mispriced only because the tariff had no name for any of them.
+  {
+    const { zones: priced } = await import('./zones.ts');
+    const abroad = priced().filter((z) =>
+      /nickerie|waldeck|pettenpolder|corantijnpolder|drimmelenpolder|sidoredjo|westelijke/i.test(
+        z.place,
+      ),
+    );
+    check('no Surinamese place is priced', abroad.length === 0,
+      JSON.stringify(abroad.map((z) => z.place)));
+  }
+
   /* --- a map node is named by where it is ----------------------------- */
 
   // The street importer resolved a map node's name through the tariff and

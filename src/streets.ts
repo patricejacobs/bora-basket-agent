@@ -323,6 +323,28 @@ const byHand = ((): { place: string; at: { lat: number; lon: number } }[] => {
   return out;
 })();
 
+/**
+ * The national border, as the map draws it.
+ *
+ * Fetched once rather than per tile: it is one set of ways and only the
+ * Corentyne tile comes anywhere near it. The box is the mouth of the
+ * Corentyne river and the stretch of border above it, which is the only
+ * place the shop's tiles and another country overlap.
+ */
+const borderWays = await ask(
+  `[out:json][timeout:300];` +
+    `way["boundary"="administrative"]["admin_level"="2"](5.70,-57.60,6.60,-56.90);` +
+    `out geom;`,
+  'border-guyana-suriname',
+);
+const borderEdge: { lat: number; lon: number }[] = [];
+for (const w of borderWays) {
+  for (const point of (w as { geometry?: { lat: number; lon: number }[] }).geometry ?? []) {
+    if (point) borderEdge.push({ lat: point.lat, lon: point.lon });
+  }
+}
+console.log(`  border: ${borderWays.length} way(s), ${borderEdge.length} points`);
+
 const found = new Map<string, { street: string; place: string; km: number }>();
 let streetsSeen = 0;
 let placesSeen = 0;
@@ -342,16 +364,52 @@ for (const tile of TILES) {
   );
   await wait(1500);
 
+  // Nothing across the national border, either as a place or as a street.
+  //
+  // The Corentyne tile runs east to -56.95, which is past the river, so this
+  // was offering Nieuw Nickerie - a Surinamese town of thirteen thousand -
+  // as a marker, along with Waldeck, Van Pettenpolder, Corantijnpolder and
+  // five more. Nothing was mispriced, only because the tariff has no name
+  // for any of them and they were refused on that account. They would have
+  // been the first thing priced by anybody working through the list of nodes
+  // the tariff cannot name.
+  //
+  // `coast-villages.mjs` learned this already and says so: "South Drain is
+  // the Suriname side of the ferry and the river test let it through, so the
+  // admin boundary itself now decides which country a place is in." The
+  // lesson never reached this file. It does the same thing now, from the
+  // same admin_level=2 ways.
+  const foreign = (p: { lat: number; lon: number }): boolean => {
+    let nearest: { lat: number; lon: number } | null = null;
+    let gap = Infinity;
+    for (const b of borderEdge) {
+      const d = Math.abs(b.lat - p.lat);
+      if (d < gap) {
+        gap = d;
+        nearest = b;
+      }
+    }
+    // More than a tenth of a degree from any of it and the border is not the
+    // question here - this is the Demerara, three hundred kilometres west.
+    if (!nearest || gap > 0.1) return false;
+    return p.lon > nearest.lon;
+  };
+
   // Only places the TARIFF carries. A street in a village the shop does not
   // price is a street it cannot use.
   const markers: { place: string; at: { lat: number; lon: number }; reach: number }[] = [];
   // Nodes the tariff has no name for, reported rather than dropped in
   // silence: this is the list that says which villages are missing.
   const unnamed: string[] = [];
+  let abroad = 0;
   for (const p of places) {
     const name = p.tags?.name?.trim();
     const at = where(p);
     if (!name || !at) continue;
+    if (foreign(at)) {
+      abroad += 1;
+      continue;
+    }
     const named = tariffNameFor(name, at);
     if (!named) {
       unnamed.push(name);
@@ -376,6 +434,9 @@ for (const tile of TILES) {
   }
 
   placesSeen += markers.length;
+  if (abroad > 0) {
+    console.log(`    ${abroad} node(s) and way(s) across the border, left alone`);
+  }
   if (unnamed.length > 0) {
     const say = [...new Set(unnamed)].sort();
     console.log(
@@ -391,6 +452,10 @@ for (const tile of TILES) {
     const name = s.tags?.name?.trim();
     const at = where(s);
     if (!name || !at) continue;
+    if (foreign(at)) {
+      abroad += 1;
+      continue;
+    }
     streetsSeen += 1;
 
     const key = streetKey(name);

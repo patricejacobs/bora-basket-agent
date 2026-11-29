@@ -20,6 +20,41 @@
 place,zone,fee
 
 # ---------------------------------------------------------------- Georgetown
+# Seventeen wards the city has and the tariff did not. All of them are place
+# nodes in OpenStreetMap inside the Georgetown box, and all of them answered
+# "I do not know where that is" to anybody who named one. Georgetown is a
+# single flat fare, so none of them can be mispriced - this is about being
+# understood, and about the street importer giving them the CITY reach of 600
+# metres, which it does by itself for anything on this corridor.
+#
+# 1,217 probes over every address the tariff already answers were run before
+# and after adding these, and not one answer changed.
+#
+# NOT added, and the reason matters more than the names: Section A to E and
+# Block 6 to 14, which are how Sophia and Turkeyen are laid out. They are the
+# same hazard as a bare number, which this tariff already refuses - "Lot 4
+# Section C, Diamond" is a real address on the East Bank, and a Georgetown
+# place called "Section C" would turn it into a question about $1,300. Nor
+# the Botanical Gardens, Le Repentir Cemetery, the Industrial Estate, the
+# Guysuco Estate Compound or a single plot called Fay: a landmark is not an
+# address and nobody lives in a cemetery.
+Alexander Village,Georgetown,500
+Atlantic Ville,Georgetown,500
+Century Palm Gardens,Georgetown,500
+Cummings Park,Georgetown,500
+Durban,Georgetown,500
+Eccleston Gardens,Georgetown,500
+Lahama Park,Georgetown,500
+Laing Avenue,Georgetown,500
+Lodge Housing Scheme,Georgetown,500
+Nando Gardens,Georgetown,500
+New Haven,Georgetown,500
+Newburg,Georgetown,500
+Plantain Walk,Georgetown,500
+Plastic City,Georgetown,500
+Roxanne Burnham Gardens,Georgetown,500
+Stevedor & Postal Scheme,Georgetown,500
+Yarrow Dam,Georgetown,500
 Georgetown,Georgetown,500
 Kingston,Georgetown,500
 Cummingsburg,Georgetown,500

@@ -149,9 +149,10 @@ angoys avenue,Stanleytown Savannah,0.55
 anira street,Queenstown,0.27
 anthony street,Overwinning,2.19
 apalawa lane,Guyhoc Park,0.31
-apalawa lane,Tucville,0.52
+apalawa lane,Lahama Park,0.35
 april street,Friendship East Bank,0.35
 arapaima street,Guyhoc Park,0.23
+arapaima street,Stevedor & Postal Scheme,0.26
 arapaima street,East La Penitence,0.26
 arapaima street,Tucville,0.31
 arawak avenue,Meadow Brook Gardens,0.20
@@ -165,7 +166,7 @@ aubrey barker road,South Ruimveldt Gardens,0.20
 aubrey barker road,Ruimveldt,0.22
 aubrey barker road,North Ruimveldt,0.25
 aubrey barker road,Tucville,0.25
-aubrey barker road,Houston,2.61
+aubrey barker road,Stevedor & Postal Scheme,0.38
 austin place,Stabroek,0.08
 austin street,Campbellville,0.41
 austin street,Kitty,0.45
@@ -174,7 +175,7 @@ avenue b,Great Diamond,0.34
 avenue of the republic,Lacytown,0.19
 avenue of the republic,Werk-en-Rust,0.31
 avocado place,Ruimveldt,0.23
-avocado place,Houston,2.60
+avocado place,Stevedor & Postal Scheme,0.39
 babu john dam,Haswell,0.21
 babu john dam,Ankersville,0.86
 babulall street,Bush Lot Corentyne,0.27
@@ -201,17 +202,17 @@ ballfield street,Grant 1803,0.05
 ballfield street,Crabwood Creek,0.16
 bamboo dam,Stanleytown Canje,2.55
 bank road,Corriverton,0.13
-banks avenue,Houston,0.66
+banks avenue,Roxanne Burnham Gardens,0.07
 banyaballi street,Retrieve,0.25
-baramita street,Houston,2.97
+baramita street,Stevedor & Postal Scheme,0.43
+barbershop street,Century Palm Gardens,0.34
 barbershop street,Lamaha Gardens,0.58
-barbershop street,Plaisance,2.69
 barclay street,Goed Fortuin,0.36
 barima avenue,Bel Air Park,0.14
 barr street,Albouystown,0.05
 barr street,Kitty,0.26
 barrack street,Kingston,0.13
-bartica avenue,Houston,0.76
+bartica avenue,Roxanne Burnham Gardens,0.26
 barton street,Zes Kinderen,0.29
 basnet street,D'Edward,0.15
 bassdo street,Cotton Tree,0.35
@@ -232,18 +233,19 @@ ben proffit drive,Plaisance,0.13
 ben proffit drive,Better Hope,0.74
 bennet dam east,Rosignol,0.23
 bennet dam west,D'Edward,0.52
-bent street,Wortmanville,0.37
+bent street,Newburg,0.27
 bentick street,Cummingsburg,0.31
-berbice avenue,Houston,0.79
+berbice avenue,Roxanne Burnham Gardens,0.21
 berbice highway,Cotton Tree,0.15
 berbice road,MacKenzie,0.29
 berbice street,Lamaha Springs,0.18
 bernard street,Amelia's Ward,0.81
 best road,Vreed-en-Hoop,0.15
 best road,Crane,0.25
+bievlsofia road,Lahama Park,0.18
 billamby place,North Ruimveldt,0.35
 bird place,North Ruimveldt,0.53
-bishop street,Stabroek,0.41
+bishop street,Newburg,0.13
 bissessar avenue,Prashad Nagar,0.19
 bissessar avenue,Campbellville,0.24
 bissoon street,Better Hope,0.38
@@ -295,13 +297,14 @@ buzz bee dam,Craig,0.27
 cacique drive,Eccles,0.97
 cactus road,Ruimveldt,0.23
 cadet lane,South Ruimveldt Park,0.42
+callender street,Laing Avenue,0.08
 callender street,East La Penitence,0.13
 cameron street,Success,0.06
 camp road,Kingston,0.48
 camp road,Cummingsburg,0.51
 camp street,Stabroek,0.17
+camp street,Newburg,0.26
 camp street,Lacytown,0.33
-camp street,Charlestown,0.39
 camp street,Alberttown,0.43
 camp street,Cummingsburg,0.49
 camp street path,Lacytown,0.42
@@ -312,13 +315,12 @@ campbell street,Williamsburg,0.16
 campbell street,East La Penitence,0.18
 campbell street,Success,0.68
 canal place,North Ruimveldt,0.57
-canary road,Meadow Brook,0.46
-canary road,East La Penitence,0.55
+canary road,Stevedor & Postal Scheme,0.41
 caneview avenue,South Ruimveldt Gardens,0.14
 caneview avenue,South Ruimveldt Park,0.23
 caneview avenue,Tucville,0.58
 caneview avenue,North Ruimveldt,0.59
-caneview avenue,Agricola,2.94
+caneview avenue,Stevedor & Postal Scheme,0.60
 canje road,Canje,0.25
 canje road,Cumberland,0.33
 canje road,Cane Field,0.37
@@ -404,7 +406,7 @@ circle street,Queenstown Corentyne,0.85
 clay brick road,Goedverwagting,0.20
 clay brick road,Sparendaam,0.70
 clay brick road,Cottage,2.64
-clifford avenue,Festival City,0.53
+clifford avenue,Lahama Park,0.28
 cloud 9 street,Williamsburg,0.41
 clyde roopchand street,Friendship East Coast,0.20
 co-op crescent,MacKenzie,0.31
@@ -421,7 +423,8 @@ commerce street,Lacytown,0.28
 company road,Buxton,0.15
 company road,Friendship East Coast,0.18
 congress drive,South Ruimveldt Park,0.25
-conservancy drive,Meadow Brook Gardens,0.47
+conservancy drive,Century Palm Gardens,0.08
+conversation tree road,New Haven,0.21
 conversation tree road,Bel Air Springs,0.21
 conversation tree road,Bel Air,0.22
 cooper lane,New Amsterdam,0.26
@@ -501,19 +504,19 @@ craig street,Campbellville,0.36
 craig street,Bel Air Park,0.50
 crane place,South Ruimveldt Park,0.18
 creek dam street,Herstelling,0.43
-creen street,Stabroek,0.38
+creen street,Newburg,0.12
 critchlow avenue,South Ruimveldt Gardens,0.08
 critchlow circle,Tucville,0.11
 critchlow street,Smythstown,0.31
-critchlow street,East La Penitence,0.54
+critchlow street,Laing Avenue,0.53
 crl street,Houston,0.09
 croal street,Stabroek,0.08
 croal street,Bourda,0.18
 croal street,Lacytown,0.26
 croal street,Bachelor's Adventure,1.04
 cropper street,Nigg,0.74
+cross street,Alexander Village,0.13
 cross street,Werk-en-Rust,0.15
-cross street,Ruimveldt,0.27
 cross street,Mocha Arcadia,0.40
 cross street,D'Edward,0.42
 crown dam,Parika,0.40
@@ -538,8 +541,8 @@ dageraad avenue,MacKenzie,0.44
 dahlia drive,Montrose,0.53
 dairy road,Onderneeming,0.51
 daisy road,South Ruimveldt Gardens,0.12
+daisy street,Alexander Village,0.32
 daisy street,Tucville,0.43
-daisy street,Ruimveldt,0.44
 dakama circle,MacKenzie,0.43
 damon avenue,MacKenzie,0.43
 daniels street,Patentia,0.43
@@ -554,13 +557,13 @@ de souza street,Better Hope,0.16
 deabreau street,Newtown,0.11
 deabreau street,Bel Air Park,0.18
 delhi street,Prashad Nagar,0.17
-delhi street,Bel Air,0.22
+delhi street,New Haven,0.19
 delhi street,Campbellville,0.31
 delph avenue,Bel Air Park,0.42
 delph avenue,Campbellville,0.42
 delph street,Campbellville,0.33
 demerara street,Lamaha Springs,0.41
-demico avenue,Houston,0.87
+demico avenue,Roxanne Burnham Gardens,0.31
 dennis street,Cummings Lodge,0.17
 dennis street,Campbellville,0.19
 dennis street,Lamaha Gardens,0.30
@@ -591,10 +594,11 @@ dukestown street,Dukestown,0.18
 duncan street,Lamaha Gardens,0.12
 duncan street,Bel Air Park,0.19
 duncan's walk,Beterverwagting,0.19
+durban street,Century Palm Gardens,0.07
 durban street,Werk-en-Rust,0.12
+durban street,Lodge Housing Scheme,0.15
+durban street,Newburg,0.19
 durban street,Wortmanville,0.25
-durban street,Stabroek,0.30
-durban street,Meadow Brook Gardens,0.42
 durey lane,Campbellville,0.25
 dutchi street,Wismar,0.43
 e fredricks street,Friendship East Coast,0.48
@@ -617,13 +621,13 @@ east bank road,Herstelling,0.19
 east bank road,Land of Canaan,0.21
 east bank road,Providence,0.21
 east bank road,Meadow Bank,0.22
+east bank road,Alexander Village,0.26
 east bank road,Success,0.28
 east bank road,Eccles,0.31
 east bank road,Caledonia,0.33
 east bank road,Supply,0.36
 east bank road,Friendship East Bank,0.41
 east bank road,Covent Garden,0.58
-east bank road,Ruimveldt,0.58
 east bank road,Timehri,2.00
 east berbice highway,Prospect,1.21
 east berbice highway,Voorburg,2.36
@@ -645,20 +649,20 @@ edward street,Rosignol,0.10
 eight street,Onderneeming,0.88
 eighteenth street,La Grange,1.00
 eighteenth street,Hope,1.07
+eighth street,Eccleston Gardens,0.19
 eighth street,Bush Lot West Coast Berbice,0.34
-eighth street,Eccles,0.42
 eighth street,Topoo,0.59
 eighth street,Industry,0.72
 eighth street,Hope,0.76
 eighth street,Non Pareil,1.01
 eldorado avenue,South Ruimveldt Gardens,0.13
-eleazar street,Meadow Brook Gardens,0.50
+eleazar street,Lodge Housing Scheme,0.04
 eleventh street,Hope,0.77
 eleventh street,La Grange,0.90
 eleventh street,Industry,0.94
 ellis road,Sophia,0.47
 embassy street (middle street),Line Path,0.89
-emmanuel avenue,Festival City,0.40
+emmanuel avenue,Lahama Park,0.29
 emmanuel drive,Onderneeming,0.12
 emmanuel lane,East Canje,1.13
 enachu street,Lamaha Gardens,0.39
@@ -672,9 +676,9 @@ eping avenue,Bel Air Park,0.07
 eping avenue,Queenstown,0.31
 ernest street,Stanleytown Canje,1.98
 esau street,Waterloo Jib,0.12
-esquibo avenue,Houston,0.82
+esquibo avenue,Roxanne Burnham Gardens,0.22
 essesquibo street,Lamaha Springs,0.08
-essesquibo street,Festival City,0.46
+essesquibo street,Lahama Park,0.26
 essex street,Vryman's Erven,0.39
 estate road,Guava Bush,0.50
 estate road,Experiment,0.82
@@ -685,7 +689,8 @@ evergreen street,Crane,0.68
 facade trench road,Parika,0.38
 facade trench road,Hydronie,1.18
 factory road,Paradise,0.20
-falcon drive,Eccles,0.61
+falcon drive,Eccleston Gardens,0.48
+falcon drive,Eccles,1.04
 farouk street,Kingston,0.28
 fellowship street,Den Amstel,0.29
 fern drive,Tucville,0.45
@@ -706,8 +711,8 @@ fifth street,KIlcoy Chesney,0.17
 fifth street,Clifton,0.21
 fifth street,Bush Lot West Coast Berbice,0.22
 fifth street,Alberttown,0.24
+fifth street,Eccleston Gardens,0.28
 fifth street,Campbellville,0.36
-fifth street,Eccles,0.36
 fifth street,La Bonne Intention,0.48
 fifth street,Industry,0.55
 fifth street,Belvedere,0.57
@@ -724,8 +729,7 @@ fifty-sixth street,Onderneeming,0.25
 fifty-third street,Onderneeming,0.02
 fingal street,Rose Hall,0.06
 first avenue,Subryanville,0.15
-first avenue,Agricola,0.41
-first avenue,Republic Park,0.42
+first avenue,Eccleston Gardens,0.19
 first avenue,Onderneeming,0.74
 first avenue,La Grange,1.16
 first bridge street,Providence,0.41
@@ -739,6 +743,7 @@ first street,Clifton,0.04
 first street,Campbellville,0.05
 first street,Herstelling,0.06
 first street,Success,0.06
+first street,Yarrow Dam,0.10
 first street,Houston,0.11
 first street,Bloomfield,0.16
 first street,Onverwagt,0.16
@@ -750,11 +755,11 @@ first street,Belvedere,0.19
 first street,Friendship East Bank,0.20
 first street,Windsor Forest,0.22
 first street,KIlcoy Chesney,0.22
-first street,La Penitence,0.23
 first street,Woodley Park,0.24
 first street,Non Pareil,0.25
+first street,Alexander Village,0.25
 first street,La Bonne Intention,0.27
-first street,Agricola,0.28
+first street,Eccleston Gardens,0.28
 first street,Farm,0.28
 first street,Mocha,0.32
 first street,Tain,0.34
@@ -767,8 +772,8 @@ first street,Prospect,0.56
 first street,East Canje,0.62
 first street,Onderneeming,0.89
 first street swamp,Rose Hall,0.41
-five dollar street,Meadow Brook Gardens,0.36
-flambouyant drive,Eccles,0.50
+five dollar street,Lodge Housing Scheme,0.11
+flambouyant drive,Eccleston Gardens,0.13
 flour mill road,Eccles,0.31
 flying fish street,Festival City,0.19
 forbes avenue,Overwinning,1.96
@@ -794,6 +799,7 @@ fourth street,Cummings Lodge,0.07
 fourth street,KIlcoy Chesney,0.07
 fourth street,Windsor Forest,0.09
 fourth street,Bush Lot West Coast Berbice,0.11
+fourth street,Alexander Village,0.11
 fourth street,Alberttown,0.13
 fourth street,Onverwagt,0.15
 fourth street,Mon Repos,0.19
@@ -803,7 +809,6 @@ fourth street,Campbellville,0.25
 fourth street,Queenstown,0.28
 fourth street,La Bonne Intention,0.41
 fourth street,Industry,0.43
-fourth street,Ruimveldt,0.43
 fourth street,Bloomfield,0.45
 fourth street,Craig,0.45
 fourth street,Friendship East Bank,0.57
@@ -814,11 +819,13 @@ fourth street swamp,Rose Hall,0.68
 francois street,Plaisance,2.56
 frantzen street,Overwinning,2.02
 freeman street,East La Penitence,0.10
+freeman street,Laing Avenue,0.35
 fresh direct street,Albion,0.04
 friendship road,Buxton,0.36
 friendship road,Friendship East Coast,0.47
 front circle,Ruimveldt,0.12
-front road,Ruimveldt,0.17
+front road,Laing Avenue,0.05
+front road,Ruimveldt,0.19
 front street,Clifton,0.10
 fyrish nursery school street,Fyrish,0.07
 fyrish road,Fyrish,0.39
@@ -826,6 +833,7 @@ fyrish road,Courtland,0.48
 gandhi street,Paradise,1.16
 gandhi street,Bachelor's Adventure,1.31
 ganges street,Prashad Nagar,0.24
+ganges street,New Haven,0.28
 ganges street,Lamaha Gardens,0.34
 garnett street,Newtown,0.09
 garnett street,East La Penitence,0.19
@@ -843,7 +851,7 @@ geraldine street,Rosignol,0.27
 gibraltar road,Gibraltar,0.09
 gibson street,Guyhoc Park,0.15
 go slow road,Meadow Brook,0.47
-go slow road,East La Penitence,0.47
+go slow road,Stevedor & Postal Scheme,0.47
 going railway street,Newtown,0.25
 golf course road,Annandale,0.32
 golf course road,Mon Repos,1.11
@@ -855,7 +863,7 @@ grant road,Paradise,0.78
 grant sand road,Soesdyke,0.52
 grays avenue,Mocha,0.14
 greenheart street,MacKenzie,0.19
-greenheart street,Houston,2.67
+greenheart street,Stevedor & Postal Scheme,0.47
 greenville street,Wismar,0.27
 grovesnor avenue,Nandy Park,0.04
 guava bush street,Guava Bush,0.13
@@ -863,10 +871,11 @@ guitar street,Onderneeming,0.39
 gwi street,KIlcoy Chesney,0.45
 hadfield street,Georgetown,0.07
 hadfield street,Wortmanville,0.14
+hadfield street,Lodge Housing Scheme,0.15
 hadfield street,Stabroek,0.16
+hadfield street,Newburg,0.16
+hadfield street,Century Palm Gardens,0.17
 hadfield street,Werk-en-Rust,0.23
-hadfield street,Meadow Brook Gardens,0.58
-hadfield street,Plaisance,2.72
 hagi street,Herstelling,0.26
 haley street,Wortmanville,0.25
 halmara street,Retrieve,0.20
@@ -890,14 +899,14 @@ hassan street,Herstelling,0.12
 haven place,North Ruimveldt,0.36
 health center street,Canje,0.26
 health center street,Overwinning,2.02
-heliconia avenue,Eccles,0.39
+heliconia avenue,Eccleston Gardens,0.29
 hendbury avenue,Nandy Park,0.14
 hendriques street,Beterverwagting,0.42
 henry avenue,Lamaha Springs,0.29
 henry street,Rosignol,0.17
 henry street,Werk-en-Rust,0.21
 heroes highway,Mocha Arcadia,0.48
-heroes highway,Ruimveldt,0.54
+heroes highway,Stevedor & Postal Scheme,0.50
 heroes highway,Mocha,0.59
 heroes highway,Great Diamond,1.31
 heroes highway,Eccles,1.71
@@ -909,7 +918,7 @@ hibiscus place,North Ruimveldt,0.57
 hibiscus street,Number 78 Eliza and Mary,0.27
 hibuscus drive,Ruimveldt,0.04
 hibuscus place,Ruimveldt,0.13
-high palm street,Tucville,0.55
+high palm street,Stevedor & Postal Scheme,0.50
 high street,Kingston,0.14
 high street,Werk-en-Rust,0.16
 high street,Charlestown,0.26
@@ -924,7 +933,7 @@ holder's street,Plaisance,1.15
 holmes street,Cummingsburg,0.24
 home place,North Ruimveldt,0.55
 homestretch avenue,Georgetown,0.13
-homestretch avenue,Plaisance,2.70
+homestretch avenue,Century Palm Gardens,0.39
 hope street,Cummingsburg,0.21
 hospital road,Blueberry Hill,0.52
 hospital street,West Canje,0.61
@@ -934,7 +943,8 @@ howard's alley,Smythstown,0.41
 howes street,Albouystown,0.17
 humming bird street,Tucville,0.31
 hunter street,Albouystown,0.12
-hunter street,La Penitence,0.33
+hunter street,Alexander Village,0.20
+hunter street,Yarrow Dam,0.27
 hurbert street,Overwinning,2.02
 ideal road soesdyke/waikabra,Kuru Kururu,1.48
 iguana street,North Ruimveldt,0.13
@@ -953,13 +963,13 @@ issano place west,Bel Air Park,0.10
 itabu street,Springlands,0.16
 ituni street,Bel Air Park,0.06
 ivan road,Soesdyke,1.07
-ivy lane east,Ruimveldt,0.51
+ivy lane east,Laing Avenue,0.45
 ivy lane west,Ruimveldt,0.29
+ivy lane west,Laing Avenue,0.42
 ixora avenue,Eccles,0.29
-ixora avenue,Republic Park,0.40
+ixora avenue,Eccleston Gardens,0.34
 jacaranda avenue,Bel Air Park,0.43
-jackson street,Tucville,0.37
-jackson street,Guyhoc Park,0.41
+jackson street,Stevedor & Postal Scheme,0.28
 jagan street,Paradise,1.12
 jagan street,Bachelor's Adventure,1.26
 james street,Albouystown,0.07
@@ -967,6 +977,8 @@ james street,Springlands,0.15
 james street,La Penitence,0.23
 james street,East La Penitence,0.25
 jamoon drive,Meadow Brook Gardens,0.18
+jamoon drive,Lodge Housing Scheme,0.25
+jamoon drive,Durban,0.60
 jardim street,Triumph,0.57
 jarvis street,Rosignol,0.09
 jasmaine lane,South Ruimveldt Gardens,0.18
@@ -980,8 +992,9 @@ jim road,Haslington,0.41
 jimbo bridge street,Great Diamond,1.04
 jimbo bridge street,Success,1.19
 joe lappy street,Smythstown,2.27
-john smith street,Subryanville,0.49
-john street,Cummings Lodge,0.13
+john smith street,New Haven,0.46
+john street,Newburg,0.13
+john street,Lodge Housing Scheme,0.13
 john street,Stabroek,0.15
 john street,Lamaha Gardens,0.30
 john street,Bel Air Park,0.32
@@ -989,8 +1002,7 @@ john street,Campbellville,0.43
 johnny rambo street,Stanleytown Canje,2.15
 johns dam road,Bloomfield,0.35
 jomo gill street,New Scheme,0.15
-joseph polleydore street,Cummings Lodge,0.06
-joseph polleydore street,Meadow Brook Gardens,0.43
+joseph polleydore street,Lodge Housing Scheme,0.03
 jubilee drive (humphrey street),Friendship East Bank,0.12
 jumai street,Springlands,0.22
 jump and kiss street,No. 77 New Scheme,0.15
@@ -999,9 +1011,9 @@ kaikan street,Festival City,0.30
 kamarang road,Bel Air Park,0.12
 kamarang street,Lamaha Springs,0.17
 kamoa street,Lamaha Gardens,0.38
-kanuku street,Prashad Nagar,0.42
+kanuku street,New Haven,0.39
 kassim street,D'Edward,0.43
-keitsha street,Plaisance,1.51
+keitsha street,Cummings Park,0.46
 kelman drive,Tucville,0.12
 kent dam,Parika,0.50
 kent dam,Hydronie,0.78
@@ -1017,16 +1029,16 @@ kidram street,Crane,0.77
 kildonan center road,Kildonan Ketting,0.17
 kim jong il road (john culvert street),Number 78 Eliza and Mary,0.17
 king edward street,Albouystown,0.37
+king street,Cummings Park,0.03
 king street,Lacytown,0.08
 king street,Republic Park,0.12
 king street,Goed Fortuin,0.27
 king street,Belvedere,0.41
 king street,Vryman's Erven,0.44
-king street,Plaisance,1.96
 kingston road,Kingston,0.11
 kirkpatrick street,Lacytown,0.33
 kiskadee drive,East La Penitence,0.20
-kiskadee drive,Tucville,0.54
+kiskadee drive,Stevedor & Postal Scheme,0.40
 kowlessar street,Bush Lot Corentyne,0.19
 kuborie avenue,Vryman's Erven,0.22
 kumarrow street,MacKenzie,0.66
@@ -1035,15 +1047,15 @@ la grange old road,Bagotville,0.57
 lachme street,Better Hope,0.12
 lad lane,Smythstown,0.22
 lad lane,New Amsterdam,0.24
-lahama park street,Guyhoc Park,0.43
-laing avenue,East La Penitence,0.12
+lahama park street,Lahama Park,0.24
 lalchan street,Better Hope,0.48
 laluni street,Queenstown,0.18
 lama avenue,Bel Air Park,0.20
-lama drive,Meadow Brook Gardens,0.56
+lama drive,Century Palm Gardens,0.09
 lamaha avenue,Guyhoc Park,0.19
 lamaha avenue,Meadow Brook,0.30
 lamaha avenue,East La Penitence,0.46
+lamaha avenue,Stevedor & Postal Scheme,0.57
 lamaha place,North Ruimveldt,0.39
 lamaha street,Newtown,0.17
 lamaha street,Kitty,0.30
@@ -1070,7 +1082,7 @@ light street,Bourda,0.12
 light street,Alberttown,0.22
 lily of the valley street,No. 77 New Scheme,0.23
 lily street,Number 78 Eliza and Mary,0.28
-lime street,Stabroek,0.28
+lime street,Newburg,0.13
 lincoln road,New Scheme,0.87
 lincoln street,Bachelor's Adventure,1.35
 linden drive,Enterprise,0.42
@@ -1085,7 +1097,7 @@ lord street,East La Penitence,0.40
 lotus street,No. 77 New Scheme,0.21
 lovers lane,Amelia's Ward,0.24
 lucknauth street,D'Edward,0.47
-luckoo street,Meadow Brook Gardens,0.32
+luckoo street,Lodge Housing Scheme,0.15
 lugie street,Stanleytown Canje,2.04
 lust mora street,Better Hope,1.07
 lyng street,Charlestown,0.18
@@ -1094,6 +1106,7 @@ maartens road,Soesdyke,1.11
 macaw lane,South Ruimveldt Park,0.08
 macaw road,Meadow Brook Gardens,0.09
 macaw road,Meadow Brook,0.10
+macaw road,Lodge Housing Scheme,0.19
 macaw road,Guyhoc Park,0.37
 mahaicony road,Zes Kinderen,0.17
 mahaicony road,Enterprise,1.56
@@ -1118,14 +1131,15 @@ mall road,Pattensen,0.10
 mall road,Plaisance,0.18
 man road,Covent Garden,0.49
 manatee place,North Ruimveldt,0.27
+mandela avenue,Lodge Housing Scheme,0.11
+mandela avenue,Alexander Village,0.16
 mandela avenue,Ruimveldt,0.18
 mandela avenue,East La Penitence,0.27
 mandela avenue,South Ruimveldt Gardens,0.29
+mandela avenue,Stevedor & Postal Scheme,0.30
 mandela avenue,Meadow Brook,0.34
-mandela avenue,Meadow Brook Gardens,0.35
+mandela avenue,Durban,0.39
 mandela avenue,Bel Air Park,0.55
-mandela avenue,Plaisance,2.66
-mandela avenue,Houston,2.76
 mandir street,Bush Lot West Coast Berbice,0.18
 manget place,Werk-en-Rust,0.32
 mango lane,Ruimveldt,0.08
@@ -1137,9 +1151,9 @@ maple street,Success,0.64
 maraburea street,Meadow Brook,0.19
 marcambo street,Cotton Tree,0.11
 marcie dam,Rosignol,0.41
-marcy wing road (farmer's field),Plaisance,2.61
+marcy wing road (farmer's field),Century Palm Gardens,0.45
 margarette street,Miss Phoebe,0.15
-marigold avenue,Eccles,0.37
+marigold avenue,Eccleston Gardens,0.34
 marigold street,Ruimveldt,0.34
 marigold street,Non Pareil,0.93
 marigold street,Success,1.02
@@ -1178,6 +1192,7 @@ mckinnon street,Sophia,0.52
 mcrae street north,Rosignol,0.16
 mcrae street south,Rosignol,0.20
 meadow bank road,Meadow Bank,0.21
+meadow bank road,Roxanne Burnham Gardens,0.30
 meadow brook drive,Meadow Brook Gardens,0.16
 meadow brook drive,Meadow Brook,0.18
 melo street,D'Edward,0.53
@@ -1238,7 +1253,7 @@ nelson street,Goed Fortuin,0.28
 nelson street,Mocha Arcadia,0.35
 nelson street,Versailles,0.38
 new garden street,Queenstown,0.04
-new haven street,Bel Air,0.11
+new haven street,New Haven,0.08
 new market street,Cummingsburg,0.10
 new market street,Alberttown,0.28
 new market street,Rose Hall,0.32
@@ -1267,8 +1282,7 @@ north road,Alberttown,0.38
 north road,Queenstown,0.42
 north street,Stanleytown Canje,2.45
 norton street,Bagotstown,0.07
-norton street,Werk-en-Rust,0.35
-norton street,Stabroek,0.39
+norton street,Newburg,0.22
 norton street,Wortmanville,0.47
 number 8 school street,Inverness,0.33
 nursery school road,Enterprise,0.37
@@ -1296,8 +1310,8 @@ onverwagt road,Onverwagt,0.12
 orange walk,Alberttown,0.31
 orange walk,Stabroek,0.34
 orchard drive,South Ruimveldt Gardens,0.44
-orchid avenue,Eccles,0.35
-orchid street,Ruimveldt,0.27
+orchid avenue,Eccleston Gardens,0.30
+orchid street,Laing Avenue,0.24
 orchid street,Non Pareil,0.86
 orealla avenue,South Ruimveldt Gardens,0.23
 orinduin avenue,Vryman's Erven,0.14
@@ -1311,8 +1325,7 @@ overwinning road,Mount Sinai,0.37
 overwinning road,Overwinning,0.42
 owen street,Newtown,0.26
 ozama street,Festival City,0.10
-palm street,Stabroek,0.46
-palm street,Wortmanville,0.51
+palm street,Newburg,0.20
 pandit ramauth doobay street,Springlands,0.16
 pansy street,Overwinning,1.84
 panther street,Better Hope,0.63
@@ -1328,6 +1341,7 @@ park street,Bachelor's Adventure,1.09
 parrot drive,East La Penitence,0.19
 pats street,D'Edward,0.51
 pattenson main road,Sophia,0.17
+pattenson main road,Lahama Park,0.31
 pattenson main road,Plaisance,1.20
 patterson street,Zes Kinderen,0.06
 paul's lane,Beterverwagting,0.28
@@ -1347,8 +1361,7 @@ peters street,Parika,0.35
 peters street,Stanleytown Canje,2.20
 petticome street,Hope,0.37
 phulwarie street,Better Hope,0.09
-pierai street,Meadow Brook,0.45
-pierai street,Guyhoc Park,0.45
+pierai street,Stevedor & Postal Scheme,0.33
 pigeon place,South Ruimveldt Park,0.10
 pike street,Kitty,0.06
 pike street,Prashad Nagar,0.24
@@ -1361,7 +1374,6 @@ pioneer lane,South Ruimveldt Park,0.45
 pitt street,New Amsterdam,0.28
 pitt street,Smythstown,0.35
 pitt street,Woodley Park,0.53
-plantain walk,Shieldstown,0.28
 plantation le ressouvenir shores street,Le Ressouvenir,0.15
 plantation road,Providence,0.12
 plantation road,Republic Park,0.63
@@ -1382,19 +1394,18 @@ post office street,Guava Bush,0.46
 post office street,Great Diamond,0.68
 potaro road,Bel Air Park,0.21
 potaro road,MacKenzie,0.29
-power plant road,Vreed-en-Hoop,0.65
+power plant road,Plantain Walk,0.54
 powis street,East La Penitence,0.13
-premniranjan place,Prashad Nagar,0.25
+premniranjan place,New Haven,0.24
 primary school street,Edinburgh,0.65
 prince reid avenue,Agricola,0.40
 prince william street,Plaisance,0.12
 prince william street,Better Hope,0.73
+princes street,Newburg,0.23
 princes street,Werk-en-Rust,0.31
-princes street,Stabroek,0.50
 princess elizabeth road,Voorburg,0.30
 princess elizabeth road,West Canje,0.50
-princess street,Cummings Lodge,0.16
-princess street,Meadow Brook Gardens,0.27
+princess street,Lodge Housing Scheme,0.16
 princess street,Wortmanville,0.41
 priority place,South Ruimveldt Park,0.40
 prison street,West Canje,0.54
@@ -1436,11 +1447,11 @@ railway embankment road,Better Hope,0.30
 railway embankment road,Subryanville,0.30
 railway embankment road,Liliendaal,0.31
 railway embankment road,Pattensen,0.34
+railway embankment road,Nando Gardens,0.34
 railway embankment road,Success,0.36
 railway embankment road,Mon Repos,0.36
 railway embankment road,Paradise,0.39
 railway embankment road,Sparendaam,0.40
-railway embankment road,Industry,0.42
 railway embankment road,Lusignan,0.43
 railway embankment road,Goedverwagting,0.44
 railway embankment road,Foulis,0.44
@@ -1452,6 +1463,7 @@ railway embankment road,Good Hope,0.52
 railway embankment road,Non Pareil,0.52
 railway embankment road,Bladen Hall,0.52
 railway embankment road,Enmore,0.53
+railway embankment road,Industry,0.56
 railway embankment road,Hope,0.65
 railway embankment road,La Bonne Intention,0.68
 railway road,Haslington,0.28
@@ -1489,7 +1501,7 @@ republic road,Overwinning,0.29
 republic road,Stanleytown Savannah,0.45
 republic street,Newtown,0.10
 reserve street,Stanleytown Canje,2.37
-rewa avenue,Lamaha Springs,0.52
+rewa avenue,Lahama Park,0.33
 rice mill road,Bush Lot West Coast Berbice,0.31
 rice mill road,Nouvelle Flanders,1.34
 richmond street,Sophia,0.11
@@ -1521,7 +1533,7 @@ rosignol public road,Rosignol,0.19
 royal drive,Prashad Nagar,0.32
 ruben t n welch drive,Union,0.72
 ruby backdam road,Farm,1.86
-ruimveldt crescent,Ruimveldt,0.52
+ruimveldt crescent,Laing Avenue,0.44
 rum shop street,Herstelling,0.09
 rupa place,Bel Air Park,0.09
 rupa place,Lamaha Gardens,0.27
@@ -1530,6 +1542,7 @@ rupert craig highway,Bel Air Springs,0.07
 rupert craig highway,Enterprise,0.09
 rupert craig highway,Haslington,0.10
 rupert craig highway,Sparendaam,0.14
+rupert craig highway,Nando Gardens,0.14
 rupert craig highway,John,0.14
 rupert craig highway,Foulis,0.15
 rupert craig highway,Friendship East Coast,0.15
@@ -1554,7 +1567,6 @@ rupert craig highway,Success,0.30
 rupert craig highway,Buxton,0.37
 rupert craig highway,La Bonne Intention,0.39
 rupert craig highway,Lusignan,0.43
-rupert craig highway,Industry,0.46
 rupununi road,Wisroc,0.52
 rupununi street,Bel Air Park,0.16
 russel street,Hampshire,0.22
@@ -1611,7 +1623,7 @@ seawall road,Kingston,0.25
 seawall road,Thomas Lands,0.47
 seawall road,Kitty,0.59
 second avenue,Subryanville,0.06
-second avenue,Eccles,0.39
+second avenue,Eccleston Gardens,0.22
 second avenue,Onderneeming,0.65
 second bridge street,New Scheme,0.06
 second compound road,Second Compound,0.06
@@ -1622,6 +1634,7 @@ second street,Clifton,0.04
 second street,Herstelling,0.05
 second street,Mon Repos,0.05
 second street,Campbellville,0.05
+second street,Alexander Village,0.06
 second street,Onverwagt,0.06
 second street,Bush Lot West Coast Berbice,0.10
 second street,Cummings Lodge,0.12
@@ -1634,18 +1647,16 @@ second street,Second Compound,0.17
 second street,Houston,0.17
 second street,Non Pareil,0.18
 second street,Woodley Park,0.18
+second street,Eccleston Gardens,0.21
 second street,Bloomfield,0.25
 second street,Queenstown,0.26
 second street,John,0.31
 second street,Alberttown,0.32
 second street,La Bonne Intention,0.33
-second street,Agricola,0.34
-second street,La Penitence,0.36
 second street,Industry,0.38
 second street,Prospect,0.39
 second street,Tain,0.39
 second street,Good Hope,0.47
-second street,Eccles,0.54
 second street,Paradise,0.63
 second street,East Canje,0.68
 second street,Onderneeming,0.86
@@ -1657,11 +1668,11 @@ sendall place,Werk-en-Rust,0.30
 sendall place,Lacytown,0.31
 seventeenth street,La Grange,0.98
 seventeenth street,Hope,1.02
+seventh street,Eccleston Gardens,0.19
 seventh street,Non Pareil,0.20
 seventh street,Bush Lot West Coast Berbice,0.28
 seventh street,Windsor Forest,0.31
 seventh street,Clifton,0.33
-seventh street,Eccles,0.45
 seventh street,La Bonne Intention,0.62
 seventh street,Guava Bush,0.68
 seventh street,Hope,0.79
@@ -1678,7 +1689,7 @@ sheriff street,Campbellville,0.19
 shiv chanderpaul drive,Bourda,0.38
 shoe lane,New Amsterdam,0.30
 shondy street,Kingston,0.33
-shoppers lane,Ruimveldt,0.41
+shoppers lane,Laing Avenue,0.31
 shribasant street,Prashad Nagar,0.11
 side line dam,Line Path,0.71
 side street,Goed Fortuin,0.28
@@ -1753,7 +1764,7 @@ station street,Great Diamond,1.17
 steel pan street,Onderneeming,0.40
 stelling road,Parika,0.37
 stelling road,Rosignol,0.37
-stelling road,Vreed-en-Hoop,0.55
+stelling road,Plantain Walk,0.44
 steven street,Smythstown,2.28
 stoby street,Providence,0.22
 stone avenue,Bel Air Gardens,0.28
@@ -1810,8 +1821,10 @@ third avenue,Onderneeming,0.68
 third bridge street,New Scheme,0.31
 third cross street north,Shieldstown,0.06
 third cross street south,Shieldstown,0.09
+third street,Eccleston Gardens,0.05
 third street,Cummings Lodge,0.05
 third street,Onverwagt,0.05
+third street,Alexander Village,0.05
 third street,KIlcoy Chesney,0.07
 third street,Clifton,0.09
 third street,Windsor Forest,0.10
@@ -1828,12 +1841,9 @@ third street,Queenstown,0.28
 third street,Bloomfield,0.35
 third street,La Bonne Intention,0.39
 third street,Good Hope,0.40
-third street,Ruimveldt,0.43
 third street,Hampshire,0.45
 third street,Tain,0.45
 third street,Industry,0.48
-third street,Agricola,0.51
-third street,Eccles,0.55
 third street,Friendship East Bank,0.57
 third street,Paradise,0.72
 third street,East Canje,0.78
@@ -1856,14 +1866,14 @@ thomas street,Overwinning,2.19
 thomas street path,Alberttown,0.26
 thompson bridge street,Dukestown,0.18
 thorne street,Guyhoc Park,0.18
-thorne's drive,Plaisance,2.91
+thorne's drive,Lodge Housing Scheme,0.22
 times square street,Great Diamond,1.01
 tinning cup street,Prashad Nagar,0.52
 titus street,Agricola,0.25
 tommy street,Woodley Park,0.62
 top shop street,No. 69 Friendship,0.15
 topoo street,Topoo,0.04
-toucan drive,Tucville,0.53
+toucan drive,Stevedor & Postal Scheme,0.52
 toucan street,East La Penitence,0.07
 tractorman street,D'Edward,0.19
 train line road,Haslington,0.37
@@ -1873,7 +1883,7 @@ trinity street,Vryman's Erven,0.43
 trinity street,Albion,0.50
 trinity street,KIlcoy Chesney,0.88
 trotman road,Wismar,0.22
-tukeit street,Houston,2.82
+tukeit street,Stevedor & Postal Scheme,0.42
 tulsi street,Williamsburg,0.11
 tulsie street,Lamaha Springs,0.35
 twelfth street,Hope,0.80
@@ -1893,22 +1903,20 @@ two sisters street,Williamsburg,0.74
 tyrell street,Republic Park,0.22
 tyrell street,Eccles,0.39
 u g road,Cummings Lodge,0.13
-u g road,Turkeyen,0.31
+u g road,Nando Gardens,0.18
 u g road,Plaisance,0.39
-u g road,Industry,0.54
 united nations place,Stabroek,0.05
 unity place,South Ruimveldt Park,0.53
 unity place road,Tucville,0.04
 university of guyana street,John,0.15
 university of guyana street,Tain,0.29
 unnamed road,Better Hope,1.16
-upper david street,Bel Air,0.27
-upper david street,Bel Air Gardens,0.43
+upper david street,New Haven,0.09
 urquhart street,Cummingsburg,0.18
 van sertimas road,Soesdyke,1.03
-victor street,Cummings Lodge,0.17
+victor street,Lodge Housing Scheme,0.17
 victoria avenue,Republic Park,0.23
-victoria avenue,Eccles,0.40
+victoria avenue,Eccleston Gardens,0.26
 victoria street,East La Penitence,0.35
 victory drive,Lamaha Gardens,0.34
 victory drive,Plaisance,1.16
@@ -1919,7 +1927,7 @@ vlissengen road,Wortmanville,0.33
 vlissengen road,Newtown,0.34
 vlissengen road,Kitty,0.37
 vlissengen road,Bourda,0.54
-vreed-en-hoop street,Vreed-en-Hoop,0.35
+vreed-en-hoop street,Plastic City,0.19
 vryheid road,Overwinning,0.33
 vryheid road,Stanleytown Savannah,0.40
 vryheid road,Smythstown,0.45
@@ -1946,7 +1954,7 @@ waterlily road,Wismar,0.09
 waterloo street,Cummingsburg,0.28
 waterloo street path,Lacytown,0.31
 waterloo street path,Cummingsburg,0.33
-watterlily street,Ruimveldt,0.44
+watterlily street,Alexander Village,0.31
 websters avenue,Buxton,0.21
 websters avenue,Friendship East Coast,0.78
 welcome street north,Rosignol,0.25
@@ -1962,12 +1970,13 @@ wellington street,Den Amstel,0.29
 west bank road,Toevlugt,0.11
 west bank road,Phoenix,0.18
 west bank road,Wales,0.24
+west bank road,Plantain Walk,0.24
 west bank road,Schoonord,0.26
 west bank road,La Grange,0.28
 west bank road,Vive-la-Force,0.29
 west bank road,Bagotville,0.29
+west bank road,Plastic City,0.32
 west bank road,Goed Fortuin,0.34
-west bank road,Vreed-en-Hoop,0.35
 west bank road,Versailles,0.53
 west bank road,Stanleytown,0.58
 west bank road,Malgre Tout,0.66
@@ -2021,7 +2030,7 @@ west demerara highway,Crane,0.92
 west demerara highway,Stewartville,1.00
 west demerara highway,Hydronie,1.39
 west road,Sparendaam,0.14
-west street,Festival City,0.32
+west street,Lahama Park,0.12
 west temple street,Windsor Forest,0.35
 westminster drive,Onderneeming,0.21
 white lane,Kingston,0.20
@@ -2054,4 +2063,4 @@ zee zeight nursery school street,Rosignol,0.27
 zee zeight nursery school street,Cotton Tree,0.56
 zero street,Foulis,0.52
 zinnia avenue,Bel Air Park,0.41
-zinnia street,Ruimveldt,0.38
+zinnia street,Alexander Village,0.36
