@@ -310,6 +310,8 @@ Rosignol,West Coast Berbice,10100,taxi
 Voorburg,New Amsterdam and Canje,10900,taxi
 Smythstown,New Amsterdam and Canje,11100,taxi
 Sheet Anchor,New Amsterdam and Canje,10900,taxi
+West Canje,New Amsterdam and Canje,11000,taxi
+East Canje,New Amsterdam and Canje,10800,taxi
 Vryman's Erven,New Amsterdam and Canje,11100,taxi
 New Amsterdam,New Amsterdam and Canje,11100,taxi
 Smythfield,New Amsterdam and Canje,11100,taxi
@@ -342,6 +344,7 @@ Fyrish,New Amsterdam and Canje,11800,taxi
 KIlcoy Chesney,Corentyne near,11900,taxi
 Albion,Corentyne near,11900,taxi
 Chesney,Corentyne near,12100,taxi
+Nigg,Corentyne near,12000,taxi
 Belvedere,Corentyne near,12100,taxi
 Guava Bush,Corentyne near,12100,taxi
 Hampshire,Corentyne near,12100,taxi
@@ -439,12 +442,27 @@ Grant 1779,Corentyne far,18100,taxi
 Moleson Creek,Corentyne far,18500,taxi
 
 # ---------------------------------------------------------------- East Bank Demerara
+Bamia,Linden,10800,taxi
 The Village of Dallawalla,Linden,10800,taxi
 Amelia's Ward,Linden,10800,taxi
+Victory Valley,Linden,10800,taxi
+Wismar Housing Scheme,Linden,10800,taxi
+Speightland,Linden,10800,taxi
+Kara Kara,Linden,10800,taxi
+Christianburg,Linden,10800,taxi
+Retrieve,Linden,10800,taxi
 Blueberry Hill,Linden,10800,taxi
 Wismar,Linden,10800,taxi
 MacKenzie,Linden,10800,taxi
 Linden,Linden,10800,taxi
+Wismar Hill,Linden,10800,taxi
+One Mile,Linden,10800,taxi
 Wisroc,Linden,10800,taxi
 Noitgedacht Linden Highway,Linden,10800,taxi
+Watooka,Linden,10800,taxi
+Half Mile,Linden,10800,taxi
+Silvertown,Linden,10800,taxi
+Green Valley,Linden,10800,taxi
 Northinghamshire,Linden,10800,taxi
+Washer Pond,Linden,10800,taxi
+Three Friends,Linden far,12000,taxi

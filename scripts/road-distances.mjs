@@ -134,6 +134,29 @@ const candidates = new Map();
 for (const z of zones()) candidates.set(z.place.toLowerCase(), z.place);
 
 /**
+ * And everything the shop has located BY HAND.
+ *
+ * places-by-hand.csv was being read for coordinates and not for names, so a
+ * place in it was located and never measured — and a place with no road
+ * distance cannot be priced. That is the same loop Treumeit went round
+ * twice, described above, with the file changed.
+ *
+ * It surfaced on Linden's wards: fourteen of them, Christianburg among
+ * them, arrived with a coordinate each and came out of the pricer as "not
+ * priced, with no measured road distance". Nothing in the shop puts a place
+ * in this file except the intention to charge a fare to it, so wanting one
+ * is exactly what a row here means.
+ */
+if (fs.existsSync('./data/places-by-hand.csv')) {
+  for (const line of fs.readFileSync('./data/places-by-hand.csv', 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('place,')) continue;
+    const name = (row.split(',')[0] ?? '').trim();
+    if (name) candidates.set(name.toLowerCase(), name);
+  }
+}
+
+/**
  * Which stretch of road a village is on, for a name that needs one.
  *
  * The tariff already does this where two villages share a name: Golden

@@ -170,8 +170,80 @@ const LEGS: Leg[] = [
     // distance, 107.4 km. The wards and the few places around them are all
     // within three kilometres of it, and charging them apart only bought
     // ambiguity — see the band's own note above.
-    bands: [{ upTo: 999, zone: 'Linden', flat: 10800 }],
-    byHand: ['Wisroc', 'Blueberry Hill'],
+    // One town, one price — and a ceiling on it.
+    //
+    // The flat fare is right for the town and wrong for everything past it.
+    // Linden's wards run from Bamia at 95 road km to Washer Pond at 111, all
+    // of them within about three kilometres of the town's own 107.4, and
+    // charging them apart only bought ambiguity: a street the map puts near
+    // both MacKenzie and Amelia's Ward would have been asked which, to
+    // settle two hundred dollars, about a town whose wards face each other
+    // across one bridge.
+    //
+    // But `upTo: 999` meant the flat fare also covered the river road south
+    // out of Wismar, and Three Friends is 119.7 road km against the town's
+    // own 107.4. Carried on the town's price that is twelve kilometres
+    // driven for nothing — $1,200 of somebody's fuel at the $100 a kilometre
+    // everything else here is priced at.
+    //
+    // So the town stops at 117, which is as near the middle of that gap as
+    // the two ends allow: 2.5 km above the furthest ward and 2.7 km below
+    // Three Friends. Past it a place pays for its own distance like every
+    // other leg.
+    //
+    // The ceiling was 115 first, which was wrong by the width of the margin
+    // it left. The furthest ward is NOT Washer Pond at 111.1 — it is Wismar
+    // Housing Scheme at 114.5, which left six hundred metres of room. And
+    // that is the loosest coordinate of the sixteen: it is the only ward
+    // whose point comes from the middle of a constituency naming three of
+    // them, so it is the one most likely to move when the map improves. A
+    // band edge should not sit inside the error of the measurement that
+    // decides which side of it a place falls on.
+    bands: [
+      { upTo: 117, zone: 'Linden', flat: 10800 },
+      { upTo: 999, zone: 'Linden far' },
+    ],
+    // Linden's wards, which the map holds as the town's own admin_level=8
+    // constituency boundaries and as the schools and clinics named after
+    // them - never as place nodes, which is why the corridor survey arrived
+    // with nine names and without Christianburg, one of the three townships
+    // the town is made of. Surveyed by scripts/linden-wards.mjs; the
+    // evidence for each is in data/linden-wards.csv and the coordinates in
+    // places-by-hand.csv beside the two that were already there.
+    //
+    // Richmond Hill, Canvas City, Rainbow City, Winners Valley, Old England,
+    // Block 22, Fair's Rest, Lichfield and the Industrial Area are NOT here.
+    // Linden knows them and the map does not - no boundary, no school, no
+    // clinic, no node - and a coordinate typed from memory is worse than a
+    // missing one, because a missing one asks.
+    byHand: [
+      'Wisroc',
+      'Blueberry Hill',
+      'Christianburg',
+      'Victory Valley',
+      'Wismar Hill',
+      'One Mile',
+      'Half Mile',
+      'Silvertown',
+      'Green Valley',
+      'Retrieve',
+      'Kara Kara',
+      'Bamia',
+      'Watooka',
+      'Speightland',
+      'Wismar Housing Scheme',
+      'Washer Pond',
+      // Not a ward of Linden but a village down the river road past Wismar,
+      // and here for a reason the wards are not: the matcher was answering
+      // "Three Friends" with TWO Friends on the East Coast Demerara, which
+      // is two letters apart and the whole width of the country. That is a
+      // near spelling covering the whole address, so the rule that stopped
+      // Canvas City from becoming Kitty cannot help — only the village
+      // itself being in the tariff settles it, because an exact name wins
+      // before any spelling is considered. It is priced by its own distance
+      // in the band above, not at the town's flat fare.
+      'Three Friends',
+    ],
   },
 ];
 

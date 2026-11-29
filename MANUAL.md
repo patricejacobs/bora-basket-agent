@@ -527,7 +527,7 @@ settle two hundred dollars, about a town whose wards face each other across
 one bridge.
 
 Taxi only, same as Berbice. Same corridor as the East Bank road it
-continues, so a trip up it is a difference: **Soesdyke to Linden is $6,600**,
+continues, so a trip up it is a difference: **Soesdyke to Linden is $8,100**,
 not the two fares added.
 
 **Priced on the one line from Georgetown, so the two roads agree with each
@@ -605,6 +605,74 @@ take one from. It is the same reasoning that gave Moblissa its distance.
 Blueberry Hill's five streets were filed under Linden before it had a marker
 of its own — Tantalite Avenue is 80 metres from it and 440 from the Linden
 marker.
+
+### The wards of Linden, and Christianburg
+
+```powershell
+node scripts/linden-wards.mjs
+```
+
+**Christianburg was not in the base at all.** One of the three townships
+Linden is made of, and somebody there was told the base had no record of the
+place. Linden arrived as nine names because the corridor survey reads **place
+nodes**, and OpenStreetMap holds seven of them for the whole town — the wards
+are not among them, and neither is Christianburg.
+
+They are on the map, as two other kinds of evidence:
+
+| Evidence | What it is | Wards placed from it |
+|---|---|---|
+| `admin_level=8` boundary | Linden's own constituencies, several wards to a boundary | Victory Valley, Half Mile, Silvertown, Green Valley, Wismar Housing Scheme, Washer Pond |
+| Something named after it | a school, a clinic, a masjid, a house | Christianburg, Wismar Hill, One Mile, Retrieve, Kara Kara, Bamia, Watooka, Speightland |
+
+A named feature wins and the boundary is the fallback, because a constituency
+covering three wards is a much looser point than *One Mile Primary School*.
+The evidence behind every row, and how far the furthest piece of it sits from
+the figure written down, is in `data/linden-wards.csv`; the coordinates go to
+`places-by-hand.csv` beside Wisroc and Blueberry Hill. **Fourteen wards, none
+invented.**
+
+**Two features were thrown out for being named after a ward and useless for
+finding it**: the Bamia River, a stream several kilometres long, and the
+Northeast Kara Kara Mine, a bauxite quarry. The middle of either is a point
+nobody lives at, and averaging them in dragged both wards off by over two
+kilometres.
+
+**Nine names Linden knows and the map does not**: Richmond Hill, Canvas City,
+Rainbow City, Winners Valley, Old England, Block 22, Fair's Rest, Lichfield
+and the Industrial Area. No boundary, no school, no clinic, no node. They
+answer *unknown* — which is the honest answer, and is no longer a wrong
+village ninety kilometres away. They stay out until something on the map names
+them, because a coordinate typed from memory is worse than a missing one: a
+missing one asks.
+
+**And a place in this file was located and never measured.** The wards arrived
+with a coordinate each and came out of the pricer as *"not priced, with no
+measured road distance"* — `places-by-hand.csv` was being read for coordinates
+and not for names, so nothing ever put them on the list of places to measure.
+That is the same loop Treumeit went round twice, with the file changed.
+Nothing puts a place in that file except the intention to charge a fare to it.
+
+### The town has a ceiling now
+
+The flat $10,800 was `upTo: 999`, so it also covered the river road south out
+of Wismar. The wards run from **Bamia at 95 road km** to **Wismar Housing
+Scheme at 114.5**, every one of them within a few kilometres of the town's own
+107.4 — but **Three Friends is 119.7**, and carried on the town's price that is
+twelve kilometres driven for nothing, $1,200 of somebody's fuel at the $100 a
+kilometre everything else here is priced at.
+
+So the flat band stops at **117 km**, as near the middle of that gap as its two
+ends allow: 2.5 km above the furthest ward and 2.7 km below Three Friends. Past
+it a place pays for its own distance, as on every other leg.
+
+**It was 115 first, and that was wrong by the width of the margin it left.**
+The furthest ward is not Washer Pond at 111.1 but Wismar Housing Scheme at
+114.5 — six hundred metres under the edge. And that one is the loosest
+coordinate of the sixteen: the only ward whose point comes from the middle of a
+constituency naming three of them, so the likeliest to move when the map
+improves. A band edge should not sit inside the error of the measurement that
+decides which side of it a place falls on.
 
 **A reach measured for it, which is neither the city's nor the coast's.**
 Georgetown's wards sit 370 m apart and get 600 m; coast villages are strung
@@ -1029,14 +1097,27 @@ fixed before that was true:
   fare after the insertion wrong by one place, with nothing to show it. Each
   batch is now cached under a hash of the question it asked.
 
-**14 places still have no coordinate** and keep their hand-written fees:
+**16 places still have no coordinate** and keep their hand-written fees:
 Canal Number One and Two, Eccles New Scheme, Melanie Damishana, Long Creek,
-Loo Creek and eight others. They are the tariff's variant and back-dam
+Hague Back, Fairfield, Goed Intent and nine others. They are the tariff's variant and back-dam
 names, which no map node answers to.
+
+**And three villages the pricer had refused are now in.** East Canje, West
+Canje and Nigg were each rejected for changing an answer the tariff already
+gave: with East Canje in, *"Diamond, East Bank"* came back as **East Canje** —
+the wrong side of the country and nine thousand dollars apart — because `east`
+and `bank` between them were enough for a near spelling of a name neither word
+belongs to.
+
+That was the matcher's fault and not the village's, and it is the same fault
+that sent Canvas City to Kitty. With a near spelling now having to account for
+the whole address, adding them changes nothing and the guard lets them through.
+The suite checks the thing that actually mattered, which was never whether the
+village is in the tariff: *"Diamond, East Bank"* still answers Diamond.
 
 ### There is a fare between any two places
 
-384 places is **73,536 pairs**, and not one of them is written down. The
+402 places is **80,601 pairs**, and not one of them is written down. The
 tariff prices one journey — out of Georgetown — and every pair is worked out
 from its two ends and what they share:
 
@@ -4820,6 +4901,54 @@ not two, because that is the commonest slip anybody makes. A name mistyped
 further than that goes unmatched and the agent asks, which is the right way
 round for a fare: a question costs a message, a wrong village costs the
 difference and nobody notices until the car arrives. *Mahdia* is not *Mahaica*.
+
+**And a word of the address is not the address.** Found while Region 10 was
+being checked, and the worst kind of fault there is: not a refusal but a
+confident wrong answer. `soundalike` folds c into k and v and w into f, so
+`city` and `kitty` reduce to the same string — and because **one word** of a
+longer address was enough on its own, six Linden names were answered with
+villages ninety kilometres away and the fare quoted without a question.
+
+| Typed | Was booked to | Where that is |
+|---|---|---|
+| Canvas City | **Kitty** | Georgetown |
+| Rainbow City | **Kitty** | Georgetown |
+| Winners Valley | **Wales** | West Bank Demerara |
+| Great Falls | **Wales** | West Bank Demerara |
+| Amelia Ward | **Farm** | East Bank Demerara |
+| Victory Valley | **Victoria** or Wales | asked, between two wrong answers |
+
+Read the fifth line twice. *Amelia's Ward* is priced correctly; dropping the
+apostrophe and the s sent the passenger to Farm instead, because `ward`
+reduces to `fard` and that is one letter from `farm`.
+
+Matching one word of an address has to stay — `Lot 8 BV` and `beterverwagtin
+east coast` are a door number, a village and a coast, and only the village is
+the place. What was missing is the other half of that rule: **a near spelling
+now has to account for the address**, and if what is left over could itself be
+the name of somewhere, the base asks instead of picking whichever word
+happened to rhyme.
+
+The words that prove nothing about where you are — a door number, a kind of
+road, a coast, a landmark, the sentence the address arrived in — are `FILLER`
+in `zones.ts`. **The words a booking is made of belong in it too**, and
+leaving them out cost a case the suite caught straight away: *"i want to go to
+campellville instead"*, the village one letter short, was refused because
+`instead` looked like it might be the name of somewhere. It is read elsewhere
+as the opposite — `which-end.ts` finds a change of mind from exactly that
+word — so `going`, `take`, `collect`, `pick`, `instead` and `rather` are in
+the list for the same reason `east` and `street` are. The asymmetry is deliberate and worth knowing before editing
+it: a word **missing** from that list can only cost a question the shop did
+not need to ask, while a word wrongly **in** it still cannot cause a wrong
+match, because what remains must be a near spelling of a real place.
+
+**It does not catch everything, and one case needed the tariff instead.**
+*Three Friends* was answered with **Two Friends** on the East Coast — two real
+villages, two letters apart, the whole width of the country between them. That
+is a near spelling covering the *whole* address, with nothing left over to
+object to, so no rule about leftovers can reach it. The only thing that settles
+it is the village itself being in the tariff, where an exact name wins before
+any spelling is considered. Which is why it is now there.
 
 **The names people actually use are in the tariff.** Nobody asks for a car to
 Beterverwagting; they ask for **BV**. Nobody says Georgetown; they say **GT**.

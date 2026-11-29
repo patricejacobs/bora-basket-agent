@@ -11,9 +11,30 @@
 # Used for two things: the street importer takes a marker from here when the
 # map has no node to take one from, and `npm run berbice` prices them.
 #
+# The Linden wards below were surveyed by scripts/linden-wards.mjs, which
+# writes data/linden-wards.csv alongside them with the evidence type and
+# how far the furthest piece of it sits from the figure. Read that file
+# before trusting one of these: `ward boundary` means the coordinate came
+# from a constituency shared with its neighbours, not from the ward.
+#
 # Add a row only from something on the map. A coordinate typed from memory
 # is worse than a missing one, because a missing one asks and a wrong one
 # does not.
 place,lat,lon,source
 Wisroc,6.0025,-58.3298,"mean of Wisroc Health Centre, Wisrock Police Station and Wisroc Nursery School"
 Blueberry Hill,6.0134,-58.3145,"mean of Blueberry Hill Playground, Blueberry Hill School and Wismar Hospital Blueberry Hill"
+Christianburg,6.0176,-58.3110,"Wismar - Christianburg Secondary School"
+Victory Valley,6.0275,-58.3072,"the Christianburg - Victory Valley - Wismar Hill ward boundary"
+Wismar Hill,6.0056,-58.3127,"Wismar Hill Primary School"
+One Mile,6.0037,-58.3167,"mean of One Mile Heath Centre, One Mile Primary School and One Mile Nursery School"
+Half Mile,5.9826,-58.3032,"the Silvertown - Green Valley - Half Mile ward boundary"
+Silvertown,5.9826,-58.3032,"the Silvertown - Green Valley - Half Mile ward boundary"
+Green Valley,5.9826,-58.3032,"the Silvertown - Green Valley - Half Mile ward boundary"
+Retrieve,6.0130,-58.2992,"the house at 606 T Retrieve"
+Kara Kara,6.0183,-58.2908,"mean of Lower Kara Kara Amelias Ward and Old Kara Kara Center"
+Bamia,6.0415,-58.2489,"mean of Bamia Al-Ansaar Masjid, Bamia Health Centre and the Bamia stop"
+Watooka,5.9915,-58.2972,"mean of Watooka Day Primary School, Watooka Club, Watooka Guest House and three more"
+Speightland,6.0227,-58.2951,"the Speightland stop"
+Wismar Housing Scheme,6.0340,-58.3432,"the Blue Berry Hill - One Mile North - W. Housing Scheme ward boundary"
+Washer Pond,5.9734,-58.2582,"the Washer Pond to Siberen ward boundary"
+Three Friends,5.9031,-58.3085,"Three Friends Health Post"

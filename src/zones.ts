@@ -335,6 +335,66 @@ function holds(whole: string, part: string): boolean {
 }
 
 /**
+ * Words an address carries that never name a village on their own.
+ *
+ * This is not a list of things to ignore. It is the list of words whose
+ * presence proves NOTHING about where somebody is - a door number, the kind
+ * of road, which coast, a landmark. Everything NOT in here is a word that
+ * might be the name of the place, and that is the whole use of it: see
+ * `namesSomething` below.
+ */
+const FILLER = new Set([
+  // the door
+  'lot', 'plot', 'no', 'num', 'number', 'apt', 'flat', 'house', 'home',
+  'building', 'upstairs', 'downstairs',
+  // the kind of road
+  'street', 'st', 'road', 'rd', 'avenue', 'ave', 'drive', 'lane', 'alley',
+  'crescent', 'circle', 'way', 'path', 'highway', 'embankment', 'dam',
+  'backdam', 'boulevard', 'close', 'court', 'terrace', 'railway', 'line',
+  'sideline', 'scheme', 'housing', 'block', 'phase', 'garden', 'gardens',
+  'area', 'section', 'settlement', 'squatting', 'pasture', 'field',
+  // which way
+  'east', 'west', 'north', 'south', 'upper', 'lower', 'middle', 'coast',
+  'bank', 'front', 'back', 'side', 'demerara', 'berbice', 'essequibo',
+  'corentyne', 'canje', 'guyana', 'region',
+  // what kind of place
+  'village', 'town', 'ward', 'new', 'old', 'main', 'public',
+  // the landmark they are standing by
+  'market', 'mall', 'hospital', 'school', 'church', 'mosque', 'temple',
+  'park', 'square', 'junction', 'corner', 'gate', 'bridge', 'stelling',
+  'wharf', 'station', 'depot', 'compound', 'yard', 'shop', 'store',
+  'seawall', 'near', 'behind', 'opposite', 'next', 'beside',
+  // and the sentence around it, because an address arrives inside one -
+  // "im at beterverwagtin now", "need a car from vergenoegen today". A word
+  // here can never cause a wrong match; leaving one out can only cause a
+  // question the shop did not need to ask.
+  'going', 'there', 'here', 'please', 'thanks', 'address', 'pickup', 'drop',
+  'from', 'into', 'with', 'just', 'then', 'past', 'after', 'before', 'where',
+  'about', 'today', 'tonight', 'tomorrow', 'soon', 'need', 'want', 'taxi',
+  'ride', 'trip', 'order', 'send', 'deliver', 'delivery', 'waiting',
+  // The words a BOOKING is made of, every one of them read elsewhere as
+  // meaning something: `which-end.ts` finds the end a sentence names from
+  // `going`, `take`, `collect` and `pick`, and a change of mind from
+  // `instead` and `rather`. Leaving them out cost a live case - "i want to
+  // go to campellville instead", the village one letter short, was refused
+  // because `instead` looked like it might be the name of somewhere.
+  'instead', 'rather', 'actually', 'change', 'wait', 'make', 'take', 'carry',
+  'bring', 'heading', 'headed', 'destination', 'picking', 'pick', 'collect',
+  'meet', 'come', 'hello', 'okay', 'thank',
+]);
+
+/**
+ * Whether a word left over from a match might itself be naming the place.
+ *
+ * Four letters, because under that is `ecd`, `st`, a house number - too
+ * little to be anywhere. And not in FILLER, because `east` is as long as
+ * `hope` and says nothing.
+ */
+function namesSomething(word: string): boolean {
+  return word.length >= 4 && !FILLER.has(word);
+}
+
+/**
  * How much slack a name of this length gets: one letter per seven, at least
  * one and never more than three.
  *
@@ -627,13 +687,39 @@ function lookupZone(said: string): ZoneLookup {
     // window of the address with the same number of words as the name.
     const slack = allowance(target);
     let best = slack + 1;
+    let at = 0;
     for (let i = 0; i + words <= saidWords.length; i++) {
       const window = soundalike(saidWords.slice(i, i + words).join(' '));
       if (Math.abs(window.length - target.length) > slack) continue;
       const d = distance(window, target, slack);
-      if (d < best) best = d;
+      if (d < best) {
+        best = d;
+        at = i;
+      }
     }
-    if (best <= slack) keep(z, false, best, words);
+    if (best <= slack) {
+      // A near spelling has to account for the ADDRESS, not just a word of it.
+      //
+      // Reported from the tariff for Region 10, where this answered six
+      // Linden names with villages ninety kilometres away and quoted the
+      // fare without asking. `soundalike` folds c into k and v and w into f,
+      // so `city` and `kitty` come out identically - and because one word of
+      // a longer address was enough on its own, *Canvas City* and *Rainbow
+      // City* were both booked to Kitty in Georgetown. By the same road
+      // `ward` is one letter from `farm`, so *Amelia Ward* went to Farm on
+      // the East Bank while *Amelia's Ward* - the apostrophe the only
+      // difference between them - was priced correctly in Linden.
+      //
+      // Matching one word of an address is right and has to stay: `Lot 8 BV`
+      // and `beterverwagtin east coast` are a door number, a village and a
+      // coast, and only the village is the place. What was missing is the
+      // other half of that - if what is LEFT OVER could itself be the name
+      // of somewhere, then the address is naming a place this tariff does
+      // not have, and the honest answer is to ask rather than to pick
+      // whichever word happened to rhyme.
+      const rest = [...saidWords.slice(0, at), ...saidWords.slice(at + words)];
+      if (!rest.some(namesSomething)) keep(z, false, best, words);
+    }
   }
 
   const all = [...found.values()];

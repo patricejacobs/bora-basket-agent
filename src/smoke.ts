@@ -7946,6 +7946,116 @@ section('What a delivery costs, by where it goes');
     fee('Metin Meer Zorg'),
   );
 
+  /* --- a word of the address is not the address ----------------------- */
+
+  // Reported while the tariff for Region 10 was being checked, and the worst
+  // kind of fault there is: not a refusal but a confident wrong answer.
+  //
+  // `soundalike` folds c into k and v and w into f, so `city` and `kitty`
+  // come out as the same string - and because ONE WORD of a longer address
+  // was enough on its own, Canvas City and Rainbow City, both of them wards
+  // of Linden, were booked to Kitty in Georgetown. By the same road `ward`
+  // is one letter from `farm`, and `valley` and `falls` are both within
+  // slack of `wales`, so Amelia Ward went to Farm on the East Bank and
+  // Winners Valley and Great Falls to Wales on the West. Ninety kilometres
+  // wrong, a fare quoted, and nothing in the exchange to show it.
+  for (const [typed, wrong] of [
+    ['Canvas City', 'Kitty'],
+    ['Rainbow City', 'Kitty'],
+    ['Winners Valley', 'Wales'],
+    ['Great Falls', 'Wales'],
+    ['Richmond Hill', 'somewhere else'],
+    ['Old England', 'somewhere else'],
+  ] as [string, string][]) {
+    const r = findZone(typed);
+    check(
+      `"${typed}" is not read as ${wrong}`,
+      r.kind !== 'found',
+      `${typed} -> ${r.kind === 'found' ? r.match.place : r.kind}`,
+    );
+  }
+
+  // The one the rule turns from wrong into RIGHT. With the false match out
+  // of the way the squeezed-name fallback reaches the ward itself, which is
+  // an apostrophe and an s away from what was typed.
+  check(
+    'and "Amelia Ward" is the ward, not Farm',
+    fee('Amelia Ward') === "Amelia's Ward=10800",
+    fee('Amelia Ward'),
+  );
+
+  // Matching one word of an address is right and has to keep working: an
+  // address is a door number, a village and a coast, and only the village is
+  // the place. These are the cases the rule must not touch.
+  check('a lot number and an alias still price', fee('Lot 8 BV') === 'Beterverwagting=1200',
+    fee('Lot 8 BV'));
+  check('a misspelling with a corridor after it still prices',
+    fee('Lot 7 beterverwagtin east coast') === 'Beterverwagting=1200',
+    fee('Lot 7 beterverwagtin east coast'));
+  check('a village with a street in front of it still prices',
+    fee('12 Republic Avenue MacKenzie') === 'MacKenzie=10800',
+    fee('12 Republic Avenue MacKenzie'));
+  // Inside a sentence, which is how most addresses actually arrive.
+  check('and a misspelling inside a sentence',
+    fee('i need a taxi from vergenoegen today') === 'Vergenoegen=4500',
+    fee('i need a taxi from vergenoegen today'));
+
+  /* --- the wards of Linden -------------------------------------------- */
+
+  // Christianburg is one of the three townships Linden is made of, and the
+  // base had never heard of it. Linden arrived as nine names because the
+  // corridor survey reads PLACE NODES and OpenStreetMap holds seven for the
+  // whole town - the wards are in the map as Linden's own admin_level=8
+  // constituency boundaries and as the schools and clinics named after them,
+  // which is where scripts/linden-wards.mjs reads them from.
+  //
+  // One flat fare, which is why fourteen names at one price is not an
+  // ambiguity the matcher has to ask about.
+  for (const ward of [
+    'Christianburg',
+    'Victory Valley',
+    'Wismar Hill',
+    'One Mile',
+    'Half Mile',
+    'Silvertown',
+    'Green Valley',
+    'Retrieve',
+    'Kara Kara',
+    'Bamia',
+    'Watooka',
+    'Speightland',
+    'Wismar Housing Scheme',
+    'Washer Pond',
+  ]) {
+    check(`${ward} is a place in Linden`, fee(`Lot 12 ${ward}`) === `${ward}=10800`,
+      `${ward} -> ${fee(`Lot 12 ${ward}`)}`);
+  }
+
+  /* --- and the village past the town pays for the road ---------------- */
+
+  // Two real villages two letters apart, on opposite sides of the country.
+  // The rule above cannot help here - "Three Friends" is a near spelling
+  // covering the WHOLE address, with nothing left over to object to - so the
+  // only thing that settles it is the village being in the tariff, where an
+  // exact name wins before any spelling is considered.
+  const three = findZone('Three Friends');
+  check('Three Friends is its own village', three.kind === 'found' &&
+    three.match.place === 'Three Friends',
+    three.kind === 'found' ? three.match.place : three.kind);
+  check('and Two Friends is still itself', fee('Lot 12 Two Friends') === 'Two Friends=3000',
+    fee('Lot 12 Two Friends'));
+
+  // It is twelve kilometres down the river road past Wismar, so it is NOT
+  // on the town's flat fare - the flat band now stops at 115 road km and
+  // past that a place pays for its own distance, as on every other leg.
+  const paid = findZone('Three Friends');
+  check('Three Friends is dearer than the town it is past',
+    paid.kind === 'found' && paid.match.fee > 10800,
+    paid.kind === 'found' ? String(paid.match.fee) : paid.kind);
+  check('and it is not filed under the town',
+    paid.kind === 'found' && paid.match.zone !== 'Linden',
+    paid.kind === 'found' ? paid.match.zone : paid.kind);
+
   /* --- when it must ask ----------------------------------------------- */
 
   // Two villages, one name, on different corridors and $800 apart. Nothing
@@ -16683,9 +16793,30 @@ section('Berbice carries passengers, not shopping');
   check('and an address that is not a place stays that way',
     zoneOf('by the big mango tree').kind === 'unknown',
     zoneOf('by the big mango tree').kind);
-  check('East Canje was refused, so it is not in the tariff',
-    !placesIn(road).some((z) => z.place === 'East Canje'),
+  // East Canje USED to be refused, and this check used to say so.
+  //
+  // The pricer refuses a candidate that changes an answer the tariff already
+  // gives, and East Canje changed one: with it in the tariff, "Diamond, East
+  // Bank" came back as East Canje - the wrong side of the country and nine
+  // thousand dollars different - because `east` and `bank` between them were
+  // enough for a near spelling of a name neither word belongs to.
+  //
+  // That collision was the matcher's fault, not the village's, and it is the
+  // same fault that sent Canvas City to Kitty. With a near spelling now
+  // having to account for the whole address, adding East Canje changes
+  // nothing and the pricer lets it in - along with West Canje and Nigg,
+  // refused for the same reason and admitted by the same fix.
+  //
+  // So what is checked here is the thing that mattered, which is not whether
+  // the village is in the tariff but whether the address still answers what
+  // it always did.
+  check('East Canje is in the tariff now that it collides with nothing',
+    placesIn(road).some((z) => z.place === 'East Canje'),
     placesIn(road).filter((z) => /canje/i.test(z.place)).map((z) => z.place).join('|'));
+  const stillDiamond = zoneOf('Diamond, East Bank');
+  check('and "Diamond, East Bank" is still Diamond',
+    stillDiamond.kind === 'found' && stillDiamond.match.place === 'Diamond',
+    stillDiamond.kind === 'found' ? stillDiamond.match.place : stillDiamond.kind);
 
   // A bare number is never a place name. "No. 4" in the tariff made every
   // address with a 4 in it a candidate for a Corentyne village.

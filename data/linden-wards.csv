@@ -1,0 +1,25 @@
+# The wards of Linden, located from the map by scripts/linden-wards.mjs.
+#
+# `from` says which kind of evidence: a thing NAMED AFTER the ward, which
+# is a tight point, or the ward BOUNDARY it shares with its neighbours,
+# which is a constituency and only good enough to put it in the town.
+# `spread_km` is how far the furthest piece of evidence sits from the
+# figure written down - read it before trusting a row.
+#
+# Linden is one flat fare, so a few hundred metres changes no price. These
+# coordinates are for finding the town, not for charging across it.
+place,lat,lon,from,spread_km,source
+Christianburg,6.0176,-58.3110,named after it,0.00,"Wismar - Christianburg Secondary School"
+Victory Valley,6.0275,-58.3072,ward boundary,0.00,"Christianburg - Victory Valley - Wismar Hill"
+Wismar Hill,6.0056,-58.3127,named after it,0.00,"Wismar Hill Primary School"
+One Mile,6.0037,-58.3167,named after it,0.24,"mean of One Mile ...For the children sake, One Mile Heath Centre, One Mile Primary School, One Mile Nursery School"
+Half Mile,5.9826,-58.3032,ward boundary,0.00,"Silvertown - Green Valley - Half Mile"
+Silvertown,5.9826,-58.3032,ward boundary,0.00,"Silvertown - Green Valley - Half Mile"
+Green Valley,5.9826,-58.3032,ward boundary,0.00,"Silvertown - Green Valley - Half Mile"
+Retrieve,6.0130,-58.2992,named after it,0.00,"606 T Retrieve"
+Kara Kara,6.0183,-58.2908,named after it,0.96,"mean of Lower Kara Kara Amelias Ward, Old Kara Kara Center"
+Bamia,6.0415,-58.2489,named after it,1.12,"mean of Bamia Al-Ansaar Masjid, Bamia, Bamia Health Centre"
+Watooka,5.9915,-58.2972,named after it,0.59,"mean of Watooka Day Primary School, Watooka Club, Watooka Guest House, GWI West Watooka Water Treatment Plant, Watooka hub, watooka pool, watooka day primary"
+Speightland,6.0227,-58.2951,named after it,0.00,"Speightland"
+Wismar Housing Scheme,6.0340,-58.3432,ward boundary,0.00,"Blue Berry Hill - One Mile North - W. Housing Scheme"
+Washer Pond,5.9734,-58.2582,ward boundary,0.00,"Washer Pond to Siberen"
