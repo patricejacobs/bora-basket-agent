@@ -583,8 +583,39 @@ $3,800 four kilometres closer — so they want a figure of their own.
 npm run streets
 ```
 
-65 streets across the town, in `data/streets.csv` beside Georgetown's — so
+82 streets across the town, in `data/streets.csv` beside Georgetown's — so
 the base can place a Linden address, not merely price the town.
+
+**The wards had to be added to `inLinden` before the importer was any use to
+them.** That set is what gets the town's 1.5 km reach; everything else on this
+corridor gets the coast's three, and at three kilometres a marker in Wismar
+Hill reaches clean across the river into MacKenzie. Nine streets found a
+nearer ward: five of MacKenzie's thirty are in **Retrieve**, Casino Drive is
+in **Wismar Hill** rather than Linden, Back Road is in **Christianburg**, and
+Riverside Drive is 90 metres from **Watooka** against 250 from Noitgedacht.
+Twelve moved nearer, two moved no distance at all, none moved farther.
+
+**And the run outside Linden was thrown away, which is the part worth
+reading.** Re-running the importer moved 207 street-and-place assignments
+across the country, and **86 of them to a FARTHER marker** against 21 nearer:
+`1st cross street` sat 100 metres from the Hope marker and came back 2.4 km
+away in Overwinning, and `april street` went from Friendship at 350 metres to
+Vive-la-Force at 1.77 km. Nothing was lost — every street still has a place —
+but a street filed two kilometres from where it is will send a car to the
+wrong village.
+
+The cause is one level below the tariff. Berbice was disambiguated into
+`Friendship East Coast`, `Bush Lot Corentyne` and the rest, so the bare names
+are no longer tariff places and their markers are gone — and the
+disambiguated names that replaced them **have no coordinate**, so there is no
+marker to put those streets on and they fall to whichever village is nearest.
+The same bare-name confusion moves `Hope`: the coordinate table still holds
+one `Hope` for two of them, and which one wins is which row the router wrote
+first.
+
+So only the Linden rows were taken and every other row was kept exactly as it
+was. The full re-run is correct the day those names have coordinates, and
+wrong until then.
 
 | Ward | Streets |
 |---|---|

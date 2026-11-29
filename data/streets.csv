@@ -26,9 +26,8 @@ street,place,km_from_marker
 1st street,Triumph,0.46
 1st street,Foulis,0.59
 1st street,Mon Repos,0.63
+1st street,Wismar Hill,0.69
 1st street,Great Diamond,0.94
-1st street,Linden,1.09
-1st street,MacKenzie,1.37
 1st street grove,Success,0.88
 20th avenue,Great Diamond,1.73
 21st avenue,Great Diamond,1.94
@@ -38,23 +37,23 @@ street,place,km_from_marker
 2nd street,Prospect,0.04
 2nd street,Success,0.13
 2nd street,Triumph,0.48
+2nd street,Wismar Hill,0.49
 2nd street,Hope,0.64
 2nd street,Enmore,0.73
 2nd street,Mon Repos,0.74
-2nd street,Linden,0.89
 2nd street,Great Diamond,0.96
 2nd street grove,Success,0.87
 3rd alley,Wismar,0.16
 3rd avenue,Great Diamond,0.43
 3rd street,Success,0.08
 3rd street,Prospect,0.21
+3rd street,Wismar Hill,0.49
 3rd street,Triumph,0.50
 3rd street,Hope,0.58
 3rd street,Enmore,0.66
 3rd street,Mon Repos,0.68
 3rd street,Better Hope,0.71
 3rd street,Good Hope,0.72
-3rd street,Linden,0.92
 3rd street,Great Diamond,0.97
 3rd street grove,Success,0.87
 4th avenue,Great Diamond,0.31
@@ -180,7 +179,7 @@ babu john dam,Haswell,0.21
 babu john dam,Ankersville,0.86
 babulall street,Bush Lot,0.27
 bacchus street,Rosignol,0.26
-back road,Blueberry Hill,0.41
+back road,Christianburg,0.37
 back road,Sisters,1.82
 back street,Bel Air,0.12
 back street,Eccles,0.14
@@ -203,7 +202,7 @@ bamboo dam,Hope,0.40
 bank road,Corriverton,0.13
 banks avenue,Houston,0.66
 banks avenue,Village,0.70
-banyaballi street,MacKenzie,0.54
+banyaballi street,Retrieve,0.25
 baramita street,Village,2.83
 baramita street,Houston,2.97
 barbershop street,Lamaha Gardens,0.58
@@ -276,13 +275,15 @@ brummel place,Stabroek,0.32
 brusche dam,Friendship,0.28
 brusche dam,Bladen Hall,0.77
 brutus street,Agricola,0.08
+bucktown road,Victory Valley,0.23
+bucktown road,Christianburg,0.45
 bucktown road,Blueberry Hill,0.63
-bucktown road,The Village of Dallawalla,0.97
 bugle street,Werk-en-Rust,0.33
 bullet wood street,Williamsburg,0.81
 bulletwood street,MacKenzie,0.10
 burnham avenue (school street),Rosignol,0.11
 burnham drive,MacKenzie,0.17
+burnham drive,Speightland,0.63
 bus shed road,Haslington,0.14
 bus shed road,Industry,0.19
 bus shed road,Cummings Lodge,0.54
@@ -335,7 +336,7 @@ carmichael street,Lacytown,0.17
 carmichael street path,Cummingsburg,0.08
 carpen street,Hampshire,0.38
 carter road,Non Pareil,0.07
-casino drive,Linden,0.66
+casino drive,Wismar Hill,0.38
 cato street,Agricola,0.16
 cauliflower drive,Tucville,0.34
 cd road 1,Onderneeming,0.81
@@ -542,7 +543,7 @@ dakama circle,MacKenzie,0.43
 damon avenue,MacKenzie,0.43
 daniels street,Patentia,0.43
 danjou road,Wismar,0.27
-danjou road,Blueberry Hill,0.39
+danjou road,Christianburg,0.36
 david rose street,South Ruimveldt Gardens,0.42
 david street,Kitty,0.26
 david street,Subryanville,0.30
@@ -869,7 +870,7 @@ hadfield street,Meadow Brook Gardens,0.58
 hadfield street,Plaisance,2.72
 hagi street,Herstelling,0.26
 haley street,Wortmanville,0.25
-halmara street,MacKenzie,0.68
+halmara street,Retrieve,0.20
 hamid street,Hampshire,0.13
 hamid street,Williamsburg,0.14
 hanoman street,D'Edward,0.42
@@ -939,6 +940,7 @@ hunter street,Village,0.20
 hurbert street,Hope,0.71
 ideal road soesdyke/waikabra,Kuru Kururu,1.48
 iguana street,North Ruimveldt,0.13
+independence avenue,Retrieve,0.21
 independence avenue,MacKenzie,0.38
 independence street,Onderneeming,0.11
 independence street,La Grange,0.94
@@ -1191,7 +1193,7 @@ melsha road,Mon Repos,0.58
 melsha road,Good Hope,0.68
 middle road,La Penitence,0.06
 middle road,McDoom,0.18
-middle road,Linden,1.01
+middle road,Wismar Hill,0.59
 middle street,Phoenix,0.06
 middle street,Second Compound,0.08
 middle street,Alberttown,0.09
@@ -1223,7 +1225,7 @@ monize dam squatting area,Schoonord,0.35
 monroe street,Republic Park,0.14
 mora street,MacKenzie,0.29
 mora street,Williamsburg,0.91
-moraballi street,MacKenzie,0.48
+moraballi street,Retrieve,0.26
 morning glory street,No. 77 New Scheme,0.21
 mosque street,Woodley Park,0.29
 mount sinai road,Mount Sinai,0.12
@@ -1262,14 +1264,14 @@ ninth street,Bush Lot,0.37
 ninth street,Hope,0.77
 ninth street,Onderneeming,0.87
 ninth street,Non Pareil,1.09
-noitgedacht road,Noitgedacht,0.21
+noitgedacht road,Noitgedacht Linden Highway,0.21
 nonpriel street,East La Penitence,0.24
 nora road,East La Penitence,0.25
 north road,Lacytown,0.19
 north road,Bourda,0.23
 north road,Alberttown,0.38
+north road,Wismar Hill,0.38
 north road,Queenstown,0.42
-north road,Linden,0.83
 north street,Hope,0.33
 norton street,Bagotstown,0.07
 norton street,Werk-en-Rust,0.35
@@ -1309,7 +1311,7 @@ orchid street,Ruimveldt,0.27
 orchid street,Non Pareil,0.86
 orealla avenue,South Ruimveldt Gardens,0.23
 orinduin avenue,Vryman's Erven,0.14
-ornoque drive,MacKenzie,0.45
+ornoque drive,Retrieve,0.31
 oronoque street,Queenstown,0.20
 oronoque street,Bourda,0.22
 outpost dam,Rose Hall,0.34
@@ -1418,6 +1420,7 @@ pump road,Liliendaal,0.19
 pumping station street,Shieldstown,0.05
 pumping station street,Hope,0.27
 purcell street,Zes Kinderen,0.06
+purple heart street,Retrieve,0.14
 purple heart street,MacKenzie,0.15
 purpleheart street,Better Hope,1.02
 purshotam street,Prashad Nagar,0.12
@@ -1479,6 +1482,7 @@ red avenue,Success,1.22
 red brick street,Tain,0.13
 red road,Hope,2.28
 redwood crescent,MacKenzie,0.26
+redwood crescent,Retrieve,0.51
 regent road,Bourda,0.05
 regent street,Lacytown,0.05
 regent street,Stabroek,0.29
@@ -1486,6 +1490,7 @@ regent street,Bourda,0.50
 reliance place,South Ruimveldt Park,0.32
 remus street,Agricola,0.16
 republic avenue,MacKenzie,0.10
+republic avenue,Retrieve,0.48
 republic drive,Triumph,0.26
 republic drive,Beterverwagting,0.37
 republic road,New Amsterdam,0.15
@@ -1499,7 +1504,8 @@ rice mill road,Bush Lot,0.31
 rice mill road,Union,0.82
 richmond street,Sophia,0.11
 ritz street (william street),Rosignol,0.13
-riverside drive,Noitgedacht,0.25
+riverside drive,Watooka,0.09
+riverside drive,Noitgedacht Linden Highway,1.10
 road,New Hope,0.30
 road georgetown to rossignol,Paradise,0.32
 rob avenue,Amelia's Ward,0.76
@@ -1723,8 +1729,11 @@ smythfield road,Smythfield,0.38
 smythfield road,Mount Sinai,0.71
 smythfield street,Canje,0.12
 smythfield street,Queenstown,0.21
-soesdyke-linden highway,MacKenzie,0.67
-soesdyke-linden highway,Noitgedacht,0.76
+soesdyke-linden highway,Bamia,0.26
+soesdyke-linden highway,Watooka,0.54
+soesdyke-linden highway,Retrieve,0.67
+soesdyke-linden highway,Kara Kara,0.99
+soesdyke-linden highway,MacKenzie,1.01
 soesdyke-linden highway,Amelia's Ward,1.07
 soesdyke-linden highway,Kuru Kururu,2.16
 soldier street,Providence,0.21
@@ -1740,7 +1749,7 @@ south first street,Rose Hall,0.11
 south road,Stabroek,0.13
 south road,Bourda,0.16
 south road,Lacytown,0.23
-south road,Linden,1.19
+south road,Wismar Hill,0.76
 south second street,Rose Hall,0.26
 south street,Hope,0.23
 spencer street,Hope,0.27
@@ -2059,7 +2068,7 @@ yang dam east,D'Edward,0.38
 yang dam west,D'Edward,0.29
 young street,Kingston,0.14
 youth place,North Ruimveldt,0.55
-yuriballi street,MacKenzie,0.48
+yuriballi street,Retrieve,0.31
 zahora street,Better Hope,0.02
 zee zeight nursery school street,Rosignol,0.27
 zee zeight nursery school street,Cotton Tree,0.56

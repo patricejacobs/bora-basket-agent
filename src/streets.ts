@@ -240,6 +240,30 @@ const inLinden = new Set([
   "Amelia's Ward",
   'Wisroc',
   'Blueberry Hill',
+  // And the fourteen wards the tariff gained with Christianburg. Every one
+  // of them belongs here rather than on the coast reach, and the comment
+  // above says why: at three kilometres a marker in Wismar Hill reaches
+  // clean across the river into MacKenzie, and the town becomes whichever
+  // ward happened to be nearest. These are a town, so they get the town's
+  // reach. A wrong ward inside Linden costs nothing because they are all
+  // one price; a wrong ward is still a wrong answer to "where is this".
+  'Christianburg',
+  'Victory Valley',
+  'Wismar Hill',
+  'One Mile',
+  'Half Mile',
+  'Silvertown',
+  'Green Valley',
+  'Retrieve',
+  'Kara Kara',
+  'Bamia',
+  'Watooka',
+  'Speightland',
+  'Wismar Housing Scheme',
+  'Washer Pond',
+  // Three Friends is NOT here. It is twelve kilometres down the river road
+  // and outside the Linden tile entirely, so it gets no streets from this
+  // and the coast reach is the right one for it if it ever does.
 ]);
 
 /**
