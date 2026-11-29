@@ -17,6 +17,13 @@
 # before trusting one of these: `ward boundary` means the coordinate came
 # from a constituency shared with its neighbours, not from the ward.
 #
+# The rows below came from scripts/missing-coords.mjs, which located the
+# tariff names that had no coordinate at all. `kind` in data/missing-coords.csv
+# says what each one is: a place node of its own, the PARENT village a name is
+# a part of, or something named after it. A parent village is sound here only
+# because each such pair is the same fare - Eccles and Eccles New Scheme are
+# both $1,800... read the file, not this comment, for the figures.
+#
 # Add a row only from something on the map. A coordinate typed from memory
 # is worse than a missing one, because a missing one asks and a wrong one
 # does not.
@@ -38,3 +45,13 @@ Speightland,6.0227,-58.2951,"the Speightland stop"
 Wismar Housing Scheme,6.0340,-58.3432,"the Blue Berry Hill - One Mile North - W. Housing Scheme ward boundary"
 Washer Pond,5.9734,-58.2582,"the Washer Pond to Siberen ward boundary"
 Three Friends,5.9031,-58.3085,"Three Friends Health Post"
+Friendship East Coast,6.7899,-58.0240,"the Friendship place node on the East Coast"
+Melanie Damishana,6.7846,-58.0087,"the Melanie Damisha place node, as the map spells it"
+Klien Pouderoyen,6.8004,-58.1897,"the Klein Pouderoyen place node, as the map spells it"
+Canal Number Two,6.7338,-58.2821,"the Canal No. 2 place node"
+Hague Back,6.8623,-58.2630,"inside Hague, from the Hague place node - both are $3500"
+Rome,6.7830,-58.1712,"Rome Road"
+Long Creek,6.3473,-58.2401,"mean of Long Creek Primary School and Long Creek Health Centre"
+Eccles New Scheme,6.7742,-58.1741,"inside Eccles, from the Eccles place node - both are $1200"
+Meadow Brook,6.7954,-58.1383,"mean of three Meadow Brook Drive ways"
+No. 69 Friendship,5.9480,-57.1483,"mean of the No. 69 or Friendship hamlet and the No. 69 Village node, 110 m apart"

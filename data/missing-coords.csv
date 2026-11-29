@@ -1,0 +1,19 @@
+# Tariff names located by scripts/missing-coords.mjs.
+#
+# `kind` says what the coordinate actually is. "its own place node" is a
+# node for this name. "inside X" is the PARENT village, used where the name
+# is a part of one rather than a place of its own - sound only because each
+# such pair is the same fare, so nothing can be mispriced by it. "named
+# after it" is a road or a building carrying the name.
+#
+# `spread_km` is how far the furthest piece of evidence sits from the figure.
+place,lat,lon,kind,spread_km,source
+Friendship East Coast,6.7899,-58.0240,its own place node,0.00,"Friendship"
+Melanie Damishana,6.7846,-58.0087,its own place node,0.00,"Melanie Damisha"
+Klien Pouderoyen,6.8004,-58.1897,its own place node,0.00,"Klein Pouderoyen"
+Canal Number Two,6.7338,-58.2821,its own place node,0.00,"Canal No. 2"
+Hague Back,6.8623,-58.2630,inside Hague,0.00,"Hague"
+Rome,6.7830,-58.1712,named after it,0.00,"Rome Road"
+Long Creek,6.3473,-58.2401,named after it,1.46,"mean of Long Creek Primary School, Long Creek Health Centre"
+Eccles New Scheme,6.7742,-58.1741,inside Eccles,0.00,"Eccles"
+Meadow Brook,6.7954,-58.1383,named after it,0.17,"mean of Meadowbrook Gardens, Meadow Brook Drive, Meadow Brook Drive"

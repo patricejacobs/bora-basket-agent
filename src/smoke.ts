@@ -7946,6 +7946,54 @@ section('What a delivery costs, by where it goes');
     fee('Metin Meer Zorg'),
   );
 
+  /* --- the names that had no coordinate ------------------------------- */
+
+  // A place with no coordinate cannot be measured, and one that cannot be
+  // measured cannot hold a street or be priced by distance. Sixteen tariff
+  // names were in that state, which is how `Friendship East Coast` ended up
+  // with its eighteen streets scattered across Buxton, Vigilance and
+  // Vive-la-Force: the name existed, the point did not.
+  //
+  // Located by scripts/missing-coords.mjs, from the map and nothing else.
+  // The evidence for each is in data/missing-coords.csv and the coordinates
+  // in places-by-hand.csv.
+  {
+    const { coordsFor } = await import('./place-coords.ts');
+    for (const place of [
+      'Friendship East Coast',
+      'Melanie Damishana',
+      'Klien Pouderoyen',
+      'Canal Number Two',
+      'Hague Back',
+      'Rome',
+      'Long Creek',
+      'Eccles New Scheme',
+      'Meadow Brook',
+      'No. 69 Friendship',
+    ]) {
+      check(`${place} has somewhere to be`, coordsFor(place) !== null, place);
+    }
+
+    // The measurement corroborates the fare rather than replacing it. No. 69
+    // Friendship was written down by hand at $16,600 and came back at 165.5
+    // road km, which at the $100 a kilometre everything else uses is
+    // $16,610. Two people arrived at the same figure from different ends.
+    const far = coordsFor('No. 69 Friendship');
+    check('and No. 69 Friendship is on the Corentyne, not the East Coast',
+      far !== null && far.latitude < 6.1 && far.longitude > -57.3,
+      JSON.stringify(far));
+
+    // Six are still unplaced, and that is the honest state rather than a
+    // gap nobody has looked at: Canal Number One is a POLDER, a six-kilometre
+    // strip whose evidence spreads 3.3 km, and Goed Intent, Fairfield, Loo
+    // Creek, Meer Zorg and Dora are named by the tariff and by nothing on the
+    // map. A coordinate typed from memory is worse than a missing one.
+    for (const place of ['Canal Number One', 'Goed Intent', 'Fairfield', 'Dora']) {
+      check(`${place} is still honestly unplaced`, coordsFor(place) === null,
+        JSON.stringify(coordsFor(place)));
+    }
+  }
+
   /* --- a taxi base is a standing of its own --------------------------- */
 
   // Linden had no first circle, and the reason was structural rather than a

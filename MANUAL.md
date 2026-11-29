@@ -1188,9 +1188,44 @@ fixed before that was true:
   fare after the insertion wrong by one place, with nothing to show it. Each
   batch is now cached under a hash of the question it asked.
 
-**16 places still have no coordinate** and keep their hand-written fees:
-Canal Number One and Two, Eccles New Scheme, Melanie Damishana, Long Creek,
-Hague Back, Fairfield, Goed Intent and nine others. They are the tariff's variant and back-dam
+**6 places still have no coordinate** and keep their hand-written fees. Ten of
+the sixteen were found by `node scripts/missing-coords.mjs`, which reads the
+map and nothing else, in three kinds of evidence worth different amounts:
+
+| Kind | What it is | Found this way |
+|---|---|---|
+| Its own place node | a node for exactly this name | Friendship East Coast, Melanie Damishana, Klien Pouderoyen, Canal Number Two |
+| Inside its parent | the village a name is a PART of | Hague Back (inside Hague), Eccles New Scheme (inside Eccles) |
+| Named after it | a road, a school, a clinic | Rome (Rome Road), Long Creek (its school and health centre), Meadow Brook |
+
+A parent village is sound only because **each of those pairs is one fare** —
+Eccles and Eccles New Scheme are both $1,200, Hague and Hague Back both
+$3,500 — so no coordinate that coarse can misprice anything. It is the same
+reasoning that let Half Mile, Silvertown and Green Valley share one ward
+boundary in Linden.
+
+**`No. 69 Friendship` corroborated its own fare.** Written down by hand at
+$16,600, it came back at 165.5 road km — which at the $100 a kilometre
+everything else here uses is $16,610. Two people arrived at the same figure
+from opposite ends.
+
+**Two faults in the script were worth more than the coordinates.** Searching
+for `rome` as a substring found *Promenade Gardens*, the
+*Hydrometeorological Service* and a holiday flat called *fromeese*, and the
+six of them averaged to a point three kilometres from the one road actually
+named Rome — the same lesson as the address matcher a file away, that a word
+of a name is not the name. And a place node has to BE the name rather than
+contain it: containment put Meer Zorg inside *Meten Meer Zorg West*, a
+different village on a different coast and $1,400 dearer, which is the exact
+collision the suite calls "the more specific village wins over the
+better-spelled one" — handed to the matcher as data instead of caught by it.
+
+**The six left out are left out on purpose.** Canal Number One is a POLDER, a
+six-kilometre strip whose three road segments average to 3.3 km from either
+end — wider than the reach the street importer gives a coast village, so a
+point there would file streets in the wrong place. Goed Intent, Fairfield,
+Loo Creek, Meer Zorg and Dora are named by the tariff and by nothing on the
+map at all. They are the tariff's variant and back-dam
 names, which no map node answers to.
 
 **And three villages the pricer had refused are now in.** East Canje, West

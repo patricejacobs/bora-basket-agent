@@ -7,6 +7,7 @@ Number 78 Eliza and Mary,151.8,171.8,165,1.13,5.8981005,-57.1384027,berbice-3-co
 Golden Grove East Coast,20.8,24.2,27,1.16,6.752041999999999,-57.9823192,places-found.csv,ok
 Hope West Coast Berbice,63.6,70.6,71,1.11,6.4890024,-57.6843215,coast-to-moleson-creek.csv,ok
 Golden Grove East Bank,20.8,24.2,27,1.16,6.752041999999999,-57.9823192,places-found.csv,ok
+Friendship East Coast,15.4,18.4,21,1.19,6.7899,-58.024,places-by-hand.csv,ok
 Mary's Hope Corentyne,135.4,151,145,1.12,6.0704733,-57.1864436,coast-to-moleson-creek.csv,ok
 Wismar Housing Scheme,88.3,114.5,126,1.30,6.034,-58.3432,places-by-hand.csv,ok
 Meadow Brook Gardens,3,3.7,6,1.23,6.794847,-58.13875770000001,places-found.csv,ok
@@ -24,8 +25,13 @@ Enterprise Gardens,17.3,20.7,24,1.20,6.769948299999999,-58.0099998,places-found.
 Portuguese Quarter,108.7,122.2,119,1.12,6.2528433,-57.3520866,berbice-3-corentyne.json,ok
 Bush Lot Corentyne,120.2,133.7,129,1.11,6.1995803,-57.2629806,coast-to-moleson-creek.csv,ok
 Kingston Corentyne,152.5,173.6,167,1.14,5.8847211,-57.1414117,coast-to-moleson-creek.csv,ok
+Melanie Damishana,17.1,20.6,23,1.20,6.7846,-58.0087,places-by-hand.csv,ok
+Eccles New Scheme,3.9,5.1,7,1.31,6.7742,-58.1741,places-by-hand.csv,ok
 Stanleytown Canje,95.3,111.7,111,1.17,6.2317052,-57.5230272,coast-to-moleson-creek.csv,ok
+No. 69 Friendship,147.3,165.5,159,1.12,5.948,-57.1483,places-by-hand.csv,ok
 No. 77 New Scheme,150.9,171.1,166,1.13,5.9019883,-57.145069,berbice-3-corentyne.json,ok
+Klien Pouderoyen,3.1,14.5,17,4.68,6.8004,-58.1897,places-by-hand.csv,ok
+Canal Number Two,15.6,24.9,32,1.60,6.7338,-58.2821,places-by-hand.csv,ok
 No. 35 Marysburg,101.6,114.8,112,1.13,6.2916168,-57.4035902,berbice-3-corentyne.json,ok
 Kildonan Ketting,119.5,133.1,129,1.11,6.202785,-57.2686575,berbice-3-corentyne.json,ok
 Northinghamshire,93.4,108.7,101,1.16,5.9753823,-58.2789288,linden-1-places.json,ok
@@ -61,6 +67,7 @@ Moleson Creek,157.6,184.5,177,1.17,5.7877361,-57.1722839,coast-1-places.json,ok
 Amelia's Ward,88.1,100.2,91,1.14,6.0230211,-58.2734514,linden-1-places.json,ok
 Christianburg,89.4,108.4,101,1.21,6.0176,-58.311,places-by-hand.csv,ok
 Three Friends,101.9,119.7,123,1.17,5.9031,-58.3085,places-by-hand.csv,ok
+Meadow Brook,3,3.6,6,1.20,6.7954,-58.1383,places-by-hand.csv,ok
 Zes Kinderen,47.6,55,57,1.16,6.5704422,-57.8036648,berbice-2-west-coast-berbice.json,ok
 Onderneeming,77.2,84.8,84,1.10,6.3951008,-57.6000209,berbice-2-west-coast-berbice.json,ok
 Naarstigheid,78.4,85.9,85,1.10,6.3866008,-57.5931217,berbice-2-west-coast-berbice.json,ok
@@ -91,6 +98,8 @@ Wismar Hill,90.7,107,98,1.18,6.0056,-58.3127,places-by-hand.csv,ok
 Washer Pond,93.4,111.1,110,1.19,5.9734,-58.2582,places-by-hand.csv,ok
 Liliendaal,3.8,5.5,9,1.45,6.8068154,-58.12737289999999,places-found.csv,ok
 Non Pareil,17,20.2,23,1.19,6.7796731,-58.010746,places-found.csv,ok
+Long Creek,51.9,57.9,57,1.12,6.3473,-58.2401,places-by-hand.csv,ok
+Hague Back,12.7,25,26,1.97,6.8623,-58.263,places-by-hand.csv,ok
 Good Faith,53,59.7,61,1.13,6.5478973,-57.7593203,berbice-2-west-coast-berbice.json,ok
 Sans Souci,55.2,61.8,63,1.12,6.5348562,-57.7444182,berbice-2-west-coast-berbice.json,ok
 Washington,64.2,71.1,71,1.11,6.4864136,-57.6797615,berbice-2-west-coast-berbice.json,ok
@@ -230,6 +239,7 @@ Jappa,131.6,146.2,141,1.11,6.1108773,-57.1990401,berbice-3-corentyne.json,ok
 Leeds,136.2,151.8,146,1.11,6.0632566,-57.1831737,berbice-3-corentyne.json,ok
 Benab,144.7,161.5,156,1.12,5.9837776,-57.1486935,berbice-3-corentyne.json,ok
 Bamia,85.7,95.1,86,1.11,6.0415,-58.2489,places-by-hand.csv,ok
+Rome,2.9,4,5,1.38,6.783,-58.1712,places-by-hand.csv,ok
 Ross,69.5,76.7,76,1.10,6.4475513,-57.6478545,berbice-2-west-coast-berbice.json,ok
 Nigg,105.8,119.3,117,1.13,6.2686333,-57.3725281,berbice-3-corentyne.json,ok
 Tain,110.8,124.2,121,1.12,6.2413601,-57.3371294,berbice-3-corentyne.json,ok
