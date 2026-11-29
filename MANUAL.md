@@ -745,6 +745,76 @@ geometry is the real repair, and it is not this change.
 goes quietly wrong. `/health` lists every base exactly as written, next to how
 many work from it, so `Lindon` is visible rather than silent.
 
+### The names that mean two places
+
+```powershell
+node scripts/splits.mjs
+```
+
+**34 of them, and they are live mispricings rather than missing villages.**
+The tariff has the name and a fare for it, so a customer standing at the
+*other* place is quoted that fare — confidently, with nothing in the exchange
+to show it. Both directions:
+
+| Standing at | Quoted | Because the tariff's one is |
+|---|---|---|
+| Hermitage, Linden highway (19 km out) | **$10,800** | the Hermitage in Canje, 91 km away |
+| Java, West Bank Demerara | **$14,600** | the Java on the Corentyne, 136 km away |
+| Queenstown, West Coast Berbice | **$17,400** | Queenstown Corentyne, 58 km away |
+| Kitty, Berbice (90 km out) | **$500** | Kitty in Georgetown, 94 km away |
+| Providence, West Coast Berbice | **$1,200** | Providence on the East Bank, 95 km away |
+
+The last two are the shop's own money rather than the customer's.
+
+**Adding the missing instance does not fix it**, which is the first thing to
+understand. A bare `Hermitage` matches the existing row *exactly*, and an
+exact name wins before any spelling or any corridor is considered. The fix is
+to qualify BOTH, the way `Golden Grove East Coast` and `Golden Grove East
+Bank` already are — and then a bare `Hermitage` is a question with the two
+answers offered as buttons.
+
+**The audit is committed and no names are proposed, and that is the finding.**
+Qualifying a name means knowing which stretch of road the node is on, and
+nothing in the shop can currently say:
+
+- **The corridor column is wrong.** Every generated Berbice row reads `East
+  Coast Demerara`, and every Linden row reads `East Bank Demerara`, because
+  the corridor comes from the section heading the generator writes. Reading a
+  stretch off it gives `Queenstown East Coast Demerara` for a village in West
+  Coast Berbice.
+- **The distance bands are already recorded as getting it wrong**, in this
+  file: Canje once ran to 118 km and named the Corentyne Adventure *Adventure
+  Canje*.
+- **The survey tiles overlap.** Seven of the 34 sit inside two or three of
+  them at once, so the tile cannot choose either.
+
+And three pairs want one name between two villages — two Adventures, two
+Hopetowns, two Bel Airs — a case the tariff has solved before only with a
+number, as in `No. 69 Friendship`.
+
+So the prerequisite is the corridor, and the corridor is doing two jobs at
+once: `sharedTrunk` reads it as **pricing geometry** (same corridor means the
+fare is a difference, different corridors mean a sum through Georgetown) while
+dispatch and these names want it as **the stretch of road somebody is on**.
+Linden shows the collision plainly — give it its own corridor and the fare
+from Diamond becomes $12,600 added instead of $9,000 differenced. Splitting
+those two meanings is what unblocks all of this, and it unblocks three things
+at once: these 34 names, the second stage of a staged dispatch offer, and a
+taxi base that is local rather than merely first in the queue.
+
+**One real bug came out of the attempt.** Gathering "every tariff name that
+starts with this one" is too loose: it collected `Mary's Hope Corentyne` for a
+node called **Mary**, `Friends Retreat` for one called **Friends**, and `No. 41
+Java` for one called **No. 41**. Those are different villages sharing a first
+word, and it is the same fault as a word of an address standing in for the
+address — one layer down, in code written to fix the first one. All three were
+refused in the end for being tens of kilometres away, so nothing was
+mispriced; but the refusal was luck. `familyFor` in `marker-name.ts` now
+allows only a **stretch** to be added — the tariff's own vocabulary, read off
+the names it already carries — and the street importer and the audit share
+the one copy of that rule, because a rule about which village is which is not
+a rule to have two of.
+
 ### The border, and the wards of the city
 
 ```powershell

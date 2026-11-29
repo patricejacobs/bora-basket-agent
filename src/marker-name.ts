@@ -32,6 +32,35 @@ function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }): n
 export const SAME_PLACE_KM = 12;
 
 /**
+ * The words a tariff name may add to say WHICH of two places it is.
+ *
+ * This is the tariff's own vocabulary for the thing, read off the names it
+ * already carries: Friendship East Coast, Friendship East Bank, Hope West
+ * Coast Berbice, Bush Lot Corentyne, Stanleytown Canje, Noitgedacht Linden
+ * Highway. Anything else a longer name adds is part of a different village's
+ * name rather than a stretch of road.
+ */
+export const STRETCHES = new Set([
+  'east coast',
+  'east bank',
+  'west coast',
+  'west bank',
+  'east coast demerara',
+  'east bank demerara',
+  'west coast demerara',
+  'west bank demerara',
+  'west coast berbice',
+  'east bank essequibo',
+  'essequibo',
+  'canje',
+  'corentyne',
+  'linden highway',
+  'georgetown',
+  'near',
+  'far',
+]);
+
+/**
  * Which tariff name a map node actually is, decided by WHERE THE NODE IS.
  *
  * This used to be `findZone(name)` and nothing else, which cannot work for a
@@ -51,16 +80,41 @@ export const SAME_PLACE_KM = 12;
  * marker - which is the honest answer and the one that made the missing
  * `Bush Lot West Coast Berbice` visible instead of silently mispricing it.
  */
+/**
+ * Every tariff name that could be THIS name somewhere else.
+ *
+ * Exported because two other things need exactly this question answered and
+ * must not answer it differently: the street importer, to pick which of them
+ * a map node is, and scripts/splits.mjs, to count the names that mean two
+ * places and hold one.
+ */
+export function familyFor(name: string): ReturnType<typeof tariff> {
+  const said = plain(name);
+  if (!said) return [];
+  return tariff().filter((z) => {
+    const n = plain(z.place);
+    if (n === said) return true;
+    if (!n.startsWith(said + ' ')) return false;
+    return STRETCHES.has(n.slice(said.length + 1));
+  });
+}
+
 export function tariffNameFor(mapName: string, at: { lat: number; lon: number }): string | null {
   const said = plain(mapName);
   if (!said) return null;
 
   // `Hope` gathers Hope, Hope Lowlands and Hope West Coast Berbice. Whole
   // words only, so Hopetown is a different place and not a candidate.
-  const family = tariff().filter((z) => {
-    const name = plain(z.place);
-    return name === said || name.startsWith(said + ' ');
-  });
+  //
+  // And only a STRETCH may be added. Taking any longer name that starts the
+  // same gathered Mary's Hope Corentyne for a node called Mary, and Friends
+  // Retreat for one called Friends - different villages that happen to share
+  // a first word. Both were refused in the end, for being eighty-eight and
+  // nineteen kilometres away, so nothing was mispriced; but the refusal was
+  // luck, and a Mary's Hope within twelve kilometres of a Mary would have
+  // been named for its neighbour. It is the same fault as a word of an
+  // address standing in for the address, one layer down.
+  const family = familyFor(mapName);
 
   const placed: { place: string; km: number }[] = [];
   for (const z of family) {

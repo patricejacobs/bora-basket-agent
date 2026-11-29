@@ -1,0 +1,52 @@
+# Tariff names that mean two places and hold one, found by scripts/splits.mjs.
+#
+# Each row is a map node the tariff has a name for and a fare for - somewhere
+# else. A customer standing there is quoted the fare for that other place.
+#
+# NO NAMES ARE PROPOSED HERE, and that is the finding. Qualifying a name needs
+# to know which stretch of road the node is on, and nothing in the shop can say:
+# the corridor column of the tariff reads "East Coast Demerara" for every
+# generated Berbice row, the distance bands are already recorded as getting it
+# wrong (Canje once ran to 118 km and named the Corentyne Adventure "Adventure
+# Canje"), and the Overpass survey tiles overlap across the whole of Berbice.
+#
+# Three pairs also want one name between two villages - two Adventures, two
+# Hopetowns, two Bel Airs - which the tariff has solved before only with a
+# number, as in No. 69 Friendship.
+#
+# quoted_fee is what a customer standing at lat,lon is told today.
+node,lat,lon,streets_near,quoted_as,quoted_fee,km_to_that_place
+Queenstown,6.2528,-57.5149,86,Queenstown Corentyne,17400,58
+Golden Grove,6.7060,-58.1881,70,Golden Grove East Coast,2800,23
+Java,6.7670,-58.2441,63,Java,14600,136
+Providence,6.2127,-57.5242,61,Providence,1200,95
+Belle Vue,6.7213,-58.2061,35,Belle Vue,3500,66
+Bel Air,6.4043,-57.6081,27,Bel Air,500,74
+Golden Grove,6.4142,-57.6173,26,Golden Grove East Coast,2800,55
+Hope,6.3774,-57.5870,26,Hope West Coast Berbice,7100,16
+Union,6.8251,-58.2105,14,Union,8000,77
+Free and Easy,6.6548,-58.2092,9,Free and Easy,4000,45
+Hermitage,6.6466,-58.2129,8,Hermitage,10800,91
+Farm,6.8699,-58.3886,7,Farm,1800,28
+Good Hope,6.8709,-58.3822,7,Good Hope,1800,38
+Sophia,6.5674,-57.7991,7,Sophia,800,44
+Adventure,6.5556,-57.7953,7,Adventure Corentyne,13200,69
+Retrieve,6.5589,-57.7983,7,Retrieve,10800,82
+Farm,6.5815,-57.7991,6,Farm,1800,45
+Bel Air,6.3219,-57.5645,6,Bel Air,500,84
+Paradise,6.4992,-57.6957,5,Paradise,2800,45
+Supply,6.5447,-57.7966,5,Supply,2400,46
+Voorburg,6.6040,-58.2224,3,Voorburg,10900,88
+Resource,6.7302,-58.2418,3,Resource,12400,113
+Foulis,6.5145,-57.7168,3,Foulis,2000,42
+Belle Vue,6.1809,-57.5304,3,Belle Vue,3500,35
+Rising Sun,6.2158,-57.4836,2,Rising Sun Corentyne,15100,36
+Noitgedacht,6.7658,-58.2672,1,Noitgedacht Linden Highway,10800,86
+Sans Souci,6.7670,-58.2779,1,Sans Souci,6200,64
+Unity,6.8237,-58.4642,1,Unity,3200,60
+Felicity,6.5402,-57.7964,1,Felicity,1800,44
+Adventure,6.5267,-57.7389,1,Adventure Corentyne,13200,62
+Hopetown,6.1403,-57.6242,1,Hopetown,8500,29
+Kitty,6.1436,-57.6260,1,Kitty,500,94
+Philadelphia,6.1919,-57.4528,1,Philadelphia,4200,126
+Enterprise,6.2064,-57.4524,1,Enterprise,2200,88

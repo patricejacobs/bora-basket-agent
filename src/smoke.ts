@@ -8035,7 +8035,42 @@ section('What a delivery costs, by where it goes');
   // The tariff splits those names ON PURPOSE so a customer can be asked
   // which. A map node needs no asking: it has coordinates.
   {
-    const { tariffNameFor } = await import('./marker-name.ts');
+    const { tariffNameFor, familyFor } = await import('./marker-name.ts');
+
+    // Only a STRETCH may be added to a name for it to count as the same
+    // place somewhere else.
+    //
+    // Taking any longer name that starts the same gathered Mary's Hope
+    // Corentyne for a node called Mary, and Friends Retreat for one called
+    // Friends, and No. 41 Java for one called No. 41. Those are different
+    // villages that happen to share a first word, and naming one after the
+    // other is the fault this whole file resists, one layer down. All three
+    // were refused in the end for being tens of kilometres away, so nothing
+    // was mispriced - but the refusal was luck, and a Mary's Hope within
+    // twelve kilometres of a Mary would have been named for its neighbour.
+    for (const [name, notThis] of [
+      ['Mary', "Mary's Hope Corentyne"],
+      ['Friends', 'Friends Retreat'],
+      ['No. 41', 'No. 41 Java'],
+      ['Lodge', 'Lodge Housing Scheme'],
+      ['Enterprise', 'Enterprise Gardens'],
+      ['Bel Air', 'Bel Air Park'],
+    ] as [string, string][]) {
+      check(`"${name}" does not gather up ${notThis}`,
+        !familyFor(name).some((z) => z.place === notThis),
+        JSON.stringify(familyFor(name).map((z) => z.place)));
+    }
+    // And it still gathers the real ones, or the rule has only broken it.
+    for (const [name, isThis] of [
+      ['Hope', 'Hope West Coast Berbice'],
+      ['Bush Lot', 'Bush Lot Corentyne'],
+      ['Friendship', 'Friendship East Bank'],
+      ['Golden Grove', 'Golden Grove East Coast'],
+    ] as [string, string][]) {
+      check(`"${name}" does gather ${isThis}`,
+        familyFor(name).some((z) => z.place === isThis),
+        JSON.stringify(familyFor(name).map((z) => z.place)));
+    }
     for (const [name, at, want] of [
       // The same word, two places, told apart by where the node sits.
       ['Hope', { lat: 6.489, lon: -57.6843 }, 'Hope West Coast Berbice'],
