@@ -595,27 +595,75 @@ in **Wismar Hill** rather than Linden, Back Road is in **Christianburg**, and
 Riverside Drive is 90 metres from **Watooka** against 250 from Noitgedacht.
 Twelve moved nearer, two moved no distance at all, none moved farther.
 
-**And the run outside Linden was thrown away, which is the part worth
-reading.** Re-running the importer moved 207 street-and-place assignments
-across the country, and **86 of them to a FARTHER marker** against 21 nearer:
-`1st cross street` sat 100 metres from the Hope marker and came back 2.4 km
-away in Overwinning, and `april street` went from Friendship at 350 metres to
-Vive-la-Force at 1.77 km. Nothing was lost — every street still has a place —
-but a street filed two kilometres from where it is will send a car to the
-wrong village.
+**And the run outside Linden was thrown away once, which is the part worth
+reading.** It moved 207 street-and-place assignments across the country and 86
+of them to a farther marker. The cause took two goes to find and was not what
+it looked like.
 
-The cause is one level below the tariff. Berbice was disambiguated into
-`Friendship East Coast`, `Bush Lot Corentyne` and the rest, so the bare names
-are no longer tariff places and their markers are gone — and the
-disambiguated names that replaced them **have no coordinate**, so there is no
-marker to put those streets on and they fall to whichever village is nearest.
-The same bare-name confusion moves `Hope`: the coordinate table still holds
-one `Hope` for two of them, and which one wins is which row the router wrote
-first.
+It looked like missing coordinates, and ten of them were indeed missing — see
+*the names that had no coordinate* above. Fixing those moved nine streets and
+left eighty-two still wrong. The real fault was a line in the importer: it
+resolved a map node's name through the tariff and **ignored the node's own
+position**.
 
-So only the Linden rows were taken and every other row was kept exactly as it
-was. The full re-run is correct the day those names have coordinates, and
-wrong until then.
+There are two map nodes called `Hope` in West Coast Berbice. `findZone`
+answered both with the **East Coast** Hope — an exact name wins before
+anything else is considered — so their streets were filed under a village
+seventy kilometres away and $4,300 cheaper. Forty-eight rows were wrong that
+way, and the same fault was quietly doing it to Bush Lot, Adventure,
+Friendship, Bel Air, Good Hope and Farm: **every bare name the Berbice
+disambiguation had split in two**.
+
+The tariff splits those names on purpose, so a customer can be asked which. A
+map node needs no asking — it has coordinates. `marker-name.ts` now gathers
+every tariff name built on what the node is called (`Hope` gathers Hope, Hope
+Lowlands and Hope West Coast Berbice; whole words only, so Hopetown is a
+different place) and takes the one whose own coordinate is **nearest the
+node**. Past twelve kilometres it refuses the name altogether.
+
+Twelve is deliberately loose. It is not checking that a coordinate is good —
+plenty come from a school or a health centre a kilometre or two out, and that
+has to keep working. It is catching a node handed the name of somewhere else,
+and the real cases were 15, 43, 50 and 50 km out.
+
+| | Before | After |
+|---|---|---|
+| Rows under a place the tariff **cannot price** | **95** | **0** |
+| Markers the tariff carries | 663 | 618 |
+| Street-and-place rows | 2,076 | 2,056 |
+| Mean distance to the marker | 0.430 km | 0.462 km |
+
+**The mean got worse and the file got better.** Distance to a marker is no
+measure of quality when the marker's name is wrong: a street a hundred metres
+from "Hope" that is actually in West Coast Berbice was perfectly placed and
+priced $4,300 wrong. What matters is the first row — every street in the file
+is now filed under a name the shop can actually quote. The clearest single
+case is one street name resolving two ways at once:
+
+```
+church street   was: Bush Lot (unpriceable)   now: Bush Lot Corentyne, 0.14 km
+mandir street   was: Bush Lot (unpriceable)   now: Bush Lot West Coast Berbice, 0.18 km
+```
+
+**And the refusals are now the useful output.** The importer prints, per
+tile, the map nodes the tariff has no name for — 130 on the Corentyne, 126 in
+West Coast Berbice, 82 around New Amsterdam and Canje, 24 on the East Bank
+Essequibo. That list is not a complaint about the map. It is the list of
+villages the shop does not price, which used to be hidden by pinning them to
+a namesake on the wrong side of the country.
+
+**One village was genuinely missing and is now in.** There are four Bush Lots.
+The corridor survey found the Corentyne one at 120 km, the tariff split it
+into `Bush Lot Corentyne` and `Bush Lot Farm`, and the **West Coast Berbice**
+one — which OpenStreetMap tags `place=town` and which has twenty-six street
+names within three kilometres — was not in the survey at all. It is priced
+now from its own distance, **82.8 road km, $8,300**, by the same bands as
+everything else on that road.
+
+*Adventure* did not need adding, and the checking is why. Its seven supposed
+streets sit **0.34–0.66 km from Mahaicony** against 1.7–1.95 km from the
+Adventure node, so they were never Adventure's; with the wrong-name marker
+gone they settle on the village they belong to.
 
 | Ward | Streets |
 |---|---|
@@ -1243,7 +1291,7 @@ village is in the tariff: *"Diamond, East Bank"* still answers Diamond.
 
 ### There is a fare between any two places
 
-402 places is **80,601 pairs**, and not one of them is written down. The
+403 places is **81,003 pairs**, and not one of them is written down. The
 tariff prices one journey — out of Georgetown — and every pair is worked out
 from its two ends and what they share:
 

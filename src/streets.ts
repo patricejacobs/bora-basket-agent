@@ -25,6 +25,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { findZone, tariff } from './zones.ts';
+import { tariffNameFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
 
 const OUT = path.resolve('./data/streets.csv');
@@ -344,17 +345,19 @@ for (const tile of TILES) {
   // Only places the TARIFF carries. A street in a village the shop does not
   // price is a street it cannot use.
   const markers: { place: string; at: { lat: number; lon: number }; reach: number }[] = [];
+  // Nodes the tariff has no name for, reported rather than dropped in
+  // silence: this is the list that says which villages are missing.
+  const unnamed: string[] = [];
   for (const p of places) {
     const name = p.tags?.name?.trim();
     const at = where(p);
     if (!name || !at) continue;
-    const known = findZone(name);
-    if (known.kind !== 'found') continue;
-    markers.push({
-      place: known.match.place,
-      at,
-      reach: reachFor(known.match.place),
-    });
+    const named = tariffNameFor(name, at);
+    if (!named) {
+      unnamed.push(name);
+      continue;
+    }
+    markers.push({ place: named, at, reach: reachFor(named) });
   }
   // And the ones the map has no node for, if this tile covers them. Without
   // these, a place the tariff carries but OpenStreetMap does not hold as a
@@ -373,6 +376,16 @@ for (const tile of TILES) {
   }
 
   placesSeen += markers.length;
+  if (unnamed.length > 0) {
+    const say = [...new Set(unnamed)].sort();
+    console.log(
+      '    ' +
+        say.length +
+        ' map node(s) the tariff has no name for: ' +
+        say.slice(0, 8).join(', ') +
+        (say.length > 8 ? ', ...' : ''),
+    );
+  }
 
   for (const s of streets) {
     const name = s.tags?.name?.trim();

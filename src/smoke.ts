@@ -7946,6 +7946,66 @@ section('What a delivery costs, by where it goes');
     fee('Metin Meer Zorg'),
   );
 
+  /* --- a map node is named by where it is ----------------------------- */
+
+  // The street importer resolved a map node's name through the tariff and
+  // ignored the one thing that settles it: the node's own position.
+  //
+  // There are two map nodes called `Hope` in West Coast Berbice. `findZone`
+  // answered both with the EAST COAST Hope, because an exact name wins
+  // before anything else is considered, and their streets were filed under a
+  // village seventy kilometres away and $4,300 cheaper. Forty-eight rows of
+  // the committed file were wrong that way, and the same fault was quietly
+  // doing it to Bush Lot, Adventure, Friendship, Bel Air, Good Hope and
+  // Farm - every bare name the Berbice disambiguation had split in two.
+  //
+  // The tariff splits those names ON PURPOSE so a customer can be asked
+  // which. A map node needs no asking: it has coordinates.
+  {
+    const { tariffNameFor } = await import('./marker-name.ts');
+    for (const [name, at, want] of [
+      // The same word, two places, told apart by where the node sits.
+      ['Hope', { lat: 6.489, lon: -57.6843 }, 'Hope West Coast Berbice'],
+      ['Hope', { lat: 6.7568, lon: -57.9943 }, 'Hope'],
+      ['Bush Lot', { lat: 6.4086, lon: -57.6141 }, 'Bush Lot West Coast Berbice'],
+      ['Bush Lot', { lat: 6.1996, lon: -57.263 }, 'Bush Lot Corentyne'],
+      ['Friendship', { lat: 6.7899, lon: -58.024 }, 'Friendship East Coast'],
+      ['Friendship', { lat: 6.6695, lon: -58.1863 }, 'Friendship East Bank'],
+      ['Friendship', { lat: 6.2075, lon: -57.2726 }, 'Friendship Corentyne'],
+    ] as [string, { lat: number; lon: number }, string][]) {
+      const got = tariffNameFor(name, at);
+      check(`"${name}" at ${at.lat.toFixed(2)},${at.lon.toFixed(2)} is ${want}`,
+        got === want, String(got));
+    }
+
+    // And a node the tariff has no name for gets NO name, rather than the
+    // nearest thing that rhymes. Both Adventures in West Coast Berbice are
+    // fifty kilometres from the only Adventure the tariff carries, which is
+    // on the Corentyne - so they are refused, and their streets go to
+    // whichever village is genuinely nearest.
+    for (const at of [
+      { lat: 6.5556, lon: -57.7953 },
+      { lat: 6.5267, lon: -57.7389 },
+    ]) {
+      check(`an Adventure at ${at.lat.toFixed(2)} is not the Corentyne one`,
+        tariffNameFor('Adventure', at) === null, String(tariffNameFor('Adventure', at)));
+    }
+
+    // The limit is loose on purpose. A coordinate taken from a school or a
+    // health centre a kilometre or two out is fine and must keep working;
+    // what is being caught is a node handed the name of somewhere else, and
+    // the real cases were 15, 43, 50 and 50 km out.
+    check('a node two kilometres from its own village is still that village',
+      tariffNameFor('Kitty', { lat: 6.8, lon: -58.1 }) === 'Kitty',
+      String(tariffNameFor('Kitty', { lat: 6.8, lon: -58.1 })));
+
+    // Whole words, so a longer name that merely starts the same is a
+    // different place: Hopetown is not a kind of Hope.
+    check('Hopetown is not gathered up by Hope',
+      tariffNameFor('Hopetown', { lat: 6.3978, lon: -57.6024 }) === 'Hopetown',
+      String(tariffNameFor('Hopetown', { lat: 6.3978, lon: -57.6024 })));
+  }
+
   /* --- the names that had no coordinate ------------------------------- */
 
   // A place with no coordinate cannot be measured, and one that cannot be

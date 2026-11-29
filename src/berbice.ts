@@ -156,6 +156,23 @@ const LEGS: Leg[] = [
       { upTo: 165, zone: 'Corentyne' },
       { upTo: 999, zone: 'Corentyne far' },
     ],
+    // The West Coast Berbice Bush Lot, which the survey never saw.
+    //
+    // There are four Bush Lots. The corridor survey found the Corentyne one
+    // at 120 km and the tariff disambiguated it into `Bush Lot Corentyne`
+    // and `Bush Lot Farm` - and the WEST COAST BERBICE one, which
+    // OpenStreetMap tags place=town and which has twenty-six street names
+    // within three kilometres, was not in the survey at all and so was
+    // never priced.
+    //
+    // What that cost was not a missing fare. The street importer resolves a
+    // map node's name through the tariff, so a node called `Bush Lot` with
+    // no West Coast Berbice name to land on was being handed whichever
+    // namesake the matcher reached - a village forty-three kilometres away
+    // on the Corentyne at $13,400 against this one's own distance. Its
+    // streets are the ones that came back filed under Kildonan Ketting and
+    // Armadale.
+    byHand: ['Bush Lot West Coast Berbice'],
   },
   {
     key: 'linden',
