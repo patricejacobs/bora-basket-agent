@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { config, assertWhatsAppConfigured, money, dutyLimits } from './config.ts';
-import { productCount, photoCoverage, searchMissCount, listOutlets, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount } from './db/repo.ts';
+import { productCount, photoCoverage, searchMissCount, listOutlets, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
 import { importCsvText } from './catalog/import-csv.ts';
 import { importOutletsText, importMenuText, fillMissingOutletDetails } from './catalog/import-menu.ts';
 import { importAssociatesText } from './catalog/import-associates.ts';
@@ -340,6 +340,14 @@ app.get('/health', (_req: Request, res: Response) => {
       // DRIVER_NUMBERS only seeds it, so its length answers a question nobody
       // is asking once the shop has edited its own list.
       driverNumbers: associateNumbers().length,
+      // The bases people work from, and how many work from each.
+      //
+      // Worth reading next to `deliveryZones`: a base whose words the tariff
+      // cannot place is reported here exactly as written and will never match
+      // a job, which is the one way this goes wrong quietly. A base reading
+      // "Linden" puts those drivers first for every booking in the town; one
+      // reading "Lindon" puts them nowhere.
+      bases: basesInUse(),
       // Places in the delivery tariff. 0 means every delivery is the flat fee.
       deliveryZones: zoneCount(),
       // How many of those places a pin can be checked against. The rest are

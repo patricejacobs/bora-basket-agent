@@ -7946,6 +7946,82 @@ section('What a delivery costs, by where it goes');
     fee('Metin Meer Zorg'),
   );
 
+  /* --- a taxi base is a standing of its own --------------------------- */
+
+  // Linden had no first circle, and the reason was structural rather than a
+  // bug anybody could point at.
+  //
+  // Dispatch places people by the job they LAST FINISHED, which is the right
+  // instinct - a completed delivery is a fact with a minute on it, where a
+  // shared pin goes stale in silence. But the first circle only holds
+  // somebody who finished within five minutes, and in a town a hundred
+  // kilometres from Georgetown that is nobody, most of the morning. So every
+  // booking in Linden fell through to the corridor - which for Linden is the
+  // East Bank, meaning Georgetown - and then to everybody.
+  //
+  // A base is the other kind of fact: an assignment, not a position. It
+  // carries no age because it makes no claim about where anybody is standing.
+  {
+    const { standings, stagePool, placeOf } = await import('./nearby.ts');
+    const lindenDriver = '5926009001';
+    const townDriver = '5926009002';
+    repo.upsertAssociate({ phone: lindenDriver, name: 'Linden Chauffeur', base: 'Linden' });
+    repo.upsertAssociate({ phone: townDriver, name: 'Town Chauffeur', base: 'Kitty' });
+
+    check('a base is kept as it was written',
+      repo.associateBase(lindenDriver) === 'Linden', repo.associateBase(lindenDriver));
+
+    const people = standings([lindenDriver, townDriver]);
+    const based = people.find((p) => p.phone === lindenDriver)!;
+    check('and it is read through the tariff, so it knows its own zone',
+      based.base?.zone === 'Linden', JSON.stringify(based.base));
+    check('neither of them has finished anything we can place',
+      people.every((p) => p.at === null), JSON.stringify(people.map((p) => p.at)));
+
+    // The whole point: the first circle, with nobody having finished a job.
+    const inTown = placeOf('Christianburg');
+    const first = stagePool(inTown, people, 'band', { bandMinutes: 5, corridorMinutes: 10 });
+    check('a Christianburg job reaches the Linden base first',
+      first.includes(lindenDriver), JSON.stringify(first));
+    check('and not the chauffeur based in town',
+      !first.includes(townDriver), JSON.stringify(first));
+
+    // Every ward is one zone, which is why one base covers the town: the
+    // flat fare and the first circle are the same fact read twice.
+    for (const ward of ['Wismar Hill', 'One Mile', 'Watooka', 'Amelia Ward']) {
+      const pool = stagePool(placeOf(ward), people, 'band', {
+        bandMinutes: 5,
+        corridorMinutes: 10,
+      });
+      check(`${ward} reaches the base too`, pool.includes(lindenDriver), JSON.stringify(pool));
+    }
+
+    // And it does not reach across the country. Three Friends is past the
+    // town's band, so the base does not claim it at the first stage.
+    const past = stagePool(placeOf('Kitty'), people, 'band', {
+      bandMinutes: 5,
+      corridorMinutes: 10,
+    });
+    check('a Kitty job does not reach the Linden base first',
+      !past.includes(lindenDriver) && past.includes(townDriver), JSON.stringify(past));
+
+    // A base nobody can place is the one way this goes wrong quietly, so it
+    // is reported rather than silently ignored.
+    repo.upsertAssociate({ phone: '5926009003', name: 'Typo Chauffeur', base: 'Lindon Towne' });
+    const lost = standings(['5926009003'])[0]!;
+    check('a base the tariff cannot place is nobody-nowhere, not everybody',
+      lost.base === null, JSON.stringify(lost.base));
+    check('and it still shows up on /health as written',
+      repo.basesInUse().some((b) => b.base === 'Lindon Towne'),
+      JSON.stringify(repo.basesInUse()));
+
+    // Put the register back: this suite shares one database and later
+    // sections count associates.
+    for (const phone of [lindenDriver, townDriver, '5926009003']) {
+      repo.upsertAssociate({ phone, name: 'x', active: false, base: '' });
+    }
+  }
+
   /* --- a word of the address is not the address ----------------------- */
 
   // Reported while the tariff for Region 10 was being checked, and the worst

@@ -455,6 +455,24 @@ addColumnIfMissing('orders', 'updated_at', "TEXT NOT NULL DEFAULT ''");
 // The WhatsApp profile name is a hint, not the customer's name — it is often a
 // nickname, a business, or the relative whose phone it is. Kept apart from the
 // delivery name so it can be offered for confirmation rather than assumed.
+/**
+ * Where an associate WORKS FROM, which is not where they were last seen.
+ *
+ * `nearby.ts` places people by the job they last finished, and says why: a
+ * shared pin goes stale in silence while a completed delivery is a fact with
+ * a minute on it. What it cannot do is place somebody who has finished
+ * nothing - "they are not penalised for a quiet morning, they simply are not
+ * in the narrow circles" - and for a town a hundred kilometres from
+ * Georgetown that is every driver, every morning, until the first job of the
+ * day is done.
+ *
+ * So this is the other kind of fact: an assignment rather than a position. It
+ * does not go stale, because it is not a claim about where anybody is
+ * standing. A taxi base in Linden is this column holding `Linden`.
+ *
+ * Empty means no base, which is the old behaviour exactly.
+ */
+addColumnIfMissing('associates', 'base', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('customers', 'profile_name', "TEXT");
 // When this customer last confirmed who they are and where they are. Deliveries
 // go to a person, so this is required before an order can be placed.

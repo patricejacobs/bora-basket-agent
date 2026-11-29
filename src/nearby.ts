@@ -63,19 +63,35 @@ export type Standing = {
   at: Place | null;
   /** Minutes since they finished it; Infinity when there is nothing to go on. */
   minutesAgo: number;
+  /**
+   * The base they work FROM, which is a different kind of fact from `at`.
+   *
+   * `at` is a claim about where somebody is, and it expires - that is the
+   * whole argument of this file. A base expires of nothing, because it says
+   * where they work and not where they are standing. So it carries no
+   * `minutesAgo` and is never compared against one.
+   *
+   * Null when they have no base, or when the tariff cannot place the words
+   * written in it.
+   */
+  base: Place | null;
 };
 
 /** Where each associate last finished something, and how long ago. */
 export function standings(phones: string[], now = Date.now()): Standing[] {
   return phones.map((phone) => {
+    const base = placeOf(repo.associateBase(phone));
     const last = repo.lastDelivered(phone);
-    if (!last) return { phone, at: null, minutesAgo: Number.POSITIVE_INFINITY };
+    if (!last) {
+      return { phone, at: null, minutesAgo: Number.POSITIVE_INFINITY, base };
+    }
     const finishedAt = repo.deliveredAt(last.orderNo) || last.placedAt;
     const ms = now - new Date(finishedAt).getTime();
     return {
       phone,
       at: jobEndedAt(last),
       minutesAgo: Number.isFinite(ms) ? ms / 60_000 : Number.POSITIVE_INFINITY,
+      base,
     };
   });
 }
@@ -91,9 +107,13 @@ export type Stage = 'band' | 'corridor' | 'everyone';
  *
  * A job whose start the tariff cannot place has no first or second stage at
  * all - everybody is equally near an address nobody recognises - so it goes
- * straight out to all of them. The same is true of an associate who has
- * finished nothing: they are not penalised for a quiet morning, they simply
- * are not in the narrow circles.
+ * straight out to all of them.
+ *
+ * An associate who has finished nothing is not penalised for a quiet morning,
+ * but they are no longer invisible either: a BASE puts them in the first
+ * circle for their own town without any claim about where they are standing.
+ * That was the whole of what Linden was missing - a quiet morning there is
+ * most mornings, and every booking in the town was going out to Georgetown.
  */
 export function stagePool(
   start: Place | null,
@@ -105,15 +125,30 @@ export function stagePool(
 
   if (stage === 'band') {
     return people
-      .filter((p) => p.at?.zone === start.zone && p.minutesAgo <= limits.bandMinutes)
+      .filter(
+        (p) =>
+          // Where they finished, if that is still worth anything...
+          (p.at?.zone === start.zone && p.minutesAgo <= limits.bandMinutes) ||
+          // ...or the town they work from, which is worth something always.
+          //
+          // A base in Linden means the Linden drivers are the FIRST people
+          // asked about a Linden job, every time, and not only in the five
+          // minutes after one of them drops somebody off. Without this a
+          // town a hundred kilometres from Georgetown had no first circle
+          // at all: no driver there had finished a job in the last five
+          // minutes, so every Linden booking fell through to the corridor -
+          // which for Linden is the East Bank, meaning Georgetown - and
+          // then to everybody.
+          p.base?.zone === start.zone,
+      )
       .map((p) => p.phone);
   }
 
   return people
     .filter(
       (p) =>
-        p.at?.corridor === start.corridor &&
-        p.minutesAgo <= limits.corridorMinutes,
+        (p.at?.corridor === start.corridor && p.minutesAgo <= limits.corridorMinutes) ||
+        p.base?.corridor === start.corridor,
     )
     .map((p) => p.phone);
 }

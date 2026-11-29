@@ -637,6 +637,66 @@ Blueberry Hill's five streets were filed under Linden before it had a marker
 of its own — Tantalite Avenue is 80 metres from it and 440 from the Linden
 marker.
 
+### A taxi base in Linden
+
+Linden had no first circle, and the reason was structural rather than a bug
+anybody could have pointed at.
+
+A job is offered **nearest first**, widening on a timer — the band, then the
+corridor, then everybody. "Nearest" is read from **where an associate last
+finished a job**, which is the right instinct and the file says why: a
+completed delivery is a fact with a minute on it, where a shared pin goes
+stale in silence. But the first circle only holds somebody who finished
+**within five minutes**, and in a town a hundred kilometres from Georgetown
+that is nobody, most of the morning. So every booking in Linden fell straight
+through to the corridor — which for Linden is the East Bank, meaning
+Georgetown — and then to everybody.
+
+`nearby.ts` had already named the gap without seeing it: *"an associate who
+has finished nothing is not penalised for a quiet morning, they simply are not
+in the narrow circles."* In Linden a quiet morning is most mornings.
+
+**A base is the other kind of fact: an assignment, not a position.** It
+carries no age, because it makes no claim about where anybody is standing, so
+it never goes stale and is never compared against a clock. It goes in the
+associate register beside the name and the vehicle:
+
+```
+phone,name,vehicle,active,base
+5926001111,Rider One,GSS 1234,1,Georgetown
+5926002222,Linden Chauffeur,GAA 5678,1,Linden
+```
+
+Set it in `ASSOCIATES` in the Render dashboard, the same place the register
+already lives — it is names and mobile numbers of people who work for you, so
+it is not in this repository.
+
+**One base covers the whole town, and that is the flat fare read twice.** All
+23 places from Bamia to Wismar Housing Scheme share the zone `Linden`, which
+is why pricing them apart only bought ambiguity — and it is the same reason a
+single base answers for Christianburg, Wismar Hill, One Mile and Watooka
+alike.
+
+**What it deliberately does not do.** It does not stop a Linden chauffeur
+being offered a Georgetown job once the timer widens: the shop's standing rule
+is that a filter leaving nobody is a filter that should not have run, and an
+order nobody hears about is worse than a long trip. If you want that circle
+closed, `ASSOCIATE_RADIUS_MILES` is the knob and it is currently `0`.
+
+**And the corridor label stays wrong on purpose.** Linden's rows sit under an
+`East Bank Demerara` heading, which is why the second stage of a Linden offer
+reaches Georgetown. The obvious fix is to give Linden its own corridor — and
+it would break every fare in the town, because `corridor` does double duty:
+`sharedTrunk` prices two places on the *same* corridor as a difference and two
+on different corridors as a sum through Georgetown. Linden and Diamond are up
+the one road, so as separate corridors they would cost **$12,600 added
+instead of $9,000 differenced**. Splitting dispatch geography from pricing
+geometry is the real repair, and it is not this change.
+
+**A base the tariff cannot place matches nothing**, which is the one way this
+goes quietly wrong. `/health` lists every base exactly as written, next to how
+many work from it, so `Lindon` is visible rather than silent.
+
 ### The wards of Linden, and Christianburg
 
 ```powershell

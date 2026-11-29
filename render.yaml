@@ -103,8 +103,23 @@ services:
       # disk. Treat the resulting link as the password itself: it appears in the
       # host's request log, so rotate this if it goes anywhere it should not.
       # Your delivery associates, as CSV lines:
-      #   phone,name,vehicle,active
-      #   5926001111,Rider One,GSS 1234,1
+      #   phone,name,vehicle,active,base
+      #   5926001111,Rider One,GSS 1234,1,Georgetown
+      #   5926002222,Linden Chauffeur,GAA 5678,1,Linden
+      #
+      # `base` is where somebody WORKS FROM, and it is what makes a taxi base.
+      # A job is offered nearest first, and "nearest" is otherwise read from
+      # where each associate last FINISHED a job, within five minutes - which
+      # in a town a hundred kilometres from Georgetown is nobody, most of the
+      # morning, so every Linden booking fell through to the East Bank
+      # corridor and then to everybody. A base carries no age, because it says
+      # where they work and not where they are standing, so the Linden
+      # chauffeurs are the first people asked about a Linden job every time.
+      #
+      # Any address the tariff can price: Linden, MacKenzie, Kitty. One that
+      # it cannot place matches no job at all - /health lists every base as
+      # written, which is how you catch "Lindon". Blank means no base, which
+      # is exactly the old behaviour.
       # Set here and not in the repository: a menu can be committed, a list of
       # your employees' names and mobile numbers cannot.
       - key: ASSOCIATES

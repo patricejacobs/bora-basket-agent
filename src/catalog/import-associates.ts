@@ -28,6 +28,14 @@ const HEADERS: Record<string, string> = {
   plate: 'vehicle',
   registration: 'vehicle',
   active: 'active',
+  // Where they work from. Read through the tariff, so "Linden", "MacKenzie"
+  // or "Lot 8 BV" all answer; a word the tariff cannot place is kept as
+  // written and simply never matches a job, which is visible on /health
+  // rather than silent.
+  base: 'base',
+  station: 'base',
+  depot: 'base',
+  town: 'base',
 };
 
 export type AssociateImport = {
@@ -72,6 +80,7 @@ export function importAssociatesText(text: string): AssociateImport {
       name,
       vehicle: get('vehicle'),
       active: !(active === '0' || active === 'false' || active === 'no'),
+      base: get('base'),
     });
     imported++;
   });

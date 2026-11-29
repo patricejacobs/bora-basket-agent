@@ -4762,22 +4762,52 @@ export function upsertAssociate(a: {
   name: string;
   vehicle?: string;
   active?: boolean;
+  base?: string;
 }): void {
   db.prepare(
-    `INSERT INTO associates (phone, name, vehicle, active, updated_at)
-     VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO associates (phone, name, vehicle, active, base, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET
        name = excluded.name,
        vehicle = excluded.vehicle,
        active = excluded.active,
+       base = excluded.base,
        updated_at = excluded.updated_at`,
   ).run(
     a.phone.replace(/[^0-9]/g, ''),
     a.name.trim(),
     (a.vehicle ?? '').trim(),
     a.active === false ? 0 : 1,
+    (a.base ?? '').trim(),
     nowIso(),
   );
+}
+
+/**
+ * The base an associate works from, as it was written down.
+ *
+ * Returned as the words, not as a zone: `nearby.ts` runs it through the
+ * tariff itself, so a base can be any address the shop can price and nothing
+ * here has to know what a zone is.
+ */
+export function associateBase(phone: string): string {
+  const row = db
+    .prepare(`SELECT base FROM associates WHERE phone = ?`)
+    .get(phone.replace(/[^0-9]/g, '')) as { base?: string } | undefined;
+  return (row?.base ?? '').trim();
+}
+
+/** Every base in use and how many associates work from it, for /health. */
+export function basesInUse(): { base: string; associates: number }[] {
+  return (
+    db
+      .prepare(
+        `SELECT base, COUNT(*) AS n FROM associates
+          WHERE active = 1 AND base <> ''
+          GROUP BY base ORDER BY n DESC, base ASC`,
+      )
+      .all() as { base: string; n: number }[]
+  ).map((r) => ({ base: r.base, associates: r.n }));
 }
 
 /**
