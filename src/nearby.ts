@@ -12,23 +12,40 @@
  *
  * Two circles, from the delivery tariff:
  *
- *   the band     - "East Bank near". The same stretch of road.
- *   the corridor - "East Bank Demerara". The same road, further along.
+ *   the band    - "East Bank near". The same few kilometres.
+ *   the stretch - "East Bank". The same road, further along.
  *
  * Neither needs a pin at either end, which matters: most addresses in this
  * shop arrive as words.
+ *
+ * The second circle used to be the TRUNK, and the trunk is not a place.
+ * Berbice is all one trunk - `East Coast Demerara` - because that is the
+ * road its fares are measured along, so the second circle round a job in
+ * Corriverton held every village from Georgetown to Moleson Creek, a
+ * hundred and ninety of them across a hundred and eighty kilometres. And
+ * the Linden trunk is `East Bank Demerara`, so the second circle round a
+ * Linden job was every driver on the East Bank, which means Georgetown, a
+ * hundred kilometres away and up a different road entirely.
+ *
+ * A fare is right to read the trunk; a job going out to the nearest people
+ * is not. See `stretch` in zones.ts.
  */
 import * as repo from './db/repo.ts';
 import { findZone } from './zones.ts';
 
-export type Place = { zone: string; corridor: string };
+export type Place = {
+  /** The band: the same few kilometres of one road. */
+  zone: string;
+  /** The stretch: the same road, further along. Not the pricing trunk. */
+  stretch: string;
+};
 
 /** Where an address sits, or null when the tariff does not recognise it. */
 export function placeOf(said: string): Place | null {
   if (!said.trim()) return null;
   const found = findZone(said);
   return found.kind === 'found'
-    ? { zone: found.match.zone, corridor: found.match.corridor }
+    ? { zone: found.match.zone, stretch: found.match.stretch }
     : null;
 }
 
@@ -147,8 +164,8 @@ export function stagePool(
   return people
     .filter(
       (p) =>
-        (p.at?.corridor === start.corridor && p.minutesAgo <= limits.corridorMinutes) ||
-        p.base?.corridor === start.corridor,
+        (p.at?.stretch === start.stretch && p.minutesAgo <= limits.corridorMinutes) ||
+        p.base?.stretch === start.stretch,
     )
     .map((p) => p.phone);
 }
@@ -157,6 +174,6 @@ export function stagePool(
 export function describeStage(stage: Stage, start: Place | null): string {
   if (!start) return 'everyone (the pickup is not in the tariff)';
   if (stage === 'band') return `just ${start.zone}`;
-  if (stage === 'corridor') return `the ${start.corridor} corridor`;
+  if (stage === 'corridor') return `the ${start.stretch}`;
   return 'everyone';
 }

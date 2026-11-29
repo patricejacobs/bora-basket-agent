@@ -812,6 +812,26 @@ question about arithmetic gets the trunk.
 own tariff checks use them — what they test is the arithmetic of a fare and
 the names a road carries, which is the trunk's job.
 
+**And the second circle of a dispatch offer is a stretch now.** A job goes out
+nearest first and widens on a timer — the band, then the road, then everybody —
+and the middle one was reading the trunk. The trunk is not a place:
+
+- Berbice is **all one trunk**, because that is the road its fares are measured
+  along. So the second circle round a job in Corriverton held every village
+  from Georgetown to Moleson Creek — a hundred and ninety of them across a
+  hundred and eighty kilometres.
+- Linden's trunk is the **East Bank**. So the second circle round a Linden job
+  was every driver on the East Bank, which means Georgetown, a hundred
+  kilometres away and up a different road.
+
+Now Corriverton widens to the **Corentyne**, Linden to **Linden**, and Kuru
+Kururu to the **Linden Highway** rather than to the East Bank it continues.
+A Linden job and a Georgetown driver share no circle at all — and the fare
+between them has not moved a dollar, because that still reads the trunk.
+
+This is what the taxi base was waiting for. A base made the Linden chauffeurs
+first in the queue; the stretch makes the queue itself local.
+
 ### The names that mean two places
 
 ```powershell

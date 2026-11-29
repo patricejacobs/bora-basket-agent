@@ -13251,10 +13251,34 @@ section('Offered to whoever just finished nearby');
   /* --- the two circles, read out of the tariff ------------------------- */
 
   check('a place knows its band', placeOf('Lot 4 Diamond')?.zone === 'East Bank', JSON.stringify(placeOf('Diamond')));
-  check('and the road it is on', placeOf('Diamond')?.corridor === 'East Bank Demerara', placeOf('Diamond')?.corridor);
-  // The two that no amount of reading the band name would tell you.
-  check('the highway is the East Bank continuing', placeOf('Kuru Kururu')?.corridor === 'East Bank Demerara', placeOf('Kuru Kururu')?.corridor);
-  check('and Mahaicony is the East Coast', placeOf('Mahaicony')?.corridor === 'East Coast Demerara', placeOf('Mahaicony')?.corridor);
+  check('and the stretch of road it is on', placeOf('Diamond')?.stretch === 'East Bank',
+    placeOf('Diamond')?.stretch);
+
+  // THE STRETCH, NOT THE TRUNK, and the difference is who gets woken up.
+  //
+  // This used to read the trunk, which is the road a FARE is measured along
+  // and is not a place. Berbice is all one trunk, so the second circle round
+  // a job in Corriverton held every village from Georgetown to Moleson
+  // Creek. Linden's trunk is the East Bank, so the second circle round a
+  // Linden job was every driver in Georgetown, a hundred kilometres away.
+  check('the highway is its own stretch, not the East Bank continuing',
+    placeOf('Kuru Kururu')?.stretch === 'Linden Highway', placeOf('Kuru Kururu')?.stretch);
+  check('and Linden is its own, not the East Bank it is at the end of',
+    placeOf('Christianburg')?.stretch === 'Linden', placeOf('Christianburg')?.stretch);
+  check('Corriverton is the Corentyne, not the East Coast its fare runs along',
+    placeOf('Corriverton')?.stretch === 'Corentyne', placeOf('Corriverton')?.stretch);
+  check('and Mahaicony is the East Coast', placeOf('Mahaicony')?.stretch === 'East Coast',
+    placeOf('Mahaicony')?.stretch);
+
+  // Which is the whole point: a Linden job and a Georgetown driver are no
+  // longer in one circle, and the fare between them is untouched.
+  {
+    const lindenJob = placeOf('Christianburg');
+    const townDriver = placeOf('Kitty');
+    check('a Linden job and a city driver share no stretch',
+      lindenJob !== null && townDriver !== null && lindenJob.stretch !== townDriver.stretch,
+      `${lindenJob?.stretch} vs ${townDriver?.stretch}`);
+  }
   check('an address nobody recognises places nowhere', placeOf('somewhere up the road') === null);
 
   /* --- where a job starts, and where one left somebody ----------------- */
