@@ -2,7 +2,11 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { config, money } from '../config.ts';
 import * as repo from '../db/repo.ts';
 import { recordTurnedAway } from '../waiting-list.ts';
-import { proposeDestinationToDriver, tellDriverOfNewPickup } from '../dispatch.ts';
+import {
+  proposeDestinationToDriver,
+  tellDriverOfNewPickup,
+  reofferAfterChange,
+} from '../dispatch.ts';
 import { pickupLooksWrong, askWhichArea } from '../taxi-pickup.ts';
 import { noteCarGoingOut, carDueNear, comingFreeMessage } from '../return-leg.ts';
 import { placeFacts, describeWhere } from '../where-is.ts';
@@ -3161,6 +3165,18 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // is still the base's to change.
         repo.changeTaxiDestination(order.orderNo, named, quoted?.fee ?? 0);
         repo.clearDestProposal(order.orderNo);
+        // The card already in their chats still reads the old destination,
+        // and WhatsApp cannot take a sent message back. So the same people
+        // are reached again and the NEWEST thing in the chat is correct.
+        //
+        // Nothing was ever mispriced by this - whoever taps even a stale card
+        // is assigned the trip as it stands, because the acceptance path
+        // re-reads the order. What was wrong is consent: a driver accepting a
+        // short run and finding Moleson Creek agreed to something they could
+        // not see.
+        void reofferAfterChange(order.orderNo, 'destination').catch((err) =>
+          console.error('[tools] could not re-offer after the destination moved:', err),
+        );
         return ok({
           changed: true,
           job_number: order.orderNo,
@@ -3273,6 +3289,12 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // reads the trip as it stands, which is the whole of the reported bug:
       // the order is right now, so the card is right.
       if (!trip.driverPhone) {
+        // Same as a destination change: the cards already sent read the old
+        // address, and a sent message cannot be withdrawn. Reach the same
+        // people again so the last card in their chat is the job.
+        void reofferAfterChange(trip.orderNo, 'pickup').catch((err) =>
+          console.error('[tools] could not re-offer after the pickup moved:', err),
+        );
         return ok({
           changed: true,
           job_number: trip.orderNo,

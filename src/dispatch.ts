@@ -270,6 +270,10 @@ export async function offerNearestFirst(orderNo: string): Promise<Dispatch> {
     for (const phone of pool) {
       told.add(phone);
       const how = await send(orderNo, phone);
+      // Written down, and only when a card actually arrived. `told` above
+      // lives for the length of this call; this outlives it, which is what
+      // lets a trip that changes afterwards reach the same people.
+      if (how === 'sent') repo.recordOffer(orderNo, phone);
       if (how === 'sent') reached = 'sent';
       else if (how === 'no_drivers' && reached !== 'sent') reached = 'no_drivers';
     }
@@ -662,6 +666,69 @@ export async function proposeDestinationToDriver(orderNo: string): Promise<boole
     body,
     destAnswerButtons(repo.orderDigits(orderNo), 'Acknowledged', 'No, as booked'),
   );
+}
+
+/**
+ * Tells everybody holding an out-of-date card that the trip has moved.
+ *
+ * WhatsApp cannot take a sent message back: there is no edit, and no delete
+ * for one a business has sent. So the old card stays in their chat and the
+ * most that can be done is to make the NEWEST thing in it correct - which is
+ * why this sends a short notice naming what changed and then the job card
+ * again, rather than trying to patch what is already there.
+ *
+ * Only while nobody has taken the job. Once somebody has, they are the only
+ * person who needs telling and they get told directly; the others are no
+ * longer holding a live card at all.
+ *
+ * The data was never the problem. Whoever taps even a stale card is assigned
+ * the trip AS IT STANDS, because the acceptance path re-reads the order. What
+ * was wrong is consent: a driver accepting a short run and finding a hundred
+ * and ninety kilometres agreed to something they could not see.
+ */
+export async function reofferAfterChange(
+  orderNo: string,
+  what: 'pickup' | 'destination',
+): Promise<number> {
+  const order = repo.findOrder(orderNo);
+  if (!order || order.kind !== 'taxi' || order.driverPhone) return 0;
+
+  const held = repo.offersFor(orderNo);
+  if (held.length === 0) return 0;
+
+  const now = { pickup: order.pickup?.address ?? '', destination: order.address ?? '' };
+  const moved =
+    what === 'pickup'
+      ? `Collect from: *${now.pickup || 'they will tell you'}*`
+      : `Going to: *${now.destination || 'they will tell you'}*`;
+
+  let told = 0;
+  for (const offer of held) {
+    // Nothing to say to somebody whose card already reads the new words -
+    // they were offered it after the change, or it never changed for them.
+    if (offer.pickup === now.pickup && offer.destination === now.destination) continue;
+    const body = [
+      `⚠️ *${order.orderNo} — the ${what} has changed.*`,
+      '',
+      moved,
+      '',
+      'The card above is out of date. This one is the job.',
+    ].join(String.fromCharCode(10));
+    try {
+      await sendText(offer.phone, body);
+      const again = await offerParcel(orderNo, offer.phone);
+      if (again === 'sent') {
+        repo.recordOffer(orderNo, offer.phone);
+        told += 1;
+      }
+    } catch (err) {
+      console.error(`[dispatch] could not re-offer ${orderNo} to +${offer.phone}:`, err);
+    }
+  }
+  if (told > 0) {
+    console.log(`[dispatch] ${orderNo} re-offered to ${told} associate(s) after the ${what} moved`);
+  }
+  return told;
 }
 
 /**

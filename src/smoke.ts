@@ -8166,6 +8166,78 @@ section('What a delivery costs, by where it goes');
     }
   }
 
+  /* --- the card that cannot be taken back ---------------------------- */
+
+  // Asked after the pickup fix: when a passenger changes the trip before a
+  // chauffeur has taken it, can the old card be deleted and replaced?
+  //
+  // It cannot. WhatsApp has no edit and no delete for a message a business
+  // has sent, so the card stays in their chat for good. And the data was
+  // never the problem - whoever taps even a stale card is assigned the trip
+  // AS IT STANDS, because the acceptance path re-reads the order.
+  //
+  // What was wrong is consent. A driver accepts on the strength of what they
+  // can see, and nobody already holding a card was told when the trip moved:
+  // a short run tapped and a hundred and ninety kilometres agreed to. So the
+  // same people are reached again and the NEWEST card in the chat is right,
+  // and whoever taps an old one is told what moved before they set off.
+  {
+    const changer = '5926012001';
+    const cardHolder = '5926012002';
+    repo.chooseLanguage(changer, 'en');
+    repo.setService(changer, 'taxi');
+    repo.upsertAssociate({ phone: cardHolder, name: 'Card Holder' });
+    repo.setDuty(cardHolder, true);
+
+    const trip = repo.createTaxiJob({
+      phone: changer, fare: 2600, passengerName: 'Devi', passengerPhone: changer,
+      pickup: null, pickupAddress: 'Kitty', destination: null, destinationAddress: 'Grove',
+      note: '', wantedAt: '', wantedNote: '',
+    });
+
+    // Nothing is written down until a card actually arrives.
+    check('an offer nobody got is not recorded',
+      repo.offersFor(trip.orderNo).length === 0,
+      JSON.stringify(repo.offersFor(trip.orderNo)));
+
+    repo.recordOffer(trip.orderNo, cardHolder);
+    const held = repo.offersFor(trip.orderNo);
+    check('and one that did is', held.length === 1 && held[0]?.phone === cardHolder,
+      JSON.stringify(held));
+    // The words AS OFFERED, not a pointer to the order - the question asked
+    // later is whether this differs from what they agreed to look at, and
+    // that cannot be asked of a row that has since been rewritten.
+    check('with the trip as they were shown it',
+      held[0]?.pickup === 'Kitty' && held[0]?.destination === 'Grove',
+      JSON.stringify(held[0]));
+
+    // The passenger changes their mind. Nobody has taken the job.
+    repo.changeTaxiDestination(trip.orderNo, 'Moleson Creek', 18500);
+    const stale = repo.offerTo(trip.orderNo, cardHolder);
+    check('the card they hold still says the old place',
+      stale?.destination === 'Grove', String(stale?.destination));
+
+    // And the acceptance card tells them so. Built from a fresh read, so the
+    // trip itself is right; the warning is about what they could not see.
+    const { handleDriverMessage: asDriver } = await import('./staff.ts');
+    const n = Number(trip.orderNo.replace(/[^0-9]/g, ''));
+    const taking = await asDriver(`${n} take`, cardHolder);
+    const text = taking.map((m) => (m.kind === 'text' || m.kind === 'buttons' ? m.text : '')).join(' ');
+    check('taking it says what moved since it was offered',
+      /changed after it was offered/i.test(text) && /Grove/.test(text), text.slice(0, 180));
+    check('and the job itself is the trip as it stands',
+      repo.findOrder(trip.orderNo)?.address === 'Moleson Creek',
+      String(repo.findOrder(trip.orderNo)?.address));
+
+    // Once it is theirs, a re-offer has nobody to go to: they are the only
+    // one who needs telling and they get told directly.
+    const none = await (await import('./dispatch.ts')).reofferAfterChange(trip.orderNo, 'destination');
+    check('a job already taken is not re-offered to anybody', none === 0, String(none));
+
+    repo.setDuty(cardHolder, false);
+    repo.upsertAssociate({ phone: cardHolder, name: 'x', active: false });
+  }
+
   /* --- and the pickup can move, which it could not ------------------- */
 
   // Reported from the live base. A passenger changed where they were

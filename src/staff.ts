@@ -2284,8 +2284,28 @@ export async function handleDriverMessage(
       );
     }
 
+    // What they were shown, before the job becomes theirs.
+    //
+    // The trip they are agreeing to is the trip AS IT STANDS - the card below
+    // is built from a fresh read, so nothing is ever mispriced by a stale
+    // tap. But a card cannot be edited or withdrawn once sent, so somebody
+    // may be tapping words that have since changed: a short run that is now
+    // a hundred and ninety kilometres. They are told, here, before they set
+    // off rather than after.
+    const asOffered = repo.offerTo(order.orderNo, phone);
     if (!taken) repo.assignDriver(order.orderNo, phone);
     const fresh = repo.findOrder(order.orderNo) ?? order;
+    const movedSince: string[] = [];
+    if (asOffered) {
+      const nowFrom = fresh.pickup?.address ?? '';
+      const nowTo = fresh.address ?? '';
+      if (asOffered.pickup && asOffered.pickup !== nowFrom) {
+        movedSince.push(`the pickup was *${asOffered.pickup}*`);
+      }
+      if (asOffered.destination && asOffered.destination !== nowTo) {
+        movedSince.push(`the destination was *${asOffered.destination}*`);
+      }
+    }
     const { dropLines: lines } = await import('./dispatch.ts');
     return [
       {
@@ -2293,6 +2313,9 @@ export async function handleDriverMessage(
         text: [
           `✅ *${fresh.orderNo}* is yours. Nobody else can take it now.`,
           '',
+          ...(movedSince.length > 0
+            ? [`⚠️ This changed after it was offered — ${movedSince.join(' and ')}.`, '']
+            : []),
           ...(fresh.outlet
             ? [`*Uplift from:* ${fresh.outlet.name}${fresh.outlet.pickupAddress ? `, ${fresh.outlet.pickupAddress}` : ''}`, '']
             : []),

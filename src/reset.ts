@@ -45,6 +45,9 @@ const WIPED = [
   // The list last on somebody's screen, which means nothing once the
   // conversation it belonged to is gone.
   'numbered_lists',
+  // Which associate was offered which job. Left behind, a re-offer after a
+  // change would write to a driver about an order number the wipe deleted.
+  'job_offers',
   // Customers still waiting for a person. Left behind, the next boot would
   // send staff a request naming somebody the wipe has just deleted.
   'help_requests',

@@ -217,6 +217,32 @@ CREATE TABLE IF NOT EXISTS associates (
   updated_at TEXT NOT NULL
 );
 
+-- Who was offered a job, and what the job said at the time.
+--
+-- offerNearestFirst kept this in a Set that lived for the length of one
+-- call, so the moment it returned nobody knew who was holding a card. That
+-- was fine while a trip never changed between the offer and the tap, and a
+-- trip changes: a passenger moves, or names somewhere else to go, and the
+-- drivers already looking at the old card were never told.
+--
+-- WhatsApp cannot take a sent message back - there is no edit and no delete
+-- for one a business has sent - so the card itself cannot be corrected. What
+-- can be done is to reach the same people again, which needs knowing who
+-- they were.
+--
+-- The pickup and destination are kept AS OFFERED, not as a pointer to the
+-- order: the question being answered later is "is this different from what
+-- they agreed to look at", and that cannot be asked of a row that has since
+-- been rewritten.
+CREATE TABLE IF NOT EXISTS job_offers (
+  order_no    TEXT NOT NULL,
+  phone       TEXT NOT NULL,
+  sent_at     TEXT NOT NULL,
+  pickup      TEXT NOT NULL DEFAULT '',
+  destination TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (order_no, phone)
+);
+
 CREATE TABLE IF NOT EXISTS associate_locations (
   phone      TEXT PRIMARY KEY,
   latitude   REAL NOT NULL,

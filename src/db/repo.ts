@@ -509,6 +509,63 @@ export function changeTaxiDestination(
   );
 }
 
+/* ------------------------------------ who is holding a card right now */
+
+/**
+ * Writes down that this associate was offered this job, and what it said.
+ *
+ * Called once per card that actually reached somebody. Replaces any earlier
+ * row for the same pair, so a re-offer after a change records the new words
+ * rather than leaving the old ones to be compared against for ever.
+ */
+export function recordOffer(orderNo: string, phone: string): void {
+  const order = findOrder(orderNo);
+  db.prepare(
+    `INSERT INTO job_offers (order_no, phone, sent_at, pickup, destination)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(order_no, phone) DO UPDATE SET
+       sent_at = excluded.sent_at,
+       pickup = excluded.pickup,
+       destination = excluded.destination`,
+  ).run(
+    orderNo,
+    phone.replace(/[^0-9]/g, ''),
+    nowIso(),
+    order?.pickup?.address ?? '',
+    order?.address ?? '',
+  );
+}
+
+export type JobOffer = { phone: string; sentAt: string; pickup: string; destination: string };
+
+/** Everybody who was offered this job, newest card first. */
+export function offersFor(orderNo: string): JobOffer[] {
+  return db
+    .prepare(
+      `SELECT phone, sent_at AS sentAt, pickup, destination FROM job_offers
+        WHERE order_no = ? ORDER BY sent_at DESC`,
+    )
+    .all(orderNo) as unknown as JobOffer[];
+}
+
+/**
+ * What this associate was shown, if they were shown anything.
+ *
+ * Used on the acceptance card: somebody who taps a card from ten minutes ago
+ * is told if the trip has moved since, because they are agreeing to the trip
+ * as it stands and that is not always the trip they read.
+ */
+export function offerTo(orderNo: string, phone: string): JobOffer | null {
+  return (
+    (db
+      .prepare(
+        `SELECT phone, sent_at AS sentAt, pickup, destination FROM job_offers
+          WHERE order_no = ? AND phone = ?`,
+      )
+      .get(orderNo, phone.replace(/[^0-9]/g, '')) as JobOffer | undefined) ?? null
+  );
+}
+
 /**
  * Moves where a trip starts from.
  *

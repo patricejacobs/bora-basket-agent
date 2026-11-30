@@ -774,6 +774,51 @@ agree and nothing to book.
 `fareButtonRow` is exported from `place-picker.ts` so the two callers share one
 copy of the ids. A gate with two copies of its buttons is a gate that drifts.
 
+### The card that cannot be taken back
+
+Asked after the pickup fix: when a passenger changes the trip before a
+chauffeur has taken it, can the base delete the old card and replace it?
+
+**No, and it does not need to.** WhatsApp has no edit and no delete for a
+message a business has sent, so the card stays in that chat for good. It is
+the same constraint the buttons live under: *a reply button is spent the
+moment it is tapped — the message keeps its words and loses its buttons.*
+
+**And the data was never wrong.** The acceptance path re-reads the order:
+
+```
+staff.ts   if (!taken) repo.assignDriver(order.orderNo, phone);
+staff.ts   const fresh = repo.findOrder(order.orderNo) ?? order;
+```
+
+So whoever taps even a ten-minute-old card is assigned the trip **as it
+stands** — the new destination, the new fare. Nothing is corrupted.
+
+**What was wrong is consent.** A driver accepts on the strength of what they
+can see. If the destination went from Grove to Moleson Creek, somebody taps
+expecting a short run and is handed a hundred and ninety kilometres. And
+nobody already holding a card was told: `change_destination` with no driver
+assigned rewrote the trip and returned.
+
+**The base could not even have told them.** `offerNearestFirst` kept its
+`told` set in a variable that lived for the length of one call, so the moment
+it returned nothing knew who was holding a card. That is the missing fact, and
+`job_offers` is it — one row per card that actually arrived, with the pickup
+and destination **as offered**. Stored as words rather than as a pointer to
+the order, because the question asked later is *"is this different from what
+they agreed to look at"*, and that cannot be asked of a row since rewritten.
+
+So three things happen now when a trip moves before anybody takes it:
+
+| | |
+|---|---|
+| The same people are reached again | a short notice naming what changed, then the job card afresh — the old card stays, but the **newest** thing in the chat is the job |
+| Somebody who taps an old card is told | `⚠️ This changed after it was offered — the destination was *Grove*.` on the acceptance card, before they set off rather than after |
+| A job already taken is not re-offered | whoever has it is the only one who needs telling, and they are told directly |
+
+`job_offers` joins the trading wipe, or a re-offer after a reset would write
+to a driver about an order number that no longer exists.
+
 ### The pickup can move now
 
 **It could not, at all.** `orders.pickup_address` was written by the `INSERT`
