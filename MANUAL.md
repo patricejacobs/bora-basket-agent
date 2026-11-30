@@ -1482,6 +1482,60 @@ fair question, but note the chains cannot work by name either way: the
 more-than-three-places rule dropped `guyoil` (16), `republic bank` (11) and
 `shell` (6), so *"the GuyOil"* can never identify a branch on its own.
 
+### A queue they were never in, and then a second apology
+
+Reported from the live base: *"Sorry — that one has just been taken. You are
+still first in line…"*, and **another sorry after it.**
+
+Both were real. Neither was about a queue.
+
+`wait_gone` is the waiting list's own line, and **three places sent it — only
+one of them was a waiting list.** The other two were the ordinary pickup path:
+a passenger answers *"which area?"* with **Kitty**, or taps *"I am at the
+pin"*; `book_taxi` happens to queue no words; and the shop reached for the
+nearest existing string. So somebody who had just named their own village was
+told a car they never asked about had been taken, and that they were **first
+in a line that does not exist.**
+
+The instinct behind it was sound and is written there — *"silence is the worst
+of the possible answers to a tap"* — but somebody reached for a string instead
+of writing one for the case.
+
+#### And then it was a dead end with a promise on it
+
+*"I will come back the moment there is another"* — so the passenger waits.
+They message again. Nothing in that handler expects a message at that point,
+the turn produces nothing, and `handleIncoming`'s own guard answers with the
+second apology: *"Sorry, I lost my train of thought there."*
+
+**The shop had been shouting about this into a log the whole time**, because
+that guard logs loudly on purpose:
+
+```
+[conversation] 592xxxxxxx got NO reply to "..."
+```
+
+#### What it does now
+
+Both of those paths **carry on to the agent** with a note in place of the tap,
+which is how every other handler hands a tap on. The agent holds the draft and
+can ask for the one thing actually missing:
+
+```
+[The passenger has just said their pickup is *Kitty*, and it is written down.
+ The booking could not be completed from what the shop holds: <reason>.
+ Ask for the one thing still missing and nothing else. Do NOT mention a queue,
+ a waiting list, or any car having been taken — there is none.]
+```
+
+Silence is still impossible — an empty turn is still caught by the guard — but
+a wrong answer is no longer the way silence is avoided.
+
+`wait_gone` is now sent from **exactly one place**, the waiting list's own tap,
+and a check counts the call sites so a third cannot appear by habit. A second
+check asserts the words still mention a line, because if they stop, the rule
+the first check enforces has moved somewhere else.
+
 ### A regular taps once
 
 **WhatsApp gives no keystrokes.** A message arrives finished, so there is no

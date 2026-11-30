@@ -8987,6 +8987,46 @@ section('What a delivery costs, by where it goes');
     loadLandmarksFromDisk();
   }
 
+  /* --- a queue they were never in ----------------------------------- */
+
+  // Reported from the live base: "sorry, that one has just been taken - you
+  // are still first in the line", and then a second sorry after it.
+  //
+  // Both were real and neither was about a queue. `wait_gone` is the waiting
+  // list's own line - "Sorry, that one has just been taken. You are still
+  // first in line, and I will come back the moment there is another" - and
+  // THREE places sent it. Only one of the three was a waiting list.
+  //
+  // The other two were the ordinary pickup path. A passenger answered "which
+  // area?" with Kitty, or tapped "I am at the pin"; book_taxi happened to
+  // queue no words; and the shop reached for the nearest existing string. So
+  // somebody who had just named their own village was told a car they never
+  // asked about had been taken, and that they were first in a line that does
+  // not exist.
+  //
+  // Then it was a dead end with a promise on it. They wait for the car they
+  // were told about, message again, nothing expects that, the turn produces
+  // nothing, and `handleIncoming` answers with the second apology: "Sorry, I
+  // lost my train of thought there." Which is logged, loudly, as
+  // "[conversation] <phone> got NO reply to ..." - so the shop was shouting
+  // about this into a log the whole time.
+  check('only the waiting list itself may say a car was taken',
+    (await import('node:fs')).readFileSync('src/conversation.ts', 'utf8')
+      .split(String.fromCharCode(10))
+      .filter((l) => l.includes("t('wait_gone'")).length === 1,
+    String((await import('node:fs')).readFileSync('src/conversation.ts', 'utf8')
+      .split(String.fromCharCode(10))
+      .filter((l) => l.includes("t('wait_gone'")).length));
+
+  // And the words themselves still belong to a queue, so that the check above
+  // is checking something: if this line ever stops mentioning a line, the
+  // rule it enforces has moved.
+  {
+    const { t: say } = await import('./language.ts');
+    check('and those words are about a queue, which is why they are confined',
+      /line/i.test(say('wait_gone', 'en')), say('wait_gone', 'en'));
+  }
+
   /* --- a street is not a city, and the answer keeps the street ------- */
 
   // Reported from the live base, with a screenshot. A passenger asked for a

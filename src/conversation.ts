@@ -622,12 +622,41 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
       const { executeTool } = await import('./agent/tools.ts');
       const ride = { phone: msg.phone, outbound: [] as OutboundMessage[] };
-      executeTool('book_taxi', { pickup_address: street }, ride as never);
+      const booked = JSON.parse(
+        executeTool('book_taxi', { pickup_address: street }, ride as never),
+      ) as { error?: string };
       if (ride.outbound.length > 0) {
         for (const out of ride.outbound) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
         return ride.outbound;
       }
-      return shopAnswered(msg, [{ kind: 'text', text: t('wait_gone', languageFor(msg.phone)) }], chosenArea);
+      // NOT a queue apology, which is what this said.
+      //
+      // Reported from the live base. This sent `wait_gone` — "Sorry, that one
+      // has just been taken. You are still first in line, and I will come
+      // back the moment there is another" — to a passenger who had simply
+      // answered "which area?" with Kitty. They were in no queue, no car had
+      // been taken, and there was no line to be first in. Somebody reached
+      // for an existing string instead of writing one for the case.
+      //
+      // And then it was a dead end with a promise on it: the passenger waits
+      // for the car they were told about, messages again, nothing in here
+      // expects that, the turn produces nothing, and they get a SECOND
+      // apology — "Sorry, I lost my train of thought there."
+      //
+      // So the turn carries on to the agent instead, with a note in place of
+      // the tap, which is how every other handler hands a tap on. The agent
+      // holds the draft and can ask for the one thing missing. Silence is
+      // still impossible: the guard in `handleIncoming` answers an empty turn.
+      console.warn(
+        `[taxi] ${msg.phone}: book_taxi queued nothing for pickup "${street}"` +
+          `${booked.error ? ` — ${booked.error}` : ''}`,
+      );
+      text =
+        `[The passenger has just said their pickup is *${street}*, and it is written down.` +
+        ` The booking could not be completed from what the shop holds` +
+        `${booked.error ? `: ${booked.error}` : ''}.` +
+        ' Ask for the one thing still missing and nothing else. Do NOT mention a queue,' +
+        ' a waiting list, or any car having been taken — there is none.]';
     }
   }
 
@@ -660,15 +689,28 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     const { executeTool } = await import('./agent/tools.ts');
     const ride = { phone: msg.phone, outbound: [] as OutboundMessage[] };
-    executeTool('book_taxi', { pickup_address: place }, ride as never);
+    const booked = JSON.parse(
+      executeTool('book_taxi', { pickup_address: place }, ride as never),
+    ) as { error?: string };
     if (ride.outbound.length > 0) {
       for (const out of ride.outbound) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
       return ride.outbound;
     }
-    // Never an empty reply. book_taxi has already queued its own words on
-    // every road that works; this is the one where it did not, and silence
-    // is the worst of the possible answers to a tap.
-    return shopAnswered(msg, [{ kind: 'text', text: t('wait_gone', lang) }], 'I am at the pin');
+    // Never an empty reply — and never the WRONG one either, which is what
+    // this was. It sent `wait_gone`, a queue apology, to somebody who had
+    // just tapped "I am at the pin". The instinct was right and the words
+    // belonged to a different situation; see the same fix a few lines above.
+    console.warn(
+      `[taxi] ${msg.phone}: book_taxi queued nothing for the pin at "${place}"` +
+        `${booked.error ? ` — ${booked.error}` : ''}`,
+    );
+    text =
+      `[The passenger has just confirmed they are at the pin they sent` +
+      `${place ? `, which the shop reads as *${place}*` : ''}.` +
+      ` The booking could not be completed from what the shop holds` +
+      `${booked.error ? `: ${booked.error}` : ''}.` +
+      ' Ask for the one thing still missing and nothing else. Do NOT mention a queue,' +
+      ' a waiting list, or any car having been taken — there is none.]';
   }
 
   /* -------------------------------------- answering "there is a car now" */
