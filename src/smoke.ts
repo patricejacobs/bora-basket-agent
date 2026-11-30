@@ -8413,7 +8413,10 @@ section('What a delivery costs, by where it goes');
     'Half Mile',
     'Silvertown',
     'Green Valley',
-    'Retrieve',
+    // Qualified, because `Retrieve` meant two places: this ward and a village
+    // in West Coast Berbice eighty-two kilometres away that was being quoted
+    // the town's flat fare. A bare `Retrieve` is a question now.
+    'Retrieve Linden',
     'Kara Kara',
     'Bamia',
     'Watooka',
@@ -17258,9 +17261,16 @@ section('Berbice carries passengers, not shopping');
   const feeOf = (place: string): number =>
     [...placesOnTrunk(road), ...placesOnTrunk('East Bank Demerara')].find((z) => z.place === place)?.fee ?? -1;
 
-  check('a name on two roads is two rows, priced apart',
-    feeOf('Rising Sun') === 7200 && feeOf('Rising Sun Corentyne') === 15100,
-    `${feeOf('Rising Sun')} / ${feeOf('Rising Sun Corentyne')}`);
+  // Three rows now, not two. There is a Rising Sun in Canje as well, and
+  // while the West Coast Berbice one held the bare name a passenger in Canje
+  // typing it was quoted $7,200 for a village thirty-six kilometres off. So
+  // the bare name is nobody's, and every one of them carries its stretch.
+  check('a name on three roads is three rows, priced apart',
+    feeOf('Rising Sun West Coast Berbice') === 7200 &&
+      feeOf('Rising Sun Corentyne') === 15100,
+    `${feeOf('Rising Sun West Coast Berbice')} / ${feeOf('Rising Sun Corentyne')}`);
+  check('and the bare name belongs to none of them',
+    zoneOf('Rising Sun').kind === 'ambiguous', zoneOf('Rising Sun').kind);
   check('and the far one is priced past New Amsterdam, not short of it',
     feeOf('Rising Sun Corentyne') > feeOf('New Amsterdam') &&
       feeOf('Union Corentyne') > feeOf('New Amsterdam') &&

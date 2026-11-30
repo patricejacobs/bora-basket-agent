@@ -156,6 +156,8 @@ Mahaica,East Coast far,3500
 Mahaicony,Outer,5000
 
 # -------------------------------------------- East Bank Demerara, going south
+Hermitage East Bank,East Bank,2200
+Voorburg East Bank,East Bank far,2800
 Agricola,East Bank near,800
 McDoom,East Bank near,800
 Houston,East Bank near,800
@@ -198,6 +200,7 @@ Long Creek,Highway,4500
 Moblissa,Highway,5000
 
 # ------------------------------- West Bank Demerara, over the bridge and south
+Resource West Bank,West Bank,3000
 Vreed-en-Hoop,West Bank,2900
 Pouderoyen,West Bank,3000
 Klien Pouderoyen,West Bank near,2500
@@ -221,7 +224,23 @@ Sisters,West Bank far,4000
 Canal Number One,West Bank far,4500
 Canal Number Two,West Bank far,4500
 
+# Six names that meant two places and held one. The tariff had the name and
+# a fare, so a passenger at the OTHER place was quoted it: Hermitage on the
+# Linden highway, nineteen kilometres out, was told $10,800 - the fare for
+# the Hermitage in Canje, ninety-one kilometres away. Java on the West Coast
+# was told $14,600 for a village on the Corentyne.
+#
+# Each fare is the fare of the nearest already-priced village, half a
+# kilometre to three and a half away and on the same stretch, which is how
+# the hand-written part of this file has always banded. The other half of
+# each pair is qualified by the generator - see MEANS_TWO_PLACES in
+# berbice.ts - so a bare name is now a question with both answers offered.
+#
+# Found by scripts/splits.mjs; the evidence is in data/unfinished-splits.csv.
 # ------------------------------------------ West Coast Demerara, going west
+Java West Coast,West Coast,3500
+Union West Coast,West Coast near,3000
+Sans Souci West Coast,West Coast,3500
 Crane,West Coast near,3000
 Nouvelle Flanders,West Coast near,3000
 Blankenburg,West Coast near,3000
@@ -284,6 +303,7 @@ Parika,West Coast far,5000
 # ---------------------------------------------------------------- East Coast Demerara
 Zes Kinderen,West Coast Berbice near,5600,taxi
 Perth,West Coast Berbice near,5700,taxi
+Retrieve West Coast Berbice,West Coast Berbice near,5700,taxi
 Huntley,West Coast Berbice near,5700,taxi
 Airy Hall,West Coast Berbice near,5800,taxi
 Dundee,West Coast Berbice near,5900,taxi
@@ -293,14 +313,14 @@ Recess,West Coast Berbice near,6100,taxi
 Calcutta,West Coast Berbice near,6100,taxi
 Catherine,West Coast Berbice near,6200,taxi
 Abary,West Coast Berbice near,6200,taxi
-Sans Souci,West Coast Berbice near,6200,taxi
+Sans Souci West Coast Berbice,West Coast Berbice near,6200,taxi
 Eldorado,West Coast Berbice near,6800,taxi
 Belladrum,West Coast Berbice near,6900,taxi
 Golden Fleece,West Coast Berbice near,7000,taxi
 Weldaad,West Coast Berbice near,7100,taxi
 Hope West Coast Berbice,West Coast Berbice near,7100,taxi
 Washington,West Coast Berbice near,7200,taxi
-Rising Sun,West Coast Berbice near,7200,taxi
+Rising Sun West Coast Berbice,West Coast Berbice near,7200,taxi
 Seafield,West Coast Berbice near,7300,taxi
 Belle Vue West Coast Berbice,West Coast Berbice near,7400,taxi
 Lichfield,West Coast Berbice near,7500,taxi
@@ -315,7 +335,7 @@ Yeovil,West Coast Berbice near,7800,taxi
 Chester,West Coast Berbice near,7800,taxi
 Britania,West Coast Berbice near,7900,taxi
 Tempie,West Coast Berbice near,7900,taxi
-Union,West Coast Berbice near,8000,taxi
+Union West Coast Berbice,West Coast Berbice near,8000,taxi
 Trafalgar,West Coast Berbice,8100,taxi
 Second Compound,West Coast Berbice,8200,taxi
 Onverwagt,West Coast Berbice,8200,taxi
@@ -343,7 +363,7 @@ Cotton Tree,West Coast Berbice,9900,taxi
 D'Edward,West Coast Berbice,10000,taxi
 Shieldstown,West Coast Berbice,10200,taxi
 Rosignol,West Coast Berbice,10100,taxi
-Voorburg,New Amsterdam and Canje,10900,taxi
+Voorburg Canje,New Amsterdam and Canje,10900,taxi
 Smythstown,New Amsterdam and Canje,11100,taxi
 Sheet Anchor,New Amsterdam and Canje,10900,taxi
 West Canje,New Amsterdam and Canje,11000,taxi
@@ -356,7 +376,7 @@ Stanleytown Canje,New Amsterdam and Canje,11200,taxi
 Canje,New Amsterdam and Canje,10900,taxi
 Stanleytown Savannah,New Amsterdam and Canje,11300,taxi
 Mount Sinai,New Amsterdam and Canje,11200,taxi
-Hermitage,New Amsterdam and Canje,10800,taxi
+Hermitage Canje,New Amsterdam and Canje,10800,taxi
 Cumberland,New Amsterdam and Canje,10900,taxi
 Susannah,New Amsterdam and Canje,10900,taxi
 No. 15 Susannah,New Amsterdam and Canje,10900,taxi
@@ -370,6 +390,7 @@ Warren,New Amsterdam and Canje,11000,taxi
 No. 21 Warren,New Amsterdam and Canje,11000,taxi
 Dunrobin,New Amsterdam and Canje,11100,taxi
 No. 23 Dunrobin,New Amsterdam and Canje,11100,taxi
+Rising Sun New Amsterdam and Canje,New Amsterdam and Canje,11700,taxi
 East Lothian,New Amsterdam and Canje,11500,taxi
 No. 33 East Lothian,New Amsterdam and Canje,11500,taxi
 Marysburg,New Amsterdam and Canje,11500,taxi
@@ -394,7 +415,7 @@ Bound Yard,Corentyne near,12400,taxi
 Ankersville,Corentyne near,12300,taxi
 Haswell,Corentyne near,12400,taxi
 Bangladesh,Corentyne near,12400,taxi
-Resource,Corentyne near,12400,taxi
+Resource Corentyne,Corentyne near,12400,taxi
 Miss Phoebe,Corentyne near,12500,taxi
 Tain,Corentyne near,12500,taxi
 Clifton,Corentyne near,12500,taxi
@@ -429,7 +450,7 @@ Brighton,Corentyne,14300,taxi
 Kiltairn,Corentyne,14300,taxi
 Eversham,Corentyne,14400,taxi
 Dingwall,Corentyne,14500,taxi
-Java,Corentyne,14600,taxi
+Java Corentyne,Corentyne,14600,taxi
 No. 41 Java,Corentyne,14600,taxi
 Bengal,Corentyne,14600,taxi
 No. 42 Bengal,Corentyne,14600,taxi
@@ -486,7 +507,7 @@ Wismar Housing Scheme,Linden,10800,taxi
 Speightland,Linden,10800,taxi
 Kara Kara,Linden,10800,taxi
 Christianburg,Linden,10800,taxi
-Retrieve,Linden,10800,taxi
+Retrieve Linden,Linden,10800,taxi
 Blueberry Hill,Linden,10800,taxi
 Wismar,Linden,10800,taxi
 MacKenzie,Linden,10800,taxi

@@ -907,6 +907,57 @@ between them has not moved a dollar, because that still reads the trunk.
 This is what the taxi base was waiting for. A base made the Linden chauffeurs
 first in the queue; the stretch makes the queue itself local.
 
+### Eight of them are closed
+
+The first group of the thirty-four, and the one that held all the big money.
+Each was a **live mispricing** rather than a missing village: the tariff had
+the name and a fare, so a passenger at the other place was quoted it.
+
+| Standing at | Was quoted | Now |
+|---|---|---|
+| Java, West Coast | **$14,600** — the Corentyne Java, 136 km off | `Java West Coast` **$3,500** |
+| Resource, West Bank | **$12,400** — 113 km off | `Resource West Bank` **$3,000** |
+| Voorburg, Linden highway | **$10,900** — the Canje one, 88 km off | `Voorburg East Bank` **$2,800** |
+| Hermitage, Linden highway | **$10,800** — the Canje one, 91 km off | `Hermitage East Bank` **$2,200** |
+| Retrieve, West Coast Berbice | **$10,800** — the Linden ward, 82 km off | priced by the leg |
+| Rising Sun, Canje | $15,100 | priced by the leg |
+| Union, West Coast | $8,000 | `Union West Coast` **$3,000** |
+| Sans Souci, West Coast | $6,200 | `Sans Souci West Coast` **$3,500** |
+
+**Adding the second instance fixes nothing on its own**, which is the part
+worth understanding. A bare `Hermitage` matches the existing row *exactly*,
+and an exact name wins before any spelling or stretch is considered. Both
+halves have to be qualified — and then a bare name is a question with the two
+answers offered as buttons, exactly as `Golden Grove` has been for a while.
+
+**The hole in the generator's own rule.** `berbice` gives a village the bare
+name unless the HAND-WRITTEN tariff has taken it. When both places are
+generated, or the other one is somewhere this leg never looks, nothing claims
+the bare name and the first village along takes it. The second is then priced
+correctly and named for somewhere else — or worse, a passenger at the second
+types the bare name, matches the first, and is quoted its fare.
+
+So two scripts had to agree. `MEANS_TWO_PLACES` in `berbice.ts` forces the
+stretch onto the generated row; `ALSO_TWO_PLACES` in `road-distances.mjs`
+makes sure that qualified name has been measured first, from its own
+coordinates. **Both are written out by hand**, for the reason the second one
+already gives: two rounds of spotting repeats by rule produced two hundred and
+forty names like *"Albion Canje"* for villages that are not ambiguous at all.
+
+Each hand-written fare is the fare of the nearest already-priced village —
+half a kilometre to three and a half away, on the same stretch — which is how
+the hand-written half of the tariff has always banded.
+
+**`Retrieve` was simpler than the rest**, because it was ours. The Linden ward
+added earlier the same day is a `byHand` name the leg carries verbatim, so it
+is qualified directly as `Retrieve Linden` rather than through the repeats
+list.
+
+**Hopetown fell out of this group.** It has no priced neighbour within five
+kilometres either — the one it found was a `Sisters` nine kilometres off, and
+there are two Sisters, one West Bank and one Berbice. It joins the group that
+needs a survey, making that five.
+
 ### The names that mean two places
 
 ```powershell
@@ -1591,7 +1642,7 @@ village is in the tariff: *"Diamond, East Bank"* still answers Diamond.
 
 ### There is a fare between any two places
 
-420 places is **87,990 pairs**, and not one of them is written down. The
+428 places is **91,378 pairs**, and not one of them is written down. The
 tariff prices one journey — out of Georgetown — and every pair is worked out
 from its two ends and what they share:
 

@@ -246,6 +246,18 @@ const ALSO_TWO_PLACES = new Set([
   'union',
   'friendship',
   'noitgedacht',
+  // Found by scripts/splits.mjs, which counts the names the tariff holds one
+  // of and prices the other as. Every one of these was a LIVE MISPRICING
+  // rather than a missing village: a passenger at Hermitage on the Linden
+  // highway, nineteen kilometres out, was quoted $10,800 because the only
+  // Hermitage the tariff carried was the one in Canje ninety-one kilometres
+  // away. Java on the West Coast was quoted $14,600 for a village on the
+  // Corentyne.
+  'java',
+  'hermitage',
+  'voorburg',
+  'resource',
+  'sans souci',
 ]);
 
 for (const survey of SURVEYS) {

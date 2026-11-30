@@ -11,6 +11,7 @@ Golden Grove East Coast,20.8,24.2,27,1.16,6.752041999999999,-57.9823192,places-f
 Hope West Coast Berbice,63.6,70.6,71,1.11,6.4890024,-57.6843215,coast-to-moleson-creek.csv,ok
 Golden Grove East Bank,20.8,24.2,27,1.16,6.752041999999999,-57.9823192,places-found.csv,ok
 Friendship East Coast,15.4,18.4,21,1.19,6.7899,-58.024,places-by-hand.csv,ok
+Sans Souci West Coast,13.6,21.2,28,1.56,6.767,-58.2779,places-by-hand.csv,ok
 Mary's Hope Corentyne,135.4,151,145,1.12,6.0704733,-57.1864436,coast-to-moleson-creek.csv,ok
 Wismar Housing Scheme,88.3,114.5,126,1.30,6.034,-58.3432,places-by-hand.csv,ok
 Century Palm Gardens,3.1,3.5,6,1.13,6.7986332,-58.135464,coast-1-places.json,ok
@@ -21,12 +22,15 @@ Stanleytown Savannah,95.6,112,113,1.17,6.2333051,-57.5186037,berbice-2-west-coas
 Friendship Corentyne,118.8,132.3,128,1.11,6.2075316,-57.2726379,coast-to-moleson-creek.csv,ok
 Rising Sun Corentyne,134.4,149.9,145,1.12,6.0806436,-57.1910406,coast-to-moleson-creek.csv,ok
 Queenstown Corentyne,152.3,173.5,167,1.14,5.8860936,-57.1425087,coast-to-moleson-creek.csv,ok
+Hermitage East Bank,18.8,27.1,37,1.44,6.6466,-58.2129,places-by-hand.csv,ok
 No. 33 East Lothian,100.7,113.9,111,1.13,6.2926772,-57.4119013,berbice-3-corentyne.json,ok
 Lancaster Corentyne,114.1,127.6,124,1.12,6.2275242,-57.3100104,coast-to-moleson-creek.csv,ok
 Adventure Corentyne,118,131.5,127,1.11,6.2119666,-57.2787232,coast-to-moleson-creek.csv,ok
 Good Hope Corentyne,132.6,147.4,142,1.11,6.1015253,-57.194664,coast-to-moleson-creek.csv,ok
 Clonbrook Corentyne,149,168.2,162,1.13,5.9261249,-57.1473546,coast-to-moleson-creek.csv,ok
 Enterprise Gardens,17.3,20.7,24,1.20,6.769948299999999,-58.0099998,places-found.csv,ok
+Voorburg East Bank,23.6,32.2,49,1.36,6.604,-58.2224,places-by-hand.csv,ok
+Resource West Bank,12.3,20.4,26,1.66,6.7302,-58.2418,places-by-hand.csv,ok
 Portuguese Quarter,108.7,122.2,119,1.12,6.2528433,-57.3520866,berbice-3-corentyne.json,ok
 Bush Lot Corentyne,120.2,133.7,129,1.11,6.1995803,-57.2629806,coast-to-moleson-creek.csv,ok
 Kingston Corentyne,152.5,173.6,167,1.14,5.8847211,-57.1414117,coast-to-moleson-creek.csv,ok
@@ -39,10 +43,12 @@ No. 69 Friendship,147.3,165.5,159,1.12,5.948,-57.1483,places-by-hand.csv,ok
 No. 77 New Scheme,150.9,171.1,166,1.13,5.9019883,-57.145069,berbice-3-corentyne.json,ok
 Klien Pouderoyen,3.1,14.5,17,4.68,6.8004,-58.1897,places-by-hand.csv,ok
 Canal Number Two,15.6,24.9,32,1.60,6.7338,-58.2821,places-by-hand.csv,ok
+Union West Coast,5.7,17.4,19,3.05,6.8251,-58.2105,places-by-hand.csv,ok
 No. 35 Marysburg,101.6,114.8,112,1.13,6.2916168,-57.4035902,berbice-3-corentyne.json,ok
 Kildonan Ketting,119.5,133.1,129,1.11,6.202785,-57.2686575,berbice-3-corentyne.json,ok
 Northinghamshire,93.4,108.7,101,1.16,5.9753823,-58.2789288,linden-1-places.json,ok
 South Ruimveldt,4.5,6.7,9,1.49,6.7820598,-58.1309305,places-found.csv,ok
+Java West Coast,10.1,17.5,22,1.73,6.767,-58.2441,places-by-hand.csv,ok
 Second Compound,73.3,81.5,83,1.11,6.4169623,-57.6277482,berbice-2-west-coast-berbice.json,ok
 Fort Wellington,77.8,85.3,84,1.10,6.3921778,-57.5957649,berbice-2-west-coast-berbice.json,ok
 Friends Retreat,83,91.2,90,1.10,6.342339,-57.5744602,berbice-2-west-coast-berbice.json,ok
@@ -167,7 +173,7 @@ Courtland,103.8,118.4,117,1.14,6.2694008,-57.3944979,berbice-3-corentyne.json,ok
 Belvedere,106.4,119.9,117,1.13,6.2640988,-57.3691136,berbice-3-corentyne.json,ok
 Hampshire,107.2,120.6,117,1.13,6.2603788,-57.3629366,berbice-3-corentyne.json,ok
 Rose Hall,108.3,121.7,118,1.12,6.25409,-57.3559731,berbice-3-corentyne.json,ok
-Free Yard,109,122.7,120,1.13,6.2492812,-57.3507359,berbice-3-corentyne.json,ok
+Free Yard,109,122.5,120,1.12,6.2492812,-57.3507359,berbice-3-corentyne.json,ok
 Liverpool,114.5,128,124,1.12,6.2265857,-57.3060622,berbice-3-corentyne.json,ok
 Ulverston,115.4,129,125,1.12,6.2244815,-57.2978063,berbice-3-corentyne.json,ok
 Phiilippi,123,136.5,132,1.11,6.182979,-57.2437646,berbice-3-corentyne.json,ok
@@ -208,7 +214,7 @@ Brighton,127.8,142.1,137,1.11,6.1424821,-57.2187804,berbice-3-corentyne.json,ok
 Kiltairn,128.3,142.6,138,1.11,6.1384484,-57.2160428,berbice-3-corentyne.json,ok
 Eversham,129,143.4,138,1.11,6.1327961,-57.2120486,berbice-3-corentyne.json,ok
 Dingwall,130.1,144.5,139,1.11,6.1249235,-57.2061203,berbice-3-corentyne.json,ok
-Retrieve,89.7,103.5,93,1.15,6.013,-58.2992,places-by-hand.csv,ok
+Retrieve,48.8,55.9,60,1.15,6.5588604,-57.7983349,west-coast-berbice-places.json,ok
 One Mile,91,107.1,98,1.18,6.0037,-58.3167,places-by-hand.csv,ok
 Newburg,0.4,0.6,1,1.50,6.8048999,-58.159702,coast-1-places.json,ok
 Sisters,97.3,120.6,125,1.24,6.1770815,-57.5511466,berbice-2-west-coast-berbice.json,ok
@@ -264,6 +270,9 @@ Tain,110.8,124.2,121,1.12,6.2413601,-57.3371294,berbice-3-corentyne.json,ok
 John,111.8,125.4,122,1.12,6.2364146,-57.3290261,berbice-3-corentyne.json,ok
 Whim,113.7,127.4,124,1.12,6.2293829,-57.313439,berbice-3-corentyne.json,ok
 Java,130.9,145.4,140,1.11,6.1175201,-57.2023652,berbice-3-corentyne.json,ok
+Retrieve Linden,89.7,103.5,93,1.15,6.013,-58.2992,places-by-hand.csv,ok
+Retrieve West Coast Berbice,48.8,55.9,60,1.15,6.5589,-57.7983,places-by-hand.csv,ok
+Rising Sun New Amsterdam and Canje,99.8,115.9,122,1.16,6.2158,-57.4836,places-by-hand.csv,ok
 Goedverwagting East Coast,7.3,8.7,10,1.19,6.8203407,-58.097018,coast-to-moleson-creek.csv,ok
 Sparendaam East Coast,7.7,9.7,11,1.26,6.8189895,-58.0937754,coast-to-moleson-creek.csv,ok
 Plaisance East Coast,7.9,9.3,11,1.18,6.8203906,-58.0916435,coast-to-moleson-creek.csv,ok
@@ -366,6 +375,7 @@ Blenheim,46.6,53.7,57,1.15,6.5742172,-57.8123375,berbice-2-west-coast-berbice.js
 Mahaicony East Coast,47.2,53.9,57,1.14,6.572739,-57.806357,coast-to-moleson-creek.csv,ok
 Mary,47.2,53.4,55,1.13,6.5770168,-57.8031032,berbice-2-west-coast-berbice.json,ok
 Grove East Coast,49.7,55.9,57,1.12,6.5624413,-57.7861105,coast-to-moleson-creek.csv,ok
+Sans Souci West Coast Berbice,55.2,61.8,63,1.12,6.5348562,-57.7444182,coast-to-moleson-creek.csv,ok
 Rising Sun West Coast Berbice,64.6,71.8,72,1.11,6.4829658,-57.6767794,coast-to-moleson-creek.csv,ok
 No. 41,65.6,72.8,74,1.11,6.4749493,-57.6719515,berbice-2-west-coast-berbice.json,ok
 No. 40,66.1,73.2,73,1.11,6.471346,-57.6685182,berbice-2-west-coast-berbice.json,ok
@@ -377,10 +387,12 @@ No. 6,85.2,93.6,92,1.10,6.3238281,-57.5647032,berbice-2-west-coast-berbice.json,
 No. 5,86,94.7,93,1.10,6.3169507,-57.5603206,berbice-2-west-coast-berbice.json,ok
 No. 4,86.7,95.2,93,1.10,6.3123266,-57.5560845,berbice-2-west-coast-berbice.json,ok
 No. 3,87.3,95.8,94,1.10,6.3079318,-57.5531562,berbice-2-west-coast-berbice.json,ok
+Voorburg Canje,94.4,108.1,107,1.15,6.2608928,-57.5089795,coast-to-moleson-creek.csv,ok
 No. 7,94.6,105.8,104,1.12,6.2876001,-57.4849829,berbice-2-west-coast-berbice.json,ok
 No. 2,95,106.9,106,1.13,6.2650119,-57.4985539,berbice-2-west-coast-berbice.json,ok
 No. 11 or Treumeit,95.3,106.7,105,1.12,6.2879866,-57.4763118,berbice-2-west-coast-berbice.json,ok
 No. 13 or Hermitage,95.7,107.2,105,1.12,6.2884103,-57.4717612,berbice-2-west-coast-berbice.json,ok
+Hermitage Canje,95.7,107.2,105,1.12,6.2884103,-57.4717612,coast-to-moleson-creek.csv,ok
 No. 39 or Gibraltar,102.8,118.1,118,1.15,6.274641,-57.4014778,berbice-3-corentyne.json,ok
 No. 1,103.2,116.5,114,1.13,6.2802932,-57.3937101,berbice-3-corentyne.json,ok
 No. 2 or Courtland,103.8,118.4,117,1.14,6.2694008,-57.3944979,berbice-3-corentyne.json,ok
@@ -388,6 +400,7 @@ No. 3 or Fyrish,104,117.7,115,1.13,6.2788723,-57.386017,berbice-3-corentyne.json
 No. 4 or KIlcoy Chesney,104.6,118.3,116,1.13,6.2762178,-57.3811906,berbice-3-corentyne.json,ok
 No. 5 or Albion,105.2,118.8,116,1.13,6.272617,-57.3770658,berbice-3-corentyne.json,ok
 No. 6 or Nigg,105.8,119.3,117,1.13,6.2686333,-57.3725281,berbice-3-corentyne.json,ok
+Resource Corentyne,110.2,123.7,121,1.12,6.2452807,-57.3412614,coast-to-moleson-creek.csv,ok
 Adventure,56.2,62.9,64,1.12,6.5267339,-57.7389465,berbice-2-west-coast-berbice.json,ok
 Friendship,15.4,18.4,21,1.19,6.7898695,-58.0240126,berbice-1-east-coast-demerara.json,ok
 Bush Lot,75.1,82.8,82,1.10,6.4086426,-57.6140868,berbice-2-west-coast-berbice.json,ok
@@ -401,6 +414,7 @@ No. 37 or Brighton,127.8,142.1,137,1.11,6.1424821,-57.2187804,berbice-3-corentyn
 No. 38 or Kiltairn,128.3,142.6,138,1.11,6.1384484,-57.2160428,berbice-3-corentyne.json,ok
 No. 39 or Eversham,129,143.4,138,1.11,6.1327961,-57.2120486,berbice-3-corentyne.json,ok
 No. 40 or Dingwall,130.1,144.5,139,1.11,6.1249235,-57.2061203,berbice-3-corentyne.json,ok
+Java Corentyne,130.9,145.4,140,1.11,6.1175201,-57.2023652,coast-to-moleson-creek.csv,ok
 No. 43 or Jappa,131.6,146.2,141,1.11,6.1108773,-57.1990401,berbice-3-corentyne.json,ok
 No. 44 or Good Hope,132.6,147.4,142,1.11,6.1015253,-57.194664,berbice-3-corentyne.json,ok
 Number 45 Village,133.2,148.1,143,1.11,6.0951147,-57.1926956,berbice-3-corentyne.json,ok
@@ -445,6 +459,7 @@ Vive La Force,15.8,23.7,29,1.50,6.6703622,-58.1983147,coast-1-places.json,ok
 Potosi,16.9,24.8,32,1.47,6.6611732,-58.2026924,east-bank-demerara-places.json,ok
 Friendship Linden Highway,17.1,18.8,24,1.10,6.6561163,-58.1864606,highway-to-linden.csv,ok
 Free and Easy Linden Highway,17.8,26,35,1.46,6.6548004,-58.2091653,highway-to-linden.csv,ok
+Hermitage Linden Highway,18.8,27.1,37,1.44,6.6465735,-58.2129204,highway-to-linden.csv,ok
 Garden of Eden Linden Highway,19.4,21,25,1.08,6.6364712,-58.1969468,highway-to-linden.csv,ok
 Reynstein,19.7,28.1,40,1.43,6.6386235,-58.2165468,east-bank-demerara-places.json,ok
 Brickery,20.2,22,27,1.09,6.6304211,-58.2009944,east-bank-demerara-places.json,ok
@@ -456,6 +471,7 @@ Vreed en Stein,21.5,30,44,1.40,6.6230415,-58.2196784,east-bank-demerara-places.j
 Catherina Sophia,22.2,30.8,46,1.39,6.6169172,-58.2209995,east-bank-demerara-places.json,ok
 Land of Canaan Linden Highway,22.7,24.9,29,1.10,6.6078305,-58.2056015,highway-to-linden.csv,ok
 L'incertitude,22.7,31.2,47,1.37,6.6127054,-58.2216144,east-bank-demerara-places.json,ok
+Voorburg Linden Highway,23.6,32.2,49,1.36,6.6040226,-58.2223993,highway-to-linden.csv,ok
 Sarah Johanna Linden Highway,24.7,26.8,31,1.09,6.5903891,-58.2099742,highway-to-linden.csv,ok
 Pearl,25.2,27.5,32,1.09,6.5863494,-58.2125252,east-bank-demerara-places.json,ok
 Caledonia Linden Highway,25.6,27.8,32,1.09,6.5834541,-58.2163242,highway-to-linden.csv,ok

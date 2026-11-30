@@ -172,7 +172,15 @@ const LEGS: Leg[] = [
     // on the Corentyne at $13,400 against this one's own distance. Its
     // streets are the ones that came back filed under Kildonan Ketting and
     // Armadale.
-    byHand: ['Bush Lot West Coast Berbice'],
+    byHand: [
+      'Bush Lot West Coast Berbice',
+      // Two more names that meant two places. `Retrieve` meant the Linden
+      // ward above - which is why that one now carries `Linden` - and a
+      // passenger at the Retrieve in West Coast Berbice was quoted the
+      // town's flat $10,800 for a village eighty-two kilometres from it.
+      'Retrieve West Coast Berbice',
+      'Rising Sun New Amsterdam and Canje',
+    ],
   },
   {
     key: 'linden',
@@ -243,7 +251,7 @@ const LEGS: Leg[] = [
       'Half Mile',
       'Silvertown',
       'Green Valley',
-      'Retrieve',
+      'Retrieve Linden',
       'Kara Kara',
       'Bamia',
       'Watooka',
@@ -396,6 +404,38 @@ const REGIONS = [
   'Corentyne',
   'Linden Highway',
 ];
+
+/**
+ * Names that mean more than one place, whoever else is using them.
+ *
+ * The generator gives a village the BARE name unless the hand-written part of
+ * the tariff has already taken it - and that rule has a hole in it. When both
+ * places are generated, or when the other one is somewhere this leg never
+ * looks, nothing claims the bare name and the first village along takes it.
+ * The second is then priced correctly and named for somewhere else, or worse:
+ * a passenger at the second one types the bare name, matches the first
+ * exactly, and is quoted its fare.
+ *
+ * That is not hypothetical. `Hermitage` meant the Canje village, so a
+ * passenger on the Linden highway nineteen kilometres out was quoted $10,800.
+ * `Java` meant the Corentyne one, so a village on the West Coast was quoted
+ * $14,600. Found by scripts/splits.mjs and listed in
+ * data/unfinished-splits.csv.
+ *
+ * Written out rather than detected, for the reason ALSO_TWO_PLACES gives in
+ * the measuring script: two rounds of spotting repeats by rule produced two
+ * hundred and forty names like "Albion Canje" for villages that are not
+ * ambiguous at all.
+ */
+const MEANS_TWO_PLACES = new Set([
+  'java',
+  'hermitage',
+  'voorburg',
+  'resource',
+  'sans souci',
+  'rising sun',
+  'union',
+]);
 
 /** A measured distance for this exact name, or nothing. */
 function saneKm(name: string, straightKm: number): number | undefined {
@@ -640,7 +680,10 @@ function main(): void {
         // road, measured from ITS own coordinates. Left bare it would take
         // the other place's distance — which is how Friendship in Berbice
         // came to be priced $1,900 for a hundred and twenty kilometres.
-        const taken = already.has(bare.toLowerCase());
+        // Taken by the hand-written tariff, or known to mean two places
+        // whether anybody has claimed the bare name or not.
+        const taken =
+          already.has(bare.toLowerCase()) || MEANS_TWO_PLACES.has(bare.toLowerCase());
         const bareKm = taken ? undefined : saneKm(bare, v.km);
 
         // Every road is tried rather than the one worked out from the
