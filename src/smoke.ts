@@ -17393,6 +17393,34 @@ section('A price asked before booking is a price given');
   check('and the model is told to add nothing to it',
     /do not repeat it/.test(String(out.next)), String(out.next).slice(0, 90));
 
+  // A PRICE WITH NO WAY TO SAY YES is a price somebody has to type their way
+  // out of. book_taxi has sent the fare as three buttons since the day it got
+  // a tariff - Book it, Change destination, Cancel - and said why: "is that
+  // all right?" has two answers and the commonest one is neither of them.
+  // This tool sent the same figure as a sentence, so a passenger who asked
+  // "how much to Parika" and liked the answer had to write something, and
+  // what they wrote went to the model to interpret.
+  const withTaps = ctxF.outbound[0] as { kind?: string; buttons?: { id: string; title: string }[] };
+  check('the figure arrives with its answers under it', withTaps?.kind === 'buttons', withTaps?.kind);
+  check('and Book it is one of them',
+    (withTaps?.buttons ?? []).some((b) => /fare:book$/.test(b.id)),
+    JSON.stringify((withTaps?.buttons ?? []).map((b) => b.id)));
+  check('with a way out that is not typing',
+    (withTaps?.buttons ?? []).length === 3,
+    String((withTaps?.buttons ?? []).length));
+
+  // The tap has to have something to book FROM. Asking a price used to leave
+  // no trace of the two ends, so a tap on Book it would have reached
+  // book_taxi with nothing to collect anybody from.
+  check('both ends are written down for the tap',
+    repo.taxiPicks(asker).from === 'Georgetown' && repo.taxiPicks(asker).to === 'Parika',
+    JSON.stringify(repo.taxiPicks(asker)));
+  // And the gate's own record of what was SENT, which is what book_taxi
+  // checks a claimed fare_confirmed against - without it the tap would be
+  // answered by quoting the same figure a second time.
+  check('and the fare counts as seen', repo.taxiFareShown(asker) === 5000,
+    String(repo.taxiFareShown(asker)));
+
   // No service check on purpose: somebody halfway through their shopping
   // who asks what a car costs should be told, not moved to another counter.
   repo.setService(asker, 'grocery');

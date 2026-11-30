@@ -745,6 +745,35 @@ geometry is the real repair, and it is not this change.
 goes quietly wrong. `/health` lists every base exactly as written, next to how
 many work from it, so `Lindon` is visible rather than silent.
 
+### A price with no way to say yes
+
+`book_taxi` has sent the fare as **three buttons** since the day a taxi got a
+tariff — *Book it*, *Change destination*, *Cancel* — and the reason is written
+beside it: *"is that fare all right?"* has two answers and the commonest one
+is neither of them. Somebody who balks at a figure usually wants a different
+destination, not no taxi.
+
+**`taxi_fare` sent the same figure as a sentence.** It answers a question
+rather than taking a booking, so it quoted and stopped. But a passenger who
+asks *"how much to Buxton"* and likes the answer wants the same one tap as a
+passenger who asked for a car outright — and there was none. They had to
+write something, and what they wrote went to the model to interpret.
+
+The row goes under that figure now too. Three things had to be true for the
+tap to work, and the suite checks all three:
+
+| | Why |
+|---|---|
+| Both ends written down | a tap on *Book it* reaches `book_taxi`, which needs somewhere to collect them from. Asking a price left no trace of the two places. |
+| The fare recorded as **sent** | `book_taxi` checks a claimed `fare_confirmed` against the base's own record of what went out. Without it the tap is answered by quoting the same figure again. |
+| The wording kept | `taxi_fare` reads the two places back as well as the money, which is worth more than the shorter line `fareButtons` composes, so it keeps its own text and takes the row. |
+
+An **unpriced** quote still goes as plain text, because there is no figure to
+agree and nothing to book.
+
+`fareButtonRow` is exported from `place-picker.ts` so the two callers share one
+copy of the ids. A gate with two copies of its buttons is a gate that drifts.
+
 ### The pickup can move now
 
 **It could not, at all.** `orders.pickup_address` was written by the `INSERT`

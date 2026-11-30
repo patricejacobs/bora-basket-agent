@@ -33,7 +33,7 @@ import { endPicker } from '../place-picker.ts';
 import { proposeAddressToAssociate } from '../dispatch.ts';
 import { ADDR_PIN, ADDR_SKIP, askPlace } from '../delivery-checkout.ts';
 import { asTariffPlace, findZone, zoneCount, describeZone, zoneFeeFor, fareBetween, tariff } from '../zones.ts';
-import { fareButtons } from '../place-picker.ts';
+import { fareButtons, fareButtonRow } from '../place-picker.ts';
 import { itemLabel, labelPosition } from '../categories.ts';
 import { readLocationSync, isDoorstep } from '../maps-link.ts';
 
@@ -2521,7 +2521,37 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       const quote = quoteTrip(String(input.from ?? ''), String(input.to ?? ''));
       const lang = languageFor(ctx.phone);
 
-      ctx.outbound.push({ kind: 'text', text: quoteMessage(quote, lang) });
+      // A PRICE WITH NO WAY TO SAY YES is a price somebody has to type their
+      // way out of.
+      //
+      // `book_taxi` has sent the fare as three buttons - Book it, Change
+      // destination, Cancel - since the day it got a tariff, and said why:
+      // "Is that fare all right?" has two answers and the commonest one is
+      // neither of them. This tool sent the same figure as a sentence,
+      // because it answers a question rather than taking a booking. But a
+      // passenger who asks "how much to Buxton" and likes the answer wants
+      // the same one tap as a passenger who asked for a car, and there was
+      // none: they had to write something, and what they wrote went to the
+      // model to interpret.
+      //
+      // So both ends are written down and the row goes under the figure. The
+      // wording stays this tool's own, because it reads the two places back
+      // as well as the money and that is worth keeping.
+      if (quote.kind === 'priced') {
+        repo.setTaxiPick(ctx.phone, 'from', quote.from);
+        repo.setTaxiPick(ctx.phone, 'to', quote.to);
+        // The gate's own record of what was SENT, which is what book_taxi
+        // checks a claimed `fare_confirmed` against. Without it the tap
+        // would be answered by quoting the same figure a second time.
+        repo.setTaxiFareShown(ctx.phone, quote.fee);
+        ctx.outbound.push({
+          kind: 'buttons',
+          text: quoteMessage(quote, lang),
+          buttons: fareButtonRow(lang),
+        });
+      } else {
+        ctx.outbound.push({ kind: 'text', text: quoteMessage(quote, lang) });
+      }
 
       // And if there is no car to send but one is already going their way,
       // that is said in the same breath as the price.
@@ -2551,8 +2581,10 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // It must not repeat the figure in its own words: a number read back
       // is a number that can come back wrong.
       const sent =
-        'The base has told them, in its own words. Say nothing further about the figure' +
-        ' — do not repeat it, round it or explain it.' +
+        'The base has told them, in its own words, with *Book it*, *Change destination*' +
+        ' and *Cancel* under it. Say nothing further about the figure — do not repeat it,' +
+        ' round it or explain it — and do not ask whether it is all right or tell them how' +
+        ' to answer: they can see the buttons. Book nothing until they tap.' +
         alsoDue;
 
       switch (quote.kind) {

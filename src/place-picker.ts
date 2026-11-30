@@ -442,12 +442,24 @@ export function fareButtons(
     text: pricedFrom
       ? t('taxi_fare_from', lang, { fare, place: pricedFrom })
       : t('taxi_fare_quoted', lang, { fare }),
-    buttons: [
-      { id: `${PREFIX}:fare:book`, title: t('fare_book', lang) },
-      { id: `${PREFIX}:fare:change`, title: t('fare_change', lang) },
-      { id: `${PREFIX}:fare:cancel`, title: t('fare_cancel', lang) },
-    ],
+    buttons: fareButtonRow(lang),
   };
+}
+
+/**
+ * The three answers a fare has, on their own.
+ *
+ * Exported so the row can go under a figure the base composed elsewhere
+ * without a second copy of the ids drifting from this one. `taxi_fare` reads
+ * the ends back as well as the money, so it keeps its own wording and takes
+ * these.
+ */
+export function fareButtonRow(lang: Language = 'en'): { id: string; title: string }[] {
+  return [
+    { id: `${PREFIX}:fare:book`, title: t('fare_book', lang) },
+    { id: `${PREFIX}:fare:change`, title: t('fare_change', lang) },
+    { id: `${PREFIX}:fare:cancel`, title: t('fare_cancel', lang) },
+  ];
 }
 
 /**
