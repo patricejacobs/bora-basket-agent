@@ -842,6 +842,78 @@ Two exceptions, both learned the hard way:
   name far more often than a kind of road: Yarrow Dam is somewhere somebody
   lives, and `New Amster dam` typed with a stray space is New Amsterdam.
 
+### One list for the names that mean two places
+
+A village whose name is on that list never gets the bare name in the tariff.
+It gets its own name plus its road — *Java Corentyne*, *Hermitage Canje* —
+measured from its own coordinates, so two places sharing a name get two rows
+and two fares.
+
+**There were two lists and they had diverged.** `src/berbice.ts` held seven
+names as `MEANS_TWO_PLACES`; `scripts/road-distances.mjs` held twelve as
+`ALSO_TWO_PLACES`. The two do different halves of one job: the measuring
+script works out the road distance for `<name> <region>`, and the generator
+asks for it. A name on one list and not the other is either a distance
+measured that nothing wants, or — the way that bites — **a name the generator
+qualifies and has no distance for, so the village silently keeps the wrong
+fare and the run reports nothing wrong.**
+
+They are now one `TWO_PLACES` in `src/two-places.ts`, imported by both. It is
+the same fault as the *42 Timehri* row, one layer up: the thing being compared
+has to be the thing that gets used.
+
+### What the remaining splits actually need, which is not a name
+
+`scripts/splits.mjs` reports **27** names the tariff holds at a place it does
+not. I added twelve of them to the list above, measured it, and **every one
+was a no-op** — which was the useful finding.
+
+The list only decides what a *generated* village is called. All twelve already
+had their Berbice row: the hand-written tariff holds the bare name, so the
+generator's `already` check qualified them long ago. *Hope West Coast Berbice*
+exists and is priced correctly.
+
+**The mispricing is at the other end.** The hand-written section still holds a
+bare `Hope` for the East Coast village, so a passenger at the Berbice one who
+types "Hope" matches that row *exactly* and is quoted $2,800 for a 62 km trip.
+No generator can help. The fix is to qualify the hand-written row too — `Hope
+East Coast` beside `Hope West Coast Berbice` — so no bare name exists and the
+matcher **asks**, which is exactly how Golden Grove and Java already behave.
+
+#### Which is a decision, not a mechanism
+
+Qualifying the bare name taxes whoever types it today. `scripts/split-traffic.mjs`
+counts both sides, using the only proxy there is — named streets the map puts
+in each place:
+
+| name | the bare row today | its streets | the other place |
+|---|---|---|---|
+| **Queenstown** | Georgetown $500 | 18 | **86** — quoted $17,400 |
+| **Providence** | East Bank $1,200 | 8 | **61** — quoted $1,200 for 95 km |
+| **Belle Vue** | West Bank $3,500 | **0** | 35 |
+| **Bel Air** | Georgetown $500 | 5 | 27 |
+| Hope | East Coast $2,800 | 44 | 26 |
+| **Free and Easy** | West Bank $4,000 | **0** | 9 |
+| Paradise | East Coast $2,800 | 16 | 5 |
+| Kitty | Georgetown $500 | **22** | 1 |
+
+`Kitty` means the Georgetown ward to almost everybody and the Berbice one has
+one street near it: making every Kitty passenger answer a question to protect
+that one is the wrong trade. `Belle Vue` and `Free and Easy` have **no streets
+at all** on the row that currently owns the name, so qualifying them costs
+nobody anything. `Hope`, at 44 against 26, is a judgement.
+
+#### And a pin already catches them
+
+`checkPin` compares a shared pin against the place that was named and returns
+`elsewhere` with what it looks like instead; `pickupLooksWrong` then puts it to
+the passenger **with both fares on it**. So a passenger at the Berbice
+Providence who names it *and shares a pin* is already asked.
+
+The gap is a name with no pin. That is what qualifying the bare row would
+close, and it is why the honest order of work is: qualify the names whose bare
+row protects nobody, and leave the rest to the pin.
+
 ### A regular taps once
 
 **WhatsApp gives no keystrokes.** A message arrives finished, so there is no

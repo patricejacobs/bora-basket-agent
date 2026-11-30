@@ -1,0 +1,28 @@
+# Proposed names for the unfinished splits, from the nearest PRICED place.
+# Written by scripts/name-splits.mjs. Nothing is applied by it.
+#
+# sure_km is the distance to the neighbour the stretch was taken from, so
+# a proposal resting on one 20 km away can be refused rather than trusted.
+node,lat,lon,streets_near,quoted_as,quoted_fee,proposed,from_neighbour,sure_km
+Queenstown,6.2528,-57.5149,86,Queenstown Corentyne,17400,Queenstown New Amsterdam and Canje,West Canje,0.45
+Providence,6.2127,-57.5242,61,Providence,1200,Providence New Amsterdam and Canje,Stanleytown Canje,2.12
+Belle Vue,6.7213,-58.2061,35,Belle Vue,3500,Belle Vue West Bank,Stanleytown,1.25
+Bel Air,6.4043,-57.6081,27,Bel Air,500,Bel Air West Coast Berbice,Armadale,0.43
+Golden Grove,6.4142,-57.6173,26,Golden Grove East Coast,2800,Golden Grove West Coast Berbice,Lovely Lass,0.31
+Free and Easy,6.6548,-58.2092,9,Free and Easy,4000,Free and Easy East Bank,Hermitage East Bank,1.00
+Farm,6.8699,-58.3886,7,Farm,1800,Farm West Coast,Greenwich Park,1.19
+Good Hope,6.8709,-58.3822,7,Good Hope,1800,Good Hope West Coast,Greenwich Park,0.48
+Sophia,6.5674,-57.7991,7,Sophia,800,Sophia West Coast Berbice,Zes Kinderen,0.61
+Adventure,6.5556,-57.7953,7,Adventure Corentyne,13200,Adventure West Coast Berbice,Retrieve West Coast Berbice,0.49
+Farm,6.5815,-57.7991,6,Farm,1800,Farm East Coast,Mahaicony,1.26
+Bel Air,6.3219,-57.5645,6,Bel Air,500,Bel Air West Coast Berbice,Zeelugt West Coast Berbice,0.66
+Paradise,6.4992,-57.6957,5,Paradise,2800,Paradise West Coast Berbice,Golden Fleece,0.39
+Supply,6.5447,-57.7966,5,Supply,2400,Supply West Coast Berbice,Perth,1.19
+Foulis,6.5145,-57.7168,3,Foulis,2000,Foulis West Coast Berbice,Eldorado,1.65
+Belle Vue,6.1809,-57.5304,3,Belle Vue,3500,Belle Vue West Bank,Sisters,2.33
+Noitgedacht,6.7658,-58.2672,1,Noitgedacht Linden Highway,10800,Noitgedacht West Coast,Anna Catherina,0.48
+Unity,6.8237,-58.4642,1,Unity,3200,Unity West Coast,Parika,6.01
+Felicity,6.5402,-57.7964,1,Felicity,1800,Felicity West Coast Berbice,Perth,1.67
+Adventure,6.5267,-57.7389,1,Adventure Corentyne,13200,Adventure West Coast Berbice,Sans Souci West Coast Berbice,1.09
+Philadelphia,6.1919,-57.4528,1,Philadelphia,4200,Philadelphia New Amsterdam and Canje,Rising Sun New Amsterdam and Canje,4.32
+Enterprise,6.2064,-57.4524,1,Enterprise,2200,Enterprise New Amsterdam and Canje,Rising Sun New Amsterdam and Canje,3.60

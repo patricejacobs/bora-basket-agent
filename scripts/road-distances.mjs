@@ -238,27 +238,15 @@ const surveyed = (file) =>
  * Canje" for villages that are not ambiguous at all — a cure worse than the
  * handful of places it was for.
  */
-const ALSO_TWO_PLACES = new Set([
-  'adventure',
-  'bush lot',
-  'rising sun',
-  "mary's hope",
-  'union',
-  'friendship',
-  'noitgedacht',
-  // Found by scripts/splits.mjs, which counts the names the tariff holds one
-  // of and prices the other as. Every one of these was a LIVE MISPRICING
-  // rather than a missing village: a passenger at Hermitage on the Linden
-  // highway, nineteen kilometres out, was quoted $10,800 because the only
-  // Hermitage the tariff carried was the one in Canje ninety-one kilometres
-  // away. Java on the West Coast was quoted $14,600 for a village on the
-  // Corentyne.
-  'java',
-  'hermitage',
-  'voorburg',
-  'resource',
-  'sans souci',
-]);
+// The names that mean two places, from the ONE list in src/two-places.ts.
+//
+// This script held its own copy of twelve and src/berbice.ts held a different
+// seven. The two do different halves of one job: this one works out the road
+// distance for "<name> <region>" and the generator asks for it. A name on one
+// list and not the other is either a distance measured that nothing wants,
+// or - the way that bites - a name the generator qualifies and has no
+// distance for, so the village silently keeps the wrong fare.
+const { meansTwoPlaces } = await import(src('two-places.ts'));
 
 for (const survey of SURVEYS) {
   if (!fs.existsSync(survey)) continue;
@@ -283,7 +271,7 @@ for (const survey of SURVEYS) {
       // the first came from a map cache, so neither name list saw a clash,
       // and the Corentyne one quietly took a West Coast distance sixty
       // kilometres away.
-      const needsItsRoad = takenByTariff.has(key) || ALSO_TWO_PLACES.has(key);
+      const needsItsRoad = takenByTariff.has(key) || meansTwoPlaces(key);
       if (needsItsRoad && Number.isFinite(lat) && Number.isFinite(lon)) {
         // The road it is on, which on the highway is the highway.
         //

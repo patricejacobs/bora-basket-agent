@@ -30,6 +30,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseZones, loadZones, findZone, stretchOfBand, type Zone } from './zones.ts';
+import { meansTwoPlaces } from './two-places.ts';
 
 /**
  * Dollars per ROAD kilometre. The tariff's own rate, measured.
@@ -405,37 +406,11 @@ const REGIONS = [
   'Linden Highway',
 ];
 
-/**
- * Names that mean more than one place, whoever else is using them.
- *
- * The generator gives a village the BARE name unless the hand-written part of
- * the tariff has already taken it - and that rule has a hole in it. When both
- * places are generated, or when the other one is somewhere this leg never
- * looks, nothing claims the bare name and the first village along takes it.
- * The second is then priced correctly and named for somewhere else, or worse:
- * a passenger at the second one types the bare name, matches the first
- * exactly, and is quoted its fare.
- *
- * That is not hypothetical. `Hermitage` meant the Canje village, so a
- * passenger on the Linden highway nineteen kilometres out was quoted $10,800.
- * `Java` meant the Corentyne one, so a village on the West Coast was quoted
- * $14,600. Found by scripts/splits.mjs and listed in
- * data/unfinished-splits.csv.
- *
- * Written out rather than detected, for the reason ALSO_TWO_PLACES gives in
- * the measuring script: two rounds of spotting repeats by rule produced two
- * hundred and forty names like "Albion Canje" for villages that are not
- * ambiguous at all.
- */
-const MEANS_TWO_PLACES = new Set([
-  'java',
-  'hermitage',
-  'voorburg',
-  'resource',
-  'sans souci',
-  'rising sun',
-  'union',
-]);
+// The names that mean two places now live in src/two-places.ts, because this
+// file held seven of them and scripts/road-distances.mjs held twelve under
+// another name - and the two do different halves of one job. See that file
+// for why a name on one list and not the other silently keeps a village on
+// the wrong fare and reports nothing.
 
 /** A measured distance for this exact name, or nothing. */
 function saneKm(name: string, straightKm: number): number | undefined {
@@ -683,7 +658,7 @@ function main(): void {
         // Taken by the hand-written tariff, or known to mean two places
         // whether anybody has claimed the bare name or not.
         const taken =
-          already.has(bare.toLowerCase()) || MEANS_TWO_PLACES.has(bare.toLowerCase());
+          already.has(bare.toLowerCase()) || meansTwoPlaces(bare);
         const bareKm = taken ? undefined : saneKm(bare, v.km);
 
         // Every road is tried rather than the one worked out from the
