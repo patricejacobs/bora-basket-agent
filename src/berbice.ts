@@ -279,7 +279,19 @@ const LEGS: Leg[] = [
   },
 ];
 
-type Village = { name: string; km: number; priced: boolean; roadKm?: number };
+type Village = {
+  name: string;
+  km: number;
+  priced: boolean;
+  roadKm?: number;
+  /**
+   * Where it is, which both readers had and both threw away.
+   *
+   * The band was decided from road kilometres alone, and that cannot tell
+   * going SOUTH from going EAST - see `bandFor`.
+   */
+  at?: { lat: number; lon: number };
+};
 
 const BY_HAND = path.resolve('./data/places-by-hand.csv');
 
@@ -347,7 +359,7 @@ function byHandFor(leg: Leg): Village[] {
     const lat = Number(cells[1]);
     const lon = Number(cells[2]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    out.push({ name, km: kmFromTown(lat, lon), priced: false });
+    out.push({ name, km: kmFromTown(lat, lon), priced: false, at: { lat, lon } });
     wanted.delete(name.toLowerCase());
   }
   if (wanted.size > 0) {
@@ -366,10 +378,13 @@ function read(leg: Leg): Village[] {
   const lines = fs.readFileSync(where, 'utf8').split(/\r?\n/).slice(1).filter(Boolean);
   return lines.map((line) => {
     const cells = line.split(',');
+    const lat = Number(cells[6]);
+    const lon = Number(cells[7]);
     return {
       name: (cells[1] ?? '').trim(),
       km: Number(cells[3] ?? 0),
       priced: (cells[5] ?? '').trim() === 'yes',
+      ...(Number.isFinite(lat) && Number.isFinite(lon) ? { at: { lat, lon } } : {}),
     };
   });
 }
@@ -441,9 +456,56 @@ function roadKmFor(v: Village): number | undefined {
   return km;
 }
 
-function bandFor(km: number, leg: Leg): { zone: string; flat?: number } {
-  for (const band of leg.bands) if (km <= band.upTo) return band;
-  return leg.bands[leg.bands.length - 1]!;
+/**
+ * Where the Corentyne starts, going east.
+ *
+ * The Canje runs SOUTH out of New Amsterdam and the Corentyne coast runs
+ * EAST, and a band made of road kilometres cannot tell the two apart: going
+ * up a river adds kilometres without going anywhere near the coast. So
+ * `Sisters Canje` came out at 120.6 road km, three kilometres past where the
+ * New Amsterdam band ends, and was labelled `Corentyne near` - a village up
+ * the Canje, priced correctly and signposted to the wrong river.
+ *
+ * It is the same fault the bands above already carry a warning about: "a
+ * straight line does not know about the Berbice river". Road kilometres do
+ * not know either.
+ *
+ * MEASURED, and the margins stated, because longitude cannot separate these
+ * two roads in general. Around -57.39 to -57.41 they run side by side and
+ * interleave: Marysburg is Canje at -57.4036 and Gibraltar is Corentyne at
+ * -57.4015, forty metres apart in longitude and on different roads. What
+ * this cut does is separate the FAR CANJE from the coast, where there is
+ * room for it:
+ *
+ *   westmost genuine Corentyne place   Gibraltar       -57.4015
+ *   this cut                                           -57.4500
+ *   the village it is for              Sisters Canje   -57.5511
+ *
+ * Five kilometres of clearance on one side and eleven on the other. It is
+ * not a general answer to the interleaving and is not meant as one.
+ */
+const CORENTYNE_STARTS_EAST_OF = -57.45;
+
+function bandFor(km: number, leg: Leg, at?: { lat: number; lon: number }): { zone: string; flat?: number } {
+  let chosen = leg.bands[leg.bands.length - 1]!;
+  for (const band of leg.bands) {
+    if (km <= band.upTo) {
+      chosen = band;
+      break;
+    }
+  }
+
+  // A place west of the cut is not on the Corentyne, whatever its road
+  // distance says. The FARE is untouched - it is built from the kilometres
+  // and the kilometres are right - and only the band moves, which is the
+  // division of labour the call site already describes: one figure decides
+  // the money, the band decides where somebody standing there actually is.
+  if (at && /Corentyne/.test(chosen.zone) && at.lon < CORENTYNE_STARTS_EAST_OF) {
+    const canje = leg.bands.find((b) => b.zone === 'New Amsterdam and Canje');
+    if (canje) return canje;
+  }
+
+  return chosen;
 }
 
 /**
@@ -724,7 +786,7 @@ function main(): void {
         // "New Amsterdam and Canje" off the 118 of the straight line: the
         // right money under a heading that says somewhere else. One figure
         // decides both, and they cannot disagree.
-        const band = bandFor(km, leg);
+        const band = bandFor(km, leg, v.at);
         const zone = band.zone;
         const fee = band.flat ?? fareAt(km);
         const candidate: Zone = {

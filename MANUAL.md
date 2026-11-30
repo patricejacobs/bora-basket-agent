@@ -1319,24 +1319,59 @@ it had been borrowing belongs to the Canje one. The refusal list is empty now,
 and **an empty refusal list is the goal state rather than a broken check** —
 the guard stays as the backstop for the next one.
 
-#### One thing it gets wrong, and cannot be hand-fixed
+#### Road kilometres cannot tell south from east
 
-The generator banded it **`Corentyne near`**. Geographically that is wrong:
-Sisters is up the Canje, south of New Amsterdam, and nothing on the Corentyne
-coast. The fare is right and the *name* carries the truth, but the band label
-does not.
+The generator first banded it **`Corentyne near`** — a village up the Canje,
+priced correctly and signposted to the wrong river.
 
-It is the limitation `berbice.ts` already documents about this stretch — *"a
-straight line does not know about the Berbice river"*. The band comes from road
-distance, and at 120.6 km Sisters falls just past the boundary where the road
-stops being New Amsterdam's and starts being the Corentyne coast's (Free Yard
-122.5, Tain 124.2, Whim 127.4 — all genuinely Corentyne). **Going south up a
-river adds road distance without going east.**
+The band came from **road distance alone**, and at 120.6 km Sisters fell three
+kilometres past where the New Amsterdam band ends (Free Yard 122.5, Tain 124.2,
+Whim 127.4 — all genuinely Corentyne). **Going south up a river adds road
+distance without going east.** It is the limitation the bands already carried a
+warning about: *"a straight line does not know about the Berbice river."* Road
+kilometres do not know either.
 
-It is **not patched by hand**, and not out of principle: the row is in the
-generated section, so an edit to it is erased by the next `npm run berbice`.
-Fixing it properly means changing how the Canje is banded, which touches every
-village up that river.
+So a village carries **where it is** now. Both readers already had the
+coordinates and both threw them away — the survey holds `lat,lon` at columns 6
+and 7, `places-by-hand.csv` at 2 and 3 — and `bandFor` is given them. A place
+west of the cut is not on the Corentyne whatever its distance says.
+
+**The fare is untouched by this.** It is built from the kilometres and the
+kilometres were always right; only the band moves. That is the division of
+labour the call site already describes — one figure decides the money, the band
+decides where somebody standing there actually is.
+
+Regenerating all 429 places changed **exactly one line**:
+
+```
+- Sisters Canje,Corentyne near,12100,taxi
++ Sisters Canje,New Amsterdam and Canje,12100,taxi
+```
+
+#### And the cut is not a general answer
+
+**Longitude cannot separate these two roads.** Around −57.40 they run side by
+side and interleave:
+
+| | | |
+|---|---|---|
+| Marysburg | **Canje** | −57.4036 |
+| Gibraltar | **Corentyne** | −57.4015 |
+
+Forty metres apart in longitude, on different roads. What the cut does is
+separate the **far Canje** from the coast, where there is room for it:
+
+| | | |
+|---|---|---|
+| westmost genuine Corentyne | Gibraltar | −57.4015 |
+| **the cut** | | **−57.4500** |
+| the village it is for | Sisters Canje | −57.5511 |
+
+Five kilometres of clearance on one side, eleven on the other. **A village
+added tomorrow between Marysburg and Gibraltar would still be banded by
+distance and could still be wrong.** The real answer is road geometry, which
+the shop does not have. Both of those villages are checked by name, so the
+margin cannot be quietly tightened later.
 
 #### And three are honestly unplaced
 

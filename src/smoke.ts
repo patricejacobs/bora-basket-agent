@@ -8229,6 +8229,37 @@ section('What a delivery costs, by where it goes');
     // 120.6 road km at the $100 a kilometre the Canje charges to the penny:
     // New Amsterdam $11,100 at 110.7 km, Fyrish $11,800 at 117.7 km.
     const { fareBetween: canjeFare } = await import('./zones.ts');
+    // AND BANDED THE CANJE, NOT THE CORENTYNE.
+    //
+    // The band came from road kilometres alone, and road kilometres cannot
+    // tell going SOUTH from going EAST: up a river adds distance without
+    // going near the coast. Sisters Canje came out at 120.6 km - three past
+    // where the New Amsterdam band ends - and was labelled `Corentyne near`.
+    // A village up the Canje, priced correctly and signposted to the wrong
+    // river.
+    //
+    // A village carries its coordinate now, which both readers already had
+    // and both threw away, and a place west of -57.45 is not on the
+    // Corentyne whatever its distance says. The FARE is untouched by that -
+    // it is built from the kilometres and the kilometres were always right.
+    const canjeBand = findZone('Sisters Canje');
+    check('Sisters Canje is banded the Canje, not the Corentyne',
+      canjeBand.kind === 'found' && canjeBand.match.zone === 'New Amsterdam and Canje',
+      canjeBand.kind === 'found' ? canjeBand.match.zone : canjeBand.kind);
+    // The cut is NOT a general answer and the margins are why it is safe
+    // here: around -57.40 the two roads interleave - Marysburg is Canje at
+    // -57.4036 and Gibraltar is Corentyne at -57.4015 - so this separates the
+    // FAR Canje from the coast and nothing finer. Zero other rows moved when
+    // it went in, across 429 places.
+    const gibraltar = findZone('Gibraltar');
+    check('and a genuine Corentyne village east of the cut keeps its band',
+      gibraltar.kind === 'found' && /Corentyne/.test(gibraltar.match.zone),
+      gibraltar.kind === 'found' ? gibraltar.match.zone : gibraltar.kind);
+    const marysburg = findZone('Marysburg');
+    check('and a Canje village in the interleave keeps its own too',
+      marysburg.kind === 'found' && marysburg.match.zone === 'New Amsterdam and Canje',
+      marysburg.kind === 'found' ? marysburg.match.zone : marysburg.kind);
+
     check('at the hundred dollars a road kilometre the Canje charges',
       canjeFare('Sisters Canje', 'Georgetown')?.fee === 12100,
       String(canjeFare('Sisters Canje', 'Georgetown')?.fee));
