@@ -28,3 +28,26 @@
 # place,lat,lon,source
 landmark,lat,lon,place,source
 Thirst Park,6.7929313,-58.1689405,,"Banks DIH Ltd — the coordinate Patrice sent, corrected: his first link was 278 m south-east and made the nearest priced place Rahaman's Park at $800. This one is 0.36 km from Alexander Village, and its three nearest are all $500, so the fare no longer turns on a near-tie."
+#
+# From Demonstration Sales Distribution Map.kml, read by scripts/kml-landmarks.mjs.
+Plaisance Guinness Bar,6.8219968,-58.1369205,,"from Demonstration Sales Distribution Map.kml"
+Grand Coastal Hotel,6.8167025,-58.0760083,,"from Demonstration Sales Distribution Map.kml"
+Debbie's Bar,6.7934375,-58.0404375,,"from Demonstration Sales Distribution Map.kml"
+Kamboat Chinese Restaurant,6.8179783,-58.0853322,,"from Demonstration Sales Distribution Map.kml"
+Rio Bella Guyana,6.8156993,-58.0880592,,"from Demonstration Sales Distribution Map.kml"
+Wisdom Supermarket Vryslust,6.8141081,-58.0886237,,"from Demonstration Sales Distribution Map.kml"
+Khan's Hide Out bar,6.8189132,-58.0825513,,"from Demonstration Sales Distribution Map.kml"
+Pizza Hut,6.8138918,-58.0674299,,"from Demonstration Sales Distribution Map.kml"
+Amici,6.8096750,-58.1501131,,"from Demonstration Sales Distribution Map.kml"
+Fireside Grill & Chill,6.8137218,-58.1424714,,"from Demonstration Sales Distribution Map.kml"
+Bettencourt Diner,6.8032800,-58.1537237,,"from Demonstration Sales Distribution Map.kml"
+Guyana Marriott Hotel Georgetown,6.8255609,-58.1642631,,"from Demonstration Sales Distribution Map.kml"
+P.F. Chang’s Guyana,6.8235532,-58.1624539,,"from Demonstration Sales Distribution Map.kml"
+Nikkei Guyana,6.8180625,-58.1445625,,"from Demonstration Sales Distribution Map.kml"
+Maharaja Palace Restaurant,6.8180460,-58.1349805,,"from Demonstration Sales Distribution Map.kml"
+Plaisance Guinness Bar,6.8150086,-58.0936619,,"from Demonstration Sales Distribution Map.kml"
+Shopstore gy.com,6.8076758,-58.1231393,,"from Demonstration Sales Distribution Map.kml"
+Golden Pagoda Restaurant,6.7996309,-58.1407376,,"from Demonstration Sales Distribution Map.kml"
+Caribbean Inn Inc.,6.8065014,-58.0546677,,"from Demonstration Sales Distribution Map.kml"
+Good Hope Estates,6.8001802,-58.0475545,,"from Demonstration Sales Distribution Map.kml"
+Giftland Mall,6.8183277,-58.1180858,,"from Demonstration Sales Distribution Map.kml"

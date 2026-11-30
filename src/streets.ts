@@ -720,6 +720,19 @@ for (const extra of byHandLandmarks) {
     console.log(`  landmarks-by-hand: "${extra.name}" leaves no usable name, skipped`);
     continue;
   }
+  // The same two rules the mapped landmarks go through, so a row typed by
+  // hand cannot put something in the CSV that the loader will throw out. The
+  // 42 Timehri row is why: the importer and the loader checked different
+  // things, the two counts disagreed, and the only way to find out which row
+  // it was, was to go looking.
+  if (takesAVillagesName(key)) {
+    console.log(`  landmarks-by-hand: "${extra.name}" is a village the tariff prices, skipped`);
+    continue;
+  }
+  if (namesOnlyItsKind(key)) {
+    console.log(`  landmarks-by-hand: "${extra.name}" names only its kind, skipped`);
+    continue;
+  }
   let place = extra.place;
   if (!place) {
     let best: { place: string; km: number } | null = null;

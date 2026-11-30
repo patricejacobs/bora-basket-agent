@@ -23,6 +23,7 @@ alleyne a m e zion church,amenity=place_of_worship,Stabroek,0.26,6.80953,-58.158
 amelias ward nursery school,amenity=school,Amelia's Ward,0.75,6.02139,-58.28000
 amelias ward police outpost,amenity=police,Amelia's Ward,1.26,6.02485,-58.26217
 amelias ward primary school,amenity=school,Amelia's Ward,0.81,6.02214,-58.28072
+amici,by-hand,Queenstown Georgetown,0.00,6.80968,-58.15011
 anamayah memorial hospital,amenity=hospital,Belvedere,0.15,6.26408,-57.36772
 ankerville nursery school,amenity=school,Port Mourant,0.17,6.25145,-57.35273
 annandale primary school,amenity=school,Buxton,0.55,6.79893,-58.02874
@@ -64,6 +65,7 @@ beterverwagting police station,amenity=police,Triumph,0.30,6.80932,-58.05853
 beterverwagting post office,amenity=post_office,Beterverwagting,0.27,6.80152,-58.06023
 beterverwagting primary school,amenity=school,Triumph,0.50,6.80703,-58.05964
 bethel wesleyan church,amenity=place_of_worship,Bachelor's Adventure,0.12,6.77511,-58.00049
+bettencourt diner,by-hand,Wortmanville,0.00,6.80328,-58.15372
 better hope assemblys of god,amenity=place_of_worship,Better Hope,0.08,6.81756,-58.08960
 better hope mandir,amenity=place_of_worship,Better Hope,0.30,6.81440,-58.08844
 better hope nursery school,amenity=school,Better Hope,0.08,6.82042,-58.08776
@@ -109,6 +111,7 @@ canal 2 nusery school,amenity=school,Canal Number Two,0.21,6.73200,-58.28140
 canje secondary school,amenity=school,Canje,0.36,6.25949,-57.49741
 caribbean first class,amenity=school,Bourda,0.18,6.80814,-58.15596
 caribbean heart institute,amenity=clinic,Alberttown,0.31,6.81633,-58.15589
+caribbean inn inc,by-hand,Mon Repos,0.00,6.80650,-58.05467
 caribbean smile makers,amenity=clinic,Cummingsburg,0.20,6.82050,-58.16279
 caribbean surgery inc,amenity=clinic,Alberttown,0.22,6.81414,-58.15772
 caricom bank,amenity=bank,Kingston,0.50,6.82260,-58.15714
@@ -190,6 +193,7 @@ david rose health care centre,amenity=hospital,Laing Avenue,0.45,6.79331,-58.154
 david rose school for the handicapped,amenity=school,Thomas Lands,0.45,6.82099,-58.14746
 davis memorial hospital,amenity=hospital,Century Palm Gardens,0.13,6.79841,-58.13664
 de winkle building,office=government,Kingston,0.26,6.82358,-58.16396
+debbies bar,by-hand,Good Hope,0.00,6.79344,-58.04044
 den amstel police,amenity=police,Fellowship,0.36,6.86070,-58.25656
 den amstel primary school,amenity=school,Fellowship,0.28,6.85562,-58.25544
 den amstel womans development centre,amenity=community_centre,Fellowship,0.19,6.85856,-58.25570
@@ -269,6 +273,7 @@ fellowship post office,amenity=post_office,Fellowship,0.27,6.85991,-58.25670
 feroz gas,amenity=fuel,Zeelugt West Coast Berbice,0.45,6.32080,-57.56231
 feroz gas station,amenity=fuel,Zeelugt West Coast Berbice,0.45,6.32072,-57.56258
 festival city polyclinic,amenity=hospital,Tucville,0.28,6.78537,-58.13546
+fireside grill and chill,by-hand,Newtown,0.00,6.81372,-58.14247
 first assembly of god,amenity=place_of_worship,Wortmanville,0.26,6.80413,-58.15653
 first assembly of god wortmanville,amenity=place_of_worship,Wortmanville,0.26,6.80410,-58.15654
 first baptist church,amenity=place_of_worship,La Printemps,0.17,5.92656,-57.14879
@@ -309,6 +314,7 @@ georgetown school of nursing,amenity=school,Alberttown,0.23,6.81560,-58.15597
 georgetown seventh day adventist academy,amenity=school,Century Palm Gardens,0.16,6.79974,-58.13634
 ggmc mining school,amenity=school,Bourda,0.24,6.80812,-58.15651
 gibraltar cortland primary school,amenity=school,Courtland,0.40,6.27092,-57.39780
+giftland mall,by-hand,Pattensen,0.00,6.81833,-58.11809
 glasgow methodist church,amenity=place_of_worship,Edinburgh,1.58,6.20569,-57.52429
 glasgow nursery school,amenity=kindergarten,Overwinning,1.41,6.21103,-57.52529
 glda farm,office=government,Mon Repos,2.80,6.76355,-58.06582
@@ -325,6 +331,8 @@ golden grove police,amenity=police,Great Diamond,1.27,6.70181,-58.16892
 golden grove primary school,amenity=school,Nabaclis,0.86,6.74959,-57.98355
 golden grove secondary school,amenity=school,Golden Grove East Coast,0.50,6.76344,-57.98084
 golden grove seventh day adventist church,amenity=place_of_worship,Nabaclis,0.18,6.75622,-57.97883
+golden pagoda restaurant,by-hand,Lodge Housing Scheme,0.00,6.79963,-58.14074
+good hope estates,by-hand,Good Hope,0.00,6.80018,-58.04755
 good hope health centre,amenity=hospital,Floyd Ward,0.88,6.08295,-57.19278
 good hope nursery school,amenity=school,Good Hope,0.32,6.79762,-58.04836
 good hope secondary school,amenity=school,Good Hope,0.24,6.79747,-58.04741
@@ -337,6 +345,7 @@ grace baptist church,amenity=place_of_worship,Bloomfield,0.24,6.23488,-57.32420
 grace kennedy money services,amenity=bank,Cummingsburg,0.36,6.81465,-58.16678
 grahams hall moravian church,amenity=place_of_worship,Industry,0.14,6.82081,-58.10865
 grams hall primary school,amenity=school,Industry,0.07,6.82007,-58.10845
+grand coastal hotel,by-hand,Le Ressouvenir,0.00,6.81670,-58.07601
 green acres school,amenity=school,Alberttown,0.30,6.81223,-58.15811
 green acres school,amenity=school,Craig,1.22,6.69283,-58.17189
 grove diamond place ndc office,amenity=townhall,Great Diamond,1.20,6.70366,-58.18982
@@ -365,6 +374,7 @@ guyana geology and mines commission,office=government,Wortmanville,0.25,6.80512,
 guyana lands and surveys commission,office=government,MacKenzie,0.15,6.01100,-58.30398
 guyana lands and surveys commission,office=government,Lodge Housing Scheme,0.24,6.80114,-58.13749
 guyana livestock development association glda,office=government,Mon Repos,1.24,6.78076,-58.06096
+guyana marriott hotel georgetown,by-hand,Kingston,0.00,6.82556,-58.16426
 guyana national bureau of standards,office=government,Lamaha Gardens,0.35,6.80776,-58.12936
 guyana national park tarmac,leisure=stadium,Thomas Lands,0.18,6.82077,-58.14992
 guyana national stadium,leisure=stadium,Providence,0.49,6.75777,-58.17783
@@ -428,9 +438,11 @@ jr gas,amenity=fuel,Nismes,0.17,6.75095,-58.20234
 judah assembly of god,amenity=place_of_worship,Sophia,0.33,6.79936,-58.12284
 just in case,amenity=place_of_worship,Great Diamond,0.73,6.70892,-58.18265
 kaashi dhaam,amenity=place_of_worship,Windsor Forest,1.12,6.84204,-58.22770
+kamboat chinese restaurant,by-hand,Vryheid's Lust,0.00,6.81798,-58.08533
 kawall primary school,amenity=school,Canal Number Two,0.18,6.73218,-58.28201
 ketley street primary school,amenity=school,Charlestown,0.15,6.80347,-58.16644
 khalid complex,amenity=place_of_worship,Stockholm,0.25,5.91934,-57.14633
+khans hide out bar,by-hand,Vryheid's Lust,0.00,6.81891,-58.08255
 kingdom ambassador world outreach ministries,amenity=place_of_worship,Lahama Park,0.51,6.79249,-58.12645
 kingdom hall of jehovahs witnesses,amenity=place_of_worship,Mount Sinai,0.34,6.24318,-57.51323
 kingdom hall of jehovahs witnesses,amenity=place_of_worship,Georgetown,0.42,6.79962,-58.14466
@@ -514,6 +526,7 @@ mahaicony hospital,amenity=hospital,Mahaicony,0.26,6.57344,-57.80859
 mahaicony police station,amenity=police,Zes Kinderen,0.65,6.56990,-57.79777
 mahaicony post office,amenity=post_office,Zes Kinderen,0.59,6.57007,-57.79835
 mahaicony secondary school,amenity=school,Zes Kinderen,0.42,6.56856,-57.80040
+maharaja palace restaurant,by-hand,Campbellville,0.00,6.81805,-58.13498
 malanie fire stsrion,amenity=fire_station,Enterprise,0.29,6.77922,-58.00378
 malarial fiber drop,amenity=hospital,Alberttown,0.21,6.81493,-58.15716
 malgre tout mosque,amenity=place_of_worship,Phoenix,0.25,6.79528,-58.18536
@@ -633,6 +646,7 @@ new market primary school,amenity=school,Benab,0.22,5.98181,-57.14852
 new silvercity secondary school,amenity=school,Wismar Hill,1.02,5.99720,-58.30895
 nigg bible church,amenity=place_of_worship,Nigg,0.25,6.26646,-57.37187
 nigg post office,amenity=post_office,Belvedere,0.22,6.26554,-57.37051
+nikkei guyana,by-hand,Kitty,0.00,6.81806,-58.14456
 no 37 7th angel tabanacle,amenity=place_of_worship,Phoenix,0.15,6.45622,-57.65578
 north east la penitence health centre maternal and child health services,office=government,Stevedor & Postal Scheme,0.32,6.79180,-58.14338
 north east la penitence night centre,office=government,Stevedor & Postal Scheme,0.34,6.79204,-58.14334
@@ -661,6 +675,7 @@ our lady of the assumption roman catholic church,amenity=place_of_worship,Hague 
 our lady of the mount roman catholic church,amenity=place_of_worship,Meadow Bank,0.06,6.78903,-58.17025
 our lady of the rosary roman catholic church,amenity=place_of_worship,Kitty,0.27,6.82257,-58.14272
 overwinning primary,amenity=school,Overwinning,0.03,6.22350,-57.52425
+p f changs guyana,by-hand,Kingston,0.00,6.82355,-58.16245
 palmyra mandir,amenity=place_of_worship,Prospect,0.95,6.27391,-57.49270
 paradise assembly of god church,amenity=place_of_worship,Paradise,0.78,6.76372,-58.00104
 paradise primary school,amenity=school,Bachelor's Adventure,0.32,6.77354,-57.99804
@@ -675,7 +690,10 @@ pentecostal church,amenity=place_of_worship,Hope,0.13,6.06975,-57.18552
 peoples assembly of god church,amenity=place_of_worship,Industry,0.83,6.81250,-58.10678
 peters hall masjid,amenity=place_of_worship,Peter's Hall,0.16,6.76556,-58.17714
 peters hall primary school,amenity=school,Peter's Hall,0.06,6.76515,-58.17814
+pizza hut,by-hand,Chateau Margot,0.00,6.81389,-58.06743
 place of pand,amenity=place_of_worship,Great Diamond,0.30,6.71329,-58.17685
+plaisance guinness bar,by-hand,Subryanville,0.00,6.82200,-58.13692
+plaisance guinness bar,by-hand,Sparendaam,0.00,6.81501,-58.09366
 plaisance market,amenity=marketplace,Sparendaam,0.38,6.81567,-58.09452
 plaisance primary school,amenity=school,Sparendaam,0.47,6.81475,-58.09404
 plaisance secondary school,amenity=school,Sparendaam,0.28,6.81649,-58.09382
@@ -723,6 +741,7 @@ regma primary school,amenity=school,Retrieve Linden,0.23,6.01380,-58.30109
 republic bank old building,amenity=bank,Rosignol,0.21,6.27583,-57.54026
 revival baptist church,amenity=place_of_worship,Cummings Lodge,0.14,6.80657,-58.11359
 richard ishmael secondary school,amenity=school,Thomas Lands,0.51,6.81867,-58.15546
+rio bella guyana,by-hand,Better Hope,0.00,6.81570,-58.08806
 roadside baptist church,amenity=place_of_worship,Carnarvon,0.23,5.95277,-57.14687
 rose hall fire station,amenity=fire_station,Williamsburg,0.36,6.25924,-57.35742
 rose hall outpost,amenity=police,Williamsburg,0.40,6.25723,-57.35795
@@ -804,6 +823,7 @@ sherife service station,amenity=fuel,Rosignol,0.25,6.27648,-57.54005
 sheriff medical centre,amenity=clinic,Subryanville,0.24,6.82168,-58.13431
 shieldstown mandir,amenity=place_of_worship,Shieldstown,0.04,6.27039,-57.54378
 shieldstown nursery,amenity=school,Shieldstown,0.21,6.27171,-57.54278
+shopstore gy com,by-hand,Liliendaal,0.00,6.80768,-58.12314
 shree krishna dharmic mandir,amenity=place_of_worship,Parika,0.25,6.86163,-58.42316
 sigmalabs,amenity=doctors,Springlands,0.13,5.89319,-57.13686
 singhs clinic,amenity=hospital,Mon Repos,0.27,6.80609,-58.05479
@@ -940,6 +960,7 @@ windsor forest primary school,amenity=school,Windsor Forest,0.22,6.84831,-58.236
 winners cathedral,amenity=place_of_worship,Georgetown,0.21,6.80143,-58.14613
 wisberg secondary school,amenity=school,Wisroc,0.27,6.00009,-58.32960
 wisburg anx,amenity=school,Wismar,0.53,6.00669,-58.30805
+wisdom supermarket vryslust,by-hand,Better Hope,0.00,6.81411,-58.08862
 wismar christianburg secondary school,amenity=school,Christianburg,0.00,6.01764,-58.31099
 wismar hill primary school,amenity=school,Wismar Hill,0.00,6.00559,-58.31274
 wismar hospital blueberry hill,amenity=hospital,Blueberry Hill,0.15,6.01208,-58.31448

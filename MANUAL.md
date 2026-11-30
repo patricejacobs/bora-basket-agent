@@ -1535,6 +1535,46 @@ own stretch's reach.
 landmarks-by-hand: Thirst Park -> Alexander Village (0.36 km)
 ```
 
+#### A Google My Maps export, read in
+
+`scripts/kml-landmarks.mjs` reads a My Maps KML into that file. The first real
+export carried 24 placemarks and **21 went in**:
+
+```
+Giftland Mall                    -> Pattensen (0.16 km)
+Guyana Marriott Hotel Georgetown -> Kingston (0.41 km)
+P.F. Chang's Guyana              -> Kingston (0.12 km)
+Pizza Hut                        -> Chateau Margot (0.16 km)
+Bettencourt Diner                -> Wortmanville (0.07 km)
+...
+```
+
+Every village derived by the same rule, between 0.07 and 0.69 km from a priced
+marker.
+
+**KML writes longitude first** — `lon,lat,alt` — which is the opposite of every
+other file here. Reading them in written order would have put Georgetown in
+the Atlantic.
+
+Three left out and each said so rather than silently:
+
+- **`Test Point`** and two **`Point 2`**s — scratch every map collects while
+  somebody learns it. A name nobody would type is not a landmark.
+- **`Directions from Point 2 to Point 2`** — a `LineString`. A route is not a
+  place.
+- **`Eugene F. Correia International Airport`** — *already in the landmark
+  book*, from the civic import. The map is not the authority on something the
+  shop already knows.
+
+And one **reported rather than resolved**: `Plaisance Guinness Bar` is pinned
+**twice, 4.8 km apart** — Subryanville in Georgetown and Sparendaam on the
+East Coast. Both rows went in, so the shop will ask which. That is the map's
+question, not the importer's, and guessing which pin was the mistake is
+exactly the class of thing that has gone wrong all day.
+
+The KML itself is never copied into the repository. A sales map is the shop's
+own business; only the landmark rows are wanted here.
+
 #### And the coordinate was corrected before it shipped
 
 The first link put it 278 m south-east, where the nearest priced place was
