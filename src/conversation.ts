@@ -49,6 +49,7 @@ import {
 import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-pickup.ts';
+import { areasForLandmark } from './landmark-memory.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress } from './dispatch.ts';
 import {
@@ -601,8 +602,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       repo.pickupAsked(msg.phone) && Boolean(picksNow.from) && findZone(picksNow.from).kind !== 'found';
     const typedArea =
       awaitingArea && text && text.trim().length <= 40
-        ? repo
-            .areasForStreet(picksNow.from)
+        ? [...areasForLandmark(picksNow.from), ...repo.areasForStreet(picksNow.from)]
             .map((a) => a.place)
             .find((place) => plain(place) === plain(text.trim())) ?? null
         : null;
@@ -1377,7 +1377,26 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         // a tap on a question the base asked rather than prose for a model to
         // interpret.
         if (found.kind !== 'found' && side === 'from') {
-          const known = repo.areasForStreet(said);
+          // The LANDMARK book, and then the streets the base has driven to.
+          //
+          // Both answer the same question - these words are not a village,
+          // so which village are they in? - and both hand it to the same
+          // tap. A police station is in neither the tariff nor the street
+          // index, and it is the thing a passenger actually says.
+          //
+          // AFTER the tariff, never before. I built it the other way round
+          // and measured it: of the 196 landmark names where the two books
+          // disagree, 181 are the tariff reading a village spelled out in
+          // the name, and in those the tariff is right - the book places a
+          // building by its nearest MARKER, so Annandale Primary School
+          // takes Buxton's. Reading the book first would have made 181
+          // answers worse to rescue nine.
+          //
+          // Where it earns everything is the 585 names with no village in
+          // them at all: St Stanislaus College, Bourda Market, the Kingdom
+          // Hall. The tariff is silent on those and was before.
+          const asLandmark = areasForLandmark(said);
+          const known = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(said);
           if (known.length > 0) {
             const lang = languageFor(msg.phone);
             repo.setTaxiPick(msg.phone, 'from', said);

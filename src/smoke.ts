@@ -8166,6 +8166,202 @@ section('What a delivery costs, by where it goes');
     }
   }
 
+  /* --- the things a passenger names instead of an address ------------ */
+
+  // The tariff is 428 village and ward names. "Brickdam Police Station" is
+  // not one of them, and it is what somebody standing outside it says.
+  //
+  // This is the second book beside the street index, built the same way and
+  // from the same map, and it is read AFTER the tariff.
+  //
+  // I built it the other way round first, on the argument that the tariff's
+  // matcher reaches - "Hopetown Primary School" answered as Hope, a village
+  // forty kilometres off - and then measured it. Of the 196 landmark names
+  // where the two books disagree, 181 are the tariff reading a village that
+  // is SPELLED OUT in the name, and there the tariff is right and this book
+  // is wrong: it places a building by its nearest marker, so Annandale
+  // Primary School takes Buxton's and Buxton Post Office takes
+  // Friendship's. Reading the book first would have made 181 answers worse
+  // to rescue nine.
+  //
+  // So it answers where the tariff is silent, which is the 585 names with
+  // no village in them at all: St Stanislaus College, Bourda Market, the
+  // Kingdom Hall. That is where it was always going to earn its keep, and
+  // there is nothing there to disagree with.
+  //
+  // The nine the tariff does get wrong are the matcher reaching - "aum sai
+  // ram" priced as Rome - which is the Main-Street-is-Tain fault and is
+  // about the spelling allowance, not about this book.
+  {
+    const {
+      loadLandmarks,
+      loadLandmarksFromDisk,
+      landmarkKey,
+      landmarkCount,
+      areasForLandmark,
+      placeOfLandmark,
+    } = await import('./landmark-memory.ts');
+
+    // ----------------------------------------- the key, before the book
+    check('a saint written short is the same landmark written long',
+      landmarkKey('St. Smoke Mercy Hospital') === landmarkKey('saint smoke mercy hospital'),
+      `${landmarkKey('St. Smoke Mercy Hospital')} / ${landmarkKey('saint smoke mercy hospital')}`);
+    // And a trailing "st" is a STREET, which is the other book's business.
+    // Renaming it would make "Main St" into "main saint" and put a street
+    // in the landmark book under a name nobody will ever type.
+    check('but a trailing st is left as a street',
+      landmarkKey('Main St') === 'main st', landmarkKey('Main St'));
+    check('an apostrophe is decoration',
+      landmarkKey("Vryheid's Lust Primary School") ===
+        landmarkKey('Vryheids Lust Primary School'),
+      landmarkKey("Vryheid's Lust Primary School"));
+
+    // An abbreviation in brackets is not part of the name.
+    //
+    // The map holds "Guyana Revenue Authority (GRA)" in Georgetown and
+    // "Guyana Revenue Authority" in Canje. While the brackets became words
+    // the first was filed under a different name, so the plain one had
+    // exactly ONE place in the book — the Berbice one — and a passenger in
+    // Georgetown naming the GRA was quoted eleven thousand dollars to Canje
+    // with nothing on the message to say it was wrong. Dropped, both are
+    // one name with two places, and the shop asks which.
+    check('an abbreviation in brackets is not part of the name',
+      landmarkKey('Guyana Revenue Authority (GRA)') === 'guyana revenue authority',
+      landmarkKey('Guyana Revenue Authority (GRA)'));
+    check('and the ampersand on half the signs in Guyana is a word',
+      landmarkKey('Smoke & Sons School') === 'smoke and sons school',
+      landmarkKey('Smoke & Sons School'));
+    check('a lot number belongs to an address, not to the building',
+      landmarkKey('Lot 12 Smoke Mercy Hospital') === 'smoke mercy hospital',
+      landmarkKey('Lot 12 Smoke Mercy Hospital'));
+    // Measured on what was TYPED, not on what the normalising left behind:
+    // expanding the ampersand turned this into "gt and t" and walked it
+    // straight past a four-letter floor.
+    check('and three letters is not a name anybody types',
+      landmarkKey('GT&T') === '', `"${landmarkKey('GT&T')}"`);
+
+    // ----------------------------------------------------- the book
+    const loaded = loadLandmarks(
+      [
+        'landmark,kind,place,km_from_marker',
+        'smoke police station,amenity=police,Kitty,0.21',
+        'smoke police station,amenity=police,Grove,0.40',
+        'saint smoke mercy hospital,amenity=hospital,Kitty,0.15',
+        // The 181-name case: the map puts this in Kitty, and Grove is a
+        // word in its own name. See the order check below.
+        'grove smoke school,amenity=school,Kitty,0.33',
+        // Must be refused. A landmark may not take a village's name.
+        'kitty,amenity=marketplace,Grove,0.10',
+        // And these name nothing but the kind of thing they are. Both are
+        // real entries on the map — there is a mandir called "Mindir" and a
+        // church called "Lutheran" — and the matcher reads "temple" as
+        // Tempie and "falls" as Wales.
+        'temple,amenity=place_of_worship,Kitty,0.10',
+        'masjid,amenity=place_of_worship,Grove,0.10',
+        // And a place the tariff cannot price is no use as an answer.
+        'smoke airstrip,aeroway=aerodrome,Nowhere At All,0.10',
+      ].join(String.fromCharCode(10)),
+    );
+    check('the book is read', loaded === 4, String(loaded));
+    check('and a landmark whose whole name is a village is refused',
+      areasForLandmark('Kitty').length === 0,
+      JSON.stringify(areasForLandmark('Kitty')));
+    check('and one standing somewhere the tariff cannot price is left out',
+      areasForLandmark('Smoke Airstrip').length === 0,
+      JSON.stringify(areasForLandmark('Smoke Airstrip')));
+    check('the count is what survived', landmarkCount() === 4, String(landmarkCount()));
+
+    // A name that is only the kind of thing it is names nothing. There is
+    // a mandir on the map called "Mindir" and a church called "Lutheran",
+    // and the matcher will read "temple" as Tempie and "falls" as Wales.
+    check('a name that is only its kind is no name at all',
+      areasForLandmark('Temple').length === 0 && areasForLandmark('Masjid').length === 0,
+      JSON.stringify([areasForLandmark('Temple'), areasForLandmark('Masjid')]));
+
+    check('a landmark in one village answers with it',
+      placeOfLandmark('St Smoke Mercy Hospital') === 'Kitty',
+      String(placeOfLandmark('St Smoke Mercy Hospital')));
+    // Two villages is a QUESTION. There is more than one Bush Lot school,
+    // and choosing between them in code is a guess with a car on the end.
+    check('a landmark in two villages keeps both, nearest marker first',
+      areasForLandmark('Smoke Police Station').map((a) => a.place).join(',') === 'Kitty,Grove',
+      JSON.stringify(areasForLandmark('Smoke Police Station')));
+    check('and refuses to choose between them',
+      placeOfLandmark('Smoke Police Station') === null,
+      String(placeOfLandmark('Smoke Police Station')));
+
+    // --------------------------------------------------- the fare
+    const { priceableEnd } = await import('./taxi.ts');
+    check('a trip is priced from the village the landmark stands in',
+      priceableEnd('St Smoke Mercy Hospital', null).place === 'Kitty',
+      priceableEnd('St Smoke Mercy Hospital', null).place);
+    // The tariff still outranks it: a name the tariff carries is already
+    // an answer and nothing should be looked up for it.
+    check('but a name the tariff carries is already an answer',
+      priceableEnd('Grove', null).place === 'Grove',
+      priceableEnd('Grove', null).place);
+    // And a landmark in two villages is not priced from either.
+    check('and one in two villages is not priced at all',
+      priceableEnd('Smoke Police Station', null).place === 'Smoke Police Station',
+      priceableEnd('Smoke Police Station', null).place);
+
+    // THE ORDER, pinned. This is the 181-name case: the landmark book says
+    // Kitty because that marker is nearest, and the tariff says Grove
+    // because Grove is a word in the name. The tariff wins, and a change
+    // that flips this is a change that mispriced a hundred and eighty-one
+    // schools.
+    // Asked of the thing that decides the FIGURE. `priceableEnd` hands the
+    // typed words straight back when the tariff can place them — that is
+    // its contract, because the words are what the driver is told to look
+    // for and `fareBetween` reads the village out of them again.
+    const { quoteTrip } = await import('./taxi-quote.ts');
+    const inTheName = quoteTrip('Grove Smoke School', 'Kitty');
+    check('a village spelled out in the name beats the nearest marker',
+      inTheName.kind === 'priced' && inTheName.from === 'Grove',
+      JSON.stringify(inTheName));
+    const asked = quoteTrip('St Smoke Mercy Hospital', 'Grove');
+    check('and the fare QUESTION is answered too, not only the booking',
+      asked.kind === 'priced' && asked.from === 'Kitty' && asked.to === 'Grove',
+      JSON.stringify(asked));
+
+    // ------------------------------------------- and the base's own ask
+    {
+      const rider = '5926014001';
+      repo.chooseLanguage(rider, 'en');
+      repo.resetConversation(rider);
+      repo.clearTaxiPicks(rider);
+      repo.setService(rider, 'taxi');
+
+      const { handleIncoming: asRider } = await import('./conversation.ts');
+      const sendIt = (text: string) =>
+        asRider({ phone: rider, text, channel: 'smoke' } as never);
+
+      const two = await sendIt('Smoke Police Station');
+      check('a landmark in two villages is asked about by the base itself',
+        two[0]?.kind === 'buttons', String(two[0]?.kind));
+      check('with both villages as the taps',
+        two[0]?.kind === 'buttons' &&
+          (two[0] as { buttons: { title: string }[] }).buttons.some((b) => b.title === 'Kitty') &&
+          (two[0] as { buttons: { title: string }[] }).buttons.some((b) => b.title === 'Grove'),
+        JSON.stringify(two[0]?.kind === 'buttons' ? (two[0] as { buttons: { title: string }[] }).buttons : []));
+
+      // The same lesson the street fix taught this morning: the question
+      // names the villages in writing, so answering in those words has to
+      // work. Offering a word and then not reading it is worse than never
+      // offering it.
+      await sendIt('Kitty');
+      check('and answering in words keeps the landmark',
+        repo.taxiPicks(rider).from === 'Smoke Police Station, Kitty',
+        String(repo.taxiPicks(rider).from));
+
+      repo.clearTaxiPicks(rider);
+      repo.resetConversation(rider);
+    }
+
+    // The real book back, so nothing after this is reading a fixture.
+    loadLandmarksFromDisk();
+  }
+
   /* --- a street is not a city, and the answer keeps the street ------- */
 
   // Reported from the live base, with a screenshot. A passenger asked for a

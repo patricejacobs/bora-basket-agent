@@ -842,6 +842,124 @@ Two exceptions, both learned the hard way:
   name far more often than a kind of road: Yarrow Dam is somewhere somebody
   lives, and `New Amster dam` typed with a stray space is New Amsterdam.
 
+### The things a passenger names instead of an address
+
+The tariff is 428 village and ward names. "Brickdam Police Station" is not one
+of them, and nor is "St Stanislaus College" or "Bourda Market" — and each is a
+place somebody stands waiting for a car, said far more readily than a lot
+number. It is the same loss the street book was built to stop, in a second
+book: **`data/landmarks.csv`, 966 landmark-and-place pairs**, written by the
+same `npm run streets` and read at first use.
+
+OpenStreetMap holds **7,725 named features inside Guyana across 294 kinds**,
+and most of them are no use. `shop=yes` (282 of them), `office=company` (178)
+and `tourism=viewpoint` (540, which looks like a bulk import) are barely names.
+What is kept is the civic set — where people actually go, under names that are
+stable and said out loud:
+
+| | |
+|---|---|
+| 236 + 13 + 6 | schools · kindergartens · universities |
+| 217 | churches, mosques, mandirs |
+| 92 | government offices |
+| 49 + 15 + 11 + 10 | police stations · town halls and NDCs · fire stations · courthouses |
+| 43 + 21 + 35 + 10 + 6 | hospitals · clinics · pharmacies · doctors · dentists |
+| 51 + 19 + 21 | fuel stations · banks · markets |
+| 30 + 15 + 8 + 9 | post offices · bus stations · stellings · airstrips |
+| 18 + 12 + 10 | sports centres · community centres · libraries |
+
+Commercial tags stay out until somebody asks for one. The landmarks come from
+the **same tiles** as the streets, so they are placed by the same markers, the
+same three reaches and the same border check — one more question per tile,
+rather than a second importer that would drift out of step.
+
+#### The tariff answers first, and that was measured
+
+I built this the other way round. The argument was good: the tariff's matcher
+folds consonants and allows a letter of difference per seven, so handed
+`Hopetown Primary School` it may well answer **Hope** — a village forty
+kilometres off — and that is this morning's fault exactly.
+
+Then I measured it. Of the **196** landmark names where the two books
+disagree:
+
+| | |
+|---|---|
+| **181** | the tariff is reading a village **spelled out in the name** |
+| **15** | the matcher reached for something that is not in the name |
+
+`Annandale Primary School` is in Annandale. `Buxton Post Office` is in Buxton.
+`Crabwood Creek Primary School` is in Crabwood Creek. In every one of those the
+**tariff is right and this book is wrong**, because the book places a building
+by its nearest *marker*, and a school near a village boundary takes the
+neighbour's. Reading the book first would have made 181 answers worse to
+rescue nine.
+
+So the order is: **tariff, then the landmark book, then the street book, then
+the pin.** The book answers where the tariff is silent — the 585 names with no
+village in them at all — which is where it was always going to earn its keep,
+and where there is nothing to disagree with.
+
+The nine the tariff genuinely gets wrong (`aum sai ram` priced as **Rome**,
+`berbice high school` as **Nigg**, `jos el` as **Ross**) are the matcher
+reaching, which is the Main-Street-is-Tain fault. That is about the spelling
+allowance and is **not fixed here**.
+
+It is consulted in four places, each after the tariff has had its say:
+`priceableEnd` in `taxi.ts` for a booking, `quoteTrip` for the fare question,
+the base's own interception in `conversation.ts`, and `book_taxi`.
+
+#### Five rules keep it honest
+
+- **A landmark may not take a village's name.** Checked at import *and* again
+  at load, because the CSV is a file a person can edit and this is the one
+  mistake that must not be possible to make by hand. Two were refused.
+- **A name in more than three places is a kind of building, not a landmark.**
+  Rather than a hand-written list of junk, the book decides: this dropped
+  `kingdom hall` in 17 places, `primary school` in 10, and `guyoil` in 16 and
+  `republic bank` in 11 as a bonus. It is the same rule the street index
+  already believes, for `Railway Embankment Road` running through 28 villages.
+- **A name that is only the kind of thing it is names nothing.** The map holds
+  a mandir called *Mindir*, a church called *Lutheran*, and buildings called
+  *Temple*, *Masjid* and *Library*. Each is real and none is a name — and the
+  matcher reads `temple` as **Tempie** and `falls` as **Wales**. 50 refused.
+- **Four letters, measured on what was typed.** The ampersand becomes a word,
+  and that turned `GT&T` into `gt and t` — six letters past a four-letter
+  floor when the thing somebody typed was three. *A rule a normalisation can
+  talk its way out of is not a rule.*
+- **An abbreviation in brackets is not part of the name.** The map holds
+  *Guyana Revenue Authority (GRA)* in Georgetown and *Guyana Revenue
+  Authority* in Canje. While the brackets became words the first was filed
+  under a different name, so the plain one had exactly **one** place in the
+  book — the Berbice one — and a passenger in Georgetown naming the GRA was
+  quoted **$11,000 to Canje** with nothing on the message to say it was wrong.
+  Dropped, both are one name with two places, and the shop asks which.
+
+#### What it does not do
+
+- **It does not learn.** The street index lives in the database because every
+  finished delivery is a street and a village that were right, and a count
+  outranks a line from a map. Nothing writes to this book; it is read from the
+  CSV and that is all. The column for a count is not there to be filled in
+  later — there is no table.
+- **A landmark in two villages is never priced silently.** There is more than
+  one Bush Lot school. 46 names mean more than one place, and those are put to
+  the passenger as taps; choosing between them in code would be a guess with a
+  car on the end of it.
+- **A landmark typed as a DESTINATION gets no tap question.** The base's
+  interception asks "which area?" for a pickup only, which is what the street
+  book does too — the question is built out of the pickup-area ids. A
+  destination still prices correctly whenever the book names one village.
+- **The map's coverage is the map's.** Queen's College is not in
+  OpenStreetMap under that name, and Suddie Police Station is on the Essequibo
+  coast, which the tiles do not cover. A famous building missing from the book
+  is a gap in the map, not a fault here.
+
+**The guard on all of it is the read-back.** A fare never goes out without the
+village on the message: the quote names both ends, and the booking card names
+where the chauffeur is being sent. A passenger who sees *West Canje* when they
+meant Georgetown can say so before anybody drives anywhere.
+
 ### The card that cannot be taken back
 
 Asked after the pickup fix: when a passenger changes the trip before a

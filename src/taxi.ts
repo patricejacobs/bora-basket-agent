@@ -20,6 +20,7 @@
 import { config, money } from './config.ts';
 import { fareBetween, findZone } from './zones.ts';
 import { nearestPlace } from './place-coords.ts';
+import { placeOfLandmark } from './landmark-memory.ts';
 
 /**
  * What the shop charges for a trip, from the same tariff as everything else.
@@ -63,6 +64,35 @@ export function priceableEnd(
 ): { place: string; fromPin: boolean } {
   const said = (words ?? '').trim();
   if (said && findZone(said).kind === 'found') return { place: said, fromPin: false };
+
+  // A LANDMARK the map knows, before the pin and before giving up.
+  //
+  // "Brickdam Police Station" is not in the tariff and never will be, and the
+  // words are perfectly clear about where somebody is standing. The map
+  // knows the building and the importer has already worked out which
+  // village it stands in, so the trip is priced from there.
+  //
+  // Above the pin on purpose. A name somebody typed is better evidence than
+  // the nearest village to a dropped pin: the pin may be the kerb outside,
+  // and it may be a point they slid across a map while looking for their
+  // own street.
+  //
+  // Below the TARIFF, which is not merely an ordering preference. Of the
+  // 196 landmark names where the two books disagree, 181 are the tariff
+  // reading a village spelled out in the name - Annandale Primary School is
+  // in Annandale - and the tariff is right in those, because this book
+  // places a building by its nearest MARKER and a school near a village
+  // boundary takes the neighbour's. The book answers where the tariff is
+  // silent, which is the 585 names with no village in them at all.
+  //
+  // Only when the book names ONE village. There is more than one Bush Lot
+  // school, and choosing between them here would be a guess with a car on
+  // the end of it; those are asked about instead.
+  if (said) {
+    const landmark = placeOfLandmark(said);
+    if (landmark) return { place: landmark, fromPin: false };
+  }
+
   if (!pin) return { place: said, fromPin: false };
 
   const near = nearestPlace(pin);

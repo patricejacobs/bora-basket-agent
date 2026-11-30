@@ -21,14 +21,112 @@
  * No key and no account: Overpass is free. It is somebody's donated
  * server, so this asks in a handful of large tiles rather than a thousand
  * small ones, and waits between them.
+ *
+ * It writes a SECOND book the same way: the civic landmarks. A passenger
+ * says "the Brickdam Police Station" or "Queen's College" far more readily
+ * than they recite a lot number, and the tariff holds neither. Every tile
+ * here already knows its markers, its reach and which side of the border
+ * it is on, so the landmarks are one more question per tile rather than a
+ * second importer that would drift out of step with this one.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { findZone, tariff } from './zones.ts';
+import { findZone, plain, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
+import { landmarkKey, namesOnlyItsKind } from './landmark-memory.ts';
 
 const OUT = path.resolve('./data/streets.csv');
+const CIVIC_OUT = path.resolve('./data/landmarks.csv');
+
+/**
+ * The things a passenger names instead of an address.
+ *
+ * OpenStreetMap holds 7,725 named features inside Guyana across 294 kinds,
+ * and most of them are no use here. `shop=yes` (282 of them), `office=company`
+ * (178) and `tourism=viewpoint` (540, which looks like a bulk import) are
+ * barely names; a hairdresser is not what somebody stands outside waiting
+ * for a car.
+ *
+ * These are. They are where people actually go, their names are stable, and
+ * they are the names said out loud: the school, the hospital, the station,
+ * the church, the market, the stelling, the ministry. Commercial tags stay
+ * out until somebody asks for one.
+ */
+const CIVIC: { tag: string; values: string[] }[] = [
+  {
+    tag: 'amenity',
+    values: [
+      // learning
+      'school', 'college', 'university', 'kindergarten', 'library',
+      // medicine
+      'hospital', 'clinic', 'doctors', 'pharmacy', 'dentist',
+      // the state
+      'police', 'fire_station', 'courthouse', 'townhall', 'prison', 'post_office',
+      // worship, which in Guyana is church, mosque and mandir alike
+      'place_of_worship', 'community_centre',
+      // getting about, and the two errands everybody runs
+      'bus_station', 'ferry_terminal', 'marketplace', 'fuel', 'bank',
+    ],
+  },
+  { tag: 'office', values: ['government'] },
+  { tag: 'aeroway', values: ['aerodrome'] },
+  { tag: 'leisure', values: ['stadium', 'sports_centre'] },
+];
+
+/** One Overpass question for every civic kind in a tile. */
+const civicQuery = (box: string): string =>
+  `[out:json][timeout:120];(` +
+  CIVIC.map((c) => {
+    const any = `^(${c.values.join('|')})$`;
+    return (
+      `node["${c.tag}"~"${any}"]["name"](${box});` +
+      `way["${c.tag}"~"${any}"]["name"](${box});`
+    );
+  }).join('') +
+  `);out tags center;`;
+
+/** Which of the tags above this feature was kept for, for a person reading the CSV. */
+function civicKind(tags: Record<string, string>): string {
+  for (const c of CIVIC) {
+    const had = tags[c.tag];
+    if (had && c.values.includes(had)) return `${c.tag}=${had}`;
+  }
+  return '';
+}
+
+/**
+ * A landmark name may not be a village name.
+ *
+ * This is the fault that priced Main Street as Tain, pointed the other way.
+ * The tariff's matcher folds consonants and allows a letter of difference
+ * per seven, so a 2,000-name landmark book handed to it before the villages
+ * would start answering for them: a shop called Hope, a school called
+ * Kitty, and every fare from that village goes wrong.
+ *
+ * So a landmark whose whole name IS a place the tariff carries is refused
+ * outright. The village keeps its name. The same exception the street strip
+ * has, and for the same reason.
+ */
+const isAVillageName = (name: string): boolean => {
+  const found = findZone(name);
+  return found.kind === 'found' && plain(found.match.place) === plain(name);
+};
+
+/**
+ * A name that means too many places means nothing.
+ *
+ * `Health Center`, `Police Station`, `Nursery School`, `Ferry Terminal` -
+ * real entries on the map, worth nothing to a passenger, because there is
+ * one in every village and the name does not say which. Rather than keep a
+ * hand-written list of junk, the book itself decides: a name found in more
+ * than three places is not a landmark, it is a kind of building.
+ *
+ * The street index already believes this - `TOO_MANY_PLACES` is the same
+ * rule, for `Railway Embankment Road` running through 28 villages - so this
+ * is the shop's existing judgement applied to a second book, not a new one.
+ */
+const TOO_MANY_PLACES = 3;
 
 /**
  * Where to ask. The coast the shop serves, in tiles small enough that
@@ -346,8 +444,11 @@ for (const w of borderWays) {
 console.log(`  border: ${borderWays.length} way(s), ${borderEdge.length} points`);
 
 const found = new Map<string, { street: string; place: string; km: number }>();
+const civicFound = new Map<string, { name: string; kind: string; place: string; km: number }>();
 let streetsSeen = 0;
 let placesSeen = 0;
+let civicSeen = 0;
+const civicRefused = { village: 0, kindOnly: 0, unplaced: 0, short: 0, abroad: 0 };
 
 for (const tile of TILES) {
   const box = `${tile.south},${tile.west},${tile.north},${tile.east}`;
@@ -362,6 +463,7 @@ for (const tile of TILES) {
     `[out:json][timeout:90];way["highway"]["name"](${box});out tags center;`,
     `${slug}-streets`,
   );
+  const civic = await ask(civicQuery(box), `${slug}-civic`);
   await wait(1500);
 
   // Nothing across the national border, either as a place or as a street.
@@ -478,7 +580,64 @@ for (const tile of TILES) {
     if (!had || best.km < had.km) found.set(id, { street: key, place: best.place, km: best.km });
   }
 
-  console.log(`${markers.length} places · ${streets.length} ways`);
+  // And the landmarks, placed exactly as the streets were: the nearest
+  // marker that is within ITS OWN reach. A school half a kilometre from the
+  // Kitty marker is in Kitty, and one nine kilometres from everything is in
+  // nothing and is left out rather than guessed at.
+  for (const c of civic) {
+    const name = c.tags?.name?.trim();
+    const at = where(c);
+    if (!name || !at) continue;
+    if (foreign(at)) {
+      civicRefused.abroad += 1;
+      continue;
+    }
+    civicSeen += 1;
+
+    // Too short to be a name anybody would type, and too short for the
+    // matcher to be safe about: 'GTT' and 'Gt&t' are both on the map.
+    if (name.replace(/[^a-z0-9]/gi, '').length < 4) {
+      civicRefused.short += 1;
+      continue;
+    }
+    if (isAVillageName(name)) {
+      civicRefused.village += 1;
+      continue;
+    }
+    // A name that is only the kind of thing it is: a mandir called Mindir,
+    // a church called Lutheran. There is one in every village and the word
+    // does not say which.
+    if (namesOnlyItsKind(landmarkKey(name))) {
+      civicRefused.kindOnly += 1;
+      continue;
+    }
+
+    let best: { place: string; km: number } | null = null;
+    for (const m of markers) {
+      const d = km(at, m.at);
+      if (d > m.reach) continue;
+      if (!best || d < best.km) best = { place: m.place, km: d };
+    }
+    if (!best) {
+      civicRefused.unplaced += 1;
+      continue;
+    }
+
+    const id = `${landmarkKey(name)}|${best.place}`;
+    if (!id.startsWith('|')) {
+      const had = civicFound.get(id);
+      if (!had || best.km < had.km) {
+        civicFound.set(id, {
+          name: landmarkKey(name),
+          kind: civicKind(c.tags ?? {}),
+          place: best.place,
+          km: best.km,
+        });
+      }
+    }
+  }
+
+  console.log(`${markers.length} places · ${streets.length} ways · ${civic.length} landmarks`);
 }
 
 const rows = [...found.values()].sort((a, b) =>
@@ -501,6 +660,52 @@ console.log('');
 console.log(`  ${streetsSeen} named ways on the map, ${placesSeen} markers the tariff carries.`);
 console.log(`  ${rows.length} street-and-place pairs written to ${OUT}`);
 console.log(`  ${streetsWithTwo.size} street name(s) occur in more than one place — the shop will ask.`);
+// --------------------------------------------------------------- landmarks
+
+// A name in more than three places is a kind of building, not a landmark.
+// Counted across the whole country rather than per tile, because that is
+// where `Health Center` repeats.
+const civicRows = [...civicFound.values()];
+const spread = new Map<string, number>();
+for (const r of civicRows) spread.set(r.name, (spread.get(r.name) ?? 0) + 1);
+const tooWide = [...spread.entries()].filter(([, n]) => n > TOO_MANY_PLACES);
+const civicKept = civicRows
+  .filter((r) => (spread.get(r.name) ?? 0) <= TOO_MANY_PLACES)
+  .sort((a, b) => (a.name === b.name ? a.km - b.km : a.name.localeCompare(b.name)));
+
+fs.writeFileSync(
+  CIVIC_OUT,
+  [
+    'landmark,kind,place,km_from_marker',
+    ...civicKept.map((r) => `${r.name},${r.kind},${r.place},${r.km.toFixed(2)}`),
+  ].join('\n') + '\n',
+  'utf8',
+);
+
+const civicWithTwo = new Set(
+  civicKept.filter((r) => (spread.get(r.name) ?? 0) > 1).map((r) => r.name),
+);
+
+console.log('');
+console.log(`  ${civicSeen} civic landmark(s) on the map inside the tiles.`);
+console.log(
+  `  refused: ${civicRefused.unplaced} outside every marker's reach, ` +
+    `${civicRefused.village} named after a village the tariff prices, ` +
+    `${civicRefused.kindOnly} named only after the kind of thing they are, ` +
+    `${civicRefused.short} too short to be a name, ` +
+    `${civicRefused.abroad} across the border.`,
+);
+if (tooWide.length > 0) {
+  const say = tooWide.sort((a, b) => b[1] - a[1]);
+  console.log(
+    `  ${say.length} name(s) dropped for meaning more than ${TOO_MANY_PLACES} places: ` +
+      say.slice(0, 6).map(([n, c]) => `${n} (${c})`).join(', ') +
+      (say.length > 6 ? ', ...' : ''),
+  );
+}
+console.log(`  ${civicKept.length} landmark-and-place pairs written to ${CIVIC_OUT}`);
+console.log(`  ${civicWithTwo.size} landmark name(s) occur in more than one place — the shop will ask.`);
+
 console.log('');
 console.log('  Nothing is applied. Read it, then commit it: the shop loads it at boot');
 console.log('  for streets nobody has delivered to yet, and a real delivery outranks it.');

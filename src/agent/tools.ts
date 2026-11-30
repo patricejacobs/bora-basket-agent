@@ -8,6 +8,7 @@ import {
   reofferAfterChange,
 } from '../dispatch.ts';
 import { pickupLooksWrong, askWhichArea } from '../taxi-pickup.ts';
+import { areasForLandmark } from '../landmark-memory.ts';
 import { noteCarGoingOut, carDueNear, comingFreeMessage } from '../return-leg.ts';
 import { placeFacts, describeWhere } from '../where-is.ts';
 import { quoteTrip, quoteMessage } from '../taxi-quote.ts';
@@ -1684,7 +1685,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       const street = asString(input.street).trim();
       if (!street) return fail('Pass the street as they wrote it.');
 
-      const places = repo.areasForStreet(street);
+      // Both books. The tool is named for streets because that is what it
+      // held when it was written; a customer asking "where is queens
+      // college" is asking it the same question.
+      const asLandmark = areasForLandmark(street);
+      const places = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(street);
 
       // Nothing invented, and the base says so rather than reaching for a
       // guess. A street nobody has driven to and no map carries is a
@@ -2745,7 +2750,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           // a village that were right. Asking a regular which ward their
           // own street is in, when an associate went there last Tuesday,
           // is the base forgetting in front of them.
-          const known = repo.areasForStreet(pickupAddress);
+          // The landmark book first, then the streets the base has
+          // driven to. A police station is in neither the tariff nor the
+          // street index, and it is the thing a passenger says.
+          const asLandmark = areasForLandmark(pickupAddress);
+          const known = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(pickupAddress);
           if (known.length === 0) repo.noteStreetMiss(pickupAddress);
           if (known.length > 0) {
             repo.notePickupAsked(ctx.phone);

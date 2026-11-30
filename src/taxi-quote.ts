@@ -21,6 +21,7 @@
  * another.
  */
 import { findZone, fareBetween } from './zones.ts';
+import { placeOfLandmark } from './landmark-memory.ts';
 import { money } from './config.ts';
 import { t, type Language } from './language.ts';
 
@@ -52,6 +53,43 @@ export function quoteTrip(fromText: string, toText: string): TripQuote {
   };
   if (!said.from) return { kind: 'need_end', end: 'from' };
   if (!said.to) return { kind: 'need_end', end: 'to' };
+
+  // A landmark at either end, read ONLY where the tariff has no answer.
+  //
+  // `priceableEnd` does this for a booking; this is the same thing for the
+  // QUESTION, which takes a different road through the code. A passenger
+  // asking "how much from the Brickdam Police Station to Georgetown" is
+  // asking about a trip the shop can price, and answering "that is not a
+  // place I know" about a police station is the base forgetting in front of
+  // them.
+  //
+  // AFTER the tariff, which I had the wrong way round and measured. Of the
+  // 196 landmark names where the two books disagree, 181 are the tariff
+  // reading a village that is spelled out in the name - Annandale Primary
+  // School is in Annandale - and in those the tariff is right and the
+  // landmark book is wrong, because the book places a building by its
+  // nearest MARKER and a school near a village boundary takes the
+  // neighbour's. Reading the book first would have made 181 answers worse
+  // to rescue nine.
+  //
+  // So the book answers where the tariff is silent, which is the 585 names
+  // with no village in them at all: St Stanislaus College, Bourda Market, the
+  // Kingdom Hall. That is where it was always going to earn its keep, and
+  // there is no disagreement there to lose.
+  //
+  // The nine the tariff gets wrong - "aum sai ram" priced as Rome, "berbice
+  // high school" as Nigg - are the matcher reaching, which is the same
+  // pre-existing fault as Main Street being priced as Tain. That is about
+  // the spelling allowance and is not this book's to fix.
+  //
+  // The words are replaced rather than carried alongside, because what this
+  // returns is read back as the two ends of the trip and the village is the
+  // thing the figure belongs to. A booking keeps the typed words - they are
+  // what the driver is told to look for.
+  const asPlace = (text: string): string =>
+    findZone(text).kind === 'found' ? text : placeOfLandmark(text) ?? text;
+  said.from = asPlace(said.from);
+  said.to = asPlace(said.to);
 
   const from = findZone(said.from);
   const to = findZone(said.to);
