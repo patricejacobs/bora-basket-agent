@@ -566,6 +566,54 @@ export function offerTo(orderNo: string, phone: string): JobOffer | null {
   );
 }
 
+/* ------------------------------------------- a pin that arrives late */
+
+/**
+ * The taxi this passenger is on right now, if the pin they just sent can
+ * still help it.
+ *
+ * `book_taxi` copies the draft's pickup pin onto the order at the moment of
+ * booking and then clears the draft, so a pin that arrives AFTERWARDS went to
+ * a fresh draft and never reached the job the chauffeur is holding. The card
+ * said "No pin from them" about a pin the shop had in its hand - reported
+ * from the live base on TXI-00054, where a Kingston pin was sent and the
+ * driver was told there was none.
+ *
+ * Worse than losing it: the pin sat in the new draft, ready to become the
+ * PICKUP of this passenger's next trip. One late pin could mislocate two
+ * journeys.
+ *
+ * Only while it can still be acted on. Once somebody has been collected, a
+ * pin for where they were standing is history.
+ */
+export function taxiAwaitingItsPin(phone: string): OrderRecord | null {
+  const row = db
+    .prepare(
+      `SELECT order_no AS orderNo FROM orders
+        WHERE phone = ? AND kind = 'taxi'
+          AND status IN ('pending', 'confirmed')
+          AND (pickup_lat IS NULL OR pickup_lng IS NULL)
+        ORDER BY id DESC LIMIT 1`,
+    )
+    .get(phone.replace(/[^0-9]/g, '')) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return findOrder(String(row.orderNo ?? ''));
+}
+
+/**
+ * Puts the pin on the trip, which is where it was always meant to go.
+ *
+ * The ADDRESS is untouched. The words are what the chauffeur was sent to look
+ * for and what priced the journey; this adds the exact spot beneath them, the
+ * same as a pin that had arrived before the booking.
+ */
+export function pinTaxiPickup(orderNo: string, pin: { latitude: number; longitude: number }): void {
+  db.prepare(
+    `UPDATE orders SET pickup_lat = ?, pickup_lng = ?, updated_at = ? WHERE order_no = ?`,
+  ).run(pin.latitude, pin.longitude, nowIso(), orderNo);
+  recordEvent(orderNo, 'pin updated', '', 'the exact pickup spot, sent after booking');
+}
+
 /**
  * Moves where a trip starts from.
  *

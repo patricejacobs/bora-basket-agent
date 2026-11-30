@@ -1507,6 +1507,54 @@ fair question, but note the chains cannot work by name either way: the
 more-than-three-places rule dropped `guyoil` (16), `republic bank` (11) and
 `shell` (6), so *"the GuyOil"* can never identify a branch on its own.
 
+### A pin that arrived after the booking
+
+Reported from the live base on **TXI-00054**: a pin was sent for Kingston and
+the chauffeur's card said **"No pin from them"**.
+
+`book_taxi` copies the draft's pickup pin onto the order at the moment of
+booking and then clears the draft. **A pin arriving afterwards went to a fresh
+draft and never reached the job anybody was holding.** The spot ask carries a
+**Skip** button, so booking without a pin is an ordinary supported path — and a
+passenger who then sends the location they were asked for is doing exactly as
+they were told.
+
+**Worse than losing it.** The pin sat in the new draft, ready to become the
+pickup of that passenger's *next* trip. One late pin could mislocate two
+journeys.
+
+#### The same lesson, already written down on the other end
+
+`setOrderPin` carries it for the **delivery** pin, in as many words:
+
+> *left unmarked, it was stored, hidden, and the associate was told ⚠️ NO PIN
+> while the door sat on the record*
+
+It was never carried to the pickup.
+
+#### What it does now
+
+A pin arriving while the passenger has a taxi still `pending` or `confirmed`
+with no pickup pin goes **onto that trip**, the chauffeur holding it is told,
+and — because anything a customer says is read back — the passenger is told it
+landed and on which trip:
+
+```
+📍 Got it — that spot is on *TXI-00057* now. Whoever takes it will come to
+the pin rather than hunt around Kingston.
+```
+
+Only while it can still be acted on: once somebody has been collected, a pin
+for where they were standing is history.
+
+#### And the first version of that message was a lie
+
+It said *"your chauffeur has been told"* **whatever happened** — and
+`tellDriverOfNewPickup` returns false while the job is unaccepted, because
+there is no chauffeur to tell. Telling a passenger something that is not yet
+true is the fault being fixed, one layer down. There are two lines now and the
+handler picks the one that is true, which a check asserts.
+
 ### A queue they were never in, and then a second apology
 
 Reported from the live base: *"Sorry — that one has just been taken. You are

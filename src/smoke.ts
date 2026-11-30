@@ -9001,6 +9001,79 @@ section('What a delivery costs, by where it goes');
     loadLandmarksFromDisk();
   }
 
+  /* --- a pin that arrives after the booking -------------------------- */
+
+  // Reported from the live base on TXI-00054: a pin was sent for Kingston and
+  // the chauffeur's card said "No pin from them".
+  //
+  // book_taxi copies the draft's pickup pin onto the order at the moment of
+  // booking and then clears the draft, so a pin arriving AFTERWARDS went to a
+  // fresh draft and never reached the job anybody holds. The spot ask carries
+  // a Skip button, so booking without a pin is an ordinary path - and a
+  // passenger who then sends the location they were asked for is doing
+  // exactly as they were told.
+  //
+  // Worse than losing it: the pin sat in the new draft, ready to become the
+  // pickup of this passenger's NEXT trip. One late pin could mislocate two
+  // journeys.
+  //
+  // `setOrderPin` already carries this lesson for the DELIVERY end, in as many
+  // words - "it was stored, hidden, and the associate was told NO PIN while
+  // the door sat on the record". It was never carried to the pickup.
+  {
+    const rider = '5926017001';
+    const { db: store } = await import('./db/index.ts');
+    const { taxiOfferCard: card } = await import('./dispatch.ts');
+    const { handleIncoming: asRider } = await import('./conversation.ts');
+    store.prepare(`DELETE FROM orders WHERE phone = ?`).run(rider);
+    repo.clearParcelDraft(rider);
+    repo.clearTaxiPicks(rider);
+    repo.chooseLanguage(rider, 'en');
+    repo.setService(rider, 'taxi');
+
+    const trip = repo.createTaxiJob({
+      phone: rider, fare: 500, passengerName: 'Devi', passengerPhone: rider,
+      pickup: null, pickupAddress: 'Kingston', destination: null,
+      destinationAddress: 'Grove', note: '', wantedAt: '', wantedNote: '',
+    });
+    check('a booking made without a pin says so on the card',
+      /No pin from them/.test(card(repo.findOrder(trip.orderNo)!)),
+      card(repo.findOrder(trip.orderNo)!).slice(0, 200));
+
+    const answered = await asRider({
+      phone: rider, text: '', channel: 'smoke',
+      location: { latitude: 6.8232, longitude: -58.1626 },
+    } as never);
+
+    // THE PIN GOES ON THE TRIP, not into the next one's draft.
+    const now = repo.findOrder(trip.orderNo)!;
+    check('a pin sent after booking lands on that booking',
+      now.pickup?.latitude !== null && Math.abs((now.pickup?.latitude ?? 0) - 6.8232) < 0.001,
+      JSON.stringify(now.pickup));
+    check('and the card stops denying it',
+      /Click the link below for the pickup/.test(card(now)), card(now).slice(0, 220));
+    // And nothing is left behind to mislocate the NEXT trip.
+    check('and nothing is left in the draft for the next trip',
+      repo.getParcelDraft(rider).pickup === null,
+      JSON.stringify(repo.getParcelDraft(rider).pickup));
+
+    // READ BACK, not taken in silence: somebody who sends a pin and hears
+    // nothing has no way to know it arrived.
+    const said = answered.map((m) => ('text' in m ? m.text : '')).join(' ');
+    check('the passenger is told it landed, and on which trip',
+      said.includes(trip.orderNo), said.slice(0, 160));
+    // And told the TRUE one of the two. tellDriverOfNewPickup returns false
+    // while the job is unaccepted, and "your chauffeur has been told" with no
+    // chauffeur on it is the same fault one layer down.
+    check('and not told a chauffeur was warned when none holds it',
+      !/chauffeur has been told/.test(said), said.slice(0, 160));
+
+    store.prepare(`DELETE FROM orders WHERE phone = ?`).run(rider);
+    repo.clearParcelDraft(rider);
+    repo.clearTaxiPicks(rider);
+    repo.resetConversation(rider);
+  }
+
   /* --- a queue they were never in ----------------------------------- */
 
   // Reported from the live base: "sorry, that one has just been taken - you

@@ -52,7 +52,7 @@ import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-
 import { areasForLandmark } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
-import { pinTheNewAddress } from './dispatch.ts';
+import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
 import {
   ADDR_PIN,
   ADDR_SKIP,
@@ -1518,6 +1518,61 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // asked for the pickup, was given it, and filed it as the far end —
       // which is how a Beterverwagting pin and the word "Timehri" sat in one
       // booking without ever being compared: they were never the same end.
+      // A PIN THAT ARRIVES AFTER THE BOOKING belongs to the booking.
+      //
+      // Reported from the live base on TXI-00054: a Kingston pin was sent and
+      // the chauffeur's card said "No pin from them". `book_taxi` copies the
+      // draft's pin onto the order at the moment of booking and then clears
+      // the draft, so a pin that comes afterwards went to a FRESH draft and
+      // never reached the job anybody is holding. The spot ask carries a Skip
+      // button, so booking without a pin is an ordinary path — and a
+      // passenger who then sends the location they were asked for is doing
+      // exactly as they were told.
+      //
+      // Worse than losing it: the pin sat in the new draft, ready to become
+      // the pickup of this passenger's NEXT trip. One late pin could
+      // mislocate two journeys.
+      //
+      // `setOrderPin` already carries this lesson for the DELIVERY end, in as
+      // many words — "left unmarked, it was stored, hidden, and the associate
+      // was told NO PIN while the door sat on the record". It was never
+      // carried to the pickup.
+      //
+      // And it is READ BACK, not taken in silence: the passenger is told the
+      // chauffeur has it, because somebody who sends a pin and hears nothing
+      // has no way to know whether it arrived.
+      {
+        const waiting = repo.taxiAwaitingItsPin(msg.phone);
+        if (waiting) {
+          repo.pinTaxiPickup(waiting.orderNo, msg.location);
+          const told = await tellDriverOfNewPickup(waiting.orderNo).catch((err: unknown) => {
+            console.error('[taxi] could not pass the late pin to the chauffeur:', err);
+            return false;
+          });
+          console.log(
+            `[taxi] ${msg.phone} pinned ${waiting.orderNo} after booking ` +
+              `${formatCoordinates(msg.location)} (driver told: ${told})`,
+          );
+          return shopAnswered(
+            msg,
+            [
+              {
+                kind: 'text',
+                // Which of the two is true, rather than the flattering
+                // one. `tellDriverOfNewPickup` returns false when nobody
+                // holds the job yet, and "your chauffeur has been told" with
+                // no chauffeur on it is the same fault one layer down.
+                text: t(told ? 'spot_late' : 'spot_late_waiting', lang, {
+                  order: waiting.orderNo,
+                  where: waiting.pickup?.address || waiting.address || '',
+                }),
+              },
+            ],
+            '(sent their location)',
+          );
+        }
+      }
+
       const picks = repo.taxiPicks(msg.phone);
       void picks;
       const held = repo.getParcelDraft(msg.phone).pickup;
