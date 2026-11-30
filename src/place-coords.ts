@@ -20,13 +20,15 @@
  * Loaded once, at first use. Nothing writes here; to fill a gap, pin the
  * village and re-run the geocoder.
  */
-import { findZone } from './zones.ts';
+import { findZone, tariff, stretchOfBand } from './zones.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
 export type Point = { latitude: number; longitude: number };
 
 let loaded: Map<string, Point> | null = null;
+
+let refused: string[] = [];
 
 const readCsv = (file: string, latAt: number, lngAt: number, statusAt: number): [string, Point][] => {
   const out: [string, Point][] = [];
@@ -94,8 +96,85 @@ function all(): Map<string, Point> {
   for (const [place, point] of readCsv('./data/places-found.csv', 3, 4, -1)) {
     if (!map.has(place.toLowerCase())) map.set(place.toLowerCase(), point);
   }
-  loaded = map;
+  loaded = inTheRightPartOfTheCountry(map);
+  return loaded;
+}
+
+/**
+ * How far a coordinate may be from anything on its OWN stretch of road.
+ *
+ * Measured rather than chosen. Of the 425 located places, exactly one sits
+ * more than 40 km from its nearest neighbour on its own stretch, and the
+ * next worst is Moblissa at 27.7 km - which is honest, because Moblissa
+ * really is the far end of the Linden highway. So 40 km catches the fault and
+ * nothing legitimate.
+ */
+const WRONG_PART_OF_THE_COUNTRY_KM = 40;
+
+/**
+ * Refuses a coordinate that is in the wrong half of Guyana.
+ *
+ * The sources above are tried in order and the first one with a usable row
+ * wins. That fall-through is how a village ends up holding a same-named
+ * place's position: the audit file marks the one it could not find as
+ * `missing`, this skips it, and the NEXT file offers a node of the same name
+ * from a survey two hundred kilometres away.
+ *
+ * It happened twice in one day. Belle Vue is a West Bank Demerara row and was
+ * located on the West Coast of Berbice, 66 km off. Sisters is a West Bank row
+ * at $4,000 and was located beside the Sisters in Berbice - 90 km from
+ * anything on the West Bank, and close enough to New Amsterdam that a pin
+ * dropped there came back as Sisters at 0.3 km. A passenger in Berbice would
+ * have been priced a West Bank fare.
+ *
+ * So a coordinate now has to be NEAR SOMETHING ON ITS OWN ROAD, and one that
+ * is not is refused and named. 40 km is loose on purpose - it catches the
+ * wrong half of the country and leaves judgement about anything tighter to a
+ * person. Belle Vue at 66 km would have been caught; a 30 km version of this
+ * mistake still would not be, and saying so is part of shipping it.
+ */
+function inTheRightPartOfTheCountry(map: Map<string, Point>): Map<string, Point> {
+  const onStretch = new Map<string, { at: Point; stretch: string }[]>();
+  for (const z of tariff()) {
+    const at = map.get(z.place.toLowerCase());
+    if (!at) continue;
+    const stretch = stretchOfBand(z.zone);
+    const seen = onStretch.get(stretch) ?? [];
+    seen.push({ at, stretch });
+    onStretch.set(stretch, seen);
+  }
+
+  refused = [];
+  for (const z of tariff()) {
+    const key = z.place.toLowerCase();
+    const at = map.get(key);
+    if (!at) continue;
+    const stretch = stretchOfBand(z.zone);
+    const others = (onStretch.get(stretch) ?? []).filter((o) => o.at !== at);
+    if (others.length === 0) continue; // nothing to measure against.
+    let best = Infinity;
+    for (const o of others) {
+      const km = straightKm(at, o.at);
+      if (km < best) best = km;
+    }
+    if (best > WRONG_PART_OF_THE_COUNTRY_KM) {
+      refused.push(`${z.place} (${best.toFixed(0)} km from anything on the ${stretch})`);
+      map.delete(key);
+    }
+  }
+
+  if (refused.length > 0) {
+    console.log(
+      `[places] ${refused.length} coordinate(s) refused for being in the wrong part of ` +
+        `the country: ${refused.join(', ')}`,
+    );
+  }
   return map;
+}
+
+/** What the last load refused, and how far out it was. */
+export function coordinatesRefused(): string[] {
+  return [...refused];
 }
 
 /** Where a tariff place is, or null when nobody has placed it confidently. */

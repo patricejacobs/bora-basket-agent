@@ -8191,6 +8191,40 @@ section('What a delivery costs, by where it goes');
     check('and Goed Intent is the West Bank one, not either East Coast one',
       intent !== null && intent.longitude < -58.1, JSON.stringify(intent));
 
+    // SISTERS WAS IN THE WRONG HALF OF GUYANA, and the pin path made it a
+    // live mispricing rather than an untidy row.
+    //
+    // Sisters is a West Bank Demerara row at $4,000 whose village has no node
+    // on the map. The only Sisters is a town in Berbice, with its own post
+    // office, 90 km from anything on the West Bank — and place-coords.ts took
+    // it by FALL-THROUGH: the audit file marks the one it could not find as
+    // `missing`, so the loader skipped it and the next source offered a
+    // same-named node from a Berbice survey.
+    //
+    // A pin dropped beside that town came back as Sisters at 0.3 km, so a
+    // passenger standing in Berbice would have been priced a West Bank fare —
+    // $4,000 for a trip the tariff puts near $11,000.
+    //
+    // The same fall-through did it to Belle Vue this morning, 66 km off. So a
+    // coordinate now has to be near something on its own road, and one that
+    // is not is refused and NAMED rather than used.
+    const { coordinatesRefused, nearestPlace: whereIsThis } = await import('./place-coords.ts');
+    check('a coordinate in the wrong half of the country is refused',
+      coordsFor('Sisters') === null, JSON.stringify(coordsFor('Sisters')));
+    check('and named, with how far out it was',
+      coordinatesRefused().some((r) => r.startsWith('Sisters')),
+      JSON.stringify(coordinatesRefused()));
+    // The point of all of it: the pin no longer names a West Bank village for
+    // somebody standing in Berbice.
+    const inBerbice = whereIsThis({ latitude: 6.18, longitude: -57.55 });
+    check('a pin in Berbice is no longer answered with a West Bank village',
+      inBerbice !== null && inBerbice.place !== 'Sisters', JSON.stringify(inBerbice));
+    // And the guard is loose on purpose. 40 km catches the wrong half of the
+    // country; Moblissa at 27.7 km from Dora is the next worst and is honest,
+    // because Moblissa really is the far end of the Linden highway.
+    check('while a genuinely remote place keeps its coordinate',
+      coordsFor('Moblissa') !== null, JSON.stringify(coordsFor('Moblissa')));
+
     // THREE ARE STILL UNPLACED, and these are the honest ones.
     //
     // Canal Number One is a POLDER — a six-kilometre strip whose evidence
@@ -8198,7 +8232,7 @@ section('What a delivery costs, by where it goes');
     // source. Loo Creek has no node of that name and nothing named after it.
     // Grove has four nodes and not one of them on the East Bank its row
     // claims, which makes it a band question rather than a missing point.
-    for (const place of ['Canal Number One', 'Loo Creek', 'Grove']) {
+    for (const place of ['Canal Number One', 'Loo Creek', 'Grove', 'Sisters']) {
       check(`${place} is still honestly unplaced`, coordsFor(place) === null,
         JSON.stringify(coordsFor(place)));
     }

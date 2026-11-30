@@ -1246,6 +1246,46 @@ and not either of the two on the East Coast 30 km away.
 
 **`placesLocated` went 625 → 638. Unlocated: 16 → 3.**
 
+#### Sisters was in the wrong half of Guyana, and the pin made it a fare
+
+Sisters is a **West Bank Demerara** row at $4,000 whose village has **no node
+on the map**. The only Sisters is a town in **Berbice** — with its own post
+office — 90 km from anything on the West Bank.
+
+`place-coords.ts` had taken it by **fall-through**. Its sources are tried in
+order and the first usable row wins: the audit file marks the one it could not
+find as `missing`, the loader skips it, and the next source offers a
+same-named node from a Berbice survey.
+
+**That made it a live mispricing, not an untidy row.** A pin dropped beside the
+Berbice town came back as `Sisters` at **0.3 km**, so a passenger standing in
+Berbice would have been priced a West Bank fare — **$4,000 for a trip the
+tariff puts near $11,000.** A pin there now answers *Stanleytown Canje*, 6.5 km.
+
+The same fall-through did it to **Belle Vue** the same morning, 66 km off. So a
+coordinate now has to be **near something on its own road**:
+
+> Of the 425 located places, exactly one sat more than 40 km from its nearest
+> neighbour on its own stretch. The next worst is **Moblissa at 27.7 km**,
+> which is honest — Moblissa really is the far end of the Linden highway.
+
+40 km catches the fault and nothing legitimate, and a coordinate that fails is
+**refused and named** rather than used:
+
+```
+[places] 1 coordinate(s) refused for being in the wrong part of the country:
+Sisters (90 km from anything on the West Bank)
+```
+
+**The guard is loose on purpose, and that is worth stating plainly: Belle Vue
+at 66 km would have been caught, and a 30 km version of this mistake still
+would not be.** It is a backstop against the wrong half of the country, not a
+substitute for checking a coordinate against its stretch.
+
+One thing it leaves behind: **the Berbice Sisters is a real town the tariff
+does not price at all.** It has a post office and the map holds it. That is a
+missing village, which is different work from a wrong coordinate.
+
 #### And three are honestly unplaced
 
 - **`Canal Number One` is a polder** — a six-kilometre strip whose evidence
@@ -1253,6 +1293,8 @@ and not either of the two on the East Coast 30 km away.
 - **`Loo Creek`** has no node of that name and nothing named after it.
 - **`Grove`** has four nodes and not one on the East Bank its row claims,
   which makes it a band question rather than a missing point.
+- **`Sisters`** — the West Bank village has no node, and the Berbice town that
+  shares its name is 90 km off, as above.
 
 #### One thing the new coordinate exposed
 
