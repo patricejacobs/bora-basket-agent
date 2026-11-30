@@ -8155,12 +8155,50 @@ section('What a delivery costs, by where it goes');
       far !== null && far.latitude < 6.1 && far.longitude > -57.3,
       JSON.stringify(far));
 
-    // Six are still unplaced, and that is the honest state rather than a
-    // gap nobody has looked at: Canal Number One is a POLDER, a six-kilometre
-    // strip whose evidence spreads 3.3 km, and Goed Intent, Fairfield, Loo
-    // Creek, Meer Zorg and Dora are named by the tariff and by nothing on the
-    // map. A coordinate typed from memory is worse than a missing one.
-    for (const place of ['Canal Number One', 'Goed Intent', 'Fairfield', 'Dora']) {
+    // "NAMED BY THE TARIFF AND BY NOTHING ON THE MAP" was true of the
+    // spelling, not of the map.
+    //
+    // This block used to hold six, and the reasoning was sound — *a
+    // coordinate typed from memory is worse than a missing one* — but the
+    // search behind it compared plain text only. These are Dutch-origin names
+    // with several spellings each, and four of the six were on the map all
+    // along:
+    //
+    //   Fairfield    the map writes it "Fairfiled", letters swapped
+    //   Goed Intent  the map has the anglicised "Good Intent"
+    //   Dora         held inside "Dora Park", on the highway
+    //   Meer Zorg    held inside "Malgre Tout - Meer Zorgen", two adjacent
+    //                West Bank villages the map keeps under one name
+    //
+    // Found by searching the cache the way the TARIFF matches a name — by
+    // sound and by a letter of allowance — rather than by exact string.
+    for (const place of ['Fairfield', 'Dora', 'Meer Zorg', 'Goed Intent']) {
+      check(`${place} was on the map under another spelling`,
+        coordsFor(place) !== null, place);
+    }
+    // Each against the stretch its own row claims, which is the test that
+    // matters: Dora 3.2 km from Long Creek on the highway, Meer Zorg 1.6 km
+    // from Schoonord, Goed Intent 0.8 km from Belle Vue. Fairfield has
+    // nothing within 5 km — the tariff is thin there — and is taken on the
+    // name plus its four nearest priced places all being East Coast.
+    const dora = coordsFor('Dora');
+    check('and Dora is the one on the highway, not the Georgetown day care',
+      dora !== null && dora.latitude < 6.4, JSON.stringify(dora));
+    const meer = coordsFor('Meer Zorg');
+    check('and Meer Zorg is the West Bank one, not Meten-Meer-Zorg',
+      meer !== null && meer.longitude > -58.25, JSON.stringify(meer));
+    const intent = coordsFor('Goed Intent');
+    check('and Goed Intent is the West Bank one, not either East Coast one',
+      intent !== null && intent.longitude < -58.1, JSON.stringify(intent));
+
+    // THREE ARE STILL UNPLACED, and these are the honest ones.
+    //
+    // Canal Number One is a POLDER — a six-kilometre strip whose evidence
+    // spreads 3.3 km, so a single point would be a fiction whatever its
+    // source. Loo Creek has no node of that name and nothing named after it.
+    // Grove has four nodes and not one of them on the East Bank its row
+    // claims, which makes it a band question rather than a missing point.
+    for (const place of ['Canal Number One', 'Loo Creek', 'Grove']) {
       check(`${place} is still honestly unplaced`, coordsFor(place) === null,
         JSON.stringify(coordsFor(place)));
     }

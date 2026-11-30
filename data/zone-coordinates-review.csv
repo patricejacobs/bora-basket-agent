@@ -90,7 +90,7 @@ Belfield,East Coast far,3200,East Coast Demerara,6.74964,-57.96404,22.6,ok,"boun
 Bee Hive,East Coast far,3200,East Coast Demerara,6.72625,-57.94321,25.6,ok,"boundary/administrative 26km Bee Hive, Haslington - Grove, Demerara-Mahaica, Guyana [plain]"
 Unity,East Coast far,3200,East Coast Demerara,6.71398,-57.93184,27.2,ok,"boundary/administrative 27km Unity, Unity - Vereeniging, Demerara-Mahaica, Guyana [plain]"
 Lancaster,East Coast far,3500,East Coast Demerara,6.71048,-57.92913,27.7,ok,"boundary/administrative 28km Lancaster, Unity - Vereeniging, Demerara-Mahaica, Guyana [plain]"
-Fairfield,East Coast far,3500,East Coast Demerara,7.02996,-58.48544,43.7,CHECK,"place/hamlet 44km Fairfield, Huist T'Dieren, Good Hope-Pomona Village District [plain]"
+Fairfield,East Coast far,3500,East Coast Demerara,6.63123,-57.85616,39.1,corrected,"place/hamlet 44km Fairfield, Huist T'Dieren, Good Hope-Pomona Village District [plain]"
 Greenfield,East Coast far,3500,East Coast Demerara,6.72818,-57.93961,25.9,ok,"boundary/administrative 26km Greenfield, Haslington - Grove, Demerara-Mahaica, Guyana [plain]"
 Enterprise Gardens,East Coast far,3500,East Coast Demerara,,,,missing,"only shop/car: Car Care Enterprise Auto Sales, East Bank Road, Eccleston Ga"
 Cane Grove,East Coast far,3500,East Coast Demerara,6.63680,-57.92933,31.7,ok,"boundary/administrative 32km Cane Grove, Demerara-Mahaica, Guyana [plain]"
@@ -130,7 +130,7 @@ Craig,East Bank far,2800,East Bank Demerara,6.68746,-58.18153,13.5,corrected,"bo
 Soesdyke,East Bank far,3200,East Bank Demerara,6.54359,-58.23566,30.5,corrected,"boundary/administrative 30km Soesdyke, Soesdyke - Huist Coverden, Demerara-Mahaica, Guyan [plain]"
 Timehri,East Bank far,3800,East Bank Demerara,6.51086,-58.24774,34.3,ok,"boundary/administrative 34km Timehri, Soesdyke - Linden Highway - Timehri, Demerara-Mahai [plain]"
 Madewini,Highway,4000,East Bank Demerara,,,,missing,"only waterway/canal: Madewini Creek, Timehri, Soesdyke - Linden Highway - Timehri"
-Dora,Highway,4500,East Bank Demerara,,,,missing,"only amenity/school: Dora Play & Day Care, First Avenue, Eccleston Gardens, Eccle"
+Dora,Highway,4500,East Bank Demerara,6.32023,-58.23074,54.7,corrected,"only amenity/school: Dora Play & Day Care, First Avenue, Eccleston Gardens, Eccle"
 Kuru Kururu,Highway,4500,East Bank Demerara,6.53768,-58.20590,30.4,ok,"boundary/administrative 30km Kuru Kururu, Soesdyke - Linden Highway - Timehri, Demerara-M [plain]"
 Loo Creek,Highway,4500,East Bank Demerara,,,,missing,"only tourism/camp_site: seventh-Day Adventist Campsite Loo-Creek, Soesdyke-Linden Hi"
 Yarrowkabra,Highway,4500,East Bank Demerara,,,,missing,"only highway/unclassified: Tank Road Yarrowkabra, Hyde Park, Soesdyke - Linden Highway "
@@ -141,7 +141,7 @@ Stanleytown,West Bank near,2500,West Bank Demerara,6.73193,-58.20968,10.0,ok,"pl
 Pouderoyen,West Bank near,2500,West Bank Demerara,6.81080,-58.20638,5.1,ok,"boundary/administrative 5km Best - Klein Pouderoyen, Essequibo Islands, Guyana [plain]"
 Klien Pouderoyen,West Bank near,2500,West Bank Demerara,,,,missing,"only amenity/public_building: Guyana Micro-Projects Programme, Side Street, Malgre Tout - "
 Malgre Tout,West Bank near,2500,West Bank Demerara,6.79467,-58.18870,3.5,ok,"place/hamlet 3km Malgre Tout, Vreed-En-Hoop, Klien Pouderoyen-Best Local Gove [plain]"
-Meer Zorg,West Bank near,2600,West Bank Demerara,6.98484,-58.43284,36.0,CHECK,"place/village 36km Meer-Zorg, Wakenaam, Essequibo Islands, Guyana [plain]"
+Meer Zorg,West Bank near,2600,West Bank Demerara,6.78506,-58.21093,5.9,corrected,"place/village 36km Meer-Zorg, Wakenaam, Essequibo Islands, Guyana [plain]"
 Versailles,West Bank near,2800,West Bank Demerara,6.79200,-58.19278,4.0,ok,"place/hamlet 4km Versailles, Stanleytown, Goed Fortuin, Goed Fortuin Village  [plain]"
 Schoonord,West Bank near,2800,West Bank Demerara,6.77990,-58.19731,5.1,ok,"place/hamlet 5km Schoonord, Goed Fortuin, Goed Fortuin Village District, Esse [plain]"
 Goed Fortuin,West Bank near,2800,West Bank Demerara,6.78491,-58.19269,4.4,ok,"place/town 4km Goed Fortuin, Goed Fortuin Village District, Essequibo Islan [plain]"
@@ -154,7 +154,7 @@ Vive-la-Force,West Bank,3200,West Bank Demerara,6.67036,-58.19831,15.8,corrected
 Wales,West Bank,3500,West Bank Demerara,6.70766,-58.20412,12.1,ok,"place/hamlet 12km Wales, Good Intent, La Grange-Nismes Village District, Esseq [plain]"
 Belle Vue,West Bank,3500,West Bank Demerara,6.72129,-58.20614,13.0,corrected,"98km from town: Belle Vue, Enfield - New Doe Park, East Berbice-Corenty"
 Free and Easy,East Bank,2200,East Bank Demerara,6.65480,-58.20917,17.8,corrected,"place/village 37km Free and Easy, Wakenaam, Essequibo Islands, Guyana [plain]"
-Goed Intent,West Bank far,4000,West Bank Demerara,,,,missing,nothing found
+Goed Intent,West Bank far,4000,West Bank Demerara,6.71424,-58.20801,11.6,corrected,nothing found
 Sisters,West Bank far,4000,West Bank Demerara,,,,missing,"97km from town: Sisters, Enfield - New Doe Park, East Berbice-Corentyne"
 Canal Number One,West Bank far,4500,West Bank Demerara,,,,missing,nothing found
 Canal Number Two,West Bank far,4500,West Bank Demerara,,,,missing,nothing found

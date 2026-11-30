@@ -134,3 +134,18 @@ Soesdyke,6.54359,-58.23566,"the Soesdyke town node at the highway junction, 3.9 
 Vive-la-Force,6.67036,-58.19831,"the Vive La Force hamlet node on the West Bank, 2.7 km from Patentia"
 De Kinderen,6.87586,-58.33025,"the De-Kinderen hamlet node on the West Coast, 0.6 km from Meten-Meer-Zorg (the map holds two more of this name out by Mahaicony)"
 Naamryck,6.84103,-58.44384,"the Naamryck hamlet node on the West Coast, 3.0 km from Parika"
+
+# Four of the last seven, found by searching the Overpass cache the way
+# the TARIFF matches a name rather than by exact string. Two were spelling
+# and the first pass could not have seen them - the map writes Fairfield as
+# "Fairfiled" and Goed Intent as the anglicised "Good Intent" - and two were
+# held inside a longer name.
+#
+# Three of the four have a priced neighbour within 3.2 km on their own
+# stretch. Fairfield does not, and is taken on the strength of the name and
+# of its four nearest priced places all being East Coast: the tariff simply
+# has nothing within 5 km of it there.
+Fairfield,6.63123,-57.85616,"the Fairfiled hamlet node - the map spells it with the letters swapped. Its four nearest priced places are all East Coast (Cane Grove 8.1 km, Mahaicony 8.5, Hope Lowlands 9.1, Mahaica 9.3), so the corridor is not in doubt even though the tariff has nothing within 5 km of it"
+Dora,6.32023,-58.23074,"the Dora Park node on the highway, 3.2 km from Long Creek (NOT the Dora Play and Day Care in Georgetown, 26 km off its stretch)"
+Meer Zorg,6.78506,-58.21093,"the "Malgre Tout - Meer Zorgen" node, 1.6 km from Schoonord - two adjacent West Bank villages the map holds under one name (NOT Meten-Meer-Zorg, which is a different village on the West Coast and priced separately)"
+Goed Intent,6.71424,-58.20801,"the Good Intent node on the West Bank - the anglicised spelling - 0.8 km from Belle Vue. The map holds two more of this name out on the East Coast, 30 km off this row stretch"

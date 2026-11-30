@@ -1221,6 +1221,63 @@ Two separate things are wrong with it, and neither is fixable from the map:
   second row carries it**, and `Golden Grove East Bank` is a different name,
   not a second Grove. They want surveyed rows before they want names.
 
+#### "Named by nothing on the map" was true of the spelling
+
+The suite recorded six places as honestly unplaceable, with sound reasoning —
+*a coordinate typed from memory is worse than a missing one* — but the search
+behind it compared **plain text only.** These are Dutch-origin names with
+several spellings each, and **four of the six were on the map all along:**
+
+| | the map holds it as | checked against its own stretch |
+|---|---|---|
+| **Fairfield** | `Fairfiled` — letters swapped | nothing within 5 km; taken on the name plus its four nearest priced places all being East Coast |
+| **Goed Intent** | `Good Intent` — anglicised | 0.8 km from Belle Vue |
+| **Dora** | inside `Dora Park` | 3.2 km from Long Creek, on the highway |
+| **Meer Zorg** | inside `Malgre Tout - Meer Zorgen` | 1.6 km from Schoonord |
+
+Found by searching the cache **the way the tariff matches a name** — by sound
+and by a letter of allowance — rather than by exact string. The same machinery
+that reads *Vryheids Lus* as Vryheid's Lust reads `Fairfiled` as Fairfield.
+
+Each was checked against the right one of several: Dora is the highway node
+and not the Georgetown day care 26 km off; Meer Zorg is the West Bank village
+and not Meten-Meer-Zorg on the West Coast; Goed Intent is the West Bank one
+and not either of the two on the East Coast 30 km away.
+
+**`placesLocated` went 625 → 638. Unlocated: 16 → 3.**
+
+#### And three are honestly unplaced
+
+- **`Canal Number One` is a polder** — a six-kilometre strip whose evidence
+  spreads 3.3 km. A single point would be a fiction whatever its source.
+- **`Loo Creek`** has no node of that name and nothing named after it.
+- **`Grove`** has four nodes and not one on the East Bank its row claims,
+  which makes it a band question rather than a missing point.
+
+#### One thing the new coordinate exposed
+
+Now that Goed Intent is on the map, **its fare looks wrong.** $4,000 on the
+West Bank, against its seven nearest West Bank neighbours:
+
+| | | |
+|---|---|---|
+| 0.8 km | Belle Vue | $3,500 |
+| 0.8 km | Wales | $3,100 |
+| 2.0 km | Stanleytown | $3,000 |
+| 2.3 km | Patentia | $3,200 |
+| 3.2 km | Toevlugt | $2,900 |
+
+**$500 above the dearest neighbour and $900 above one 0.8 km away.** Likely set
+for one of the two *Good Intent* villages on the East Coast.
+
+It is **not changed here**, and the standard is deliberate: a fare moved when
+the *corridor* was categorically wrong — Free and Easy was priced as the West
+Bank while sitting on the East Bank, Barnwell as the East Bank while sitting on
+the West Coast. Here the corridor is right and only the figure looks high, and
+hand-set figures in that stretch do vary (Greenwich Park $4,800 against
+Philadelphia $4,200, 1.5 km apart). That is a judgement for the shop, not an
+inference from a map.
+
 #### The eight still missing
 
 `Barnwell` and `Grove` have nodes but **none on the stretch their row claims**
