@@ -1101,6 +1101,34 @@ cannot place the words *at all*. **16 priced places have no coordinate** —
 Grove, Soesdyke, Craig, Sarah Johanna, New Hope, Meer Zorg and ten others —
 and that is its own piece of work.
 
+#### Every card that shows an end, not two of them
+
+Reported from the live base: **the destination pin was not showing for
+landmarks.** It was not. `whereItIs` was written once and used **twice**, and
+the card it was missing from is the one that matters most for a destination —
+`taxiOnboardCard`, the card a driver reads **with the passenger in the car**,
+which says *"Now taking Devi to: St Stanislaus College"* and then had nothing
+to tap.
+
+```
+🚕 *TXI-00037* — Devi is in the car.
+
+*Now taking Devi to:* St Stanislaus College
+No pin from them, but the *Saint Stanislaus College* is here:
+https://www.google.com/maps?q=6.808320,-58.165340
+⚠️ That is the building, not them — ring if they are not outside it.
+```
+
+Writing a helper once does not convert the callers. Five sites show a pin for
+an end; three of them now go through `whereItIs`, plus the delivery card's own
+address line, which gets the fallback only where there is no pin of the
+customer's own — the mismatch branch beside it owns the case where there is
+one and it is somewhere else.
+
+**Two are still on the old form**, both pickup links on parcel cards
+(`dispatch.ts:1601` and `:1869`). Their else-branches differ from the others,
+so they want their own render check rather than a blind substitution.
+
 #### What it refuses to pin
 
 - **A landmark in more than one village.** 44 names, and the one it would

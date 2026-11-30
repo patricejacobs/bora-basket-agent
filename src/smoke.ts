@@ -8260,6 +8260,24 @@ section('What a delivery costs, by where it goes');
         !/That is the building/.test(theirs),
       theirs.slice(0, 300));
 
+    // EVERY CARD THAT SHOWS AN END, not two of them.
+    //
+    // Reported from the live base: the destination pin was not showing for
+    // landmarks. It was not. `whereItIs` was written once and used twice, and
+    // the card it was missing from is the one that matters most for a
+    // destination - `taxiOnboardCard`, read WITH THE PASSENGER IN THE CAR,
+    // which says "now taking them to" and then had nothing to tap.
+    //
+    // Writing a helper once does not convert the callers. This checks the
+    // mid-trip card by name so the next one cannot be missed quietly.
+    const { taxiOnboardCard } = await import('./dispatch.ts');
+    const midTrip = taxiOnboardCard(mk('Kitty', 'St Stanislaus College', null));
+    check('the mid-trip card carries the destination building',
+      /Saint Stanislaus College\* is here/.test(midTrip), midTrip.slice(0, 300));
+    const midVillage = taxiOnboardCard(mk('Kitty', 'Crabwood Creek', null));
+    check('and the destination village when there is no building',
+      /\*Crabwood Creek\* is around here/.test(midVillage), midVillage.slice(0, 300));
+
     // The orders this block made, taken away again.
     //
     // Rendering a card needs a real order, and six of them were left behind —

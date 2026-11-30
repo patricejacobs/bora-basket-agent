@@ -592,7 +592,16 @@ export function taxiOnboardCard(order: repo.OrderRecord, head?: string): string 
     head ?? `🚕 *${order.orderNo}* — ${firstName} is in the car.`,
     '',
     `*Now taking ${firstName} to:* ${order.address || 'wherever they direct you'}`,
-    ...(order.location ? ['Click the link below for the drop-off:', mapsLink(order.location)] : []),
+    // The card a driver reads WITH THE PASSENGER IN THE CAR, and the one that
+    // matters most for a destination: it says "now taking them to" and then
+    // has to say where that is.
+    //
+    // Reported from the live base — the destination pin was not showing for
+    // landmarks. It was not: `whereItIs` went onto the offer card and the
+    // uplift card and this one was missed, so a driver mid-trip still got a
+    // village name in words and nothing to tap. Writing the helper once was
+    // supposed to prevent exactly this, and only using it twice did not.
+    ...whereItIs('drop-off', order.location ?? null, order.address ?? ''),
     ...(order.parcelDetails ? ['', order.parcelDetails] : []),
     '',
     order.quotedFare > 0
@@ -1446,6 +1455,12 @@ export function dropLines(order: repo.OrderRecord): string[] {
     ...(showPin && order.location
       ? [...(labelAdds ? [pinLabel] : []), 'Click the link below for the delivery address:', mapsLink(order.location)]
       : []),
+    // And where there is no pin at all, the building or the village, which a
+    // delivery wants as much as a taxi does. Only when `showPin` says this
+    // card is the one that carries the address, and only when there is no pin
+    // of the customer's own — the mismatch branch below owns the case where
+    // there IS one and it is somewhere else.
+    ...(showPin && !order.location ? whereItIs('drop-off', null, order.address ?? '') : []),
     // In its place, when there is a pin and it is not this door: what it
     // actually is, and the only thing that settles it.
     ...(mismatch.state === 'elsewhere'
@@ -1668,7 +1683,9 @@ export function parcelUpliftCard(order: repo.OrderRecord): string {
     // because a parcel now fills it from that booking and never from the
     // customer record, where a past delivery's number used to leak in.
     `📞 ${dial(order.contactPhone || order.phone)}`,
-    ...(pin ? ['Click the link below for the uplift address:', mapsLink(pin)] : ['⚠️ No pin for the pickup — ring them']),
+    // The same three states as every other end on every other card. This
+    // said "ring them" where it could have said which building.
+    ...whereItIs('pickup', pin ?? null, order.pickup?.address ?? ''),
     '',
     `📦 ${order.parcelDetails || 'Contents not described'}`,
     '',

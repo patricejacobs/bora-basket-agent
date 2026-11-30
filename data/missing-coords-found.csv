@@ -1,0 +1,14 @@
+# Candidates for the priced places the shop could not locate, from the
+# Overpass cache. Written by scripts/find-missing-coords.mjs; nothing is
+# applied by it. Only candidates whose NEAREST priced neighbour sits on the
+# same stretch as the row own band are listed - the rest are in the output
+# above for a person to read.
+place,lat,lon,source
+Two Friends,6.73596,-57.95202,"the Two Friends neighbourhood, 0.4 km from Ann's Grove"
+Sarah Johanna,6.59039,-58.20997,"the Sarah Johanna hamlet, 1.0 km from Caledonia"
+New Hope,6.68319,-58.18389,"the New Hope hamlet, 1.5 km from Friendship East Bank"
+Craig,6.68746,-58.18153,"the Craig town, 2.1 km from Friendship East Bank"
+Soesdyke,6.54359,-58.23566,"the Soesdyke town, 3.9 km from Timehri"
+Vive-la-Force,6.67036,-58.19831,"the Vive La Force hamlet, 2.7 km from Patentia"
+De Kinderen,6.87586,-58.33025,"the De-Kinderen hamlet, 0.6 km from Meten-Meer-Zorg"
+Naamryck,6.84103,-58.44384,"the Naamryck hamlet, 3.0 km from Parika"
