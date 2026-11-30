@@ -745,6 +745,52 @@ geometry is the real repair, and it is not this change.
 goes quietly wrong. `/health` lists every base exactly as written, next to how
 many work from it, so `Lindon` is visible rather than silent.
 
+### The pickup can move now
+
+**It could not, at all.** `orders.pickup_address` was written by the `INSERT`
+that created the trip and had **no `UPDATE` anywhere** in `repo.ts`. The
+destination had `changeTaxiDestination`; the pickup had no equivalent, and
+`change_destination` said so in its own description — *"this does NOT move the
+pickup, call `request_staff_help`"*.
+
+Which is a queue with nobody reading it at a shop with no staff number set.
+
+**What the passenger saw was worse than a refusal.** The agent has manners
+even where it has no tool, so a passenger who said they were standing
+somewhere else was answered *"Campbellville, got it"* — and the trip kept the
+address it was booked with. The chauffeur's offer and job card both read the
+first one, the car went there, and the passenger stood somewhere else
+believing it was settled. Reported from the live base.
+
+`change_pickup` is the other half of `change_destination` and works the same
+way: the first call returns the new fare, the second with `confirmed` makes
+the change. **A fare is built from both ends**, so moving the pickup re-prices
+the trip — that is why it is two calls and not one.
+
+| When | What happens |
+|---|---|
+| Nobody has taken the job | the trip is rewritten; **whoever accepts reads it as it stands**, which was the whole bug |
+| A chauffeur is driving to the old kerb | rewritten and the chauffeur **told at once**, ending in their job card |
+| The passenger is already in the car | **refused** — see below |
+
+**Told, not asked, and that is the opposite of a destination change.** A
+destination is a request about where the trip ENDS and a driver may have a
+reason they cannot go there, so it is put to them and nothing moves until
+they tap. A pickup is not a request: it is where the passenger *is*. They are
+the only person who knows, the car has not reached them, and there is nothing
+about a fact to agree to. What a chauffeur can still do is decline the trip —
+`Passenger cancelled` is on the card under the message, as it is on every card
+while a car is on its way to a kerb.
+
+**And once somebody is in the car it is refused.** Where a passenger was
+collected from is then a fact rather than a plan, and somebody disputing it is
+a conversation about the fare — a person's job, not a quiet rewrite of the
+record.
+
+**The exact spot goes with the address.** A pickup pin is the doorstep for the
+OLD village; keeping it would send the car to a house in a place the passenger
+has left, which is the same mistake in a smaller radius.
+
 ### A trunk and a stretch are different questions
 
 One field was answering two, and about thirty-five places in the shop were

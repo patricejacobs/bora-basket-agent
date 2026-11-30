@@ -5373,6 +5373,10 @@ section('Picking a place instead of typing one');
     const brief = buildTurnContext(rider2);
     check('the agent is told a trip is already booked', /is already booked/.test(brief));
     check('and which tool changes it', /change_destination/.test(brief));
+    // BOTH ends, because the note used to name only one. A passenger saying
+    // "collect me from Campbellville instead" was read as a change of
+    // destination or as nothing, and the pickup could not be moved at all.
+    check('and the other end has a tool too', /change_pickup/.test(brief), brief.slice(0, 200));
 
     repo.setOrderStatus(job.orderNo, 'cancelled');
     repo.setDuty(driver2, false);
@@ -8160,6 +8164,104 @@ section('What a delivery costs, by where it goes');
       check(`${place} is still honestly unplaced`, coordsFor(place) === null,
         JSON.stringify(coordsFor(place)));
     }
+  }
+
+  /* --- and the pickup can move, which it could not ------------------- */
+
+  // Reported from the live base. A passenger changed where they were
+  // standing BEFORE a chauffeur took the job, and the chauffeur was offered
+  // - and then accepted - the address the trip was booked with.
+  //
+  // There was no way to move a pickup at all. `orders.pickup_address` was
+  // written by the INSERT that created the trip and had no UPDATE anywhere
+  // in repo.ts; `change_destination` said as much in its own description and
+  // sent the agent to request_staff_help; and that queue has nobody reading
+  // it at a shop with no staff number set.
+  //
+  // What the passenger saw was worse than a refusal. The agent has manners
+  // even where it has no tool, so it answered "got it" - and the trip kept
+  // the first address, the card read the first address, and the car went
+  // there while they stood somewhere else believing it was settled.
+  {
+    const mover = '5926011001';
+    const chauffeur = '5926011002';
+    repo.chooseLanguage(mover, 'en');
+    repo.setService(mover, 'taxi');
+    repo.upsertAssociate({ phone: chauffeur, name: 'Pickup Chauffeur' });
+    repo.setDuty(chauffeur, true);
+
+    const ride = repo.createTaxiJob({
+      phone: mover, fare: 2600, passengerName: 'Nalini', passengerPhone: mover,
+      pickup: null, pickupAddress: 'Kitty', destination: null, destinationAddress: 'Diamond',
+      note: '', wantedAt: '', wantedNote: '',
+    });
+
+    const asMover: ToolContext = { phone: mover, outbound: [] };
+    const move = (input: unknown): any => JSON.parse(executeTool('change_pickup', input, asMover));
+
+    repo.setTaxiFareShown(mover, -1);
+    const quoted = move({ new_pickup: 'Campbellville' });
+    check('asking quotes rather than moving',
+      quoted.changed !== true && typeof quoted.new_fare === 'string',
+      JSON.stringify(quoted).slice(0, 120));
+    check('and it names where they were',
+      /Kitty/.test(String(quoted.was)), String(quoted.was));
+    check('with the trip untouched until they agree',
+      repo.findOrder(ride.orderNo)?.pickup?.address === 'Kitty',
+      String(repo.findOrder(ride.orderNo)?.pickup?.address));
+
+    // The fare is built from BOTH ends, so moving the pickup re-prices it.
+    check('the fare is re-read from the new end',
+      quoted.new_fare !== quoted.old_fare, `${quoted.old_fare} -> ${quoted.new_fare}`);
+
+    const done = move({ new_pickup: 'Campbellville', confirmed: true });
+    check('agreeing moves it', done.changed === true, JSON.stringify(done).slice(0, 120));
+    check('and the trip now says where they are',
+      repo.findOrder(ride.orderNo)?.pickup?.address === 'Campbellville',
+      String(repo.findOrder(ride.orderNo)?.pickup?.address));
+    check('nobody has taken it, so nobody was told',
+      done.chauffeur_told === undefined, JSON.stringify(done.chauffeur_told));
+
+    // The pin goes with the address. A pickup pin is the exact spot for the
+    // OLD village, and keeping it would send the car to a doorstep in a
+    // place the passenger has left - the same mistake in a smaller radius.
+    check('and the old exact spot is not kept',
+      repo.findOrder(ride.orderNo)?.pickup?.latitude === null,
+      JSON.stringify(repo.findOrder(ride.orderNo)?.pickup));
+
+    // THE WHOLE POINT: whoever accepts now reads the trip as it stands.
+    repo.assignDriver(ride.orderNo, chauffeur);
+    repo.setOrderStatus(ride.orderNo, 'confirmed');
+    check('so the chauffeur who accepts is sent where they actually are',
+      repo.findOrder(ride.orderNo)?.pickup?.address === 'Campbellville',
+      String(repo.findOrder(ride.orderNo)?.pickup?.address));
+
+    // With a chauffeur on the road to the old kerb, they are told at once -
+    // told, not asked. A pickup is where the passenger IS, and there is
+    // nothing about that for a driver to agree to; what they can still do is
+    // decline the trip, and the card under the message carries that.
+    repo.setTaxiFareShown(mover, -1);
+    move({ new_pickup: 'Kitty' });
+    const retold = move({ new_pickup: 'Kitty', confirmed: true });
+    check('a chauffeur already carrying it is told', retold.chauffeur_told === true,
+      JSON.stringify(retold).slice(0, 120));
+    check('and the trip followed them back', repo.findOrder(ride.orderNo)?.pickup?.address === 'Kitty',
+      String(repo.findOrder(ride.orderNo)?.pickup?.address));
+
+    // And once they are IN the car it is a fact, not a plan. Somebody
+    // disputing where they were collected from is a conversation about the
+    // fare, which is a person's job and not a quiet rewrite of the record.
+    repo.setOrderStatus(ride.orderNo, 'on_the_way');
+    repo.setTaxiFareShown(mover, -1);
+    const aboard = move({ new_pickup: 'Buxton' });
+    check('a passenger already aboard cannot move where they got in',
+      typeof aboard.error === 'string' && /cannot be moved/.test(aboard.error),
+      JSON.stringify(aboard).slice(0, 140));
+    check('and the record stands', repo.findOrder(ride.orderNo)?.pickup?.address === 'Kitty',
+      String(repo.findOrder(ride.orderNo)?.pickup?.address));
+
+    repo.setDuty(chauffeur, false);
+    repo.upsertAssociate({ phone: chauffeur, name: 'x', active: false });
   }
 
   /* --- a taxi base is a standing of its own --------------------------- */

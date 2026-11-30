@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { config, money } from '../config.ts';
 import * as repo from '../db/repo.ts';
 import { recordTurnedAway } from '../waiting-list.ts';
-import { proposeDestinationToDriver } from '../dispatch.ts';
+import { proposeDestinationToDriver, tellDriverOfNewPickup } from '../dispatch.ts';
 import { pickupLooksWrong, askWhichArea } from '../taxi-pickup.ts';
 import { noteCarGoingOut, carDueNear, comingFreeMessage } from '../return-leg.ts';
 import { placeFacts, describeWhere } from '../where-is.ts';
@@ -567,7 +567,7 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
   {
     name: 'change_destination',
     description:
-      "Send a taxi, or a delivery on the road, somewhere else. A TAXI: works whether the car is on its way to them or they are already in it, and the passenger settles it. A DELIVERY: the customer may change where it is going as often as they like, but the ASSOCIATE carrying it has to agree first — this tool puts it to them and nothing moves until they do, so never tell the customer it has changed. Same two calls either way. Two calls, like book_taxi: the first returns the new fare, which you read back; the second, with confirmed true, makes the change and puts it to the chauffeur. Never change a destination they have not agreed the new fare for, and never promise a person will ring about it — this tool is how it is done. This does NOT move the pickup — if that is what they want, call request_staff_help.",
+      "Send a taxi, or a delivery on the road, somewhere else. A TAXI: works whether the car is on its way to them or they are already in it, and the passenger settles it. A DELIVERY: the customer may change where it is going as often as they like, but the ASSOCIATE carrying it has to agree first — this tool puts it to them and nothing moves until they do, so never tell the customer it has changed. Same two calls either way. Two calls, like book_taxi: the first returns the new fare, which you read back; the second, with confirmed true, makes the change and puts it to the chauffeur. Never change a destination they have not agreed the new fare for, and never promise a person will ring about it — this tool is how it is done. This does NOT move the pickup — if they are standing somewhere else, call change_pickup, which re-prices the trip from the new end and tells the chauffeur.",
     input_schema: {
       type: 'object',
       properties: {
@@ -582,6 +582,27 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
         },
       },
       required: ['new_destination'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'change_pickup',
+    description:
+      "Move where a taxi is COLLECTING somebody from, when the passenger says they are standing somewhere else. Two calls, like book_taxi and change_destination: the first returns the new fare, which you read back, and the second with confirmed true makes the change and tells the chauffeur. A fare is built from both ends, so moving the pickup re-prices the trip. Works while the car is on its way to them, whether or not a chauffeur has taken the job yet - NOT once they are in the car, because where somebody was collected from is a fact by then and not a plan; that one needs request_staff_help. This does not move the destination; use change_destination for that.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        new_pickup: {
+          type: 'string',
+          description: 'Where they are standing instead, in words, as they said it.',
+        },
+        confirmed: {
+          type: 'boolean',
+          description:
+            'True only once you have told them the new fare and they have agreed it. Never on the same turn you first saw the figure.',
+        },
+      },
+      required: ['new_pickup'],
       additionalProperties: false,
     },
   },
@@ -3143,6 +3164,108 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         destination: named,
         fare: quoted ? money(quoted.fee) : 'to be agreed with the chauffeur',
         next: 'They have ALREADY been told it is with their driver — say nothing more about it, and do not describe the destination as changed. Nothing moves until the driver answers, and the base tells them either way.',
+      });
+    }
+
+    case 'change_pickup': {
+      // There was no way to do this, and the gap had a shape worth keeping
+      // written down. `orders.pickup_address` was set by the INSERT that
+      // created the trip and had no UPDATE anywhere; `change_destination`
+      // said so in its own description and sent the agent to
+      // request_staff_help; and that queue has nobody reading it at a shop
+      // with no staff number set.
+      //
+      // So the passenger was answered politely - the model has no tool but
+      // it still has manners - and the trip kept the address it was booked
+      // with. The chauffeur's offer and job card read the first one, the car
+      // went there, and the passenger stood somewhere else believing it was
+      // settled. Reported from the live base.
+      const wrongService = requireService(ctx.phone, 'taxi');
+      if (wrongService) return fail(wrongService);
+
+      const wanted = asString(input.new_pickup).trim().slice(0, 160);
+      if (!wanted) {
+        return fail('Ask where they are standing instead, and pass it as new_pickup.');
+      }
+
+      const { place: namedFrom, corrected: fromCorrected } = asTariffPlace(wanted);
+
+      const mine = repo
+        .recentOrders(ctx.phone, 5)
+        .map((o) => repo.findOrder(o.orderNo))
+        .filter((o): o is repo.OrderRecord => o !== null)
+        .filter((o) => o.kind === 'taxi');
+
+      // Only while the car is still on its way to them. `on_the_way` for a
+      // taxi means somebody is IN it, and where they were collected from is
+      // then a fact rather than a plan - a passenger disputing it is a
+      // conversation about the fare, which is a person's job.
+      const riding = mine.find((o) => o.status === 'on_the_way');
+      const trip = mine.find((o) => o.status === 'pending' || o.status === 'confirmed');
+      if (!trip) {
+        return fail(
+          riding
+            ? `${riding.orderNo} already has them in the car, so the pickup is where the trip started and cannot be moved now. If the fare is wrong because of it, call request_staff_help.`
+            : 'They have no taxi coming to collect them. If they want a car, book a new one.',
+        );
+      }
+
+      // Priced the way booking prices it, from the new pickup to the
+      // destination the trip already has.
+      const goingTo = trip.address || '';
+      const repriced = taxiFare(namedFrom, goingTo);
+
+      const shownNow = repo.taxiFareShown(ctx.phone);
+      const alreadySeen = repriced !== null && shownNow === repriced.fee;
+
+      if (repriced && (input.confirmed !== true || !alreadySeen)) {
+        repo.setTaxiFareShown(ctx.phone, repriced.fee);
+        return ok({
+          was: trip.pickup?.address || 'unstated',
+          now: namedFrom,
+          ...(fromCorrected ? { read_from: wanted } : {}),
+          old_fare: trip.quotedFare > 0 ? money(trip.quotedFare) : 'not priced',
+          new_fare: money(repriced.fee),
+          priced_by: repriced.say,
+          say: `Collecting you from ${namedFrom} instead makes the fare ${money(repriced.fee)} rather than ${money(trip.quotedFare)}.`,
+          next: fromCorrected
+            ? `They typed "${wanted}" and the tariff knows it as ${namedFrom}. Read BOTH figures and that name back, so they can catch it if it is the wrong place, then call change_pickup again with confirmed true once they have agreed.`
+            : 'Read both figures back and get a clear yes, then call change_pickup again with the same new_pickup and confirmed true. Change nothing until they have agreed the new fare.',
+        });
+      }
+
+      repo.setTaxiFareShown(ctx.phone, -1);
+      repo.changeTaxiPickup(trip.orderNo, namedFrom, repriced?.fee ?? trip.quotedFare);
+
+      // Nobody has taken it yet, so there is nobody to tell. Whoever accepts
+      // reads the trip as it stands, which is the whole of the reported bug:
+      // the order is right now, so the card is right.
+      if (!trip.driverPhone) {
+        return ok({
+          changed: true,
+          job_number: trip.orderNo,
+          pickup: namedFrom,
+          fare: repriced ? money(repriced.fee) : 'to be agreed with the chauffeur',
+          next: 'Tell them it is changed. No chauffeur has taken it yet, so promise nothing about when.',
+        });
+      }
+
+      // Somebody is driving to the old address right now, so they are told
+      // at once - and told, not asked: a pickup is where the passenger is,
+      // and there is nothing about that for a driver to agree to. What they
+      // can still do is decline the trip, and the card under the message
+      // carries `Passenger cancelled` as it always does on the way to a kerb.
+      void tellDriverOfNewPickup(trip.orderNo).catch((err) =>
+        console.error('[tools] could not tell the chauffeur the pickup moved:', err),
+      );
+
+      return ok({
+        changed: true,
+        job_number: trip.orderNo,
+        pickup: namedFrom,
+        fare: repriced ? money(repriced.fee) : 'to be agreed with the chauffeur',
+        chauffeur_told: true,
+        next: 'Tell them it is changed and that their chauffeur has been told where to come instead.',
       });
     }
 

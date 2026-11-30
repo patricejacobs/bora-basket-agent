@@ -664,6 +664,45 @@ export async function proposeDestinationToDriver(orderNo: string): Promise<boole
   );
 }
 
+/**
+ * Tells a chauffeur the passenger is standing somewhere else.
+ *
+ * Told rather than asked, which is the opposite of a destination change, and
+ * on purpose. A destination is a request about where the trip ENDS and a
+ * driver may have a reason they cannot go there - so it is put to them and
+ * nothing moves until they tap. A pickup is not a request: it is where the
+ * passenger IS. They are the only person who knows, the car has not reached
+ * them yet, and there is nothing to agree about a fact.
+ *
+ * What a driver can still do is decline the whole trip, and the card under
+ * this says so - `Passenger cancelled` is on it, as it is on every card
+ * while the car is on its way to a kerb.
+ *
+ * Ends in that card for the usual reason: the message a driver gets while
+ * they are working has to leave them somewhere to tap, or the next thing
+ * they need is unreachable.
+ */
+export async function tellDriverOfNewPickup(orderNo: string): Promise<boolean> {
+  const order = repo.findOrder(orderNo);
+  if (!order || order.kind !== 'taxi' || !order.driverPhone) return false;
+
+  const where = order.pickup?.address || 'somewhere they will tell you';
+  const body = [
+    `⚠️ *${order.orderNo} — the PICKUP has changed.*`,
+    '',
+    `Collect from: *${where}*`,
+    '',
+    'Go here instead. Where they are going has not changed.',
+    '',
+    taxiPickupCard(order),
+  ].join(String.fromCharCode(10));
+
+  const card = liveTripActions(order);
+  return card.length > 0
+    ? sendButtons(order.driverPhone, body, card)
+    : sendText(order.driverPhone, body);
+}
+
 export async function tellDriverOfNewDestination(orderNo: string): Promise<boolean> {
   const order = repo.findOrder(orderNo);
   if (!order || order.kind !== 'taxi' || !order.driverPhone) return false;

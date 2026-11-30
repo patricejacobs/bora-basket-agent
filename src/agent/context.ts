@@ -149,7 +149,7 @@ function taxiLine(phone: string): string | null {
 
   const live = repo.liveTaxi(phone);
   if (live) {
-    return withNote(`${live.orderNo} is already booked: ${live.pickup?.address || 'their pickup'} to ${live.address || 'their destination'}${live.quotedFare > 0 ? `, ${money(live.quotedFare)}` : ''}. If they name somewhere else they are CHANGING that trip, not booking another — call change_destination, which re-prices it and tells the driver. Never start a second booking unless they plainly ask for one.`);
+    return withNote(`${live.orderNo} is already booked: ${live.pickup?.address || 'their pickup'} to ${live.address || 'their destination'}${live.quotedFare > 0 ? `, ${money(live.quotedFare)}` : ''}. If they name somewhere else they are CHANGING that trip, not booking another — call change_destination if it is where they are GOING, or change_pickup if it is where they are STANDING. Both re-price the trip and tell the driver. Read which end they mean from their words; if the words do not say, ask which. Never start a second booking unless they plainly ask for one.`);
   }
 
   const { from, to } = repo.taxiPicks(phone);

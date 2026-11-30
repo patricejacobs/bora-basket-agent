@@ -510,6 +510,44 @@ export function changeTaxiDestination(
 }
 
 /**
+ * Moves where a trip starts from.
+ *
+ * There was no way to do this at all, and the trip's own pickup column had
+ * no UPDATE anywhere in this file: it was written once by the INSERT that
+ * created the order and never again. `change_destination` says so in its own
+ * description - "this does NOT move the pickup, call request_staff_help" -
+ * and that help queue has nobody reading it at a shop with no staff number
+ * set, so the request was filed and nothing happened.
+ *
+ * What the passenger saw was worse than a refusal. The agent, told something
+ * it had no tool for, still answered politely - "Campbellville, got it" -
+ * and the trip kept the pickup it was booked with. So the chauffeur's offer
+ * and their job card both read the first address and the car went to the
+ * wrong place, while the passenger stood somewhere else believing it was
+ * settled.
+ *
+ * The pin goes with it. A pickup pin is the exact spot for the OLD address,
+ * and keeping it would send the driver to a doorstep in a village the
+ * passenger has left - which is the same mistake in a smaller radius. The
+ * fare moves too, because a fare is built from both ends.
+ */
+export function changeTaxiPickup(orderNo: string, pickup: string, fare: number): void {
+  const before = findOrder(orderNo);
+  db.prepare(
+    `UPDATE orders SET pickup_address = ?, pickup_lat = NULL, pickup_lng = NULL,
+       quoted_fare = ?, updated_at = ? WHERE order_no = ?`,
+  ).run(pickup, Math.max(0, Math.round(fare)), nowIso(), orderNo);
+  recordEvent(
+    orderNo,
+    'pickup changed',
+    '',
+    before
+      ? `${before.pickup?.address || 'unstated'} -> ${pickup}; fare ${before.quotedFare} -> ${Math.round(fare)}`
+      : pickup,
+  );
+}
+
+/**
  * The taxi they already have on the road, if any.
  *
  * book_taxi clears the picker the moment it books, so a passenger who then
