@@ -518,7 +518,17 @@ export function taxiOfferCard(order: repo.OrderRecord): string {
     ...(waitingLine() ? [waitingLine()] : []),
     ...(wantedBy(order) ? [wantedBy(order)] : []),
     '',
-    `*Collect:* ${order.customerName}${pickup?.address ? `, ${pickup.address}` : ''}`,
+    // "FROM", not a comma.
+    //
+    // Reported from the live base: the card read "Collect: Shawn. Harry, St
+    // Stanislaus College", and a comma between a name and a place makes them
+    // items in a list rather than a person and where to find them. Worse with
+    // a name that has a stop in it — three fragments, and a driver reading on
+    // a bike has to work out which is the passenger.
+    //
+    // The parcel card next to this one has always said "*Uplift from:*". This
+    // is the same sentence and now says the same word.
+    `*Collect:* ${order.customerName}${pickup?.address ? ` from ${pickup.address}` : ''}`,
     `📞 +${order.contactPhone || order.phone}`,
     // The card somebody decides to ACCEPT from. Said here as well as on the
     // card they get afterwards: whether there is a pin is part of what the

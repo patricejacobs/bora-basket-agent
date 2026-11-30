@@ -1047,6 +1047,31 @@ No pin from them — this is the *Saint Stanislaus College* itself:
 https://www.google.com/maps?q=6.808320,-58.165340
 ```
 
+#### "From", not a comma
+
+Reported from the live base: the card read
+
+```
+*Collect:* Shawn. Harry, St Stanislaus College
+```
+
+A comma between a person and a place makes them **items in a list**. It is
+worse with a name that has a stop in it — three fragments, and a driver
+reading on a bike has to work out which one is the passenger.
+
+```
+*Collect:* Shawn. Harry from St Stanislaus College
+```
+
+The parcel card beside it has always said `*Uplift from:*`. This is the same
+sentence and now says the same word.
+
+**The stop in the name is not the shop's.** `passenger_name` is what the
+passenger gave, falling back to the name saved against their number — the shop
+adds nothing to it and does not tidy it, because a person's name is theirs even
+when it has a typo in it. Say the word if you would rather it were cleaned up,
+and it can be, but it is a deliberate omission rather than an oversight.
+
 #### The warning that came off it
 
 Each of those had a third line: *"⚠️ That is the building, not them — ring if

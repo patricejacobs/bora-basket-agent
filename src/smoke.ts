@@ -8498,6 +8498,20 @@ section('What a delivery costs, by where it goes');
     check('and Barnwell can be put on a map',
       findAt('Barnwell') !== null, JSON.stringify(findAt('Barnwell')));
 
+    // "FROM", NOT A COMMA, between a passenger and where to collect them.
+    //
+    // Reported from the live base: "Collect: Shawn. Harry, St Stanislaus
+    // College". A comma there makes a person and a place into items in a
+    // list, and it is worse with a name that has a stop in it - three
+    // fragments, and a driver reading on a bike has to work out which one is
+    // the passenger. The name is the passenger's own, as they gave it; the
+    // comma was the shop's.
+    const named = taxiOfferCard(mk('St Stanislaus College', 'Grove', null));
+    check('the card collects somebody FROM somewhere',
+      /\*Collect:\* Devi from St Stanislaus College/.test(named), named.slice(0, 200));
+    check('and not a list of a person and a place',
+      !/\*Collect:\* Devi, /.test(named), named.slice(0, 200));
+
     // The orders this block made, taken away again.
     //
     // Rendering a card needs a real order, and six of them were left behind —
