@@ -52,6 +52,37 @@ export const TWO_PLACES: ReadonlySet<string> = new Set([
   "mary's hope",
   'friendship',
   'noitgedacht',
+  // The second round, and the bare row went with each one.
+  //
+  // These four held the bare name in the HAND-WRITTEN tariff, which is why
+  // naming them here alone did nothing: the generated Berbice village was
+  // already qualified by `already`, and the mispricing was at the Demerara
+  // end. Both ends are qualified now - the hand-written row renamed, and the
+  // name listed here so the generated one cannot pick the bare name up as
+  // soon as the rename frees it.
+  //
+  // Chosen by measuring whose fare the bare name was protecting, with named
+  // streets on the map as the proxy: 18 at the Georgetown ward against 86 at
+  // the New Amsterdam one, so the bare name was guarding the smaller side.
+  // It asks now, between $2,000 and $18,900.
+  //
+  // AND ONLY ONE OF THE FOUR SURVIVED, which is the lesson. Providence,
+  // Unity and Philadelphia were renamed the same way and put back: a rename
+  // only makes a name ambiguous when a SECOND row carries it. Queenstown had
+  // Queenstown Corentyne. Those three have no counterpart - the Berbice place
+  // is in no road survey - so the bare name resolved to the single qualified
+  // row exactly as it had to the bare one, and the passenger at the Berbice
+  // Providence was still quoted $1,300 for a 95 km trip under a longer name.
+  // Renaming without a counterpart buys nothing and costs two things: every
+  // message grows a qualifier, and the landmark book silently loses the
+  // landmarks filed under the old name.
+  //
+  // `Kitty` is deliberately NOT here. 22 streets in the Georgetown ward
+  // against one at the Berbice hamlet: making every Kitty passenger answer a
+  // question to protect that one is the wrong trade. Nor are Paradise,
+  // Enterprise, Foulis, Good Hope or Hope, where the Demerara side is the
+  // larger or the two are close enough that it is a judgement for the shop.
+  'queenstown',
   // AND THE REST OF THE SPLITS ARE NOT FIXED BY THIS LIST. I added twelve
   // more here — Queenstown, Hope, Paradise, Supply, Unity, Enterprise and
   // the others — measured it, and every one was a no-op. The reason is worth

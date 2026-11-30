@@ -32,6 +32,21 @@ let bySound = new Map<string, Entry[]>();
 let read = false;
 
 /**
+ * Landmarks the last load threw away because their village is not priced.
+ *
+ * Kept rather than counted away, because the one thing that puts a row here
+ * is a tariff place being RENAMED — and that is a change somebody made on
+ * purpose, somewhere else, without knowing this book referred to the old
+ * name.
+ */
+let orphaned: string[] = [];
+
+/** What the last load refused for having no priced village, and why. */
+export function orphanedLandmarks(): string[] {
+  return [...orphaned];
+}
+
+/**
  * Read on first use, not at boot.
  *
  * The same way `zones()` loads the tariff, and for the same reason: this
@@ -188,6 +203,7 @@ export function takesAVillagesName(name: string): boolean {
 /** Reads the book from the text of the CSV. Replaces whatever was loaded. */
 export function loadLandmarks(text: string): number {
   const rows: Entry[] = [];
+  orphaned = [];
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const row = line.trim();
     if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
@@ -200,7 +216,21 @@ export function loadLandmarks(text: string): number {
     // And a name that is only the kind of thing it is names nothing.
     if (namesOnlyItsKind(key)) continue;
     // And a place the tariff cannot price is no use as an answer.
-    if (findZone(where).kind !== 'found') continue;
+    //
+    // COUNTED, because this is how renaming a tariff place silently shrinks
+    // the book. The `place` column holds a tariff name, so qualifying
+    // `Queenstown` as `Queenstown Georgetown` orphaned every landmark filed
+    // under the old one — twelve of them — and the only sign was the count
+    // dropping from 957 to 945 in a log line nobody was reading. A number
+    // with a reason beside it is the difference between noticing that and
+    // not.
+    //
+    // The cure is to run `npm run streets` after a rename, which re-files
+    // them: the importer resolves each landmark to a tariff place itself.
+    if (findZone(where).kind !== 'found') {
+      orphaned.push(`${key} (filed under ${where})`);
+      continue;
+    }
     rows.push({ landmark: key, place: where, kind: (kind ?? '').trim(), km: Number(km) || 0 });
   }
 
@@ -231,6 +261,14 @@ export function loadLandmarksFromDisk(file = './data/landmarks.csv'): number {
   }
   const n = loadLandmarks(text);
   if (n > 0) console.log(`[landmarks] ${n} landmark-and-place pair(s) read from the map`);
+  if (orphaned.length > 0) {
+    console.log(
+      `[landmarks] ${orphaned.length} refused — their village is not in the tariff. ` +
+        `A place was probably renamed; run npm run streets to re-file them. ` +
+        orphaned.slice(0, 4).join(', ') +
+        (orphaned.length > 4 ? ', ...' : ''),
+    );
+  }
   return n;
 }
 

@@ -8610,6 +8610,36 @@ section('What a delivery costs, by where it goes');
       repo.resetConversation(rider);
     }
 
+    // A LANDMARK WHOSE VILLAGE IS RENAMED SAYS SO.
+    //
+    // The `place` column holds a tariff name. Qualifying `Queenstown` as
+    // `Queenstown Georgetown` — which the split work did, on purpose, to make
+    // the bare name ask — orphaned every landmark filed under the old one.
+    // Twelve of them, and the only sign was the count dropping from 957 to
+    // 945 in a log line nobody was reading.
+    //
+    // The row is still refused: a landmark that cannot be priced is no use as
+    // an answer. What changed is that it is now counted and named, because the
+    // one thing that puts a row here is a rename made somewhere else by
+    // somebody who did not know this book referred to the old name.
+    const { orphanedLandmarks } = await import('./landmark-memory.ts');
+    loadLandmarks(
+      [
+        'landmark,kind,place,km_from_marker',
+        'smoke orphan school,amenity=school,Kitty,0.20',
+        'smoke lost school,amenity=school,A Village That Was Renamed,0.20',
+      ].join(String.fromCharCode(10)),
+    );
+    check('a landmark whose village is not priced is still refused',
+      areasForLandmark('Smoke Lost School').length === 0,
+      JSON.stringify(areasForLandmark('Smoke Lost School')));
+    check('but it is named rather than silently dropped',
+      orphanedLandmarks().some((o) => o.includes('smoke lost school')),
+      JSON.stringify(orphanedLandmarks()));
+    check('and one whose village IS priced is not reported',
+      !orphanedLandmarks().some((o) => o.includes('smoke orphan school')),
+      JSON.stringify(orphanedLandmarks()));
+
     // The real book back, so nothing after this is reading a fixture.
     loadLandmarksFromDisk();
   }

@@ -64,3 +64,27 @@ Hermitage East Bank,6.6466,-58.2129,"the Hermitage place node on the highway, 2.
 Voorburg East Bank,6.6040,-58.2224,"the Voorburg place node on the highway, 1.9 km from Land of Canaan"
 Resource West Bank,6.7302,-58.2418,"the Resource place node on the West Bank, 3.6 km from Stanleytown"
 Sans Souci West Coast,6.7670,-58.2779,"the Sans Souci place node on the West Coast, 1.7 km from Anna Catherina"
+
+# The Georgetown ward called Queenstown, qualified so that the name asks.
+#
+# It held the BARE name, so a passenger at the Queenstown in New Amsterdam
+# typed it and was answered with the Georgetown ward. There are 18 named
+# streets at that ward and 86 at the New Amsterdam one, so the bare name was
+# protecting the smaller side. It now asks between Queenstown Georgetown at
+# $2,000 and Queenstown Corentyne at $18,900.
+#
+# The coordinate is the one the bare row already had, checked against the
+# stretch the row claims: 0.7 km from Newtown, Alberttown and Bourda.
+#
+# Three others were here and came out again - Providence, Unity and
+# Philadelphia. A rename only makes a name ambiguous when a SECOND row
+# carries it, and Queenstown had one. Those three have no counterpart,
+# because the Berbice place is in no road survey, so the bare name resolved
+# to the single qualified row exactly as it did to the bare one: the
+# passenger at the Berbice Providence was still quoted $1,300 for a 95 km
+# trip, under a longer name. They want a surveyed row before a rename.
+#
+# Belle Vue and Free and Easy never got this far: their coordinates are 19 km
+# and 14 km from anything on the stretch their own row names, which is a
+# fault of its own.
+Queenstown Georgetown,6.81251,-58.14923,"the Queenstown ward node in Georgetown, 0.7 km from Newtown"

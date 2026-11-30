@@ -903,6 +903,66 @@ that one is the wrong trade. `Belle Vue` and `Free and Easy` have **no streets
 at all** on the row that currently owns the name, so qualifying them costs
 nobody anything. `Hope`, at 44 against 26, is a judgement.
 
+#### Queenstown, which is the one that worked
+
+Six names were chosen off that table. **One of them is in.**
+
+`Queenstown` was the Georgetown ward, bare, at $500 — so a passenger at the
+Queenstown in New Amsterdam typed it and was answered with a ward 94 km away.
+18 named streets at the Georgetown one, **86** at the New Amsterdam one: the
+bare name was guarding the smaller side. Qualified as `Queenstown Georgetown`,
+no bare name exists and the matcher asks:
+
+```
+🚕 *Queenstown* is more than one place. Which one?
+• Queenstown Georgetown — *$2,000*
+• Queenstown Corentyne — *$18,900*
+```
+
+**Sixteen thousand nine hundred dollars**, put to the passenger instead of
+guessed.
+
+#### And three that were renamed and put back
+
+`Providence`, `Unity` and `Philadelphia` got the same treatment and were
+reverted, because the result was measured rather than assumed:
+
+> **A rename only makes a name ambiguous when a SECOND row carries it.**
+
+Queenstown had `Queenstown Corentyne`. Those three have no counterpart — the
+Berbice place is in no road survey — so the bare name resolved to the single
+qualified row exactly as it had to the bare one. The passenger at the Berbice
+Providence was still quoted **$1,300 for a 95 km trip**, now under a longer
+name. It bought nothing and cost two things: every message grew a qualifier,
+and the landmark book lost rows (below).
+
+They want a surveyed row before they want a name.
+
+**Belle Vue and Free and Easy never got that far.** Their coordinates sit
+**19 km and 14 km** from anything on the stretch their own row claims — the
+bare `Belle Vue` is labelled *West Bank* and located in Berbice. That is a
+bad coordinate, not a naming problem, and a rename on top of it would have
+pointed the pin check at the wrong half of the country.
+
+#### What the rename broke, and how it stayed hidden
+
+The landmark book's `place` column holds a **tariff name**. Renaming
+`Queenstown` orphaned every landmark filed under it — the loader refuses a row
+whose village it cannot price, correctly — and **the only sign was the count
+dropping from 957 to 945 in a log line nobody was reading.**
+
+Two changes. `npm run streets` re-files them, because the importer resolves
+each landmark to a tariff place itself. And the loader now **names** what it
+refused and says why:
+
+```
+[landmarks] 12 refused — their village is not in the tariff.
+A place was probably renamed; run npm run streets to re-file them.
+```
+
+A number with a reason beside it is the difference between noticing that and
+not.
+
 #### And a pin already catches them
 
 `checkPin` compares a shared pin against the place that was named and returns
