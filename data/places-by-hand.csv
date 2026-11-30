@@ -88,3 +88,25 @@ Sans Souci West Coast,6.7670,-58.2779,"the Sans Souci place node on the West Coa
 # and 14 km from anything on the stretch their own row names, which is a
 # fault of its own.
 Queenstown Georgetown,6.81251,-58.14923,"the Queenstown ward node in Georgetown, 0.7 km from Newtown"
+
+# Two rows whose coordinate was in the wrong half of the country.
+#
+# Belle Vue is a West Bank Demerara row at $3,500, and its coordinate was
+# 6.4674, -57.6656 - a hamlet on the WEST COAST OF BERBICE, 66 km away,
+# which already has its own row as Belle Vue West Coast Berbice. The audit
+# file had marked the West Bank one `missing` and left its columns empty,
+# so place-coords.ts fell through to the measured file and took the only
+# Belle Vue it found there, which was the Berbice one. The map holds three:
+# 6.18092,-57.53037 and 6.46744,-57.66564 in Berbice, and this one.
+#
+# Free and Easy was worse. The audit file matched it to a Free and Easy on
+# WAKENAAM, an Essequibo island a car cannot drive to, and marked it `ok`
+# at 37.4 km. The map holds exactly one Free and Easy and it is on the
+# East Bank: 1.0 km from Hermitage East Bank, 2.4 km from Garden of Eden,
+# 3.0 km from Friendship East Bank, all three priced $2,200. The row said
+# West Bank far at $4,000, so the fare moved with the coordinate.
+#
+# Checked the same way as the others: each coordinate is within 3 km of
+# priced neighbours on the stretch its own row claims.
+Belle Vue,6.72129,-58.20614,"the Belle Vue place node on the West Bank, 1.2 km from Stanleytown and 1.5 km from Wales"
+Free and Easy,6.65480,-58.20917,"the only Free and Easy node on the map, 1.0 km from Hermitage East Bank"

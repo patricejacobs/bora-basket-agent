@@ -944,6 +944,52 @@ bare `Belle Vue` is labelled *West Bank* and located in Berbice. That is a
 bad coordinate, not a naming problem, and a rename on top of it would have
 pointed the pin check at the wrong half of the country.
 
+#### Belle Vue and Free and Easy, in the wrong half of the country
+
+Both were held back from the rename because their coordinate did not agree
+with the stretch their own row claimed. Measured, not suspected:
+
+- **Belle Vue** is a West Bank Demerara row at $3,500, and it was located at
+  6.4674, -57.6656 — a hamlet on the **West Coast of Berbice, 66 km away**,
+  which already has its own row as `Belle Vue West Coast Berbice`. The audit
+  file had marked the West Bank one `missing` with its columns empty, so
+  `place-coords.ts` skipped it and fell through to the measured file, which
+  held the only Belle Vue it knew: the Berbice one. The map holds **three**.
+- **Free and Easy** was worse. The audit file matched it to a Free and Easy on
+  **Wakenaam** — an Essequibo island a car cannot drive to — and marked it
+  **`ok`** at 37.4 km. The map holds exactly one Free and Easy and it is on
+  the East Bank: 1.0 km from Hermitage East Bank, 2.4 km from Garden of Eden,
+  3.0 km from Friendship East Bank, **all three priced $2,200.** The row said
+  *West Bank far* at **$4,000**.
+
+So Free and Easy was not a coordinate fault on its own. Fixing the coordinate
+alone would have left the row pointing at an East Bank village while claiming
+a West Bank band, which is the very thing being fixed. **The fare moved with
+it: $4,000 → $2,200**, matching the three neighbours within 3 km.
+
+`ok` is a geocoder's verdict; **`corrected` is a person's**, and
+`place-coords.ts` now reads both. Putting `ok` on a hand-fixed row would have
+worked and lost the distinction — the next audit would read it as its own and
+geocode over it. The dangerous state of the two was `ok`, because nothing
+invites a second look at it.
+
+#### And the suite caught what the band column could not say
+
+Moving Free and Easy's band to `East Bank` while the row still sat under the
+`West Bank Demerara` heading broke something two hundred lines away:
+**Vreed-en-Hoop to Parika went $3,400 → $4,000.**
+
+The **corridor** is the section heading, not the band column, and the corridor
+is the pricing trunk. `bridgeCost()` is the cheapest West-corridor fee minus
+the base, because *"that crossing is inside every west-side fee, so a journey
+between two places that are both already over there must not be charged for it
+twice."* At $2,200 the row became the cheapest West fee — below Klien
+Pouderoyen's $2,500 — so the river got $300 cheaper and every west-to-west
+trip rose.
+
+The row is in the East Bank section now, beside the three villages it is one
+to three kilometres from. **A band is a label; a corridor is a price.**
+
 #### What the rename broke, and how it stayed hidden
 
 The landmark book's `place` column holds a **tariff name**. Renaming

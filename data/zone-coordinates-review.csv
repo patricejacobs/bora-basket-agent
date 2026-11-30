@@ -152,8 +152,8 @@ Toevlugt,West Bank,3200,West Bank Demerara,6.74292,-58.20423,8.7,ok,"place/hamle
 Patentia,West Bank,3200,West Bank Demerara,6.69490,-58.20022,13.2,ok,"place/hamlet 13km Patentia, Stanleytown, Vriesland, La Grange-Nismes Village D [plain]"
 Vive-la-Force,West Bank,3200,West Bank Demerara,6.67036,-58.19831,15.8,CHECK,"place/hamlet 16km Vive La Force, Stanleytown, Vriesland, Amsterdam - Vriesland [plain]"
 Wales,West Bank,3500,West Bank Demerara,6.70766,-58.20412,12.1,ok,"place/hamlet 12km Wales, Good Intent, La Grange-Nismes Village District, Esseq [plain]"
-Belle Vue,West Bank,3500,West Bank Demerara,,,,missing,"98km from town: Belle Vue, Enfield - New Doe Park, East Berbice-Corenty"
-Free and Easy,West Bank far,4000,West Bank Demerara,6.98568,-58.44649,37.4,ok,"place/village 37km Free and Easy, Wakenaam, Essequibo Islands, Guyana [plain]"
+Belle Vue,West Bank,3500,West Bank Demerara,6.72129,-58.20614,13.0,corrected,"98km from town: Belle Vue, Enfield - New Doe Park, East Berbice-Corenty"
+Free and Easy,East Bank,2200,East Bank Demerara,6.65480,-58.20917,17.8,corrected,"place/village 37km Free and Easy, Wakenaam, Essequibo Islands, Guyana [plain]"
 Goed Intent,West Bank far,4000,West Bank Demerara,,,,missing,nothing found
 Sisters,West Bank far,4000,West Bank Demerara,,,,missing,"97km from town: Sisters, Enfield - New Doe Park, East Berbice-Corentyne"
 Canal Number One,West Bank far,4500,West Bank Demerara,,,,missing,nothing found

@@ -51,7 +51,20 @@ const readCsv = (file: string, latAt: number, lngAt: number, statusAt: number): 
     const status = (statusAt < 0 ? cells[cells.length - 1] : cells[statusAt] ?? '')?.trim() ?? '';
     const latitude = Number(cells[latAt]);
     const longitude = Number(cells[lngAt]);
-    if (place === '' || status !== 'ok') continue;
+    // `ok` is a geocoder's verdict. `corrected` is a person's.
+    //
+    // Two rows were wrong in a way the gate could not see. Free and Easy was
+    // matched to a Free and Easy on WAKENAAM - an Essequibo island a car
+    // cannot drive to - and marked `ok`, which is the more dangerous of the
+    // two states because nothing invites a second look at it. Belle Vue was
+    // marked `missing` with its columns empty, so this skipped it and the
+    // fall-through took the only Belle Vue the measured file held, a hamlet
+    // 66 km away on the West Coast of Berbice.
+    //
+    // Putting `ok` on a hand-fixed row would have worked and lost the
+    // distinction: the next audit would read it as its own and geocode over
+    // it. A person's correction outranks a match and has to say so.
+    if (place === '' || (status !== 'ok' && status !== 'corrected')) continue;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
     // The country centroid, which Google hands back for anything it cannot
     // place. Refused when the files were written and refused again here, in

@@ -84,7 +84,7 @@ Cummings Park,5.1,7.4,12,1.45,6.7993572,-58.1169074,berbice-1-east-coast-demerar
 Nando Gardens,6,7.4,9,1.23,6.8225709,-58.1097444,berbice-1-east-coast-demerara.json,ok
 Plantain Walk,2.3,14.2,16,6.17,6.8042525,-58.182295,coast-1-places.json,ok
 Hope Lowlands,30,35.8,39,1.19,6.679876399999999,-57.92258649999999,places-found.csv,ok
-Free and Easy,17.8,26,35,1.46,6.6548004,-58.2091653,east-bank-demerara-places.json,ok
+Free and Easy,17.8,26,35,1.46,6.6548,-58.20917,places-by-hand.csv,ok
 Golden Fleece,62.3,69.2,69,1.11,6.4976779,-57.6925101,berbice-2-west-coast-berbice.json,ok
 New Amsterdam,95,110.7,110,1.17,6.2426407,-57.5168359,berbice-2-west-coast-berbice.json,ok
 No. 21 Warren,97.4,109.7,108,1.13,6.2907064,-57.4502694,berbice-2-west-coast-berbice.json,ok
@@ -166,7 +166,7 @@ Silvertown,93.1,107.4,101,1.15,5.9826,-58.3032,places-by-hand.csv,ok
 New Haven,3.9,5.6,7,1.44,6.8202941,-58.1290781,coast-1-places.json,ok
 Robbstown,0.7,0.9,1,1.29,6.812058400000001,-58.1672249,places-found.csv,ok
 Eve Leary,1.8,1.9,3,1.06,6.823601099999999,-58.15784859999999,places-found.csv,ok
-Belle Vue,66.6,73.7,74,1.11,6.4674443,-57.6656429,berbice-2-west-coast-berbice.json,ok
+Belle Vue,10.8,17.2,21,1.59,6.72129,-58.20614,places-by-hand.csv,ok
 Airy Hall,51,57.7,59,1.13,6.5582631,-57.7742444,berbice-2-west-coast-berbice.json,ok
 Catherine,54.3,61.2,63,1.13,6.542147,-57.7499006,berbice-2-west-coast-berbice.json,ok
 Belladrum,61.2,68.1,68,1.11,6.5048615,-57.7000288,berbice-2-west-coast-berbice.json,ok
