@@ -33,10 +33,16 @@ const { findZone, plain } = await import(src('zones.ts'));
 const { areasForLandmark, landmarkKey, takesAVillagesName, namesOnlyItsKind } = await import(
   src('landmark-memory.ts')
 );
+const { nearestPlace } = await import(src('place-coords.ts'));
 
-const file = process.argv[2];
+// A map of a dozen pins can be read in the report. A map of three hundred
+// cannot, and appending it blind means the next `npm run streets` is the
+// first time anybody sees what went in. --dry-run prints and writes nothing.
+const args = process.argv.slice(2);
+const dryRun = args.some((a) => a === '--dry-run' || a === '-n');
+const file = args.find((a) => !a.startsWith('-'));
 if (!file) {
-  console.error('Give the KML file as the first argument.');
+  console.error('Give the KML file as the first argument. Add --dry-run to look first.');
   process.exit(1);
 }
 const xml = fs.readFileSync(file, 'utf8');
@@ -115,6 +121,47 @@ for (const block of xml.split('<Placemark>').slice(1)) {
   kept.push({ name, lat, lon, key });
 }
 
+// A BARE CHAIN NAME SAYS NOTHING. "Gafoors" is a shop in Houston, in McDoom,
+// in Beterverwagting and on the highway, and a passenger who types it means
+// the one they always use. One row in the book would answer confidently with
+// whichever branch this map happened to pin.
+//
+// The signal is in the file itself: a name that is the start of ANOTHER name
+// the same map pins. But that catches two different things, and only one is
+// a fault —
+//
+//   Republic Bank / Republic Bank Sports Club      60 m apart
+//   Guyana Police Force / its Officers' Training   190 m apart
+//   Royal Castle / Royal Castle Diamond            12.4 km apart
+//   Gafoors / Gafoors Shopping Complex (BV)        29.0 km apart
+//
+// The first two are annexes of one compound and the bare name IS the main
+// entrance. So the test is not distance, which would need a threshold picked
+// out of the air, but the question the book actually asks of a coordinate:
+// do the two pins fall to the same priced village? If they do it is one
+// place; if they do not, the bare name cannot price a trip and the longer
+// names can.
+const chains = [];
+for (const a of kept) {
+  const longer = kept.filter((b) => b.key !== a.key && b.key.startsWith(a.key + ' '));
+  const elsewhere = longer.filter((b) => {
+    const pa = nearestPlace({ latitude: a.lat, longitude: a.lon });
+    const pb = nearestPlace({ latitude: b.lat, longitude: b.lon });
+    return !pa || !pb || pa.place !== pb.place;
+  });
+  if (elsewhere.length > 0) chains.push([a, elsewhere]);
+}
+for (const [a, elsewhere] of chains) {
+  const i = kept.indexOf(a);
+  if (i >= 0) kept.splice(i, 1);
+  skipped.push([
+    a.name,
+    'names a chain, not a branch — the map also pins ' +
+      elsewhere.map((b) => `"${b.name}"`).join(' and ') +
+      ' in another village',
+  ]);
+}
+
 // A name the map holds twice is a question, not an answer — but it is the
 // MAP's question, so it is reported rather than resolved. Both rows go in and
 // the book will hold it in two villages, which makes the shop ask.
@@ -144,6 +191,12 @@ if (twice.length > 0) {
 if (kept.length === 0) {
   console.log('');
   console.log('Nothing to add.');
+  process.exit(0);
+}
+
+if (dryRun) {
+  console.log('');
+  console.log('--dry-run: nothing written. Run again without it to add these.');
   process.exit(0);
 }
 

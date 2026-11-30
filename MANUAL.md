@@ -1575,6 +1575,97 @@ exactly the class of thing that has gone wrong all day.
 The KML itself is never copied into the repository. A sales map is the shop's
 own business; only the landmark rows are wanted here.
 
+#### Then it was asked which, and the map was checked
+
+The Subryanville pin is the mistake. Measured rather than guessed:
+
+| | from Plaisance | from Sparendaam | from Subryanville |
+|---|---|---|---|
+| the Sparendaam pin | 0.64 km | 0.44 km | 4.69 km |
+| the Subryanville pin | **5.00 km** | 4.77 km | 0.25 km |
+
+The kept pin sits inside the real cluster — Plaisance Market, the primary and
+secondary schools, the post office, all within 0.5 km of it. The removed one
+stands beside Maes Schools on Sheriff Street. A bar named for Plaisance is not
+five kilometres from Plaisance, and the two villages price differently —
+Subryanville $500, Sparendaam $1,000 — so leaving both in would have spent a
+question on every trip in order to answer a mis-pin.
+
+The removed coordinate is written into the comment above the row, with the
+reason, because a row that is merely absent invites somebody to add it back.
+
+#### A second map, and 263 places out of it
+
+`Just Now Express.kml` carried **307 placemarks** — Parika to Corentyne, the
+Soesdyke–Linden highway, the West Bank — and **263 went in**. The book went
+from 979 pairs to **1,228**.
+
+Forty-one were already known, which is the guard working: the civic set and
+the sales map had between them already placed Giftland Mall, the airport,
+Mon Repos Market, Cummings Lodge Secondary, both Mobil stations.
+
+A map of a dozen pins can be read in the report. A map of three hundred cannot,
+so the importer gained **`--dry-run`**, which prints and writes nothing. It was
+used here first, and it earned itself immediately.
+
+#### A bare chain name says nothing
+
+`Gafoors` is a shop in Houston, in McDoom, in Beterverwagting and on the
+highway. One row in the book would answer confidently with whichever branch
+this map happened to pin — and this map pinned the highway one, which is the
+branch almost nobody means.
+
+The signal is in the file itself: a name that is the start of **another** name
+the same map pins. But that catches two different things and only one is a
+fault:
+
+```
+Republic Bank          / Republic Bank Sports Club            0.06 km apart
+Guyana Police Force    / its Officers' Training Centre        0.19 km apart
+Royal Castle           / Royal Castle Diamond                12.43 km apart
+Gafoors                / Gafoors Shopping Complex (BV)       28.99 km apart
+```
+
+The first two are annexes of one compound and the bare name **is** the main
+entrance; refusing it would be the wrong fix. So the test is not distance,
+which would need a threshold picked out of the air, but the question the book
+already asks of every coordinate: **do the two pins fall to the same priced
+village?**
+
+```
+ANNEX   Republic Bank -> Cummingsburg   | Republic Bank Sports Club -> Cummingsburg
+CHAIN   Royal Castle  -> Campbellville  | Royal Castle Diamond      -> Diamond
+CHAIN   Gafoors       -> Sarah Johanna  | Gafoors Shopping Complex  -> La Bonne Intention
+```
+
+Three bare names were refused — `Gafoors`, `Royal Castle`, `Secret Villa` —
+and the longer names that say which branch all went in. A passenger who types
+`Gafoors` is asked which one, which is the honest answer.
+
+`republic bank` was then dropped a second time, by a guard that was already
+there: OpenStreetMap holds **eleven** of them, and a name meaning more than
+three places is no answer. Belt and braces, independently arrived at.
+
+#### What the new map prices
+
+```
+Stabroek -> KFC Parika                     Parika           $5,000
+Stabroek -> Blue Sky Shopping Mall         Hydronie         $4,800
+Stabroek -> Amazonia Mall                  Providence       $1,200
+Stabroek -> Cheddi Jagan International     Timehri          $3,800
+Stabroek -> Diamond Regional Hospital      Diamond          $1,800
+Stabroek -> Victoria Ground                Victoria         $2,800
+Stabroek -> Mocha Arcadia Health Centre    Mocha Arcadia    $1,600
+Stabroek -> Patentia Secondary School      Patentia         $3,200
+Stabroek -> MovieTowne Guyana              Turkeyen           $800
+Stabroek -> Embassy of the United States   Kingston           $500
+Parika   -> Cheddi Jagan International     Timehri          $8,300
+```
+
+`Splashmins Resort` went in with a village but **no fare** — it is up the
+Linden highway past the last priced marker, so the shop asks. That is correct
+and not a gap: the tariff does not price it.
+
 #### And the coordinate was corrected before it shipped
 
 The first link put it 278 m south-east, where the nearest priced place was
