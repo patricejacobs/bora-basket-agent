@@ -8258,18 +8258,25 @@ section('What a delivery costs, by where it goes');
         // Tempie and "falls" as Wales.
         'temple,amenity=place_of_worship,Kitty,0.10',
         'masjid,amenity=place_of_worship,Grove,0.10',
+        // Nameless for the same reason, two words instead of one.
+        'post office,amenity=post_office,Kitty,0.10',
+        'medical clinic,amenity=clinic,Grove,0.10',
+        // And this one must SURVIVE. It is the central bank, it is one
+        // particular building, and a vocabulary wide enough to catch "post
+        // office" by rule rather than by measurement kills it.
+        'bank of guyana,amenity=bank,Kitty,0.20',
         // And a place the tariff cannot price is no use as an answer.
         'smoke airstrip,aeroway=aerodrome,Nowhere At All,0.10',
       ].join(String.fromCharCode(10)),
     );
-    check('the book is read', loaded === 4, String(loaded));
+    check('the book is read', loaded === 5, String(loaded));
     check('and a landmark whose whole name is a village is refused',
       areasForLandmark('Kitty').length === 0,
       JSON.stringify(areasForLandmark('Kitty')));
     check('and one standing somewhere the tariff cannot price is left out',
       areasForLandmark('Smoke Airstrip').length === 0,
       JSON.stringify(areasForLandmark('Smoke Airstrip')));
-    check('the count is what survived', landmarkCount() === 4, String(landmarkCount()));
+    check('the count is what survived', landmarkCount() === 5, String(landmarkCount()));
 
     // A name that is only the kind of thing it is names nothing. There is
     // a mandir on the map called "Mindir" and a church called "Lutheran",
@@ -8277,6 +8284,25 @@ section('What a delivery costs, by where it goes');
     check('a name that is only its kind is no name at all',
       areasForLandmark('Temple').length === 0 && areasForLandmark('Masjid').length === 0,
       JSON.stringify([areasForLandmark('Temple'), areasForLandmark('Masjid')]));
+
+    // Two words that are both the kind of thing it is.
+    check('and a name that is two kind-words is no better than one',
+      areasForLandmark('Post Office').length === 0 &&
+        areasForLandmark('Medical Clinic').length === 0,
+      JSON.stringify([areasForLandmark('Post Office'), areasForLandmark('Medical Clinic')]));
+
+    // THE OTHER HALF OF THAT RULE, which is the half that is easy to break.
+    //
+    // Widening the vocabulary until it caught "post office" by rule was the
+    // obvious move and it was wrong: adding `national`, `city`, `primary`,
+    // `bus`, `of` and `guyana` caught 21 names in the real book and eleven
+    // of them are particular institutions — Bank of Guyana, University of
+    // Guyana, Guyana National Stadium, Central High School, the National
+    // Library, the East Bank bus park, the Ministry of Public Health. The
+    // six words that went in were chosen against that list.
+    check('but the central bank is a building, not a kind of building',
+      areasForLandmark('Bank of Guyana')[0]?.place === 'Kitty',
+      JSON.stringify(areasForLandmark('Bank of Guyana')));
 
     check('a landmark in one village answers with it',
       placeOfLandmark('St Smoke Mercy Hospital') === 'Kitty',
@@ -8323,6 +8349,40 @@ section('What a delivery costs, by where it goes');
     check('and the fare QUESTION is answered too, not only the booking',
       asked.kind === 'priced' && asked.from === 'Kitty' && asked.to === 'Grove',
       JSON.stringify(asked));
+
+    // A landmark in two villages is a question, and the fare question asks
+    // it now rather than shrugging.
+    //
+    // The pickup path has asked all along, with the villages as taps. This
+    // one answered "we have no set fare for that" and sent the passenger
+    // back to agreeing one at a kerb — so whether the shop asked or shrugged
+    // depended on which way the passenger happened to phrase it. There is a
+    // Revenue Authority in Georgetown and one in Canje, and a National
+    // Library in Kingston and one in MacKenzie.
+    const two = quoteTrip('Smoke Police Station', 'Grove');
+    check('a landmark in two villages is asked about, not shrugged at',
+      two.kind === 'which', JSON.stringify(two));
+    check('with both villages offered',
+      two.kind === 'which' && two.candidates.map((c) => c.place).join(',') === 'Kitty,Grove',
+      JSON.stringify(two));
+    // Each one priced against the end that IS known, so the passenger
+    // chooses between FIGURES rather than between names — the same reason
+    // the tariff's own two-places names carry their fares.
+    check('and each one priced, so the choice is between figures',
+      two.kind === 'which' && two.candidates.some((c) => c.fee !== null),
+      JSON.stringify(two.kind === 'which' ? two.candidates : []));
+
+    // Either end. The fault was that one end of a trip behaved differently
+    // from the other for no reason a passenger could see.
+    const other = quoteTrip('Grove', 'Smoke Police Station');
+    check('and it asks at the destination end too',
+      other.kind === 'which' && other.said === 'Smoke Police Station',
+      JSON.stringify(other));
+
+    // Still silent where there is nothing to ask: one village is an answer.
+    const only = quoteTrip('St Smoke Mercy Hospital', 'Grove');
+    check('a landmark in one village is still just priced',
+      only.kind === 'priced', JSON.stringify(only));
 
     // ------------------------------------------- and the base's own ask
     {

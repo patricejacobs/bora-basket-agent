@@ -21,7 +21,7 @@
  * another.
  */
 import { findZone, fareBetween } from './zones.ts';
-import { placeOfLandmark } from './landmark-memory.ts';
+import { placeOfLandmark, areasForLandmark } from './landmark-memory.ts';
 import { money } from './config.ts';
 import { t, type Language } from './language.ts';
 
@@ -90,6 +90,49 @@ export function quoteTrip(fromText: string, toText: string): TripQuote {
     findZone(text).kind === 'found' ? text : placeOfLandmark(text) ?? text;
   said.from = asPlace(said.from);
   said.to = asPlace(said.to);
+
+  // A landmark in more than one village is a QUESTION, and the shop already
+  // knows how to ask it.
+  //
+  // There is a Guyana Revenue Authority in Georgetown and one in Canje, a
+  // National Library in Kingston and one in MacKenzie. `placeOfLandmark`
+  // refuses to choose between them, which is right - but that left this
+  // function with words it could not place, so it answered "we have no set
+  // fare for that" and sent the passenger back to agreeing one at a kerb.
+  // The PICKUP path has asked all along, with the villages as taps. A fare
+  // question had no equivalent, so whether the shop asked or shrugged
+  // depended on which way the passenger happened to phrase it.
+  //
+  // Answered as `which`, the same shape the tariff's own two-places names
+  // return, so it renders through the same message and each candidate comes
+  // with what it costs: the passenger picks between FIGURES rather than
+  // between names. 38 landmarks need this; the other 8 of the 46 have a
+  // village spelled out in the name and the tariff places them already.
+  for (const end of ['from', 'to'] as const) {
+    const text = said[end];
+    if (findZone(text).kind === 'found') continue;
+    const places = areasForLandmark(text);
+    if (places.length < 2) continue;
+
+    // Priced against the end that IS known, exactly as below. When the other
+    // end is unplaceable too there is no figure to show, and the question is
+    // still worth asking - it is the half of the trip that can be settled.
+    const otherEnd = findZone(end === 'from' ? said.to : said.from);
+    const otherName = otherEnd.kind === 'found' ? otherEnd.match.place : '';
+    return {
+      kind: 'which',
+      said: text,
+      candidates: places.map((p) => ({
+        place: p.place,
+        fee: otherName
+          ? (fareBetween(
+              end === 'from' ? p.place : otherName,
+              end === 'from' ? otherName : p.place,
+            )?.fee ?? null)
+          : null,
+      })),
+    };
+  }
 
   const from = findZone(said.from);
   const to = findZone(said.to);

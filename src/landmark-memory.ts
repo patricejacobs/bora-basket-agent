@@ -143,6 +143,22 @@ const BARE_TYPE_WORD = new Set([
   'temple', 'ashram', 'lutheran', 'christadelphian',
   'market', 'mall', 'bank', 'stadium', 'airport', 'aerodrome', 'airstrip',
   'stelling', 'wharf', 'terminal', 'falls',
+  // Six more, chosen against the list they had to catch rather than by
+  // sweeping up every word that names a kind of thing.
+  //
+  // That sweep was the obvious move and it was wrong. A wider vocabulary -
+  // adding `national`, `city`, `primary`, `bus`, `park`, `of`, `guyana` -
+  // caught 21 names, and eleven of them are real particular institutions:
+  // Bank of Guyana, University of Guyana, Guyana National Stadium, Central
+  // High School, National Library, the East Bank and West Bank bus parks,
+  // Ministry of Public Health. Killing those to reach `post office` would
+  // have been the same trade as reading this book before the tariff - a
+  // hundred and eighty-one right answers spent on nine.
+  //
+  // These six catch `post office`, `medical clinic`, `gas station`, `ferry
+  // terminal`, `new mosque` and `medical pharmacy`, and cost nothing: every
+  // one of the eleven keeps a word outside this set.
+  'post', 'office', 'medical', 'gas', 'ferry', 'new',
 ]);
 
 export const namesOnlyItsKind = (key: string): boolean =>

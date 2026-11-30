@@ -848,7 +848,7 @@ The tariff is 428 village and ward names. "Brickdam Police Station" is not one
 of them, and nor is "St Stanislaus College" or "Bourda Market" — and each is a
 place somebody stands waiting for a car, said far more readily than a lot
 number. It is the same loss the street book was built to stop, in a second
-book: **`data/landmarks.csv`, 965 landmark-and-place pairs**, written by the
+book: **`data/landmarks.csv`, 957 landmark-and-place pairs**, written by the
 same `npm run streets` and read at first use.
 
 OpenStreetMap holds **7,725 named features inside Guyana across 294 kinds**,
@@ -909,6 +909,25 @@ It is consulted in four places, each after the tariff has had its say:
 `priceableEnd` in `taxi.ts` for a booking, `quoteTrip` for the fare question,
 the base's own interception in `conversation.ts`, and `book_taxi`.
 
+#### Either end, and both at once
+
+The resolution runs on `from` and `to` alike, so a trip between two landmarks
+prices as readily as one between two villages. Of 14,280 landmark-to-landmark
+pairs taken from a sample of 120 names, **14,280 priced** — 190 of them two
+landmarks inside the same village, which still prices at the within-village
+rate.
+
+```
+"Skeldon High Secondary School" to "New Amsterdam Public Hospital"
+   🚕 *Line Path* to *New Amsterdam* is *$7,000*, payable to the chauffeur.
+```
+
+Neither end is in the tariff. **$7,000** used to be settled at a kerb.
+
+Two of those four words did not need the book at all: `New Amsterdam Public
+Hospital` has its village spelled out, so the tariff read it. That is the
+order working, and it is why the book sits second.
+
 #### Five rules keep it honest
 
 - **A landmark may not take a village's name.** Checked at import *and* again
@@ -931,7 +950,20 @@ the base's own interception in `conversation.ts`, and `book_taxi`.
 - **A name that is only the kind of thing it is names nothing.** The map holds
   a mandir called *Mindir*, a church called *Lutheran*, and buildings called
   *Temple*, *Masjid* and *Library*. Each is real and none is a name — and the
-  matcher reads `temple` as **Tempie** and `falls` as **Wales**. 50 refused.
+  matcher reads `temple` as **Tempie** and `falls` as **Wales**. 60 refused.
+
+  Two-word versions slipped through at first: *post office*, *medical clinic*,
+  *gas station*, *ferry terminal*, *new mosque*. **The obvious fix was wrong.**
+  Widening the vocabulary until a rule caught them — adding `national`,
+  `city`, `primary`, `bus`, `of`, `guyana` — caught 21 names in the real book,
+  and **eleven of them are particular institutions**: Bank of Guyana,
+  University of Guyana, Guyana National Stadium, Central High School, the
+  National Library, the East Bank and West Bank bus parks, the Ministry of
+  Public Health, New Market Primary School. Killing those to reach *post
+  office* is the same trade as reading this book before the tariff — a hundred
+  and eighty-one right answers spent to rescue nine. So six words went in
+  (`post`, `office`, `medical`, `gas`, `ferry`, `new`), **chosen against the
+  list they had to keep** rather than by sweeping up a category.
 - **Four letters, measured on what was typed.** The ampersand becomes a word,
   and that turned `GT&T` into `gt and t` — six letters past a four-letter
   floor when the thing somebody typed was three. *A rule a normalisation can
@@ -952,13 +984,32 @@ the base's own interception in `conversation.ts`, and `book_taxi`.
   CSV and that is all. The column for a count is not there to be filled in
   later — there is no table.
 - **A landmark in two villages is never priced silently.** There is more than
-  one Bush Lot school. 46 names mean more than one place, and those are put to
-  the passenger as taps; choosing between them in code would be a guess with a
-  car on the end of it.
-- **A landmark typed as a DESTINATION gets no tap question.** The base's
-  interception asks "which area?" for a pickup only, which is what the street
-  book does too — the question is built out of the pickup-area ids. A
-  destination still prices correctly whenever the book names one village.
+  one Bush Lot school. 44 names mean more than one place; choosing between
+  them in code would be a guess with a car on the end of it.
+
+  Eight of them the tariff places anyway, by reading a village out of the
+  name. The other 36 are **asked about, with what each answer costs** — the
+  same `which` shape the tariff's own two-places names return, so the
+  passenger picks between figures rather than between names:
+
+  ```
+  "how much from the National Library to Albertown Police Station?"
+
+     🚕 *National Library* is more than one place. Which one?
+     • MacKenzie — *$10,800*
+     • Kingston — *$500*
+  ```
+
+  There is a National Library in Kingston and a branch in MacKenzie, and the
+  difference between them is **twenty-one times the fare**. Until this, that
+  question was answered "we have no set fare for that".
+- **A landmark typed as a DESTINATION gets no tap question** — but a fare
+  question is now asked at either end. The base's interception offers *taps*
+  for a pickup only, because the question is built out of the pickup-area ids,
+  and that is what the street book does too. The fare question has no taps
+  either way; it asks in words, with the figures on it, at whichever end is in
+  doubt. What is gone is the asymmetry: the shop no longer asks or shrugs
+  depending on how the passenger happened to phrase it.
 - **The map's coverage is the map's.** Queen's College is not in
   OpenStreetMap under that name, and Suddie Police Station is on the Essequibo
   coast, which the tiles do not cover. A famous building missing from the book
@@ -971,7 +1022,7 @@ book is read on first use rather than at boot, so asking for that figure is
 what loads it — which is the point. **A deploy that shipped the code and not
 the CSV reads `0` there and is otherwise indistinguishable from a working
 one:** every landmark simply goes unrecognised, and a fare that was never
-quoted leaves no trace. It should read **965**, the same figure the CSV holds
+quoted leaves no trace. It should read **957**, the same figure the CSV holds
 — and if the two ever differ, a row is being refused at load, for one of the
 five reasons above. That gap is how the *42 Timehri* row was found.
 
