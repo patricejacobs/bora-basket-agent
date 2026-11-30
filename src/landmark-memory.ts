@@ -24,7 +24,14 @@
 import { readFileSync } from 'node:fs';
 import { findZone, plain, soundalike } from './zones.ts';
 
-type Entry = { landmark: string; place: string; kind: string; km: number };
+type Entry = {
+  landmark: string;
+  place: string;
+  kind: string;
+  km: number;
+  /** Where the building is. Absent for a row written before the book kept it. */
+  at: { latitude: number; longitude: number } | null;
+};
 
 let book: Entry[] = [];
 let byName = new Map<string, Entry[]>();
@@ -207,7 +214,7 @@ export function loadLandmarks(text: string): number {
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const row = line.trim();
     if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
-    const [name, kind, place, km] = row.split(',');
+    const [name, kind, place, km, lat, lon] = row.split(',');
     const key = landmarkKey((name ?? '').trim());
     const where = (place ?? '').trim();
     if (!key || !where) continue;
@@ -231,7 +238,18 @@ export function loadLandmarks(text: string): number {
       orphaned.push(`${key} (filed under ${where})`);
       continue;
     }
-    rows.push({ landmark: key, place: where, kind: (kind ?? '').trim(), km: Number(km) || 0 });
+    const latitude = Number(lat);
+    const longitude = Number(lon);
+    rows.push({
+      landmark: key,
+      place: where,
+      kind: (kind ?? '').trim(),
+      km: Number(km) || 0,
+      at:
+        Number.isFinite(latitude) && Number.isFinite(longitude) && latitude !== 0
+          ? { latitude, longitude }
+          : null,
+    });
   }
 
   read = true;
@@ -363,6 +381,58 @@ export function placeOfLandmark(written: string): string | null {
   const areas = areasForLandmark(written);
   if (areas.length !== 1) return null;
   return areas[0]!.place;
+}
+
+/**
+ * Where the building is, for a landmark that names exactly one.
+ *
+ * The village prices the trip; this is for the card. A chauffeur is not
+ * driving to Werk-en-Rust, he is driving to the Brickdam Police Station, and
+ * the shop has known where that is since the book was imported — it simply
+ * wrote out the village and threw the coordinate away.
+ *
+ * It is the SHOP'S evidence and never the passenger's pin, and whatever shows
+ * it has to say which. The card already makes that distinction for a pin that
+ * disagrees with the place it was sent for, and the reason is written there:
+ * "a link offered as the new address that is thirty kilometres from it is
+ * worse than no link, because it is confident and tappable and somebody will
+ * drive to it."
+ *
+ * Nothing for a landmark in more than one village, because the one it would
+ * pin is a guess with a car on the end of it; nothing for a name the book
+ * reached for by sound rather than matched, because a pin is too specific a
+ * claim to rest on a spelling allowance; and nothing for a row imported
+ * before the book kept coordinates.
+ *
+ * Reads the whole string and then the part before the first comma, because an
+ * end is stored with its area joined on — "Brickdam Police Station,
+ * Werk-en-Rust" — and that is the form the card is built from.
+ */
+export function pinForLandmark(
+  written: string,
+): { latitude: number; longitude: number; name: string; place: string } | null {
+  ensureBook();
+  const tries = [String(written ?? '').trim()];
+  const comma = tries[0]!.indexOf(',');
+  if (comma > 0) tries.push(tries[0]!.slice(0, comma).trim());
+
+  for (const attempt of tries) {
+    const key = landmarkKey(attempt);
+    if (!key) continue;
+    // Exact only. `areasForLandmark` will reach by sound, which is right for
+    // settling a village and too loose for dropping a pin on a building.
+    const rows = byName.get(key);
+    if (!rows || rows.length !== 1) continue;
+    const row = rows[0]!;
+    if (!row.at) continue;
+    return {
+      latitude: row.at.latitude,
+      longitude: row.at.longitude,
+      name: landmarkAsAName(row.landmark),
+      place: row.place,
+    };
+  }
+  return null;
 }
 
 /** Whether these words name a landmark the shop knows at all. */

@@ -13,6 +13,7 @@
  * companies lose delivery associates.
  */
 import { config, money } from './config.ts';
+import { pinForLandmark } from './landmark-memory.ts';
 import * as repo from './db/repo.ts';
 import { sendText, sendButtons, sendTemplate } from './channels/whatsapp-send.ts';
 import {
@@ -380,6 +381,47 @@ export async function offerParcel(orderNo: string, only = ''): Promise<Dispatch>
  * the uplift card once it is theirs.
  */
 /**
+ * The lines about where an end IS, pin or no pin.
+ *
+ * Three states, and the card has to be honest about which one it is in.
+ *
+ * The passenger's own pin is the best answer and reads as it always did. When
+ * there is none, the words may still name a building the map knows - "Brickdam
+ * Police Station" - and the shop has known where that is since the landmark
+ * book was imported. A chauffeur is not driving to Werk-en-Rust; he is driving
+ * to a gate.
+ *
+ * But it is the SHOP'S pin and not the passenger's, and the card says so in
+ * as many words. That distinction is the whole of the care here, and the
+ * reason is already written a few hundred lines down: "a link offered as the
+ * new address that is thirty kilometres from it is worse than no link,
+ * because it is confident and tappable and somebody will drive to it." A
+ * driver who is told this is where the police station is will ring if the
+ * passenger is not outside it. A driver who thinks it is where the PASSENGER
+ * is will wait.
+ *
+ * And when neither, what it always said: ring them.
+ */
+function whereItIs(
+  what: 'pickup' | 'drop-off',
+  pin: { latitude: number; longitude: number } | null,
+  words: string,
+): string[] {
+  if (pin) return [`Click the link below for the ${what}:`, mapsLink(pin)];
+
+  const landmark = pinForLandmark(words);
+  if (landmark) {
+    return [
+      `No pin from them, but the *${landmark.name}* is here:`,
+      mapsLink({ latitude: landmark.latitude, longitude: landmark.longitude }),
+      `⚠️ That is the building, not them — ring if they are not outside it.`,
+    ];
+  }
+
+  return what === 'pickup' ? ['⚠️ No pin for the pickup — ring them'] : [];
+}
+
+/**
  * What an associate is offered when somebody wants a car.
  *
  * A person, not a package, and the card says so in every line: they are
@@ -412,12 +454,10 @@ export function taxiOfferCard(order: repo.OrderRecord): string {
     // card they get afterwards: whether there is a pin is part of what the
     // job is worth, and a street in words with no map is a different job
     // from a dropped pin.
-    ...(pickupPin
-      ? ['Click the link below for the pickup:', mapsLink(pickupPin)]
-      : ['⚠️ No pin for the pickup — ring them']),
+    ...whereItIs('pickup', pickupPin, pickup?.address ?? ''),
     '',
     `*Take to:* ${order.address || 'they will direct you'}`,
-    ...(order.location ? ['Click the link below for the drop-off:', mapsLink(order.location)] : []),
+    ...whereItIs('drop-off', order.location ?? null, order.address ?? ''),
     ...(order.parcelDetails ? ['', order.parcelDetails] : []),
   ].join(String.fromCharCode(10));
 }
@@ -457,12 +497,10 @@ export function taxiPickupCard(order: repo.OrderRecord, head?: string): string {
     `*Collect:* ${order.customerName}`,
     ...(pickup?.address ? [pickup.address] : []),
     `📞 ${dial(order.contactPhone || order.phone)}`,
-    ...(pickupPin
-      ? ['Click the link below for the pickup:', mapsLink(pickupPin)]
-      : ['⚠️ No pin for the pickup — ring them']),
+    ...whereItIs('pickup', pickupPin, pickup?.address ?? ''),
     '',
     `*Take to:* ${order.address || 'they will direct you'}`,
-    ...(order.location ? ['Click the link below for the drop-off:', mapsLink(order.location)] : []),
+    ...whereItIs('drop-off', order.location ?? null, order.address ?? ''),
     ...(order.parcelDetails ? ['', order.parcelDetails] : []),
     '',
     ...(code

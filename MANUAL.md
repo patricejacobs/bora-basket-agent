@@ -1020,6 +1020,69 @@ The gap is a name with no pin. That is what qualifying the bare row would
 close, and it is why the honest order of work is: qualify the names whose bare
 row protects nobody, and leave the rest to the pin.
 
+### The building, on the card, when nobody sent a pin
+
+Asked plainly: can the pickup and destination pin go on the associate's card
+for a landmark the shop knows but the customer never selected?
+
+**Yes, and everything for it was already built.** The card sends a pin when
+the customer shares one; `sendLocation` and `{kind: 'location'}` exist in the
+channel; and the importer reads a coordinate off every landmark node it keeps.
+The one missing piece was mine — the book wrote out the **village** and threw
+the coordinate away, so the card had nothing to show and said *"no pin"*.
+
+`data/landmarks.csv` now carries `lat,lon`. A chauffeur is not driving to
+Werk-en-Rust; he is driving to a gate.
+
+#### Three states, and the card is honest about which
+
+```
+*Collect:* Devi, Brickdam Police Station, Werk-en-Rust
+📞 +592...
+No pin from them, but the *Brickdam Police Station* is here:
+https://www.google.com/maps?q=6.808070,-58.164080
+⚠️ That is the building, not them — ring if they are not outside it.
+
+*Take to:* St Stanislaus College
+No pin from them, but the *Saint Stanislaus College* is here:
+https://www.google.com/maps?q=6.808320,-58.165340
+⚠️ That is the building, not them — ring if they are not outside it.
+```
+
+**The destination never had a pin at all**, pin or no pin, until now.
+
+- **The passenger's own pin always wins** and reads exactly as it did. It is
+  where *they* are, which is the question the card is really asking.
+- **Where the words name a building the map knows**, the shop offers its own
+  pin and labels it as its own. That line is the whole of the care here, and
+  the reason is written a few hundred lines down in the same file: *"a link
+  offered as the new address that is thirty kilometres from it is worse than
+  no link, because it is confident and tappable and somebody will drive to
+  it."* A driver told *this is where the police station is* will ring when the
+  passenger is not outside it. A driver who thinks it is where the
+  **passenger** is will wait.
+- **Where neither**, what it always said: `⚠️ No pin for the pickup — ring
+  them`.
+
+#### What it refuses to pin
+
+- **A landmark in more than one village.** 44 names, and the one it would
+  choose is a guess with a car on the end of it. `Guyana Revenue Authority`
+  gets no pin.
+- **A name matched only by sound.** `areasForLandmark` reaches by soundalike,
+  which is right for settling a village and far too loose for dropping a pin
+  on a building. `pinForLandmark` is exact-only.
+- **A village.** `Kitty` is not a building.
+
+#### Stores and shops are still out
+
+The book is the civic set by design — 282 `shop=yes`, 178 `office=company`,
+restaurants, hotels and supermarkets were all left out because they are junk
+as *names*. Pinning is a different use and widening the importer for it is a
+fair question, but note the chains cannot work by name either way: the
+more-than-three-places rule dropped `guyoil` (16), `republic bank` (11) and
+`shell` (6), so *"the GuyOil"* can never identify a branch on its own.
+
 ### A regular taps once
 
 **WhatsApp gives no keystrokes.** A message arrives finished, so there is no

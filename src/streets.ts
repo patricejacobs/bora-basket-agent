@@ -426,7 +426,10 @@ for (const w of borderWays) {
 console.log(`  border: ${borderWays.length} way(s), ${borderEdge.length} points`);
 
 const found = new Map<string, { street: string; place: string; km: number }>();
-const civicFound = new Map<string, { name: string; kind: string; place: string; km: number }>();
+const civicFound = new Map<
+  string,
+  { name: string; kind: string; place: string; km: number; at: { lat: number; lon: number } }
+>();
 let streetsSeen = 0;
 let placesSeen = 0;
 let civicSeen = 0;
@@ -627,6 +630,12 @@ for (const tile of TILES) {
           kind: civicKind(c.tags ?? {}),
           place: best.place,
           km: best.km,
+          // WHERE THE BUILDING IS, which the first version of this threw
+          // away. It wrote out only the village, and the village is what
+          // prices the trip - but a chauffeur is not driving to a village,
+          // he is driving to a gate. The node is the gate, the shop had it
+          // in hand, and the card had nothing to show for it.
+          at,
         });
       }
     }
@@ -671,8 +680,12 @@ const civicKept = civicRows
 fs.writeFileSync(
   CIVIC_OUT,
   [
-    'landmark,kind,place,km_from_marker',
-    ...civicKept.map((r) => `${r.name},${r.kind},${r.place},${r.km.toFixed(2)}`),
+    'landmark,kind,place,km_from_marker,lat,lon',
+    ...civicKept.map(
+      (r) =>
+        `${r.name},${r.kind},${r.place},${r.km.toFixed(2)},` +
+        `${r.at.lat.toFixed(5)},${r.at.lon.toFixed(5)}`,
+    ),
   ].join('\n') + '\n',
   'utf8',
 );

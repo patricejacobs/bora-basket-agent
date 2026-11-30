@@ -8166,6 +8166,76 @@ section('What a delivery costs, by where it goes');
     }
   }
 
+  /* --- the building, on the card, when nobody sent a pin ------------- */
+
+  // Asked plainly: can the pickup and destination pin go on the associate's
+  // card for a landmark the shop knows but the customer did not pin?
+  //
+  // Everything for it was already built. The card sends a pin when the
+  // customer shares one, the channel can send a location message, and the
+  // importer reads the coordinate off every landmark node it keeps. The one
+  // missing piece was mine: the book wrote out the village and threw the
+  // coordinate away, so the card had nothing to show and said "no pin".
+  //
+  // A chauffeur is not driving to Werk-en-Rust. He is driving to a gate.
+  {
+    const { pinForLandmark } = await import('./landmark-memory.ts');
+    const { taxiOfferCard } = await import('./dispatch.ts');
+
+    check('the book knows where the building is',
+      Math.abs((pinForLandmark('Brickdam Police Station')?.latitude ?? 0) - 6.808) < 0.01,
+      JSON.stringify(pinForLandmark('Brickdam Police Station')));
+    // An end is stored with its area joined on, and that is the form the card
+    // is built from.
+    check('and finds it with the area joined on',
+      pinForLandmark('Brickdam Police Station, Werk-en-Rust')?.name ===
+        'Brickdam Police Station',
+      JSON.stringify(pinForLandmark('Brickdam Police Station, Werk-en-Rust')));
+
+    // A landmark in two villages is not pinned. The one it would choose is a
+    // guess with a car on the end of it.
+    check('a landmark in two villages gets no pin',
+      pinForLandmark('Guyana Revenue Authority') === null,
+      JSON.stringify(pinForLandmark('Guyana Revenue Authority')));
+    check('and a village is not a building',
+      pinForLandmark('Kitty') === null, JSON.stringify(pinForLandmark('Kitty')));
+
+    const mk = (from: string, to: string, pin: unknown) =>
+      repo.findOrder(
+        repo.createTaxiJob({
+          phone: '5926016001', fare: 500, passengerName: 'Devi',
+          passengerPhone: '5926016001', pickup: pin as never, pickupAddress: from,
+          destination: null, destinationAddress: to, note: '', wantedAt: '', wantedNote: '',
+        }).orderNo,
+      )!;
+
+    const landmarks = taxiOfferCard(mk('Brickdam Police Station, Werk-en-Rust', 'St Stanislaus College', null));
+    check('the card carries the building for the PICKUP',
+      /Brickdam Police Station\* is here/.test(landmarks), landmarks.slice(0, 400));
+    // Which the drop-off never had at all, pin or no pin.
+    check('and for the DESTINATION, which never had one',
+      /Saint Stanislaus College\* is here/.test(landmarks), landmarks.slice(0, 500));
+    // THE WHOLE OF THE CARE. It is the shop's pin, not theirs, and a driver
+    // who thinks it is where the PASSENGER is will wait instead of ringing.
+    check('and says whose pin it is',
+      /That is the building, not them/.test(landmarks), landmarks.slice(0, 500));
+
+    // Unchanged where there is nothing to offer.
+    const plain = taxiOfferCard(mk('Kitty', 'Grove', null));
+    check('a village with no pin still says ring them',
+      /No pin for the pickup/.test(plain), plain.slice(0, 300));
+
+    // And their own pin always wins: it is where THEY are, which is the
+    // question the card is actually asking.
+    const theirs = taxiOfferCard(
+      mk('Brickdam Police Station', 'Grove', { latitude: 6.8081, longitude: -58.1641, label: 'sent' }),
+    );
+    check("the passenger's own pin outranks the building",
+      /Click the link below for the pickup/.test(theirs) &&
+        !/That is the building/.test(theirs),
+      theirs.slice(0, 300));
+  }
+
   /* --- a regular taps once, and a miss is not a dead end ------------- */
 
   // WhatsApp gives no keystrokes. A message arrives finished, so there is no
