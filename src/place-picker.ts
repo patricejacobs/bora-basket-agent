@@ -32,6 +32,7 @@ import { config, money } from './config.ts';
 import { t, type Language } from './language.ts';
 import * as repo from './db/repo.ts';
 import {
+  plain,
   stretches,
   deliverableStretches,
   placesOn,
@@ -39,6 +40,7 @@ import {
   fareBetween,
   findZone,
 } from './zones.ts';
+import type { Meant } from './did-you-mean.ts';
 import { settleDeliveryPlace } from './delivery-place.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
@@ -89,6 +91,15 @@ const PREFIX = 'pick';
 export type PickSide = 'from' | 'to' | 'drop';
 
 export type Pick =
+  /**
+   * BOTH ends at once, which is what a regular is actually choosing.
+   *
+   * The picker asks where they are, they pick a village, it asks where they
+   * are going, they pick another - and all four messages say exactly what
+   * their last fifty bookings said. The pair is the thing that repeats, so
+   * the pair is what to offer: one row, one tap, a trip.
+   */
+  | { kind: 'trip'; from: string; to: string }
   | { kind: 'type'; side: PickSide }
   | { kind: 'place'; side: PickSide; place: string }
   | { kind: 'corridor'; side: PickSide; corridor: string; page: number }
@@ -110,6 +121,8 @@ export function describeTap(id: string): string {
   const pick = readPick(id);
   if (!pick) return '';
   switch (pick.kind) {
+    case 'trip':
+      return `${pick.from} to ${pick.to}`;
     case 'place':
       return pick.place;
     case 'corridor':
@@ -148,6 +161,19 @@ export function isPickerId(id: string): boolean {
 export function readPick(id: string): Pick | null {
   if (!isPickerId(id)) return null;
   const parts = id.split(':');
+
+  // A whole trip. Both sides of the journey rather than one, so like the
+  // fare's answers it is read before a single side is insisted on.
+  //
+  // The two names are separated by a bar and not a colon, because a colon is
+  // already the id's own separator and a place name may hold anything else:
+  // "Rising Sun New Amsterdam and Canje" survives, commas and all.
+  if (parts[1] === 'trip') {
+    const [from, to] = parts.slice(2).join(':').split('|');
+    const start = (from ?? '').trim();
+    const end = (to ?? '').trim();
+    return start && end ? { kind: 'trip', from: start, to: end } : null;
+  }
 
   // The fare's three answers. Not a side of the journey, so it is read before
   // the side is insisted on.
@@ -222,6 +248,21 @@ const wayOutRows = (side: PickSide, lang: Language, within: 'corridor' | 'top' =
     : { id: `${PREFIX}:${side}:menu`, title: t('pick_menu', lang) },
 ];
 
+/**
+ * A trip this passenger takes, as one row.
+ *
+ * The DESTINATION is the title, because that is the part that varies and the
+ * part somebody is looking for - the same way a taxi app puts the place in
+ * large type and the detail underneath. The pickup and the fare go in the
+ * description, which has room for them and which is what distinguishes this
+ * row from a plain place of the same name.
+ */
+const tripRow = (from: string, to: string, fare: number, lang: Language) => ({
+  id: `${PREFIX}:trip:${from}|${to}`,
+  title: to.slice(0, 24),
+  description: t('pick_usual_trip', lang, { from, fare: money(fare) }),
+});
+
 const corridorRow = (side: PickSide, corridor: string, page = 0) => ({
   id: `${PREFIX}:${side}:corr:${page}:${corridor}`,
   title: corridor.slice(0, 24),
@@ -236,6 +277,30 @@ const corridorRow = (side: PickSide, corridor: string, page = 0) => ({
  */
 export function endPicker(phone: string, side: PickSide, lang: Language = 'en'): OutboundMessage {
   const rows: { id: string; title: string; description?: string }[] = [];
+
+  // The whole trip, above everything, for the passenger who takes the same
+  // one every day.
+  //
+  // Only on the opening screen of a taxi, and only while NEITHER end is
+  // settled: a trip row writes both of them, so offering it to somebody who
+  // has already chosen a destination would quietly overwrite the choice they
+  // just made. Somebody who walked back here with an end on file is
+  // choosing that end, not starting again.
+  //
+  // Only pairs the tariff can price, because the figure is half the reason
+  // the row works. A row reading "Georgetown - from Beterverwagting" with no
+  // money on it is a shortcut asking to be trusted; with the fare on it, it
+  // is the whole booking in one tap.
+  if (side === 'from') {
+    const picks = repo.taxiPicks(phone);
+    if (!picks.from && !picks.to) {
+      for (const trip of repo.usualTaxiTrips(phone, 2)) {
+        const priced = fareBetween(trip.from, trip.to);
+        if (!priced) continue;
+        rows.push(tripRow(trip.from, trip.to, priced.fee, lang));
+      }
+    }
+  }
 
   // A pin, offered at both ends but worded for each.
   //
@@ -252,7 +317,11 @@ export function endPicker(phone: string, side: PickSide, lang: Language = 'en'):
     rows.push(placeRow(side, savedZone.match.place, t('pick_saved', lang)));
   }
 
-  for (const place of side === 'drop' ? [] : repo.recentTaxiPlaces(phone, 2)) {
+  // Their own places, the ones they use MOST rather than the ones they used
+  // last. See `usualTaxiPlaces`: this took the two most recent, so one
+  // unusual trip yesterday evicted the trip somebody makes every morning -
+  // at the top of the list, where being wrong wastes the whole point of it.
+  for (const place of side === 'drop' ? [] : repo.usualTaxiPlaces(phone, 2)) {
     const found = findZone(place);
     if (found.kind !== 'found') continue;
     if (rows.some((r) => r.title === found.match.place.slice(0, 24))) continue;
@@ -599,8 +668,24 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   // Narrowed into its own name rather than tested in place, so that every
   // use below is an END OF A TRIP by type and not by hope.
   const side: 'from' | 'to' | null =
-    pick.kind === 'fare' ? null : pick.side === 'drop' ? null : pick.side;
-  if (pick.kind !== 'fare' && side === null) return null;
+    pick.kind === 'fare' || pick.kind === 'trip'
+      ? null
+      : pick.side === 'drop'
+        ? null
+        : pick.side;
+  if (pick.kind !== 'fare' && pick.kind !== 'trip' && side === null) return null;
+
+  // Both ends, from one tap.
+  //
+  // Then the same question a tapped pickup gets: whereabouts, for the
+  // driver. The fare is not quoted here - `nextStep` reaches it once the
+  // spot is answered, by the one road every booking takes, so a trip
+  // booked this way is quoted and agreed exactly like any other.
+  if (pick.kind === 'trip') {
+    repo.setTaxiPick(phone, 'from', pick.from);
+    repo.setTaxiPick(phone, 'to', pick.to);
+    return { kind: 'reply', outbound: [spotAsk('from', pick.from, lang)] };
+  }
 
   if (pick.kind === 'fare') {
     if (pick.answer === 'cancel') {
@@ -695,6 +780,50 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
 }
 
 /**
+ * The nearest names to something the shop could not place, as taps.
+ *
+ * The dead end this replaces: a passenger writes "Vryheids Lus", is told the
+ * shop has no set fare for it, and has nowhere to go but guess again with no
+ * idea which spelling is being waited for. The name was one letter from a
+ * village the shop prices.
+ *
+ * The rows are ORDINARY PLACE ROWS - the same ids the list sends, read by
+ * the same `handlePick` - so tapping one settles that end and asks for the
+ * spot exactly as choosing it from the list would. Nothing new happens after
+ * the tap, which is why there is nothing new to go wrong.
+ *
+ * The title is the name they would recognise and the description is the
+ * village that prices it, because for a landmark those are two different
+ * words and the passenger needs to see both: "Brickdam Police Station" is
+ * what they typed at, "Werk-en-Rust" is what it costs from.
+ */
+export function didYouMeanList(
+  side: 'from' | 'to',
+  said: string,
+  meant: Meant[],
+  lang: Language = 'en',
+): OutboundMessage {
+  const rows: { id: string; title: string; description?: string }[] = meant
+    .slice(0, 3)
+    .map((m) => ({
+      id: `${PREFIX}:${side}:place:${m.place}`,
+      title: m.name.slice(0, 24),
+      ...(plain(m.name) === plain(m.place)
+        ? {}
+        : { description: t('pick_in_place', lang, { place: m.place }) }),
+    }));
+
+  rows.push(...wayOutRows(side, lang));
+
+  return {
+    kind: 'list',
+    text: t('pick_did_you_mean', lang, { said }),
+    button: t('pick_button', lang),
+    rows: rows.slice(0, MAX_ROWS),
+  };
+}
+
+/**
  * Whether this conversation should be shown the picker at all.
  *
  * Only for taxis, and only while the shop has a tariff to pick from. A shop
@@ -723,7 +852,11 @@ export function handleDropPick(
   lang: Language = 'en',
 ): PickResult | null {
   const pick = readPick(id);
-  if (!pick || pick.kind === 'fare' || pick.side !== 'drop') return null;
+  // A trip is BOTH ends of a taxi journey and has no side at all, so it is
+  // refused here for the same reason this refuses a taxi's other rows: the
+  // two handlers keep different state, and a trip landing here would write a
+  // journey into a grocery order.
+  if (!pick || pick.kind === 'fare' || pick.kind === 'trip' || pick.side !== 'drop') return null;
 
   if (pick.kind === 'menu') return { kind: 'menu' };
   if (pick.kind === 'back' || pick.kind === 'list') {

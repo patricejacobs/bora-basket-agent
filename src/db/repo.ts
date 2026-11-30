@@ -775,28 +775,157 @@ export function taxiFareShown(phone: string): number {
  * last week is as likely to be going back there as leaving from it again. The
  * pickup column and the destination column are read together and deduplicated.
  */
-export function recentTaxiPlaces(phone: string, limit = 2): string[] {
+/**
+ * The places this passenger uses, the ones they use MOST first.
+ *
+ * It took the last twenty orders and kept the first two distinct places it
+ * met, which is recency and not habit. One unusual trip yesterday evicted
+ * the trip somebody makes every morning - and these two rows sit at the top
+ * of the picker, where being wrong costs the whole point of them.
+ *
+ * Counted instead, over every taxi they have taken. Ties go to the hour of
+ * the day: a place this passenger uses at about this time is likelier than
+ * one they use at the other end of it, because the six o'clock trip and the
+ * ten o'clock trip are different trips. Then recency, so a genuine tie shows
+ * the one they have seen most lately.
+ *
+ * Both ends are counted. Where somebody was collected is as good a guess for
+ * where they are standing now as where they went is for where they are going.
+ */
+export function usualTaxiPlaces(phone: string, limit = 2, now = new Date()): string[] {
   const rows = db
     .prepare(
-      `SELECT pickup_address AS pickup, address AS destination
+      `SELECT pickup_address AS pickup, address AS destination, created_at AS at
          FROM orders
         WHERE phone = ? AND kind = 'taxi'
         ORDER BY id DESC
-        LIMIT 20`,
+        LIMIT 200`,
     )
-    .all(phone) as { pickup: string | null; destination: string | null }[];
+    .all(phone) as { pickup: string | null; destination: string | null; at: string | null }[];
 
-  const out: string[] = [];
-  for (const row of rows) {
+  // How far round the clock from now, in hours, never more than twelve: one
+  // in the morning and eleven at night are two hours apart, not twenty-two.
+  const hoursFromNow = (iso: string | null): number => {
+    if (!iso) return 12;
+    const then = new Date(iso);
+    if (Number.isNaN(then.getTime())) return 12;
+    const gap = Math.abs(then.getHours() - now.getHours());
+    return Math.min(gap, 24 - gap);
+  };
+
+  type Tally = { place: string; times: number; nearestHour: number; seen: number };
+  const tally = new Map<string, Tally>();
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
     for (const place of [row.destination, row.pickup]) {
       const clean = (place ?? '').trim();
       if (!clean) continue;
-      if (out.some((seen) => seen.toLowerCase() === clean.toLowerCase())) continue;
-      out.push(clean);
-      if (out.length >= limit) return out;
+      const key = clean.toLowerCase();
+      const had = tally.get(key);
+      const gap = hoursFromNow(row.at);
+      if (had) {
+        had.times += 1;
+        if (gap < had.nearestHour) had.nearestHour = gap;
+      } else {
+        // `i` counts down from the newest row, so a smaller one is more
+        // recent - which is the order the query already put them in.
+        tally.set(key, { place: clean, times: 1, nearestHour: gap, seen: i });
+      }
     }
   }
-  return out;
+
+  return [...tally.values()]
+    .sort(
+      (a, b) =>
+        b.times - a.times || a.nearestHour - b.nearestHour || a.seen - b.seen,
+    )
+    .slice(0, Math.max(0, limit))
+    .map((t) => t.place);
+}
+
+/**
+ * The trips this passenger actually takes, both ends together.
+ *
+ * A regular does not want to choose two places. They want to tap once: the
+ * picker asks where they are, they pick a village, it asks where they are
+ * going, they pick another, and all four messages say what the last fifty
+ * bookings said. The pair is the thing they repeat, so the pair is what to
+ * offer.
+ *
+ * Counted over every taxi they have taken, most-taken first, ties to the
+ * hour of the day and then to recency - the same order as the places above
+ * and for the same reasons.
+ *
+ * Only pairs where BOTH ends are written down. A trip with half an address
+ * on it cannot be offered as one tap, because tapping it would book a
+ * journey to nowhere.
+ */
+export function usualTaxiTrips(
+  phone: string,
+  limit = 2,
+  now = new Date(),
+): { from: string; to: string; times: number }[] {
+  const rows = db
+    .prepare(
+      `SELECT pickup_address AS pickup, address AS destination, created_at AS at
+         FROM orders
+        WHERE phone = ? AND kind = 'taxi'
+          AND pickup_address IS NOT NULL AND TRIM(pickup_address) <> ''
+          AND TRIM(address) <> ''
+        ORDER BY id DESC
+        LIMIT 200`,
+    )
+    .all(phone) as { pickup: string; destination: string; at: string | null }[];
+
+  const hoursFromNow = (iso: string | null): number => {
+    if (!iso) return 12;
+    const then = new Date(iso);
+    if (Number.isNaN(then.getTime())) return 12;
+    const gap = Math.abs(then.getHours() - now.getHours());
+    return Math.min(gap, 24 - gap);
+  };
+
+  type Pair = { from: string; to: string; times: number; nearestHour: number; seen: number };
+  const tally = new Map<string, Pair>();
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    const from = row.pickup.trim();
+    const to = row.destination.trim();
+    if (!from || !to) continue;
+    // A trip that starts and ends in the same place is not a trip anybody
+    // would tap: it is how a pickup gets recorded when the destination was
+    // never settled.
+    if (from.toLowerCase() === to.toLowerCase()) continue;
+    const key = `${from.toLowerCase()}|${to.toLowerCase()}`;
+    const had = tally.get(key);
+    const gap = hoursFromNow(row.at);
+    if (had) {
+      had.times += 1;
+      if (gap < had.nearestHour) had.nearestHour = gap;
+    } else {
+      tally.set(key, { from, to, times: 1, nearestHour: gap, seen: i });
+    }
+  }
+
+  return [...tally.values()]
+    .sort(
+      (a, b) =>
+        b.times - a.times || a.nearestHour - b.nearestHour || a.seen - b.seen,
+    )
+    .slice(0, Math.max(0, limit))
+    .map((t) => ({ from: t.from, to: t.to, times: t.times }));
+}
+
+/**
+ * The old name, kept because it says what the picker asks for.
+ *
+ * @deprecated Use `usualTaxiPlaces`. This is the same call; the ordering
+ * changed underneath it from recency to habit, which is the point.
+ */
+export function recentTaxiPlaces(phone: string, limit = 2): string[] {
+  return usualTaxiPlaces(phone, limit);
 }
 
 export function setService(phone: string, service: string | null): void {

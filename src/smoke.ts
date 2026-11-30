@@ -8166,6 +8166,198 @@ section('What a delivery costs, by where it goes');
     }
   }
 
+  /* --- a regular taps once, and a miss is not a dead end ------------- */
+
+  // WhatsApp gives no keystrokes. A message arrives finished, so there is no
+  // as-you-type anything and never will be. What a taxi app does with a text
+  // field has to be done here in two other places: the right rows BEFORE
+  // they type, and a correction AFTER they typed something unknown.
+  {
+    const rider = '5926015001';
+    repo.chooseLanguage(rider, 'en');
+    repo.resetConversation(rider);
+    repo.clearTaxiPicks(rider);
+
+    const { usualTaxiPlaces, usualTaxiTrips } = repo;
+
+    // Seven trips. Six are the same journey; one is a one-off taken LAST,
+    // which is the case that used to win.
+    const trip = (from: string, to: string) => {
+      const made = repo.createTaxiJob({
+        phone: rider, fare: 1000, passengerName: 'Habit', passengerPhone: rider,
+        pickup: null, pickupAddress: from, destination: null, destinationAddress: to,
+        note: '', wantedAt: '', wantedNote: '',
+      });
+      return made.orderNo;
+    };
+    for (let i = 0; i < 6; i++) trip('Beterverwagting', 'Georgetown');
+    trip('Kitty', 'Diamond');
+
+    // ---------------------------------------- habit, not recency
+    //
+    // This took the last twenty orders and kept the first two distinct
+    // places it met, so the one-off above - a single trip, taken last -
+    // owned both rows at the top of the picker and the journey this
+    // passenger makes six times was nowhere on the screen.
+    const places = usualTaxiPlaces(rider, 2);
+    check('the places offered are the ones used MOST, not last',
+      places.includes('Georgetown') && places.includes('Beterverwagting'),
+      JSON.stringify(places));
+    check('and the one-off taken last does not own the top of the list',
+      !places.includes('Diamond'), JSON.stringify(places));
+
+    // ---------------------------------------- the whole trip, as a pair
+    const trips = usualTaxiTrips(rider, 2);
+    check('the trip they actually take is known as a PAIR',
+      trips[0]?.from === 'Beterverwagting' && trips[0]?.to === 'Georgetown',
+      JSON.stringify(trips));
+    check('and counted', trips[0]?.times === 6, String(trips[0]?.times));
+
+    // A pickup recorded with no destination settled is not a trip anybody
+    // would tap, and neither is a journey that starts where it ends.
+    trip('Grove', 'Grove');
+    check('a trip that starts where it ends is not offered',
+      !usualTaxiTrips(rider, 5).some((t) => t.from === 'Grove' && t.to === 'Grove'),
+      JSON.stringify(usualTaxiTrips(rider, 5)));
+
+    // ---------------------------------------- one row, one tap, both ends
+    const { endPicker, readPick, handlePick } = await import('./place-picker.ts');
+    const screen = endPicker(rider, 'from', 'en');
+    const top = screen.kind === 'list' ? screen.rows[0] : null;
+    check('the opening screen offers the whole trip first',
+      Boolean(top && top.id.startsWith('pick:trip:')), JSON.stringify(top));
+    // The DESTINATION is the title, because that is the part that varies and
+    // the part somebody is looking for. The pickup and the fare are the
+    // description, which is also what tells it apart from a plain place row
+    // of the same name.
+    check('with the destination as the title',
+      top?.title === 'Georgetown', String(top?.title));
+    check('and the pickup and the fare underneath it',
+      Boolean(top?.description?.includes('Beterverwagting') && top?.description?.includes('$')),
+      String(top?.description));
+
+    const read = readPick(top!.id);
+    check('the row carries both ends',
+      read?.kind === 'trip' && read.from === 'Beterverwagting' && read.to === 'Georgetown',
+      JSON.stringify(read));
+
+    const acted = handlePick(rider, top!.id, 'en');
+    check('and tapping it writes both of them',
+      repo.taxiPicks(rider).from === 'Beterverwagting' &&
+        repo.taxiPicks(rider).to === 'Georgetown',
+      JSON.stringify(repo.taxiPicks(rider)));
+    // Then the same question a tapped pickup gets. The fare is NOT quoted
+    // here: nextStep reaches it once the spot is answered, by the one road
+    // every booking takes, so a trip booked this way is quoted and agreed
+    // exactly like any other.
+    check('then asks whereabouts, as any pickup does',
+      acted?.kind === 'reply', JSON.stringify(acted?.kind));
+
+    // A trip row is a taxi's two ends and has no side at all, so the
+    // DELIVERY handler must refuse it — the two keep different state, and a
+    // trip landing there would write a journey into a grocery order.
+    const { handleDropPick } = await import('./place-picker.ts');
+    check('and a grocery list will not take it',
+      handleDropPick(rider, top!.id, 'en') === null,
+      JSON.stringify(handleDropPick(rider, top!.id, 'en')));
+
+    // Offered only while NEITHER end is settled: the row writes both, so
+    // showing it to somebody who has already chosen a destination would
+    // quietly overwrite the choice they just made.
+    repo.clearTaxiPicks(rider);
+    repo.setTaxiPick(rider, 'to', 'Grove');
+    const second = endPicker(rider, 'from', 'en');
+    check('and not once an end is already chosen',
+      second.kind === 'list' && !second.rows.some((r) => r.id.startsWith('pick:trip:')),
+      JSON.stringify(second.kind === 'list' ? second.rows.map((r) => r.id) : []));
+
+    repo.clearTaxiPicks(rider);
+    repo.resetConversation(rider);
+  }
+
+  /* --- the nearest names, which is as near to predictive as this gets --- */
+
+  // The only path that used to end in nothing. A passenger who wrote
+  // "Vryheids Lus" was handed to the agent, which said the shop had no set
+  // fare for it — true, and a full stop: the only way on was to guess again
+  // with no idea which spelling was being waited for, over a name one letter
+  // from a village the shop prices.
+  {
+    const { didYouMean } = await import('./did-you-mean.ts');
+
+    const near = didYouMean("Vryheids Lus");
+    check('a near spelling is offered back',
+      near.some((m) => m.place === "Vryheid's Lust"), JSON.stringify(near));
+
+    // By SOUND as well as by spelling, which is how a name misheard rather
+    // than mistyped still lands: the fold turns c into k and v into f.
+    const heard = didYouMean('Campbleville');
+    check('and a name misheard rather than mistyped lands too',
+      heard.some((m) => m.place === 'Campbellville'), JSON.stringify(heard));
+
+    // A landmark is offered as a NAME, not as the key it is matched by.
+    //
+    // The book stores "brickdam police station" because that is what a typed
+    // name is compared against. Offered back raw, the row read exactly that,
+    // which looks like something broken rather than like the place somebody
+    // meant. The small words stay small: "Bank of Guyana" is not "Bank Of
+    // Guyana", and a shop that writes it that way looks like it is guessing.
+    const misheard = didYouMean('Brickdam Police Stashun');
+    check('a landmark is offered as a name, not as a key',
+      misheard[0]?.name === 'Brickdam Police Station', JSON.stringify(misheard[0]));
+    check('and the village that prices it comes with it',
+      misheard[0]?.place === 'Werk-en-Rust', String(misheard[0]?.place));
+    const { landmarkAsAName } = await import('./landmark-memory.ts');
+    check('the small words stay small',
+      landmarkAsAName('bank of guyana') === 'Bank of Guyana',
+      landmarkAsAName('bank of guyana'));
+
+    // NOTHING rather than something weak. Three places that are not what
+    // somebody meant is worse than a plain question: they read all three,
+    // reject all three, and are no further on.
+    check('and nothing at all for something that is not a near miss',
+      didYouMean('zzzqqqxxwv').length === 0,
+      JSON.stringify(didYouMean('zzzqqqxxwv')));
+    check('nor for a fragment too short to be a name',
+      didYouMean('ki').length === 0, JSON.stringify(didYouMean('ki')));
+
+    // At most three, because this is a correction and not a catalogue.
+    check('at most three, ever',
+      didYouMean('a').length <= 3 && didYouMean('Georgetow').length <= 3,
+      String(didYouMean('Georgetow').length));
+
+    // ------------------------------------------------- and as a screen
+    const { didYouMeanList } = await import('./place-picker.ts');
+    const offer = didYouMeanList('from', 'Vryheids Lus', near, 'en');
+    check('the offer is a tappable list, not a sentence',
+      offer.kind === 'list', String(offer.kind));
+    check('and it says what it could not place',
+      offer.kind === 'list' && offer.text.includes('Vryheids Lus'),
+      offer.kind === 'list' ? offer.text : '');
+    // ORDINARY PLACE ROWS, read by the same handlePick as the list itself,
+    // so tapping one settles that end and asks for the spot exactly as
+    // choosing it from the list would. Nothing new happens after the tap,
+    // which is why there is nothing new to go wrong.
+    check('the rows are the picker\u2019s own place rows',
+      offer.kind === 'list' && offer.rows.some((r) => r.id.startsWith('pick:from:place:')),
+      JSON.stringify(offer.kind === 'list' ? offer.rows.map((r) => r.id) : []));
+
+    const rider = '5926015002';
+    repo.chooseLanguage(rider, 'en');
+    repo.resetConversation(rider);
+    repo.clearTaxiPicks(rider);
+    const { handlePick } = await import('./place-picker.ts');
+    const row = offer.kind === 'list'
+      ? offer.rows.find((r) => r.id.startsWith('pick:from:place:'))
+      : undefined;
+    handlePick(rider, row!.id, 'en');
+    check('and tapping one settles that end',
+      repo.taxiPicks(rider).from === "Vryheid's Lust",
+      String(repo.taxiPicks(rider).from));
+    repo.clearTaxiPicks(rider);
+    repo.resetConversation(rider);
+  }
+
   /* --- the things a passenger names instead of an address ------------ */
 
   // The tariff is 428 village and ward names. "Brickdam Police Station" is

@@ -842,6 +842,117 @@ Two exceptions, both learned the hard way:
   name far more often than a kind of road: Yarrow Dam is somewhere somebody
   lives, and `New Amster dam` typed with a stray space is New Amsterdam.
 
+### A regular taps once
+
+**WhatsApp gives no keystrokes.** A message arrives finished, so there is no
+as-you-type anything here and never will be — what a taxi app does with a text
+field has to be done in two other places: the right rows *before* somebody
+types, and a correction *after* they typed something unknown.
+
+#### The whole trip, as one row
+
+The picker used to ask where you are, take a village, ask where you are going,
+take another — and all four messages said exactly what your last fifty bookings
+said. **The pair is the thing that repeats, so the pair is what to offer.**
+
+```
+Where are we collecting you from?
+Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+[ Choose a place ]
+   ▸ Georgetown           from Beterverwagting · $1,200
+   ▸ Diamond              from Kitty · $1,800
+   ▸ Beterverwagting      You have used this before
+   ▸ East Coast
+   ...
+```
+
+One tap writes **both** ends. The destination is the title, because that is the
+part that varies and the part somebody is looking for; the pickup and the fare
+go underneath, which is also what tells the row apart from a plain place of the
+same name.
+
+Three rules on it, each for a reason:
+
+- **Only on the opening screen, and only while neither end is settled.** The
+  row writes both, so offering it to somebody who has already chosen a
+  destination would quietly overwrite the choice they just made. Somebody who
+  walked back here with an end on file is choosing *that* end.
+- **Only pairs the tariff can price.** The figure is half of why the row works.
+  A row reading *"Georgetown — from Beterverwagting"* with no money on it is a
+  shortcut asking to be trusted.
+- **The fare is not quoted by the row.** Tapping it asks *whereabouts*, exactly
+  as tapping a pickup does, and `nextStep` reaches the quote by the one road
+  every booking takes. A trip booked this way is quoted and agreed like any
+  other.
+
+The delivery list refuses these ids. A trip is both ends of a taxi journey and
+has no side at all, so `handleDropPick` turns it away for the same reason it
+turns away a taxi's other rows — the two handlers keep different state, and a
+trip landing there would write a journey into a grocery order.
+
+#### Habit, not recency
+
+`recentTaxiPlaces` took the last twenty orders and kept the first two distinct
+places it met. That is recency, not habit — **one unusual trip yesterday
+evicted the trip somebody makes every morning**, from the two rows at the top
+of the picker, where being wrong wastes the whole point of them.
+
+`usualTaxiPlaces` counts instead, over every taxi they have taken. Ties go to
+**the hour of the day**, because the six o'clock trip and the ten o'clock trip
+are different trips, and only then to recency. Both ends are counted: where
+somebody was collected is as good a guess for where they are standing as where
+they went is for where they are going.
+
+#### The nearest names, which is as near to predictive as this gets
+
+A passenger who wrote *"Vryheids Lus"* was told the shop had no set fare for
+it. True, and **a full stop** — the only way on was to guess again with no idea
+which spelling was being waited for, over a name one letter from a village the
+shop prices. It was the only path that ended in nothing.
+
+```
+🚕 I don’t know *Brickdam Police Stashun*. Did you mean one of these?
+[ Choose a place ]
+   ▸ Brickdam Police Station    in Werk-en-Rust
+   ▸ ✏️ Type the name
+   ▸ ⬅️ Main menu
+```
+
+`did-you-mean.ts` searches the two books that live in memory — the tariff and
+the landmarks — by spelling and then **by sound**, which is how *Campbleville*
+reaches Campbellville and *Vryheids* reaches Vryheid's: the fold turns `c` into
+`k` and `v` into `f`, so a name misheard rather than mistyped still lands. A
+sound match counts as one letter worse, so an exact spelling always wins.
+
+Four things keep it from becoming noise:
+
+- **No more generous than the matcher itself.** The cut-off is `allowance` —
+  the tariff's own rule of a letter per seven per word. A suggestion further
+  out than the matcher would accept is not a correction, it is the shop
+  changing the subject.
+- **Nothing rather than something weak.** Three places that are not what
+  somebody meant is worse than a plain question: they read all three, reject
+  all three, and are no further on. `zzzqqqxxwv` gets no list.
+- **Three at most**, because this is a correction and not a catalogue.
+- **Ordinary place rows.** The ids are the picker's own, read by the same
+  `handlePick`, so tapping one settles that end and asks for the spot exactly
+  as choosing it from the list would. Nothing new happens after the tap, which
+  is why there is nothing new to go wrong.
+
+Offered at **both** ends, unlike the landmark and street question below — that
+one is built out of the pickup-area ids and so is a pickup's alone.
+
+The street index is deliberately not searched here: `areasForStreet` already
+reaches for a nearest key by sound, so a typed street that is close is answered
+rather than missed. What arrives here is a village or a landmark name.
+
+A landmark is shown as a **name**, not as the key it is matched by. The book
+stores `brickdam police station` because that is what a typed name is compared
+against; offered back raw the row read exactly that, which looks like something
+broken rather than like the place they meant. The small words stay small —
+*Bank of Guyana* is not *Bank Of Guyana*, and a shop that writes it that way
+looks like it is guessing.
+
 ### The things a passenger names instead of an address
 
 The tariff is 428 village and ward names. "Brickdam Police Station" is not one

@@ -50,6 +50,7 @@ import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-pickup.ts';
 import { areasForLandmark } from './landmark-memory.ts';
+import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress } from './dispatch.ts';
 import {
@@ -94,6 +95,7 @@ import {
   nextStep,
   pickerAvailable,
   spotAsk,
+  didYouMeanList,
 } from './place-picker.ts';
 import type { IncomingMessage, OutboundMessage } from './channels/types.ts';
 
@@ -1409,6 +1411,31 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           const lang = languageFor(msg.phone);
           repo.setTaxiPick(msg.phone, side, found.match.place);
           return shopAnswered(msg, [spotAsk(side, found.match.place, lang)], said);
+        }
+
+        // Nothing placed it, and the nearest names are worth offering.
+        //
+        // This is the only path that used to end in nothing. A passenger who
+        // wrote "Vryheids Lus" was handed to the agent, which said the shop
+        // had no set fare for it - true, and a full stop: the only way on was
+        // to guess again with no idea which spelling was being waited for,
+        // over a name one letter from a village the shop prices.
+        //
+        // It is as close to predictive text as WhatsApp allows. There are no
+        // keystrokes here - a message arrives finished - so a suggestion can
+        // only come afterwards, as a correction, and it comes as taps.
+        //
+        // Both ends, unlike the landmark and street question above. That one
+        // is built out of the pickup-area ids and so is a pickup's alone;
+        // these are ordinary place rows, which the picker already reads for
+        // either end.
+        {
+          const meant = didYouMean(said);
+          if (meant.length > 0) {
+            const lang = languageFor(msg.phone);
+            if (side === 'from') repo.notePickupAsked(msg.phone);
+            return shopAnswered(msg, [didYouMeanList(side, said, meant, lang)], said);
+          }
         }
       }
     }

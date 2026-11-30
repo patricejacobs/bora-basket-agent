@@ -234,6 +234,35 @@ export function loadLandmarksFromDisk(file = './data/landmarks.csv'): number {
   return n;
 }
 
+/**
+ * A key as a NAME, for showing somebody.
+ *
+ * The book stores keys, because a key is what a typed name is matched
+ * against: lowercase, punctuation gone, "saint" spelled out. That is right
+ * for matching and wrong for reading. Offered back raw, a suggestion row
+ * read "brickdam police station", which looks like something broken rather
+ * than like the place somebody meant.
+ *
+ * The small words stay small, because "Bank of Guyana" is not "Bank Of
+ * Guyana" and a shop that writes it that way looks like it is guessing.
+ */
+const SMALL = new Set(['of', 'and', 'the', 'at', 'on', 'in', 'de', 'la']);
+
+export function landmarkAsAName(key: string): string {
+  return String(key ?? '')
+    .split(' ')
+    .map((word, i) =>
+      i > 0 && SMALL.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(' ');
+}
+
+/** Every name in the book, for anything that has to search it by spelling. */
+export function landmarkNames(): string[] {
+  ensureBook();
+  return [...byName.keys()];
+}
+
 export function landmarkCount(): number {
   ensureBook();
   return book.length;
