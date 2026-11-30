@@ -8379,6 +8379,27 @@ section('What a delivery costs, by where it goes');
     check('and the river still costs what it did',
       priceIt('Vreed-en-Hoop', 'Parika')?.fee === 3400,
       String(priceIt('Vreed-en-Hoop', 'Parika')?.fee));
+    // GOED INTENT, priced from the measured road rather than from a guess.
+    //
+    // Locating it exposed the fare: $4,000 on a row whose West Bank
+    // neighbours were $2,900 to $3,500. The figure was not derived from the
+    // neighbours either, because the stretch is noisy - $126 to $236 a road
+    // kilometre, since the bridge is inside every west-side fee and the
+    // $100-a-km rule does not hold here.
+    //
+    // It is derived from the MEASURED ROAD DISTANCE against the stretch's own
+    // curve. Goed Intent is 18.0 road km. Pouderoyen at 17.6 km is $3,000 and
+    // Stanleytown at 18.1 km is $3,000 - two comparators within 0.4 km of it
+    // on the same road, both at the same figure. And `far` on this stretch
+    // starts at Canal Number Two's 24.9 km, so 18 km was never far.
+    check('Goed Intent is priced from the road, not from far away',
+      priceIt('Goed Intent', 'Georgetown')?.fee === 3000,
+      String(priceIt('Goed Intent', 'Georgetown')?.fee));
+    const gi = placeIt('Goed Intent');
+    check('and its band is West Bank rather than West Bank far',
+      gi.kind === 'found' && gi.match.zone === 'West Bank',
+      gi.kind === 'found' ? gi.match.zone : gi.kind);
+
     check('and Barnwell can be put on a map',
       findAt('Barnwell') !== null, JSON.stringify(findAt('Barnwell')));
 

@@ -113,6 +113,7 @@ Green Valley,93.1,107.4,101,1.15,5.9826,-58.3032,places-by-hand.csv,ok
 Lahama Park,4.1,5,8,1.22,6.7897555,-58.1301911,coast-1-places.json,ok
 Meadow Bank,2.3,3.6,5,1.57,6.7889851,-58.1700721,places-found.csv,ok
 Yarrowkabra,30.7,33.9,39,1.10,6.5394174,-58.2267787,places-found.csv,ok
+Goed Intent,11.6,18,22,1.55,6.71424,-58.20801,places-by-hand.csv,ok
 Lovely Lass,74.1,81.5,81,1.10,6.4167282,-57.6185627,berbice-2-west-coast-berbice.json,ok
 Expectation,83,92.1,91,1.11,6.3392907,-57.5770955,berbice-2-west-coast-berbice.json,ok
 Cotton Tree,89.1,98,96,1.10,6.2914105,-57.5457332,berbice-2-west-coast-berbice.json,ok
@@ -166,6 +167,8 @@ Silvertown,93.1,107.4,101,1.15,5.9826,-58.3032,places-by-hand.csv,ok
 New Haven,3.9,5.6,7,1.44,6.8202941,-58.1290781,coast-1-places.json,ok
 Robbstown,0.7,0.9,1,1.29,6.812058400000001,-58.1672249,places-found.csv,ok
 Eve Leary,1.8,1.9,3,1.06,6.823601099999999,-58.15784859999999,places-found.csv,ok
+Fairfield,39.1,45,47,1.15,6.63123,-57.85616,places-by-hand.csv,ok
+Meer Zorg,5.9,12.9,15,2.19,6.78506,-58.21093,places-by-hand.csv,ok
 Belle Vue,10.8,17.2,21,1.59,6.72129,-58.20614,places-by-hand.csv,ok
 Airy Hall,51,57.7,59,1.13,6.5582631,-57.7742444,berbice-2-west-coast-berbice.json,ok
 Catherine,54.3,61.2,63,1.13,6.542147,-57.7499006,berbice-2-west-coast-berbice.json,ok
@@ -268,6 +271,7 @@ Leeds,136.2,151.8,146,1.11,6.0632566,-57.1831737,berbice-3-corentyne.json,ok
 Benab,144.7,161.5,156,1.12,5.9837776,-57.1486935,berbice-3-corentyne.json,ok
 Bamia,85.7,95.1,86,1.11,6.0415,-58.2489,places-by-hand.csv,ok
 Rome,2.9,4,5,1.38,6.783,-58.1712,places-by-hand.csv,ok
+Dora,54.7,61.1,59,1.12,6.32023,-58.23074,places-by-hand.csv,ok
 Ross,69.5,76.7,76,1.10,6.4475513,-57.6478545,berbice-2-west-coast-berbice.json,ok
 Nigg,105.8,119.3,117,1.13,6.2686333,-57.3725281,berbice-3-corentyne.json,ok
 Tain,110.8,124.2,121,1.12,6.2413601,-57.3371294,berbice-3-corentyne.json,ok

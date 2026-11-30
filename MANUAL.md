@@ -1270,13 +1270,37 @@ West Bank, against its seven nearest West Bank neighbours:
 **$500 above the dearest neighbour and $900 above one 0.8 km away.** Likely set
 for one of the two *Good Intent* villages on the East Coast.
 
-It is **not changed here**, and the standard is deliberate: a fare moved when
-the *corridor* was categorically wrong — Free and Easy was priced as the West
-Bank while sitting on the East Bank, Barnwell as the East Bank while sitting on
-the West Coast. Here the corridor is right and only the figure looks high, and
-hand-set figures in that stretch do vary (Greenwich Park $4,800 against
-Philadelphia $4,200, 1.5 km apart). That is a judgement for the shop, not an
-inference from a map.
+**Now `West Bank, $3,000`** — and the figure is not taken from the neighbours,
+because the neighbours are noisy. The West Bank runs **$126 to $236 a road
+kilometre**: the bridge is inside every west-side fee, so the $100-a-km rule
+that corroborates No. 69 Friendship does not hold here at all.
+
+It is taken from the **measured road distance against the stretch's own
+curve**:
+
+| road km | | |
+|---|---|---|
+| 16.4 | Vreed-en-Hoop | $2,900 |
+| 17.2 | Belle Vue | $3,500 |
+| 17.6 | Pouderoyen | **$3,000** |
+| **18.0** | **Goed Intent** | **$3,000** |
+| 18.1 | Stanleytown | **$3,000** |
+| 20.4 | Resource West Bank | $3,000 |
+| 24.9 | Canal Number Two | $4,500 *(far)* |
+
+Two comparators within 0.4 km of it on the same road, both $3,000. And `far`
+on this stretch begins at Canal Number Two's 24.9 km, so **18 km was never
+far** — the band was wrong as well as the figure.
+
+Two things that curve exposed and nobody has asked about yet: **Belle Vue is
+$3,500 at 17.2 km**, the one outlier in a band that is otherwise $2,900–$3,200;
+and **Sisters is measured at 120.6 road km** on the West Bank, which is not a
+distance any West Bank village can be.
+
+A note on where the measurements live, because it cost an hour: **`road-distances.csv`
+is an input, never regenerated.** Its distances are sound and its fee column is
+stale — it still reads Wales at $3,500 where the tariff says $3,100.
+`road-distances-added.csv` is the one `npm run distances` writes.
 
 #### The eight still missing
 
