@@ -8338,10 +8338,10 @@ section('What a delivery costs, by where it goes');
 
     const landmarks = taxiOfferCard(mk('Brickdam Police Station, Werk-en-Rust', 'St Stanislaus College', null));
     check('the card carries the building for the PICKUP',
-      /this is the \*Brickdam Police Station\* itself/.test(landmarks), landmarks.slice(0, 400));
+      /this is \*Brickdam Police Station\* itself/.test(landmarks), landmarks.slice(0, 400));
     // Which the drop-off never had at all, pin or no pin.
     check('and for the DESTINATION, which never had one',
-      /this is the \*Saint Stanislaus College\* itself/.test(landmarks), landmarks.slice(0, 500));
+      /this is \*Saint Stanislaus College\* itself/.test(landmarks), landmarks.slice(0, 500));
     // THE WHOLE OF THE CARE is that the card says whose pin it is — and the
     // FIRST LINE has to do it, because a second line underneath repeating it
     // printed twice on one card and was meaningless on the drop-off, where
@@ -8406,7 +8406,7 @@ section('What a delivery costs, by where it goes');
     const { taxiOnboardCard } = await import('./dispatch.ts');
     const midTrip = taxiOnboardCard(mk('Kitty', 'St Stanislaus College', null));
     check('the mid-trip card carries the destination building',
-      /this is the \*Saint Stanislaus College\* itself/.test(midTrip), midTrip.slice(0, 300));
+      /this is \*Saint Stanislaus College\* itself/.test(midTrip), midTrip.slice(0, 300));
     const midVillage = taxiOnboardCard(mk('Kitty', 'Crabwood Creek', null));
     check('and the destination village when there is no building',
       /\*Crabwood Creek\* is around here/.test(midVillage), midVillage.slice(0, 300));
@@ -8511,6 +8511,38 @@ section('What a delivery costs, by where it goes');
       /\*Collect:\* Devi from St Stanislaus College/.test(named), named.slice(0, 200));
     check('and not a list of a person and a place',
       !/\*Collect:\* Devi, /.test(named), named.slice(0, 200));
+
+    // A LANDMARK THE MAP DOES NOT HOLD, added by hand.
+    //
+    // Reported from the live base: "a taxi from Thirst Park to Agricola".
+    // Agricola is priced; Thirst Park was in none of the three books, and
+    // NOTHING named "thirst" exists anywhere in the Overpass cache. So the
+    // base had nothing to write down, the words went to the model, and the
+    // passenger was asked for a pickup twice.
+    //
+    // It could not have been taught either: streetKey demands a street-type
+    // word and "park" is not one, so `street Thirst Park = Ruimveldt` would
+    // have been refused without saying so. And a brewery would never have
+    // been imported even if the map held it - the civic set is schools,
+    // police, hospitals, markets, churches and government offices.
+    //
+    // data/landmarks-by-hand.csv is merged by the importer, so it survives
+    // the next run, and the village is worked out by the same rule every
+    // landmark read off the map goes through: the nearest priced marker
+    // within its own stretch's reach.
+    const { areasForLandmark: whereIs } = await import('./landmark-memory.ts');
+    check('a landmark the map does not hold can still be known',
+      whereIs('Thirst Park')[0]?.place === 'Alexander Village',
+      JSON.stringify(whereIs('Thirst Park')));
+    check('and it carries the coordinate it was given',
+      Math.abs((pinForLandmark('Thirst Park')?.latitude ?? 0) - 6.79293) < 0.001,
+      JSON.stringify(pinForLandmark('Thirst Park')));
+    // Which is the whole point: a trip from it is priced instead of being
+    // asked about twice.
+    const { quoteTrip: priceTrip } = await import('./taxi-quote.ts');
+    const thirst = priceTrip('Thirst Park', 'Agricola');
+    check('and a trip from it is priced rather than asked about again',
+      thirst.kind === 'priced', JSON.stringify(thirst));
 
     // The orders this block made, taken away again.
     //
@@ -13813,7 +13845,15 @@ section('What a taxi driver is told about waiting');
     customerStatusMessage(ride, 'on_the_way'),
     customerStatusMessage(ride, 'delivered'),
   ].join(' ');
-  check('the passenger is told none of it', !/waiting/i.test(toPassenger) && !toPassenger.includes('800'),
+  // The FARE, not any four digits that happen to contain it.
+  //
+  // This tested `toPassenger.includes('800')` and the safety code is random,
+  // so a code of *3800* failed a check about publishing the waiting rate.
+  // Caught by a real run and confirmed by three clean ones after. A check
+  // that fails one run in ten teaches people to re-run it rather than read
+  // it, which costs more than the check is worth.
+  check('the passenger is told none of it',
+    !/waiting/i.test(toPassenger) && !/\$ ?800/.test(toPassenger),
     toPassenger.slice(0, 120));
   check('and still no fare at all', !toPassenger.includes('$'), toPassenger.slice(0, 120));
 

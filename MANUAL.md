@@ -1507,6 +1507,45 @@ fair question, but note the chains cannot work by name either way: the
 more-than-three-places rule dropped `guyoil` (16), `republic bank` (11) and
 `shell` (6), so *"the GuyOil"* can never identify a branch on its own.
 
+### A place the map does not hold at all
+
+Reported from the live base: *"a taxi from Thirst Park to Agricola"*. Agricola
+is priced. **Thirst Park was in none of the three books, and nothing named
+"thirst" exists anywhere in the Overpass cache.** So the base had nothing to
+write down, the words went to the model, and the passenger was asked for a
+pickup twice.
+
+Two things made it unfixable by the means that existed:
+
+- **`street Thirst Park = Ruimveldt` would have been refused.** `streetKey`
+  demands a street-type word and *park* is not one, so that command returns
+  empty and says nothing. (I had suggested it as the quick fix; it would not
+  have worked.)
+- **A brewery would never have been imported even if the map held it.** The
+  civic set is schools, police, hospitals, markets, churches and government
+  offices — industry and commerce were left out deliberately, as *names*.
+
+So `data/landmarks-by-hand.csv` is merged by the importer, which means it
+survives the next run — the same way `places-by-hand.csv` is merged into the
+tariff. Leave the village blank and it is worked out by **the same rule every
+landmark read off the map goes through**: the nearest priced marker inside its
+own stretch's reach.
+
+```
+landmarks-by-hand: Thirst Park -> Alexander Village (0.36 km)
+```
+
+#### And the coordinate was corrected before it shipped
+
+The first link put it 278 m south-east, where the nearest priced place was
+**Rahaman's Park at $800** — the one $800 row in a neighbourhood of $500s, and
+only 0.05 km ahead of the next candidate. The corrected coordinate sits 0.36 km
+from **Alexander Village**, and its three nearest are *all* $500.
+
+**The correction did not just move the answer, it removed the knife-edge.** A
+fare that turns on which of two markers is 50 m closer is a fare waiting to be
+wrong.
+
 ### A pin that arrived after the booking
 
 Reported from the live base on **TXI-00054**: a pin was sent for Kingston and

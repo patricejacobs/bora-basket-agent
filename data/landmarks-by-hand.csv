@@ -1,0 +1,30 @@
+# Landmarks the shop knows and OpenStreetMap does not hold.
+#
+# `npm run streets` writes data/landmarks.csv from the map, so anything added
+# to that file by hand is erased on the next run. This file is merged into it
+# instead, the same way data/places-by-hand.csv is merged into the tariff.
+#
+# The village is what PRICES the trip and the coordinate is what the
+# chauffeur's card shows, so both are needed. Fill the village in with the
+# name the tariff uses, or leave it blank and the importer will take the
+# nearest priced place within that stretch's reach — the same rule every
+# landmark read off the map goes through.
+#
+# Reported from the live base: a passenger asked for a car "from Thirst Park
+# to Agricola". Agricola is priced. Thirst Park is in none of the three books
+# and nothing named "thirst" exists anywhere in the Overpass cache, so the
+# base had nothing to write down, the words went to the model, and the
+# passenger was asked for a pickup twice.
+#
+# Nor could the `street` command have taught it: streetKey demands a
+# street-type word and "park" is not one, so `street Thirst Park = Ruimveldt`
+# would have been refused without saying so.
+#
+# A BREWERY WOULD NOT HAVE BEEN IMPORTED EVEN IF THE MAP HELD IT. The civic
+# set is schools, police, hospitals, markets, churches and government offices;
+# industry and commerce were deliberately left out as NAMES. This file is how
+# a name people actually use gets in anyway.
+#
+# place,lat,lon,source
+landmark,lat,lon,place,source
+Thirst Park,6.7929313,-58.1689405,,"Banks DIH Ltd — the coordinate Patrice sent, corrected: his first link was 278 m south-east and made the nearest priced place Rahaman's Park at $800. This one is 0.36 km from Alexander Village, and its three nearest are all $500, so the fare no longer turns on a near-tie."

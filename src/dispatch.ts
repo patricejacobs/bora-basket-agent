@@ -432,7 +432,11 @@ function whereItIs(
   const landmark = pinForLandmark(words);
   if (landmark) {
     return [
-      `No pin from them — this is the *${landmark.name}* itself:`,
+      // No article. "the Brickdam Police Station itself" reads well and "the
+      // Thirst Park itself" does not, and the book holds both kinds — a
+      // building takes a "the" in speech and a place name does not. Dropping
+      // it is right for one and harmless for the other.
+      `No pin from them — this is *${landmark.name}* itself:`,
       mapsLink({ latitude: landmark.latitude, longitude: landmark.longitude }),
     ];
   }

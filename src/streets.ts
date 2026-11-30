@@ -33,11 +33,53 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findZone, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
+import { coordsFor } from './place-coords.ts';
 import { streetKey } from './street-memory.ts';
 import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
 
 const OUT = path.resolve('./data/streets.csv');
 const CIVIC_OUT = path.resolve('./data/landmarks.csv');
+const CIVIC_BY_HAND = path.resolve('./data/landmarks-by-hand.csv');
+
+/**
+ * Landmarks the shop knows and the map does not hold.
+ *
+ * This file is written from Overpass, so anything added to landmarks.csv by
+ * hand is erased on the next run. These are merged in instead, the same way
+ * places-by-hand.csv is merged into the tariff.
+ *
+ * Reported from the live base: a passenger asked for a car "from Thirst Park
+ * to Agricola". Agricola is priced; Thirst Park is in none of the three books
+ * and NOTHING named "thirst" exists anywhere in the Overpass cache. So the
+ * base had nothing to write down, the words went to the model, and the
+ * passenger was asked for a pickup twice.
+ *
+ * It could not have been taught either: `streetKey` demands a street-type
+ * word and "park" is not one, so `street Thirst Park = Ruimveldt` would have
+ * been refused without saying so. And a brewery would never have been
+ * imported even if the map held it — the civic set is schools, police,
+ * hospitals, markets, churches and government offices, and industry was left
+ * out as a NAME. This file is how a name people actually use gets in anyway.
+ *
+ * The village may be left blank, in which case it is worked out the same way
+ * every landmark read off the map is: the nearest priced marker within its
+ * own stretch's reach.
+ */
+function civicByHand(): { name: string; at: { lat: number; lon: number }; place: string }[] {
+  if (!fs.existsSync(CIVIC_BY_HAND)) return [];
+  const out: { name: string; at: { lat: number; lon: number }; place: string }[] = [];
+  for (const line of fs.readFileSync(CIVIC_BY_HAND, 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
+    const cells = row.split(',');
+    const name = (cells[0] ?? '').trim();
+    const lat = Number(cells[1]);
+    const lon = Number(cells[2]);
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    out.push({ name, at: { lat, lon }, place: (cells[3] ?? '').trim() });
+  }
+  return out;
+}
 
 /**
  * The things a passenger names instead of an address.
@@ -669,6 +711,46 @@ console.log(`  ${streetsWithTwo.size} street name(s) occur in more than one plac
 // A name in more than three places is a kind of building, not a landmark.
 // Counted across the whole country rather than per tile, because that is
 // where `Health Center` repeats.
+// The hand-written ones, placed by the same rule as the rest when their
+// village is left blank: the nearest priced marker within its own reach.
+const byHandLandmarks = civicByHand();
+for (const extra of byHandLandmarks) {
+  const key = landmarkKey(extra.name);
+  if (!key) {
+    console.log(`  landmarks-by-hand: "${extra.name}" leaves no usable name, skipped`);
+    continue;
+  }
+  let place = extra.place;
+  if (!place) {
+    let best: { place: string; km: number } | null = null;
+    for (const z of tariff()) {
+      const at = coordsFor(z.place);
+      if (!at) continue;
+      const d = km(extra.at, { lat: at.latitude, lon: at.longitude });
+      if (d > reachFor(z.place)) continue;
+      if (!best || d < best.km) best = { place: z.place, km: d };
+    }
+    if (!best) {
+      console.log(
+        `  landmarks-by-hand: "${extra.name}" has no priced place within reach, skipped`,
+      );
+      continue;
+    }
+    place = best.place;
+    console.log(
+      `  landmarks-by-hand: ${extra.name} -> ${best.place} (${best.km.toFixed(2)} km)`,
+    );
+  }
+  civicFound.set(`${key}|${place}`, {
+    name: key,
+    kind: 'by-hand',
+    place,
+    km: 0,
+    at: extra.at,
+  });
+  civicSeen += 1;
+}
+
 const civicRows = [...civicFound.values()];
 const spread = new Map<string, number>();
 for (const r of civicRows) spread.set(r.name, (spread.get(r.name) ?? 0) + 1);
