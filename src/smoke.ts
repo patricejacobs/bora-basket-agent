@@ -8309,6 +8309,41 @@ section('What a delivery costs, by where it goes');
     check('and a village that was unplaceable now reaches the card',
       /\*Craig\* is around here/.test(located), located.slice(0, 300));
 
+    // BARNWELL, which was priced as the other side of the country.
+    //
+    // Its only node on the map is 6.87273, -58.37209, and the place nodes
+    // around it are West Coast Demerara villages the tariff already prices:
+    // Greenwich Park at 0.7 km ($4,800), Philadelphia at 0.8 km ($4,200),
+    // Tuschen at 2.9 km and Zeelugt at 3.4 km (both $4,200). The row said
+    // East Bank, $1,600.
+    //
+    // So a passenger thirty-one kilometres out on the West Coast was quoted
+    // the fare for a village thirteen kilometres up the East Bank, and the
+    // shop carried about three thousand dollars of every such trip. The
+    // largest single error of the day and the only one in the shop's favour.
+    //
+    // $4,200 and not $4,800 because three of its five neighbours inside
+    // 3.5 km are $4,200: the figures in this stretch are hand-set and not
+    // strictly ordered by distance, so the modal fare of the immediate
+    // neighbours beats interpolating between two of them.
+    const { fareBetween: priceIt, findZone: placeIt } = await import('./zones.ts');
+    check('Barnwell is priced from the coast it is on',
+      priceIt('Barnwell', 'Georgetown')?.fee === 4200,
+      String(priceIt('Barnwell', 'Georgetown')?.fee));
+    // The CORRIDOR and not merely the band, which is the lesson Free and Easy
+    // taught: the section heading is the pricing trunk, and a band moved on
+    // its own leaves the row in the wrong pool.
+    const bw = placeIt('Barnwell');
+    check('and sits on the West Coast corridor, not just in its band',
+      bw.kind === 'found' && bw.match.corridor === 'West Coast Demerara',
+      bw.kind === 'found' ? bw.match.corridor : bw.kind);
+    // Which is exactly what Free and Easy broke, so it is checked here too.
+    check('and the river still costs what it did',
+      priceIt('Vreed-en-Hoop', 'Parika')?.fee === 3400,
+      String(priceIt('Vreed-en-Hoop', 'Parika')?.fee));
+    check('and Barnwell can be put on a map',
+      findAt('Barnwell') !== null, JSON.stringify(findAt('Barnwell')));
+
     // The orders this block made, taken away again.
     //
     // Rendering a card needs a real order, and six of them were left behind —

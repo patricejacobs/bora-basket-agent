@@ -1170,6 +1170,57 @@ Set to `corrected`, each is now 0.4–3.9 km from a priced neighbour on its own
 stretch, and **no fare moved** — these coordinates feed the pin check, the
 nearest-car matching and the card, not the hand-written fees.
 
+#### Barnwell, priced as the other side of the country
+
+Its only node on the map is 6.87273, -58.37209, and the place nodes around it
+are **West Coast Demerara** villages the tariff already prices:
+
+| | | |
+|---|---|---|
+| 0.7 km | Greenwich Park | West Coast far **$4,800** |
+| 0.8 km | Philadelphia | West Coast far **$4,200** |
+| 2.9 km | Tuschen | West Coast far **$4,200** |
+| 3.4 km | Zeelugt | West Coast far **$4,200** |
+
+The row said **East Bank, $1,600.**
+
+So a passenger thirty-one kilometres out on the West Coast was quoted the fare
+for a village thirteen kilometres up the East Bank, and **the shop carried
+about three thousand dollars of every such trip.** It is the largest single
+error found in this pass and the only one so far in the shop's own favour.
+
+Now `West Coast far, $4,200` — **$4,200 and not $4,800** because three of its
+five neighbours inside 3.5 km are $4,200. The figures in this stretch are
+hand-set and not strictly ordered by distance, so the modal fare of the
+immediate neighbours is a better guide than interpolating between two of them.
+
+Moved into the **West Coast section**, not merely given a West Coast band. That
+is the lesson Free and Easy taught an hour earlier: the section heading is the
+corridor, the corridor is the pricing trunk, and a band moved on its own
+leaves the row in the wrong pool. The check asserts the corridor by name, and
+asserts that Vreed-en-Hoop to Parika is still $3,400.
+
+#### Grove, which is three villages and a missing node
+
+Grove is **not** mispriced. Its row reads `East Bank, $2,000`, the East Bank
+village it names really is there, and its neighbours — Diamond $1,800, Great
+Diamond $1,800, Herstelling $1,600, Craig $2,800 — put $2,000 squarely in
+range.
+
+Two separate things are wrong with it, and neither is fixable from the map:
+
+- **The East Bank Grove has no node.** Not under that name anywhere in the
+  cache, and nothing named after it: the only `grove` landmarks are Golden
+  Grove's, which is a different village. So it stays unlocated, and the card
+  falls through to "ring them" for it.
+- **There are three other Groves**, and each is quoted the East Bank's $2,000:
+  one 0.6 km from Unity on the East Coast ($3,200 there), one 0.9 km from
+  Huntley on the West Coast of Berbice, and one 1.9 km from Parika on the West
+  Coast ($5,000 there). That is a split, and it cannot be closed the way
+  Queenstown was — **qualifying a bare name only makes it ambiguous when a
+  second row carries it**, and `Golden Grove East Bank` is a different name,
+  not a second Grove. They want surveyed rows before they want names.
+
 #### The eight still missing
 
 `Barnwell` and `Grove` have nodes but **none on the stretch their row claims**
