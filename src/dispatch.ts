@@ -410,12 +410,30 @@ function whereItIs(
 ): string[] {
   if (pin) return [`Click the link below for the ${what}:`, mapsLink(pin)];
 
+  // THE FIRST LINE CARRIES IT, and a second line repeating it does not.
+  //
+  // This had a third line: "⚠️ That is the building, not them — ring if they
+  // are not outside it". Asked about from the live base, and asking was
+  // right.
+  //
+  // On the DROP-OFF it was meaningless. The passenger is in the car; there is
+  // nobody to ring and nobody standing outside it. One warning string was
+  // written and used at both ends without asking what it meant at the second
+  // one, and it printed twice on a card read on a bike.
+  //
+  // And on the pickup it repeated itself. "No pin from them — this is the
+  // Brickdam Police Station itself" already says both halves: not theirs, and
+  // the building. The number to ring is three lines above it with a telephone
+  // beside it, which is what a driver who cannot find somebody uses.
+  //
+  // A warning that fires on every landmark pickup stops being read, which is
+  // the thing this file already says about the safety code: "repeating it
+  // afterwards teaches a driver it is a decoration rather than a gate".
   const landmark = pinForLandmark(words);
   if (landmark) {
     return [
-      `No pin from them, but the *${landmark.name}* is here:`,
+      `No pin from them — this is the *${landmark.name}* itself:`,
       mapsLink({ latitude: landmark.latitude, longitude: landmark.longitude }),
-      `⚠️ That is the building, not them — ring if they are not outside it.`,
     ];
   }
 
@@ -440,10 +458,15 @@ function whereItIs(
   const area = coordsFor(words) ?? coordsFor(areaOf(words));
   if (area) {
     const named = areaOf(words) || words;
+    // "AROUND HERE" is the hedge, and it is enough of one.
+    //
+    // A village marker really can be a kilometre from whoever is waiting, so
+    // this needs hedging more than the building does — but it needs hedging
+    // in the line somebody reads, not in a second line underneath it. The
+    // word "around" is doing that work, and "is here" was never written.
     return [
-      `No pin from them. *${named}* is around here:`,
+      `No pin from them — *${named}* is around here:`,
       mapsLink(area),
-      '⚠️ That is the village, not them — ring for the spot.',
     ];
   }
 

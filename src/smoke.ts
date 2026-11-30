@@ -8338,16 +8338,22 @@ section('What a delivery costs, by where it goes');
 
     const landmarks = taxiOfferCard(mk('Brickdam Police Station, Werk-en-Rust', 'St Stanislaus College', null));
     check('the card carries the building for the PICKUP',
-      /Brickdam Police Station\* is here/.test(landmarks), landmarks.slice(0, 400));
+      /this is the \*Brickdam Police Station\* itself/.test(landmarks), landmarks.slice(0, 400));
     // Which the drop-off never had at all, pin or no pin.
     check('and for the DESTINATION, which never had one',
-      /Saint Stanislaus College\* is here/.test(landmarks), landmarks.slice(0, 500));
-    // THE WHOLE OF THE CARE. It is the shop's pin, not theirs, and a driver
-    // who thinks it is where the PASSENGER is will wait instead of ringing.
-    check('and says whose pin it is',
-      /That is the building, not them/.test(landmarks), landmarks.slice(0, 500));
+      /this is the \*Saint Stanislaus College\* itself/.test(landmarks), landmarks.slice(0, 500));
+    // THE WHOLE OF THE CARE is that the card says whose pin it is — and the
+    // FIRST LINE has to do it, because a second line underneath repeating it
+    // printed twice on one card and was meaningless on the drop-off, where
+    // the passenger is in the car and there is nobody to ring.
+    check('and says whose pin it is in the line somebody reads',
+      /No pin from them/.test(landmarks), landmarks.slice(0, 500));
+    check('without a warning underneath it saying the same thing again',
+      !/That is the building/.test(landmarks), landmarks.slice(0, 500));
 
-    // AND FAILING A BUILDING, THE AREA — which is worth less and says so.
+    // AND FAILING A BUILDING, THE AREA — which is worth less and says so in
+    // the one line, with the word "around" doing the hedging rather than a
+    // warning on a line of its own.
     //
     // This check used to assert that Kitty with no pin said "ring them", and
     // it was right until the area was offered too. A village marker is the
@@ -8360,7 +8366,7 @@ section('What a delivery costs, by where it goes');
     // has the name in words and nothing else.
     const village = taxiOfferCard(mk('Kitty', 'Grove', null));
     check('a village with no pin offers the village, hedged',
-      /\*Kitty\* is around here/.test(village) && /That is the village, not them/.test(village),
+      /\*Kitty\* is around here/.test(village) && !/That is the village/.test(village),
       village.slice(0, 400));
 
     // The AREA out of an end with a street joined on. An end is stored as the
@@ -8400,7 +8406,7 @@ section('What a delivery costs, by where it goes');
     const { taxiOnboardCard } = await import('./dispatch.ts');
     const midTrip = taxiOnboardCard(mk('Kitty', 'St Stanislaus College', null));
     check('the mid-trip card carries the destination building',
-      /Saint Stanislaus College\* is here/.test(midTrip), midTrip.slice(0, 300));
+      /this is the \*Saint Stanislaus College\* itself/.test(midTrip), midTrip.slice(0, 300));
     const midVillage = taxiOnboardCard(mk('Kitty', 'Crabwood Creek', null));
     check('and the destination village when there is no building',
       /\*Crabwood Creek\* is around here/.test(midVillage), midVillage.slice(0, 300));

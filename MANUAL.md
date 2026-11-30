@@ -1039,15 +1039,38 @@ Werk-en-Rust; he is driving to a gate.
 ```
 *Collect:* Devi, Brickdam Police Station, Werk-en-Rust
 📞 +592...
-No pin from them, but the *Brickdam Police Station* is here:
+No pin from them — this is the *Brickdam Police Station* itself:
 https://www.google.com/maps?q=6.808070,-58.164080
-⚠️ That is the building, not them — ring if they are not outside it.
 
 *Take to:* St Stanislaus College
-No pin from them, but the *Saint Stanislaus College* is here:
+No pin from them — this is the *Saint Stanislaus College* itself:
 https://www.google.com/maps?q=6.808320,-58.165340
-⚠️ That is the building, not them — ring if they are not outside it.
 ```
+
+#### The warning that came off it
+
+Each of those had a third line: *"⚠️ That is the building, not them — ring if
+they are not outside it."* Asked about from the live base, and asking was
+right.
+
+**On the drop-off it was meaningless.** The passenger is in the car; there is
+nobody to ring and nobody standing outside it. One warning string was written
+and used at both ends without asking what it meant at the second one — and it
+printed **twice on one card**, read on a bike.
+
+**On the pickup it repeated itself.** *"No pin from them — this is the Brickdam
+Police Station itself"* already says both halves: not theirs, and the building.
+The number to ring is three lines above with a telephone beside it, which is
+what a driver who cannot find somebody uses.
+
+And a warning that fires on every landmark pickup stops being read, which is
+the thing this file already says about the safety code — *"repeating it
+afterwards teaches a driver it is a decoration rather than a gate."*
+
+The distinction now lives in **the line somebody actually reads**: `this is the
+X itself` for a building, `X is around here` for a village, where the word
+*around* does the hedging. The checks assert the first line carries it **and**
+that no second line repeats it.
 
 **The destination never had a pin at all**, pin or no pin, until now.
 
