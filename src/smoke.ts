@@ -8278,6 +8278,37 @@ section('What a delivery costs, by where it goes');
     check('and the destination village when there is no building',
       /\*Crabwood Creek\* is around here/.test(midVillage), midVillage.slice(0, 300));
 
+    // THE PLACES THE SHOP COULD NOT PUT ON A MAP, which is what made the
+    // card fall through to "ring them" more often than it needed to.
+    //
+    // All eight were already in the audit file WITH coordinates, flagged
+    // `CHECK` - and place-coords.ts accepts only `ok`, so they sat there
+    // flagged and unread. Six matched what scripts/find-missing-coords.mjs
+    // derived independently. Two did not, and in both cases the audit had
+    // picked a same-named node in the wrong part of the country: Two Friends
+    // by Mocha on the East Bank for a row that says East Coast, De Kinderen
+    // out by Mahaicony for a row that says West Coast. The flag was worth
+    // having.
+    const { coordsFor: findAt } = await import('./place-coords.ts');
+    for (const place of [
+      'Two Friends', 'Sarah Johanna', 'New Hope', 'Craig',
+      'Soesdyke', 'Vive-la-Force', 'De Kinderen', 'Naamryck',
+    ]) {
+      check(`${place} can be put on a map`, findAt(place) !== null, place);
+    }
+    // And the two the audit had in the wrong half of the country.
+    check('Two Friends is the East Coast one, not the one by Mocha',
+      Math.abs((findAt('Two Friends')?.longitude ?? 0) + 57.952) < 0.01,
+      JSON.stringify(findAt('Two Friends')));
+    check('and De Kinderen is the West Coast one, not the one by Mahaicony',
+      Math.abs((findAt('De Kinderen')?.longitude ?? 0) + 58.330) < 0.01,
+      JSON.stringify(findAt('De Kinderen')));
+
+    // Which the card can now show.
+    const located = taxiOnboardCard(mk('Kitty', 'Craig', null));
+    check('and a village that was unplaceable now reaches the card',
+      /\*Craig\* is around here/.test(located), located.slice(0, 300));
+
     // The orders this block made, taken away again.
     //
     // Rendering a card needs a real order, and six of them were left behind —

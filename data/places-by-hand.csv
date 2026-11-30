@@ -110,3 +110,27 @@ Queenstown Georgetown,6.81251,-58.14923,"the Queenstown ward node in Georgetown,
 # priced neighbours on the stretch its own row claims.
 Belle Vue,6.72129,-58.20614,"the Belle Vue place node on the West Bank, 1.2 km from Stanleytown and 1.5 km from Wales"
 Free and Easy,6.65480,-58.20917,"the only Free and Easy node on the map, 1.0 km from Hermitage East Bank"
+
+# Eight of the sixteen priced places the shop could not put on a map.
+#
+# A place with no coordinate cannot be pin-checked, cannot be matched to a
+# car coming free nearby, and - since the associate card started offering
+# the area - cannot be shown to a driver at all. The card fell through to
+# "ring them", which is the honest answer and the least useful one.
+#
+# Found by scripts/find-missing-coords.mjs, which reads every node of the
+# name out of the Overpass cache and keeps one only when there is a priced
+# place within 5 km ON THE STRETCH THE ROW ITSELF CLAIMS. Nearest
+# neighbour of any kind is not enough: Vive-la-Force is a West Bank
+# village and its nearest located neighbour is across the river.
+#
+# Several of these names are held two and three times by the map, which is
+# why the stretch test matters and why the source column says which node.
+Two Friends,6.73596,-57.95202,"the Two Friends neighbourhood node on the East Coast, 0.4 km from Ann's Grove (the map holds two more of this name by Mocha on the East Bank)"
+Sarah Johanna,6.59039,-58.20997,"the Sarah Johanna hamlet node, 1.0 km from Caledonia"
+New Hope,6.68319,-58.18389,"the New Hope hamlet node, 1.5 km from Friendship East Bank"
+Craig,6.68746,-58.18153,"the Craig town node, 2.1 km from Friendship East Bank"
+Soesdyke,6.54359,-58.23566,"the Soesdyke town node at the highway junction, 3.9 km from Timehri"
+Vive-la-Force,6.67036,-58.19831,"the Vive La Force hamlet node on the West Bank, 2.7 km from Patentia"
+De Kinderen,6.87586,-58.33025,"the De-Kinderen hamlet node on the West Coast, 0.6 km from Meten-Meer-Zorg (the map holds two more of this name out by Mahaicony)"
+Naamryck,6.84103,-58.44384,"the Naamryck hamlet node on the West Coast, 3.0 km from Parika"

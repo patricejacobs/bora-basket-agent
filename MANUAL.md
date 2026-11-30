@@ -1129,6 +1129,56 @@ one and it is somewhere else.
 (`dispatch.ts:1601` and `:1869`). Their else-branches differ from the others,
 so they want their own render check rather than a blind substitution.
 
+#### The places the shop could not put on a map
+
+16 priced places had no coordinate. **That is now 8.**
+
+A place with no coordinate cannot be pin-checked, cannot be matched to a car
+coming free nearby, and — since the card started offering the area — cannot be
+shown to a driver at all. The card fell through to *"ring them"*, which is the
+honest answer and the least useful one.
+
+`scripts/find-missing-coords.mjs` reads every node of the name out of the
+Overpass cache and keeps a candidate only when there is a priced place
+**within 5 km on the stretch the row itself claims**. Nearest neighbour of any
+kind is not enough, and the first version proved it: `Vive-la-Force` is a West
+Bank village whose nearest *located* neighbour is across the river on the East
+Bank, and the check called it a disagreement.
+
+It also looks at the things **named after** a place, which is the file's own
+precedent — *"a health centre called Moblissa Health Centre is evidence of
+where Moblissa is"* — and that is a lookup rather than an afternoon now the
+landmark book carries 957 buildings with coordinates. It correctly refused
+`dora play and day care`, a Georgetown nursery 26 km from the highway Dora.
+
+#### The flag that was worth having
+
+All eight were **already in the audit file with coordinates**, flagged
+`CHECK`. `place-coords.ts` accepts only `ok`, so they sat there flagged and
+unread — which is why eight places the shop had positions for could not be put
+on a map.
+
+Six matched what the script derived independently. **Two did not**, and in both
+cases the audit had picked a same-named node in the wrong part of the country:
+
+| | audit had | the row says | the node on that stretch |
+|---|---|---|---|
+| **Two Friends** | 6.73703, **-58.150** — by Mocha, East Bank | East Coast | 6.73596, **-57.952** — 0.4 km from Ann's Grove |
+| **De Kinderen** | 6.62427, **-57.848** — out by Mahaicony | West Coast | 6.87586, **-58.330** — 0.6 km from Meten-Meer-Zorg |
+
+Set to `corrected`, each is now 0.4–3.9 km from a priced neighbour on its own
+stretch, and **no fare moved** — these coordinates feed the pin check, the
+nearest-car matching and the card, not the hand-written fees.
+
+#### The eight still missing
+
+`Barnwell` and `Grove` have nodes but **none on the stretch their row claims**
+— Barnwell's only node is 24 km off its own band and Grove's four are all on
+other roads, which makes both of them band faults of the `Free and Easy` kind
+rather than missing coordinates. `Fairfield`, `Dora`, `Loo Creek`, `Meer
+Zorg`, `Goed Intent` and `Canal Number One` have no node of that name anywhere
+in the cache and nothing named after them.
+
 #### What it refuses to pin
 
 - **A landmark in more than one village.** 44 names, and the one it would
