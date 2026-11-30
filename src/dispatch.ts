@@ -14,6 +14,7 @@
  */
 import { config, money } from './config.ts';
 import { pinForLandmark } from './landmark-memory.ts';
+import { coordsFor } from './place-coords.ts';
 import * as repo from './db/repo.ts';
 import { sendText, sendButtons, sendTemplate } from './channels/whatsapp-send.ts';
 import {
@@ -418,7 +419,53 @@ function whereItIs(
     ];
   }
 
+  // And failing a building, the AREA, which is worth less and worth saying
+  // differently.
+  //
+  // 412 of the tariff's 428 places have a coordinate, so this nearly always
+  // has something. What it has is a village marker, which is the middle of a
+  // village and not a door — and the coast villages run a kilometre or two
+  // along one road, so the marker can be a fair walk from whoever is waiting.
+  //
+  // Offered anyway, because of who is reading. A driver who knows Kitty
+  // ignores the link; a driver sent to a Corentyne hamlet a hundred and fifty
+  // kilometres out has the name in words and nothing else, and the marker at
+  // least says which stretch of road. The cost of a confident tappable link
+  // is bounded by saying what it is, which is why the wording is "around"
+  // rather than "here" and why the warning names the village rather than the
+  // person.
+  //
+  // Never above a building and never above a pin the passenger sent: both are
+  // more specific claims and both are checked before this.
+  const area = coordsFor(words) ?? coordsFor(areaOf(words));
+  if (area) {
+    const named = areaOf(words) || words;
+    return [
+      `No pin from them. *${named}* is around here:`,
+      mapsLink(area),
+      '⚠️ That is the village, not them — ring for the spot.',
+    ];
+  }
+
   return what === 'pickup' ? ['⚠️ No pin for the pickup — ring them'] : [];
+}
+
+/**
+ * The AREA out of an end that has a street or a building joined to it.
+ *
+ * An end is stored as the words and then the area — "Lot 20 Garnet Street,
+ * Kitty", "Brickdam Police Station, Werk-en-Rust" — because the street is
+ * where the driver goes and the area is what prices it. The part after the
+ * last comma is the area, and `coordsFor` is keyed by tariff name, so the
+ * whole string finds nothing.
+ *
+ * Empty when there is no comma, in which case the caller has already tried
+ * the whole string.
+ */
+function areaOf(words: string): string {
+  const said = String(words ?? '').trim();
+  const comma = said.lastIndexOf(',');
+  return comma > 0 ? said.slice(comma + 1).trim() : '';
 }
 
 /**

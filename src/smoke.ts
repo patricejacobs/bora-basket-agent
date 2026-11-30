@@ -8220,10 +8220,35 @@ section('What a delivery costs, by where it goes');
     check('and says whose pin it is',
       /That is the building, not them/.test(landmarks), landmarks.slice(0, 500));
 
-    // Unchanged where there is nothing to offer.
-    const plain = taxiOfferCard(mk('Kitty', 'Grove', null));
-    check('a village with no pin still says ring them',
-      /No pin for the pickup/.test(plain), plain.slice(0, 300));
+    // AND FAILING A BUILDING, THE AREA — which is worth less and says so.
+    //
+    // This check used to assert that Kitty with no pin said "ring them", and
+    // it was right until the area was offered too. A village marker is the
+    // middle of a village and not a door, and the coast villages run a
+    // kilometre or two along one road, so the wording is "around" rather than
+    // "here" and the warning names the village rather than the person.
+    //
+    // It is offered because of who is reading: a driver who knows Kitty
+    // ignores the link, and a driver sent to a Corentyne hamlet 150 km out
+    // has the name in words and nothing else.
+    const village = taxiOfferCard(mk('Kitty', 'Grove', null));
+    check('a village with no pin offers the village, hedged',
+      /\*Kitty\* is around here/.test(village) && /That is the village, not them/.test(village),
+      village.slice(0, 400));
+
+    // The AREA out of an end with a street joined on. An end is stored as the
+    // words and then the area, and `coordsFor` is keyed by tariff name, so
+    // the whole string finds nothing.
+    const street = taxiOfferCard(mk('Lot 20 Garnet Street, Kitty', 'Grove', null));
+    check('and it is read out of a street with its area joined on',
+      /\*Kitty\* is around here/.test(street), street.slice(0, 400));
+
+    // "Ring them" is now what is left when the shop cannot place the words at
+    // all. Grove is one of the 16 priced places with no coordinate, which is
+    // its own piece of work.
+    check('a place the shop cannot locate still says ring them',
+      /No pin for the pickup/.test(taxiOfferCard(mk('Grove', 'Kitty', null))),
+      taxiOfferCard(mk('Grove', 'Kitty', null)).slice(0, 300));
 
     // And their own pin always wins: it is where THEY are, which is the
     // question the card is actually asking.
@@ -8234,6 +8259,16 @@ section('What a delivery costs, by where it goes');
       /Click the link below for the pickup/.test(theirs) &&
         !/That is the building/.test(theirs),
       theirs.slice(0, 300));
+
+    // The orders this block made, taken away again.
+    //
+    // Rendering a card needs a real order, and six of them were left behind —
+    // which pushed a parcel two thousand checks further down out of
+    // `ordersAwaitingPickup(20)` and failed a test that has nothing to do
+    // with pins. A check that leaves state behind is a check that breaks
+    // somebody else's.
+    const { db: store } = await import('./db/index.ts');
+    store.prepare(`DELETE FROM orders WHERE phone = ?`).run('5926016001');
   }
 
   /* --- a regular taps once, and a miss is not a dead end ------------- */

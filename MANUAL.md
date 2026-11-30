@@ -1064,6 +1064,43 @@ https://www.google.com/maps?q=6.808320,-58.165340
 - **Where neither**, what it always said: `⚠️ No pin for the pickup — ring
   them`.
 
+#### And failing a building, the area
+
+A known **area** goes on the card too, and says less confidently that it is
+less. 412 of the tariff's 428 places have a coordinate, so there is nearly
+always something:
+
+```
+*Collect:* Devi, Lot 20 Garnet Street, Kitty
+📞 +592...
+No pin from them. *Kitty* is around here:
+https://www.google.com/maps?q=6.820970,-58.140860
+⚠️ That is the village, not them — ring for the spot.
+```
+
+It is read out of a street with its area joined on — an end is stored as the
+words and then the area, and `coordsFor` is keyed by tariff name, so the whole
+string finds nothing.
+
+**A village marker is the middle of a village and not a door**, and the coast
+villages run a kilometre or two along one road, so the marker can be a fair
+walk from whoever is waiting. Hence *"around here"* rather than *"is here"*,
+and a warning that names the village rather than the person.
+
+It is offered anyway because of who is reading. A driver who knows Kitty
+ignores the link; a driver sent to a Corentyne hamlet a hundred and fifty
+kilometres out has the name in words and nothing else, and the marker at least
+says which stretch of road.
+
+So the order on the card is: **their pin, then the building, then the village,
+then ring them** — each one a less specific claim than the last, each labelled
+as what it is.
+
+`⚠️ No pin for the pickup — ring them` is now what is left when the shop
+cannot place the words *at all*. **16 priced places have no coordinate** —
+Grove, Soesdyke, Craig, Sarah Johanna, New Hope, Meer Zorg and ten others —
+and that is its own piece of work.
+
 #### What it refuses to pin
 
 - **A landmark in more than one village.** 44 names, and the one it would
