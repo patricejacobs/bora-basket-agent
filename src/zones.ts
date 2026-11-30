@@ -681,10 +681,84 @@ function asOneWord(said: string): ZoneLookup {
   return { kind: 'found', match: { ...hits[0]!, exact: false, distance: 0 } };
 }
 
-function lookupZone(said: string): ZoneLookup {
+/**
+ * The kinds of road a street name ends in.
+ *
+ * Narrower than FILLER on purpose: these are the words that say the thing in
+ * front of them is the name of a ROAD, and nothing else in FILLER does that.
+ */
+const ROAD_TYPES = new Set([
+  'street', 'st', 'road', 'rd', 'avenue', 'ave', 'drive', 'lane', 'alley',
+  'crescent', 'circle', 'way', 'path', 'highway', 'embankment',
+  'boulevard', 'close', 'court', 'terrace',
+  // NOT `dam` and NOT `walk`. In Guyana both are part of a name far more
+  // often than they are the kind of road: Yarrow Dam and Plantain Walk are
+  // places somebody lives, and "New Amster dam" typed with a stray space is
+  // New Amsterdam. Taking the word in front of those left `new`, which is
+  // four villages and a question.
+]);
+
+/**
+ * Takes the street's own name out of an address before looking for a village.
+ *
+ * "Main Street" was priced as TAIN - a Corentyne village a hundred and fifty
+ * kilometres away, at $12,500 - because `main` is one letter from `tain` and
+ * `street` is a word that proves nothing on its own. "High Street" came back
+ * as Nigg. "Hope Street" came back as Hope, which is worse for being exactly
+ * right about a word and completely wrong about a place.
+ *
+ * The rule is the one a reader uses without thinking: the word before Street
+ * is the name OF the street. So it is removed along with it, and whatever is
+ * left is what might be a village - which is why "Lot 20 Garnet Street,
+ * Kitty" still finds Kitty, and "Grove Public Road" still finds Grove.
+ *
+ * A street the tariff cannot place is not a failure here. Streets are looked
+ * up in what the shop has actually driven to, which is a different book.
+ */
+function withoutTheStreetName(said: string): string {
+  const words = said.split(' ');
+  const keep: boolean[] = words.map(() => true);
+  for (let i = 0; i < words.length; i++) {
+    if (!ROAD_TYPES.has(words[i]!)) continue;
+
+    // The name in front of it, decided BEFORE the road word is given up:
+    // marking the road word first and then changing our mind about the name
+    // left "Lot 12 Laing" behind, which is nowhere.
+    const before = i - 1;
+    const named = before >= 0 && keep[before] && !/^[0-9]/.test(words[before]!);
+
+    // Unless the two of them ARE a place. Laing Avenue is a ward of
+    // Georgetown, so "Lot 12 Laing Avenue" has to keep the pair - and the
+    // whole-name check cannot see it, because of the door number in front.
+    if (named && zones().some((z) => plain(z.place) === `${words[before]} ${words[i]}`)) continue;
+
+    keep[i] = false;
+    if (named) keep[before] = false;
+  }
+
+  // Nothing left means the address was ONLY a street name, and there is no
+  // village hidden in it. Saying so is the whole point: "Main Street" is a
+  // street the shop may well have driven to, and it is not Tain.
+  return words.filter((_w, i) => keep[i]).join(' ').trim();
+}
+
+function lookupZone(raw: string): ZoneLookup {
   const table = zones();
   if (table.length === 0) return { kind: 'unknown' };
 
+  if (!raw) return { kind: 'unknown' };
+  // The street's own name goes first, and every branch below reads what is
+  // left - not only the near-spelling one. "Hope Street" matched Hope on an
+  // EXACT word, which no amount of care about spelling would have caught.
+  // A name that IS a place, before anything is taken off it.
+  //
+  // Some places are named after the road they are on - Laing Avenue,
+  // Plantain Walk - and taking the road word off those leaves nothing at
+  // all. Asked first, they answer as themselves; asked after, they vanish.
+  const whole = table.find((z) => plain(z.place) === raw);
+  if (whole) return { kind: 'found', match: { ...whole, exact: true, distance: 0 } };
+
+  const said = withoutTheStreetName(raw);
   if (!said) return { kind: 'unknown' };
   const saidWords = said.split(' ');
 

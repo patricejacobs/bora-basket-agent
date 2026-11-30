@@ -31,7 +31,7 @@ import {
   serviceOpening,
   wantsServiceMenu,
 } from './services.ts';
-import { findZone } from './zones.ts';
+import { findZone, plain } from './zones.ts';
 import { endMeant, changingTheirMind } from './which-end.ts';
 import { destAnswerFromButtonId } from './order-status.ts';
 import {
@@ -48,7 +48,7 @@ import {
 } from './aisles.ts';
 import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
-import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom } from './taxi-pickup.ts';
+import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-pickup.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress } from './dispatch.ts';
 import {
@@ -586,7 +586,28 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   // first".
   // "Garnet Street — the one in Kitty?" answered.
   {
-    const chosenArea = pickupAreaFrom(text);
+    // The WORD as well as the button.
+    //
+    // This read only the tap, and the question that provokes it names the
+    // areas in writing - so a passenger who answered in the words they were
+    // given fell straight through to the interception below, which fills the
+    // first empty end from any place it recognises. "Main St" was replaced by
+    // "Georgetown", and a chauffeur was sent to a city rather than a street.
+    //
+    // It is the same lesson the skip word taught: offering a word and then
+    // not reading it is worse than never offering it.
+    const picksNow = repo.taxiPicks(msg.phone);
+    const awaitingArea =
+      repo.pickupAsked(msg.phone) && Boolean(picksNow.from) && findZone(picksNow.from).kind !== 'found';
+    const typedArea =
+      awaitingArea && text && text.trim().length <= 40
+        ? repo
+            .areasForStreet(picksNow.from)
+            .map((a) => a.place)
+            .find((place) => plain(place) === plain(text.trim())) ?? null
+        : null;
+
+    const chosenArea = pickupAreaFrom(text) ?? typedArea;
     if (chosenArea !== null) {
       const picks = repo.taxiPicks(msg.phone);
       // The street keeps its words; the AREA is what prices it, so the two
@@ -1340,6 +1361,31 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // with a car on the end of it.
       if (meant !== null || !changingTheirMind(said)) {
         const found = findZone(said);
+
+        // A STREET the shop has driven to, which the tariff will never hold.
+        //
+        // The base used to leave these to the agent, and the agent asked in
+        // its own words - "which Main Street do you mean? There's one in
+        // Georgetown" - which looks helpful and writes nothing down. No tool
+        // was called, so neither the street nor the destination the passenger
+        // had already named was saved, and the typed answer then filled the
+        // first empty blank as though it were the whole pickup.
+        //
+        // book_taxi has always had the right version of this question: it
+        // saves both ends first and offers the areas as taps. This puts the
+        // same question where the street is actually typed, so the answer is
+        // a tap on a question the base asked rather than prose for a model to
+        // interpret.
+        if (found.kind !== 'found' && side === 'from') {
+          const known = repo.areasForStreet(said);
+          if (known.length > 0) {
+            const lang = languageFor(msg.phone);
+            repo.setTaxiPick(msg.phone, 'from', said);
+            repo.notePickupAsked(msg.phone);
+            return shopAnswered(msg, [askWhichArea(said, known, lang)], said);
+          }
+        }
+
         if (found.kind === 'found') {
           const lang = languageFor(msg.phone);
           repo.setTaxiPick(msg.phone, side, found.match.place);

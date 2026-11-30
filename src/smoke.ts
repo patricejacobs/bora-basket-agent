@@ -8166,6 +8166,77 @@ section('What a delivery costs, by where it goes');
     }
   }
 
+  /* --- a street is not a city, and the answer keeps the street ------- */
+
+  // Reported from the live base, with a screenshot. A passenger asked for a
+  // car "from Main St to Mocha" and was answered in the model's own words:
+  // "which Main Street do you mean? There's one in Georgetown..." - which
+  // looks helpful and writes nothing down. No tool was called, so neither
+  // the street nor Mocha was saved. The passenger typed "Georgetown", the
+  // base filed it as the whole pickup, and then asked where they were going.
+  //
+  // Two faults. The destination they had already named was lost, and worse:
+  // "Georgetown" was the answer to WHICH Main Street - a qualifier, not an
+  // address - so "Main St" was thrown away and a chauffeur would have been
+  // sent to a city.
+  //
+  // book_taxi has always had the right version of this question. It saves
+  // both ends first and offers the areas as TAPS. The faults were that the
+  // base never asked it where the street is typed, and that the answer was
+  // only ever read as a tap.
+  {
+    const rider = '5926013001';
+    repo.chooseLanguage(rider, 'en');
+    repo.resetConversation(rider);
+    repo.clearTaxiPicks(rider);
+    repo.setService(rider, 'taxi');
+    repo.rememberStreetArea('Lot 4 Main Street', 'Georgetown');
+
+    const { handleIncoming: asRider } = await import('./conversation.ts');
+    const sendIt = (text: string) =>
+      asRider({ phone: rider, text, channel: 'smoke' } as never);
+
+    const asked = await sendIt('Main Street');
+    check('a known street is answered by the base, not left to the agent',
+      asked[0]?.kind === 'buttons', String(asked[0]?.kind));
+    check('and the areas it has driven to are the taps',
+      asked[0]?.kind === 'buttons' &&
+        (asked[0] as { buttons: { title: string }[] }).buttons.some((b) => b.title === 'Georgetown'),
+      JSON.stringify(asked[0]?.kind === 'buttons' ? (asked[0] as { buttons: { title: string }[] }).buttons : []));
+    check('the street is written down before anything is asked',
+      repo.taxiPicks(rider).from === 'Main Street', String(repo.taxiPicks(rider).from));
+
+    // THE WORD, not only the button. The question names the areas in
+    // writing, so answering in those words has to work - that is the same
+    // lesson the skip word taught.
+    const answered = await sendIt('Georgetown');
+    check('answering in words keeps the street',
+      repo.taxiPicks(rider).from === 'Main Street, Georgetown',
+      String(repo.taxiPicks(rider).from));
+    check('and the passenger is not told the pickup is a city',
+      !/^Georgetown —/.test(
+        answered.map((m: { text?: string }) => ('text' in m ? m.text : '')).join(' '),
+      ),
+      answered
+        .map((m: { text?: string }) => ('text' in m ? m.text : ''))
+        .join(' ')
+        .slice(0, 120));
+
+    // And the tap still does what it always did.
+    repo.clearTaxiPicks(rider);
+    repo.resetConversation(rider);
+    repo.setService(rider, 'taxi');
+    await sendIt('Main Street');
+    const { pickupAreaId } = await import('./taxi-pickup.ts');
+    await sendIt(pickupAreaId('Georgetown'));
+    check('tapping it keeps the street too',
+      repo.taxiPicks(rider).from === 'Main Street, Georgetown',
+      String(repo.taxiPicks(rider).from));
+
+    repo.clearTaxiPicks(rider);
+    repo.resetConversation(rider);
+  }
+
   /* --- the card that cannot be taken back ---------------------------- */
 
   // Asked after the pickup fix: when a passenger changes the trip before a
@@ -8411,6 +8482,52 @@ section('What a delivery costs, by where it goes');
       repo.upsertAssociate({ phone, name: 'x', active: false, base: '' });
     }
   }
+
+  /* --- the word before Street is the name of the street -------------- */
+
+  // Found by a test written for something else, and the worst live fault of
+  // the session: a Georgetown passenger typing their own street was quoted
+  // a Corentyne fare.
+  //
+  //   Main Street  ->  Tain, $12,500, a hundred and fifty kilometres away
+  //   High Street  ->  Nigg, $12,000
+  //   Hope Street  ->  Hope, $2,800
+  //
+  // `main` is one letter from `tain` and `street` proves nothing on its own,
+  // so a near spelling won. Hope Street is worse for being exactly right
+  // about a word and completely wrong about a place - no amount of care
+  // about spelling would have caught that one.
+  //
+  // The rule is the one a reader uses without thinking: the word before
+  // Street is the name OF the street, so it goes with it, and whatever is
+  // left is what might be a village.
+  for (const street of ['Main Street', 'Main St', 'High Street', 'Hope Street', 'Regent Street']) {
+    check(`"${street}" is a street, not a village`, findZone(street).kind !== 'found',
+      `${street} -> ${JSON.stringify(findZone(street).kind)}`);
+  }
+
+  // And what is left still finds the village, which is the whole point of
+  // taking only the street's own name.
+  check('a street with a village after it still prices',
+    fee('Lot 20 Garnet Street, Kitty') === 'Kitty=500', fee('Lot 20 Garnet Street, Kitty'));
+  check('and the Guyanese form of it too',
+    fee('Grove Public Road') === 'Grove=2000', fee('Grove Public Road'));
+  check('and a village after an avenue',
+    fee('12 Republic Avenue MacKenzie') === 'MacKenzie=10800',
+    fee('12 Republic Avenue MacKenzie'));
+
+  // Some places ARE named after the road they are on, and taking the road
+  // word off those leaves nothing at all. They are answered as themselves.
+  check('a ward named after its avenue is still a ward',
+    fee('Lot 12 Laing Avenue') === 'Laing Avenue=500', fee('Lot 12 Laing Avenue'));
+  check('and one named after a walk', fee('Plantain Walk') === 'Plantain Walk=500',
+    fee('Plantain Walk'));
+  // `dam` and `walk` are left out of the road words for that reason: in
+  // Guyana both are part of a name far more often than a kind of road.
+  check('a dam is a place here, not a road', fee('Yarrow Dam') === 'Yarrow Dam=500',
+    fee('Yarrow Dam'));
+  check('and a stray space does not make New Amsterdam a road',
+    fee('New Amster dam') === 'New Amsterdam=11100', fee('New Amster dam'));
 
   /* --- a word of the address is not the address ----------------------- */
 

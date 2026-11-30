@@ -774,6 +774,74 @@ agree and nothing to book.
 `fareButtonRow` is exported from `place-picker.ts` so the two callers share one
 copy of the ids. A gate with two copies of its buttons is a gate that drifts.
 
+### The word before Street is the name of the street
+
+Reported from the live base, with a screenshot. A passenger asked for a car
+*"from Main St to Mocha"* and was answered in the model's own words — *"which
+Main Street do you mean? There's one in Georgetown"* — which looks helpful and
+**writes nothing down**. No tool was called, so neither the street nor Mocha
+was saved. They typed *"Georgetown"*, the base filed it as the whole pickup,
+and then asked where they were going.
+
+Two faults, and the one they noticed was the smaller.
+
+**The destination was lost**, because nothing recorded it. `book_taxi` has
+always had the right version of this: it saves **both ends first** and offers
+the areas as taps. It was never called.
+
+**And "Georgetown" became the pickup.** It was the answer to *which* Main
+Street — a qualifier, not an address — so `Main St` was thrown away and a
+chauffeur would have been sent to a city. The code that joins a street to its
+area was already there and already correct:
+
+```
+// The street keeps its words; the AREA is what prices it, so the two
+// are written together — "Lot 20 Garnet Street, Kitty".
+```
+
+It only ever read a **tap**. The question had gone out as prose, so the answer
+came back as typed text and fell through to the interception that fills the
+first empty end from any place it recognises.
+
+So: the base now asks that question itself, with the areas as taps, the moment
+a known street is typed — and it reads the **word** as well as the button,
+which is the lesson the skip word taught. *Offering a word and then not
+reading it is worse than never offering it.*
+
+### And the fault underneath, which was worse
+
+Writing the test for that turned up this:
+
+| Typed | Was priced as |
+|---|---|
+| **Main Street** | **Tain**, $12,500 — a Corentyne village 150 km away |
+| **High Street** | **Nigg**, $12,000 |
+| **Hope Street** | **Hope**, $2,800 |
+
+`main` is one letter from `tain`, and `street` is a word that proves nothing
+on its own, so a near spelling won. **Hope Street** is worse for being exactly
+right about a word and completely wrong about a place — no amount of care
+about spelling would have caught that one. A Georgetown passenger typing their
+own street was quoted a Corentyne fare.
+
+The rule is the one a reader uses without thinking: **the word before Street
+is the name OF the street.** It goes with it, and whatever is left is what
+might be a village. So `Lot 20 Garnet Street, Kitty` still finds Kitty and
+`Grove Public Road` still finds Grove, while `Main Street` finds nothing —
+which is correct, because a street is looked up in what the shop has actually
+driven to, a different book.
+
+Two exceptions, both learned the hard way:
+
+- **A name that IS a place is answered before anything is taken off it.** Some
+  places are named after the road they are on — `Laing Avenue`, `Plantain
+  Walk` — and stripping the road word leaves nothing at all. A pair that is
+  itself in the tariff is kept even behind a door number, which is how `Lot 12
+  Laing Avenue` survives.
+- **`dam` and `walk` are not road words here.** In Guyana both are part of a
+  name far more often than a kind of road: Yarrow Dam is somewhere somebody
+  lives, and `New Amster dam` typed with a stray space is New Amsterdam.
+
 ### The card that cannot be taken back
 
 Asked after the pickup fix: when a passenger changes the trip before a
