@@ -28,6 +28,7 @@ import { applyScheduledReset } from './reset.ts';
 import { loadZonesFromDisk, zoneCount } from './zones.ts';
 import { simulatorRouter } from './channels/simulator.ts';
 import { placesLocated } from './place-coords.ts';
+import { landmarkCount } from './landmark-memory.ts';
 import { ensureImagesDirectory, imagesDirectory, refreshImages, imageCount } from './product-images.ts';
 
 /**
@@ -354,6 +355,15 @@ app.get('/health', (_req: Request, res: Response) => {
       // not checkable, and the shop says nothing about them rather than
       // accusing somebody of mis-pinning their own address.
       placesLocated: placesLocated(),
+      // The landmark book, which is the only way to tell from outside that
+      // data/landmarks.csv actually reached the machine.
+      //
+      // It is read on first use rather than at boot, so asking for this is
+      // what loads it - which is the point. A deploy that shipped the code
+      // and not the CSV reads 0 here and is otherwise indistinguishable from
+      // a working one: every landmark simply goes unrecognised, and a fare
+      // that was never quoted leaves no trace.
+      landmarks: landmarkCount(),
       // The circle, which now judges only a pin the tariff cannot place.
       // Reported because the two rules used to disagree silently, and the
       // first question when they do is what the circle actually is.

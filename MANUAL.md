@@ -955,6 +955,15 @@ the base's own interception in `conversation.ts`, and `book_taxi`.
   coast, which the tiles do not cover. A famous building missing from the book
   is a gap in the map, not a fault here.
 
+#### Checking it deployed
+
+`/health` reports `landmarks` beside `deliveryZones` and `placesLocated`. The
+book is read on first use rather than at boot, so asking for that figure is
+what loads it — which is the point. **A deploy that shipped the code and not
+the CSV reads `0` there and is otherwise indistinguishable from a working
+one:** every landmark simply goes unrecognised, and a fare that was never
+quoted leaves no trace. It should read **966**.
+
 **The guard on all of it is the read-back.** A fare never goes out without the
 village on the message: the quote names both ends, and the booking card names
 where the chauffeur is being sent. A passenger who sees *West Canje* when they
