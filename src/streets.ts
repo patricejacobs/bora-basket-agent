@@ -31,10 +31,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { findZone, plain, tariff } from './zones.ts';
+import { findZone, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
-import { landmarkKey, namesOnlyItsKind } from './landmark-memory.ts';
+import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
 
 const OUT = path.resolve('./data/streets.csv');
 const CIVIC_OUT = path.resolve('./data/landmarks.csv');
@@ -94,24 +94,6 @@ function civicKind(tags: Record<string, string>): string {
   }
   return '';
 }
-
-/**
- * A landmark name may not be a village name.
- *
- * This is the fault that priced Main Street as Tain, pointed the other way.
- * The tariff's matcher folds consonants and allows a letter of difference
- * per seven, so a 2,000-name landmark book handed to it before the villages
- * would start answering for them: a shop called Hope, a school called
- * Kitty, and every fare from that village goes wrong.
- *
- * So a landmark whose whole name IS a place the tariff carries is refused
- * outright. The village keeps its name. The same exception the street strip
- * has, and for the same reason.
- */
-const isAVillageName = (name: string): boolean => {
-  const found = findZone(name);
-  return found.kind === 'found' && plain(found.match.place) === plain(name);
-};
 
 /**
  * A name that means too many places means nothing.
@@ -600,7 +582,20 @@ for (const tile of TILES) {
       civicRefused.short += 1;
       continue;
     }
-    if (isAVillageName(name)) {
+    // A landmark may not take a village's name - and the check is the one
+    // the LOADER uses, on the key rather than on the raw name.
+    //
+    // They were two implementations of one rule reading two different
+    // strings, and they disagreed on exactly one row. OpenStreetMap holds a
+    // bus station called "42 Timehri" - a minibus route number and where it
+    // goes. The raw name is not Timehri, so the importer kept it; the key
+    // drops the leading number and is, so the loader threw it out. The CSV
+    // said 966 pairs and the shop read 965, and the only way to find out
+    // which was to go looking.
+    //
+    // This is the fault the whole book is about, one layer up: the thing
+    // being compared has to be the thing that gets used.
+    if (takesAVillagesName(name)) {
       civicRefused.village += 1;
       continue;
     }

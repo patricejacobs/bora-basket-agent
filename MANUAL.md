@@ -848,7 +848,7 @@ The tariff is 428 village and ward names. "Brickdam Police Station" is not one
 of them, and nor is "St Stanislaus College" or "Bourda Market" — and each is a
 place somebody stands waiting for a car, said far more readily than a lot
 number. It is the same loss the street book was built to stop, in a second
-book: **`data/landmarks.csv`, 966 landmark-and-place pairs**, written by the
+book: **`data/landmarks.csv`, 965 landmark-and-place pairs**, written by the
 same `npm run streets` and read at first use.
 
 OpenStreetMap holds **7,725 named features inside Guyana across 294 kinds**,
@@ -913,7 +913,16 @@ the base's own interception in `conversation.ts`, and `book_taxi`.
 
 - **A landmark may not take a village's name.** Checked at import *and* again
   at load, because the CSV is a file a person can edit and this is the one
-  mistake that must not be possible to make by hand. Two were refused.
+  mistake that must not be possible to make by hand. Four were refused.
+
+  It was two implementations of one rule, and they read **different
+  strings**. OpenStreetMap holds a bus station called *42 Timehri* — a
+  minibus route number and where it goes. The raw name is not Timehri, so the
+  importer kept it; the key drops the leading number and *is*, so the loader
+  threw it out. The CSV said 966 pairs and the shop read 965, and the only
+  way to find out which row it was, was to go looking. **It is the fault this
+  whole book is about, one layer up: the thing being compared has to be the
+  thing that gets used.** There is one implementation now, on the key.
 - **A name in more than three places is a kind of building, not a landmark.**
   Rather than a hand-written list of junk, the book decides: this dropped
   `kingdom hall` in 17 places, `primary school` in 10, and `guyoil` in 16 and
@@ -962,7 +971,9 @@ book is read on first use rather than at boot, so asking for that figure is
 what loads it — which is the point. **A deploy that shipped the code and not
 the CSV reads `0` there and is otherwise indistinguishable from a working
 one:** every landmark simply goes unrecognised, and a fare that was never
-quoted leaves no trace. It should read **966**.
+quoted leaves no trace. It should read **965**, the same figure the CSV holds
+— and if the two ever differ, a row is being refused at load, for one of the
+five reasons above. That gap is how the *42 Timehri* row was found.
 
 **The guard on all of it is the read-back.** A fare never goes out without the
 village on the message: the quote names both ends, and the booking card names
