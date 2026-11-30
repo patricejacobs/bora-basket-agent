@@ -83,6 +83,9 @@ export const TWO_PLACES: ReadonlySet<string> = new Set([
   // Enterprise, Foulis, Good Hope or Hope, where the Demerara side is the
   // larger or the two are close enough that it is a judgement for the shop.
   'queenstown',
+  // Both Sisters. The West Bank row is qualified below and the Canje one is
+  // generated, so nothing may claim the bare name as the rename frees it.
+  'sisters',
   // AND THE REST OF THE SPLITS ARE NOT FIXED BY THIS LIST. I added twelve
   // more here — Queenstown, Hope, Paradise, Supply, Unity, Enterprise and
   // the others — measured it, and every one was a no-op. The reason is worth

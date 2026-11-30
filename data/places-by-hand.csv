@@ -149,3 +149,20 @@ Fairfield,6.63123,-57.85616,"the Fairfiled hamlet node - the map spells it with 
 Dora,6.32023,-58.23074,"the Dora Park node on the highway, 3.2 km from Long Creek (NOT the Dora Play and Day Care in Georgetown, 26 km off its stretch)"
 Meer Zorg,6.78506,-58.21093,"the "Malgre Tout - Meer Zorgen" node, 1.6 km from Schoonord - two adjacent West Bank villages the map holds under one name (NOT Meten-Meer-Zorg, which is a different village on the West Coast and priced separately)"
 Goed Intent,6.71424,-58.20801,"the Good Intent node on the West Bank - the anglicised spelling - 0.8 km from Belle Vue. The map holds two more of this name out on the East Coast, 30 km off this row stretch"
+
+# The Berbice Sisters, which the tariff did not price at all.
+#
+# A real town up the Canje with its own post office, held by the map at
+# 6.17708,-57.55115 - and the only Sisters the map has. The tariff carried
+# one Sisters, a West Bank Demerara row at $4,000, and place-coords.ts had
+# been handing it THIS coordinate by fall-through.
+#
+# Which had already reached the derived books: the landmark "sisters port
+# office" and two streets, one of them called "east berbice road", were
+# filed under a West Bank village. A passenger on East Berbice Road was
+# quoted $4,000 for a trip the Canje prices near $12,100.
+#
+# Named Canje like Stanleytown Canje, Hermitage Canje and Voorburg Canje,
+# and banded New Amsterdam and Canje as they are. The survey does not carry
+# it, so it enters through the berbice leg own byHand list.
+Sisters Canje,6.17708,-57.55115,"the Sisters town node up the Canje, 6.8 km from Stanleytown Canje, with the Sisters Port Office beside it at 6.17779,-57.55357"

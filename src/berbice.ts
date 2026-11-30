@@ -181,6 +181,12 @@ const LEGS: Leg[] = [
       // town's flat $10,800 for a village eighty-two kilometres from it.
       'Retrieve West Coast Berbice',
       'Rising Sun New Amsterdam and Canje',
+      // And a village the tariff did not carry at all. The map holds one
+      // Sisters and it is this one, a town up the Canje with its own post
+      // office; the tariff carried a West Bank Demerara Sisters at $4,000 and
+      // was lending it this coordinate by fall-through. The street importer
+      // had already filed "east berbice road" under the West Bank village.
+      'Sisters Canje',
     ],
   },
   {

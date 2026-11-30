@@ -155,7 +155,7 @@ Wales,West Bank,3500,West Bank Demerara,6.70766,-58.20412,12.1,ok,"place/hamlet 
 Belle Vue,West Bank,3500,West Bank Demerara,6.72129,-58.20614,13.0,corrected,"98km from town: Belle Vue, Enfield - New Doe Park, East Berbice-Corenty"
 Free and Easy,East Bank,2200,East Bank Demerara,6.65480,-58.20917,17.8,corrected,"place/village 37km Free and Easy, Wakenaam, Essequibo Islands, Guyana [plain]"
 Goed Intent,West Bank,3000,West Bank Demerara,6.71424,-58.20801,11.6,corrected,nothing found
-Sisters,West Bank far,4000,West Bank Demerara,,,,missing,"the West Bank village has NO node on the map. The only Sisters is a town in Berbice at 6.17708,-57.55115 with its own post office, 90 km from anything on the West Bank - and place-coords.ts took it by fall-through until the wrong-part-of-the-country guard refused it. The Berbice town is a village the tariff does not price at all."
+Sisters West Bank,West Bank far,4000,West Bank Demerara,,,,missing,"the West Bank village has NO node on the map. The only Sisters is a town in Berbice at 6.17708,-57.55115 with its own post office, 90 km from anything on the West Bank - and place-coords.ts took it by fall-through until the wrong-part-of-the-country guard refused it. The Berbice town is a village the tariff does not price at all."
 Canal Number One,West Bank far,4500,West Bank Demerara,,,,missing,nothing found
 Canal Number Two,West Bank far,4500,West Bank Demerara,,,,missing,nothing found
 Crane,West Coast near,3000,West Coast Demerara,6.81650,-58.19979,4.5,ok,"boundary/administrative 5km Crane, Best - Klein Pouderoyen, Essequibo Islands, Guyana [plain]"

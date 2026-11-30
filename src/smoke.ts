@@ -8208,12 +8208,36 @@ section('What a delivery costs, by where it goes');
     // The same fall-through did it to Belle Vue this morning, 66 km off. So a
     // coordinate now has to be near something on its own road, and one that
     // is not is refused and NAMED rather than used.
+    // AND THEN THE BERBICE SISTERS WAS GIVEN ITS OWN ROW, which is the better
+    // fix and the reason this check reads the other way now.
+    //
+    // The guard's one real catch was a coordinate with no proper owner: a
+    // Berbice town the tariff did not price, lent to a West Bank row. Pricing
+    // the town gave the coordinate an owner, so there is nothing left to
+    // refuse — an EMPTY refusal list is the goal state here, not a broken
+    // check. The guard stays as the backstop for the next one.
     const { coordinatesRefused, nearestPlace: whereIsThis } = await import('./place-coords.ts');
-    check('a coordinate in the wrong half of the country is refused',
-      coordsFor('Sisters') === null, JSON.stringify(coordsFor('Sisters')));
-    check('and named, with how far out it was',
-      coordinatesRefused().some((r) => r.startsWith('Sisters')),
-      JSON.stringify(coordinatesRefused()));
+    check('nothing is in the wrong part of the country any more',
+      coordinatesRefused().length === 0, JSON.stringify(coordinatesRefused()));
+    // The West Bank row stays unplaced, which is honest: its village has no
+    // node, and what it had been borrowing belongs to the Canje one.
+    check('the West Bank Sisters is still unplaced',
+      coordsFor('Sisters West Bank') === null,
+      JSON.stringify(coordsFor('Sisters West Bank')));
+    check('and the Canje one is placed, and priced',
+      coordsFor('Sisters Canje') !== null, JSON.stringify(coordsFor('Sisters Canje')));
+    // 120.6 road km at the $100 a kilometre the Canje charges to the penny:
+    // New Amsterdam $11,100 at 110.7 km, Fyrish $11,800 at 117.7 km.
+    const { fareBetween: canjeFare } = await import('./zones.ts');
+    check('at the hundred dollars a road kilometre the Canje charges',
+      canjeFare('Sisters Canje', 'Georgetown')?.fee === 12100,
+      String(canjeFare('Sisters Canje', 'Georgetown')?.fee));
+    // And the bare name asks, which it can do because there are now TWO rows
+    // to be unsure between - the thing Providence never had.
+    const bothSisters = findZone('Sisters');
+    check('typing Sisters asks which, with four thousand against twelve',
+      bothSisters.kind === 'ambiguous' && bothSisters.candidates.length === 2,
+      JSON.stringify(bothSisters.kind === 'ambiguous' ? bothSisters.candidates.map((c) => c.place) : bothSisters.kind));
     // The point of all of it: the pin no longer names a West Bank village for
     // somebody standing in Berbice.
     const inBerbice = whereIsThis({ latitude: 6.18, longitude: -57.55 });
@@ -8232,7 +8256,7 @@ section('What a delivery costs, by where it goes');
     // source. Loo Creek has no node of that name and nothing named after it.
     // Grove has four nodes and not one of them on the East Bank its row
     // claims, which makes it a band question rather than a missing point.
-    for (const place of ['Canal Number One', 'Loo Creek', 'Grove', 'Sisters']) {
+    for (const place of ['Canal Number One', 'Loo Creek', 'Grove']) {
       check(`${place} is still honestly unplaced`, coordsFor(place) === null,
         JSON.stringify(coordsFor(place)));
     }

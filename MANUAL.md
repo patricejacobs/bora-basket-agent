@@ -1282,9 +1282,61 @@ at 66 km would have been caught, and a 30 km version of this mistake still
 would not be.** It is a backstop against the wrong half of the country, not a
 substitute for checking a coordinate against its stretch.
 
-One thing it leaves behind: **the Berbice Sisters is a real town the tariff
-does not price at all.** It has a post office and the map holds it. That is a
-missing village, which is different work from a wrong coordinate.
+#### And then the Berbice Sisters was given its own row
+
+The guard's one real catch was a coordinate with **no proper owner**: a Berbice
+town the tariff did not price, lent to a West Bank row. Pricing the town is the
+better fix, and it turned out not to be tidying.
+
+**Three derived rows were already pointing at it under the wrong name:**
+
+```
+landmark: sisters port office      (6.17779, -57.55357)
+street:   back road                1.82 km from the marker
+street:   east berbice road        1.38 km from the marker
+```
+
+A street called **`east berbice road`** was filed under a West Bank village at
+$4,000, for a trip the Canje prices at **$12,100**. The bad coordinate had not
+sat in one row; it had propagated into the street book and the landmark book.
+
+`Sisters Canje` is **120.6 road km → $12,100**, which is the $100 a road
+kilometre the Canje charges to the penny — New Amsterdam $11,100 at 110.7 km,
+Fyrish $11,800 at 117.7 km. The survey does not carry it, so it enters through
+the berbice leg's own `byHand` list, the mechanism built for exactly that.
+
+And **the bare name now asks**, which it can do for the reason Providence could
+not: there are two rows to be unsure between.
+
+```
+Sisters is more than one place. Which one?
+• Sisters West Bank — $4,000
+• Sisters Canje — $12,100
+```
+
+`Sisters West Bank` stays unplaced, honestly: its village has no node, and what
+it had been borrowing belongs to the Canje one. The refusal list is empty now,
+and **an empty refusal list is the goal state rather than a broken check** —
+the guard stays as the backstop for the next one.
+
+#### One thing it gets wrong, and cannot be hand-fixed
+
+The generator banded it **`Corentyne near`**. Geographically that is wrong:
+Sisters is up the Canje, south of New Amsterdam, and nothing on the Corentyne
+coast. The fare is right and the *name* carries the truth, but the band label
+does not.
+
+It is the limitation `berbice.ts` already documents about this stretch — *"a
+straight line does not know about the Berbice river"*. The band comes from road
+distance, and at 120.6 km Sisters falls just past the boundary where the road
+stops being New Amsterdam's and starts being the Corentyne coast's (Free Yard
+122.5, Tain 124.2, Whim 127.4 — all genuinely Corentyne). **Going south up a
+river adds road distance without going east.**
+
+It is **not patched by hand**, and not out of principle: the row is in the
+generated section, so an edit to it is erased by the next `npm run berbice`.
+Fixing it properly means changing how the Canje is banded, which touches every
+village up that river.
 
 #### And three are honestly unplaced
 
