@@ -6854,6 +6854,57 @@ No second ask at either end. And `i wanted` went into the pared-away filler
 on the way: the past tense is how somebody reports what they already asked
 for, and without it the pickup read as *"i wanted a taxi from brickdam"*.
 
+#### A question that cannot change the answer is not asked
+
+Reported after a day of adding questions: *"this still dont seem to be easy
+there are still lots of ambiguities."* Quite right, and the fault was mine —
+I had been treating every ambiguity as worth a question, because the day's
+other work was all about wrong-village fares.
+
+**Brickdam runs through Bourda and Werk-en-Rust. Both are Georgetown. Both
+are $500.** The shop asked a question that could not change its own answer,
+spent a message doing it, and the chauffeur navigates by "Brickdam" — which
+he was told either way — rather than by the ward.
+
+Measured across the book: of the **303** streets standing in more than one
+ward, **139 (46%)** carry the same fare in every one of them. Georgetown is a
+single flat fare and most multi-ward streets are in Georgetown.
+
+So `onlyOneFare` narrows the candidates wherever the choice cannot move the
+money — applied at all four places that used to ask: a landmark in several
+villages, a village name meaning several villages, a street in several wards,
+and a street in too many wards to offer at all.
+
+| | asks before | asks after |
+|---|---|---|
+| streets written in full | 283 | **149** |
+| streets by bare name | 189 | **87** |
+| landmarks | 44 | **30** |
+| **total** | **516** | **266** |
+
+Answered outright: **2,800 → 3,050.** The questions are halved and every one
+that survives is one where the answer moves the fare:
+
+```
+public road     $500 to $18,500   Kitty, Moleson Creek, Overwinning, Stanleytown Canje
+albert street   $500 to $17,400   Bourda, Thomas Lands, Kingston Corentyne, Sophia
+church street   $500 to $17,300   Springlands, Bush Lot Corentyne, Clifton, Goed Fortuin
+```
+
+Those deserve asking. Bourda-or-Werk-en-Rust did not.
+
+Two things it does not do. **It never touches the words** — the passenger's
+own "Brickdam" still reaches the chauffeur's card, and the ward only decides
+the fare and the dispatch band, which are identical across the candidates by
+definition. And **a place the tariff cannot price is not treated as a match**:
+an unknown fare is doubt, and doubt is still asked about.
+
+`everyWardForStreet` was added for this, because `areasForStreet`
+deliberately returns nothing once a street is in more than six wards —
+right when the list is going to be shown to somebody, wrong when the caller
+only wants to know whether the choice matters. **Use one to decide and the
+other to offer.**
+
 #### A test that broke nine others
 
 The first version of these checks called `repo.loadStreetsFromMap()` with no

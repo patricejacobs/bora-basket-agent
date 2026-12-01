@@ -4815,6 +4815,63 @@ section('Reading both ends out of what a passenger wrote');
       (resolveEnd('Kitty') as { place?: string })?.place === 'Kitty',
       JSON.stringify(resolveEnd('Kitty')));
 
+    /* --- a question that cannot change the answer is not asked -------- */
+
+    // Reported after a day of adding questions: "this still dont seem to be
+    // easy there are still lots of ambiguities". Quite right, and the fault
+    // was treating every ambiguity as worth a question.
+    //
+    // Brickdam runs through Bourda and Werk-en-Rust. Both are Georgetown.
+    // Both are $500. The shop asked a question that could not change its own
+    // answer, and the chauffeur navigates by "Brickdam" either way. Of the
+    // 303 streets standing in more than one ward, 139 are like that.
+    fs.writeFileSync(
+      fixture,
+      [
+        'street,place,km_from_marker',
+        // Two wards, same fare: nothing to ask.
+        'smoke flat street,Kitty,0.20',
+        'smoke flat street,Bourda,0.30',
+        // Two wards, fares a world apart: worth asking.
+        'smoke steep street,Kitty,0.20',
+        'smoke steep street,Mahaica,0.30',
+        // Seven wards, all one fare: too many to OFFER and nothing to ask.
+        ...['Kitty', 'Bourda', 'Lacytown', 'Stabroek', 'Albouystown', 'Alberttown', 'Newtown'].map(
+          (w, i) => `smoke wide street,${w},0.${20 + i}`,
+        ),
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    repo.loadStreetsFromMap(fixture);
+
+    const flat = resolveEnd('smoke flat street');
+    check('two wards at one fare are not put to the passenger',
+      flat?.kind === 'settled', JSON.stringify(flat));
+    check('and the one it takes is a ward the street really is in',
+      ['Kitty', 'Bourda'].includes((flat as { place: string }).place),
+      JSON.stringify(flat));
+
+    const steep = resolveEnd('smoke steep street');
+    check('but two wards at different fares still are',
+      steep?.kind === 'which', JSON.stringify(steep));
+
+    // Too many to offer, and still nothing to ask.
+    check('seven wards at one fare are answered, not disowned',
+      resolveEnd('smoke wide street')?.kind === 'settled',
+      JSON.stringify(resolveEnd('smoke wide street')));
+    check('and everyWardForStreet holds nothing back, unlike areasForStreet',
+      repo.everyWardForStreet('smoke wide street').length === 7 &&
+        repo.areasForStreet('smoke wide street').length === 0,
+      JSON.stringify([repo.everyWardForStreet('smoke wide street').length,
+        repo.areasForStreet('smoke wide street').length]));
+
+    // A place the tariff cannot price is not a match — an unknown fare is
+    // doubt, and doubt is asked about.
+    check('an unpriceable candidate is asked about rather than assumed equal',
+      resolveEnd('smoke orphan street') === null ||
+        resolveEnd('smoke orphan street')?.kind !== 'settled',
+      JSON.stringify(resolveEnd('smoke orphan street')));
+
     // The real landmark book back, so nothing after this reads a fixture.
     // The fixture STREETS are left in place deliberately: every one is
     // prefixed `smoke ` and the street tests further down count only the

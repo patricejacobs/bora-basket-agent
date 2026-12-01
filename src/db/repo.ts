@@ -4754,6 +4754,32 @@ export function streetFromBareName(bare: string): string | null {
   return fits.length === 1 ? fits[0]!.street : null;
 }
 
+/**
+ * Every ward the book has for a street, with nothing held back.
+ *
+ * `areasForStreet` deliberately returns NOTHING once a street stands in more
+ * than six wards, because offering three of twenty-eight is a guess dressed
+ * as a question. That is right when the answer is going to be put to a
+ * customer — and wrong when the caller only wants to know whether the choice
+ * matters. Hadfield Street is in seven Georgetown wards and every one of them
+ * is $500, so there is nothing to ask about and no list to show.
+ *
+ * Use this to decide; use `areasForStreet` to offer.
+ */
+export function everyWardForStreet(written: string): string[] {
+  const typed = streetKey(written);
+  if (!typed) return [];
+  const key = nearestKnownStreet(typed);
+  if (!key) return [];
+  return (
+    db
+      .prepare(
+        `SELECT place FROM street_areas WHERE street = ? ORDER BY seen DESC, km ASC, last_at DESC`,
+      )
+      .all(key) as unknown as { place: string }[]
+  ).map((r) => r.place);
+}
+
 export function areasForStreet(written: string): { place: string; seen: number }[] {
   const typed = streetKey(written);
   if (!typed) return [];

@@ -33,7 +33,12 @@ import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
-import { areasForStreet, streetAsFiled, streetFromBareName } from './db/repo.ts';
+import {
+  areasForStreet,
+  everyWardForStreet,
+  streetAsFiled,
+  streetFromBareName,
+} from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
 
@@ -248,7 +253,10 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // A LANDMARK standing in two villages. Asked about, never chosen between.
   const areas = areasForLandmark(words);
   if (areas.length > 1) {
-    return { kind: 'which', said: words, places: areas.map((a) => a.place) };
+    const places = areas.map((a) => a.place);
+    const same = onlyOneFare(places);
+    if (same) return { kind: 'settled', said: words, place: same };
+    return { kind: 'which', said: words, places };
   }
 
   // A VILLAGE NAME that means two villages, which is a different book and a
@@ -258,7 +266,10 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // asked which, and `familyFor` is the one copy of that rule.
   const family = familyFor(words);
   if (family.length > 1) {
-    return { kind: 'which', said: words, places: family.map((z) => z.place) };
+    const places = family.map((z) => z.place);
+    const same = onlyOneFare(places);
+    if (same) return { kind: 'settled', said: words, place: same };
+    return { kind: 'which', said: words, places };
   }
 
   // The whole phrase first, so an address finds its own village before any
@@ -283,10 +294,13 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
       return { kind: 'settled', said: words, place: wards[0]!.place };
     }
     if (wards.length > 1) {
-      // Several Georgetown streets run through more than one ward, and
-      // guessing between them is how a car goes to the wrong end of a
-      // street somebody has already named correctly. Three at most, most
-      // seen first, which is what `askWhichArea` offers.
+      // One fare across every candidate means the question cannot change the
+      // answer: Brickdam is Bourda or Werk-en-Rust and both are $500.
+      const same = onlyOneFare(wards.map((w) => w.place));
+      if (same) return { kind: 'settled', said: words, place: same };
+      // Otherwise it is worth asking, because guessing is how a car goes to
+      // the wrong end of a street somebody has already named correctly.
+      // Three at most, most seen first, which is what `askWhichArea` offers.
       return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
     }
     // KNOWN, BUT EVERYWHERE — which is not the same as never heard of, and
@@ -305,6 +319,12 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
     // runs through a lot of the country — which one are you near?". The
     // second confirms the words were understood, which is the whole point.
     if (streetAsFiled(words)) {
+      // Even here the choice may not matter. Hadfield Street stands in seven
+      // Georgetown wards and every one of them is $500 — too many to OFFER,
+      // and nothing to ask about. `everyWardForStreet` holds nothing back,
+      // which is what deciding needs and what offering must not have.
+      const same = onlyOneFare(everyWardForStreet(words));
+      if (same) return { kind: 'settled', said: words, place: same };
       return { kind: 'everywhere', said: words };
     }
 
@@ -334,9 +354,14 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
     const wards = areasForStreet(bare);
     if (wards.length === 1) return { kind: 'settled', said: words, place: wards[0]!.place };
     if (wards.length > 1) {
+      const same = onlyOneFare(wards.map((w) => w.place));
+      if (same) return { kind: 'settled', said: words, place: same };
       return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
     }
-    // Held in too many wards to narrow — known, and said so.
+    // Held in too many wards to offer — but if they all cost the same there
+    // is nothing to ask about.
+    const sameWide = onlyOneFare(everyWardForStreet(bare));
+    if (sameWide) return { kind: 'settled', said: words, place: sameWide };
     return { kind: 'everywhere', said: words };
   }
 
@@ -363,6 +388,41 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   if (NOT_A_PLACE.has(words.toLowerCase())) return null;
 
   return { kind: 'unknown', said: words };
+}
+
+/**
+ * Several candidate places, narrowed to one WHERE THE CHOICE CHANGES NOTHING.
+ *
+ * Reported, after a day of adding questions: "this still dont seem to be easy
+ * there are still lots of ambiguities". Quite right, and the fault was mine
+ * for treating every ambiguity as a question worth asking.
+ *
+ * Brickdam runs through Bourda and Werk-en-Rust. Both are Georgetown wards.
+ * Both are **$500**. So the shop asked a question that could not change its
+ * own answer, and spent a message doing it — while the chauffeur navigates
+ * by "Brickdam", which he was told either way, and not by the ward.
+ *
+ * Measured: of the 303 streets in the book that stand in more than one ward,
+ * **139 — 46% — have the same fare in every one of them.** Georgetown is a
+ * single flat fare and most multi-ward streets are in Georgetown.
+ *
+ * So the question is only asked when the answer can move the money. One fare
+ * among the candidates means take the first, which the street book already
+ * orders by deliveries actually made and then by nearness. Any doubt about a
+ * fare — a place the tariff cannot price at all — and it is asked, because
+ * an unknown is not a match.
+ *
+ * This decides the FARE and the dispatch band. It never touches the words,
+ * so the passenger's own "Brickdam" still reaches the chauffeur's card.
+ */
+function onlyOneFare(places: string[]): string | null {
+  if (places.length === 0) return null;
+  const fees = places.map((p) => {
+    const z = findZone(p);
+    return z.kind === 'found' ? z.match.fee : null;
+  });
+  if (fees.some((f) => f === null)) return null;
+  return new Set(fees).size === 1 ? places[0]! : null;
 }
 
 /**
