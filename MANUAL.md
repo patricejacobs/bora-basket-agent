@@ -2442,11 +2442,67 @@ another marker within reach. `National Library` now **asks**, because the
 book holds one in Georgetown and one on the Corentyne, which is the honest
 answer and was the quiet $500 before.
 
-**What this does not fix.** `Kingston Mosque` and `Kingston Nursery School`
-are on the Corentyne and still quote $500, because `priceableEnd` consults
-the tariff *before* the book and the tariff reads `Kingston` straight out of
-the name. That ordering is right 181 times in 196 and wrong here. It is the
-same shape as the fault above, one layer up, and it is not fixed.
+#### And the same fault one layer up
+
+`Kingston Mosque` and `Kingston Nursery School` are on the Corentyne and
+still quoted $500 after all of the above, because `priceableEnd` consults the
+tariff **before** the book, and the tariff reads `Kingston` straight out of
+the name. That ordering is right 181 times in 196 — it is what rescues
+`Malgre Tout Mosque` from a 70 km mis-filing — so it could not simply be
+reversed. The question was where the exceptions begin, and that is
+measurable. Of 202 landmarks where the two books disagree, against the
+building's **own** coordinate:
+
+```
+   0-2 km   143   <- village boundaries. The tariff is right.
+   2-5 km    22   <- mixed, and mostly the same fare either way
+  5-10 km     6   <- equal, or the book
+ 10-20 km     9   <- the book, every one
+ 20-50 km     3   <- the book, every one
+   50 km+    19   <- the book, every one
+```
+
+Above five kilometres there is no case the tariff wins, and the fault is the
+same shape every time: **a word of the name matched a village.** `Aum Sai
+Ram` became Rome. `Ministry of Tourism, Industry and Commerce` became
+Industry. `Woodlands Hospital` in Cummingsburg became a Berbice village
+81 km away.
+
+So `NAME_FROM_ELSEWHERE_KM = 5`. Where the book holds the building *and* a
+coordinate for it, *and* the village the tariff read is more than five
+kilometres from that coordinate, the words contained a village name without
+being in that village, and the book wins.
+
+Five, and not higher, because the six between five and ten are Ogle and
+Linden buildings that cost the same either way. **And not lower, because the
+2–5 km band is mixed and the book can be the wrong one there:** `Four Points
+by Sheraton` is on Main Street and the book files it under Agricola, 2.5 km
+from its own pin. Below the line the tariff keeps the last word, which is
+what it is owed for the 143.
+
+Thirty-seven landmarks now price from the book; four of them cost the same
+either way. The rest:
+
+```
+Kingston Mosque            Kingston $500      ->  Kingston Corentyne $17,400
+Good Hope Health Centre    Good Hope $1,800   ->  Floyd Ward         $15,100
+Springlands Bus Park       Springlands $17,300 -> Lacytown              $500
+Linden Bus Park            Linden $10,800     ->  Werk-en-Rust          $500
+Woodlands Hospital         Woodlands $9,100   ->  Cummingsburg          $500
+Aum Sai Ram                Rome $1,000        ->  Windsor Forest      $3,200
+Ministry of Tourism…       Industry $1,000    ->  Stabroek              $500
+```
+
+The bus parks are worth reading twice. **`Springlands Bus Park` is in
+Georgetown** — it is where the Springlands bus leaves *from* — and it was
+priced as a trip to the Corentyne, $17,300 for a $500 fare. Six of the
+thirty-three are that mistake. It is the inverse of the Kingston one and the
+same rule catches both, because both are settled by asking where the building
+actually stands.
+
+The rule needs a coordinate for the village the tariff *read*, and some
+tariff names have none — `Grove` is one. With nothing to measure, nothing is
+overturned.
 
 ### The border, and the wards of the city
 

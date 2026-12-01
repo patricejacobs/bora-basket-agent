@@ -19,8 +19,44 @@
  */
 import { config, money } from './config.ts';
 import { fareBetween, findZone } from './zones.ts';
-import { nearestPlace } from './place-coords.ts';
-import { placeOfLandmark } from './landmark-memory.ts';
+import { coordsFor, nearestPlace, straightKm } from './place-coords.ts';
+import { pinForLandmark, placeOfLandmark } from './landmark-memory.ts';
+
+/**
+ * How far the tariff's reading of a NAME may be from where the book says the
+ * building actually stands, before the book is believed instead.
+ *
+ * The tariff is consulted first and it is right to be: of 202 landmarks where
+ * the two books disagree, 143 are a building within 2 km of the village
+ * spelled out in its name, filed by the book under a neighbour whose marker
+ * happened to be nearer. Those must keep working.
+ *
+ * But the disagreements do not thin out evenly. Measured against the
+ * building's own coordinate:
+ *
+ *     0-2 km   143      <- village boundaries. The tariff is right.
+ *     2-5 km    22      <- mixed, and mostly the same fare either way.
+ *     5-10 km    6      <- equal or the book, but Ogle/Linden are same-fare
+ *    10-20 km    9      <- the book, every one
+ *    20-50 km    3      <- the book, every one
+ *      50 km+   19      <- the book, every one
+ *
+ * Above five kilometres the book is right or the fare is the same in all
+ * thirty-seven, and the faults are the same shape every time: a WORD of the
+ * name matched a village. `Aum Sai Ram` became Rome. `Ministry of Tourism,
+ * Industry and Commerce` became Industry. `Woodlands Hospital` in
+ * Cummingsburg became a Berbice village 83 km away. `Kingston Mosque` on the
+ * Corentyne became the Georgetown ward, $500 against $17,400.
+ *
+ * Five, and the line is drawn there rather than higher because the band from
+ * five up holds no case the tariff wins — the six between five and ten are
+ * Ogle and Linden buildings where both answers cost the same. And not lower,
+ * because the 2-5 km band is genuinely mixed and the book can be the wrong
+ * one there: `Four Points by Sheraton` is on Main Street and the book files
+ * it under Agricola, 2.5 km from its own pin. Below this line the tariff
+ * keeps the last word, which is what it is owed for the 143.
+ */
+export const NAME_FROM_ELSEWHERE_KM = 5;
 
 /**
  * What the shop charges for a trip, from the same tariff as everything else.
@@ -63,7 +99,26 @@ export function priceableEnd(
   toleranceKm = config.store.pinToleranceKm,
 ): { place: string; fromPin: boolean } {
   const said = (words ?? '').trim();
-  if (said && findZone(said).kind === 'found') return { place: said, fromPin: false };
+  const byName = said ? findZone(said) : null;
+  if (byName && byName.kind === 'found') {
+    // THE TARIFF HAS READ A VILLAGE OUT OF THESE WORDS. Usually that is the
+    // village, and it stays the answer — but a word of a name is not the
+    // name, and the shop has a second opinion worth asking: the book knows
+    // where a lot of these buildings actually stand.
+    //
+    // So where the book holds this landmark AND a coordinate for it, and the
+    // village the tariff read is a long way from that coordinate, the words
+    // contained a village name without being in that village. `Kingston
+    // Mosque` is on the Corentyne; the ward it was priced as is 154 km away.
+    const book = placeOfLandmark(said);
+    const pin = pinForLandmark(said);
+    const read = coordsFor(byName.match.place);
+    if (book && pin && read) {
+      const off = straightKm({ latitude: pin.latitude, longitude: pin.longitude }, read);
+      if (off > NAME_FROM_ELSEWHERE_KM) return { place: book, fromPin: false };
+    }
+    return { place: said, fromPin: false };
+  }
 
   // A LANDMARK the map knows, before the pin and before giving up.
   //

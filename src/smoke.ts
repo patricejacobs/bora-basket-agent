@@ -8888,16 +8888,27 @@ section('What a delivery costs, by where it goes');
         'bank of guyana,amenity=bank,Kitty,0.20',
         // And a place the tariff cannot price is no use as an answer.
         'smoke airstrip,aeroway=aerodrome,Nowhere At All,0.10',
+        // THE TWO SIDES OF THE FIVE-KILOMETRE LINE, and these carry
+        // COORDINATES because that is what the rule measures. Both stand at
+        // Kitty's own coordinate, and both have a tariff village spelled out
+        // in the name — the difference is only how far away it is.
+        //
+        //   Woodlands is a Berbice village 81.3 km from Kitty, so the name
+        //   is somewhere else's and the book wins.
+        //   Industry is 3.7 km away, which is a boundary and not a mistake,
+        //   so the tariff keeps the last word as it does for the 143.
+        'woodlands smoke hospital,amenity=hospital,Kitty,0.15,6.82097,-58.14086',
+        'industry smoke centre,amenity=clinic,Kitty,0.15,6.82097,-58.14086',
       ].join(String.fromCharCode(10)),
     );
-    check('the book is read', loaded === 5, String(loaded));
+    check('the book is read', loaded === 7, String(loaded));
     check('and a landmark whose whole name is a village is refused',
       areasForLandmark('Kitty').length === 0,
       JSON.stringify(areasForLandmark('Kitty')));
     check('and one standing somewhere the tariff cannot price is left out',
       areasForLandmark('Smoke Airstrip').length === 0,
       JSON.stringify(areasForLandmark('Smoke Airstrip')));
-    check('the count is what survived', landmarkCount() === 5, String(landmarkCount()));
+    check('the count is what survived', landmarkCount() === 7, String(landmarkCount()));
 
     // A name that is only the kind of thing it is names nothing. There is
     // a mandir on the map called "Mindir" and a church called "Lutheran",
@@ -8970,6 +8981,37 @@ section('What a delivery costs, by where it goes');
     check('and the fare QUESTION is answered too, not only the booking',
       asked.kind === 'priced' && asked.from === 'Kitty' && asked.to === 'Grove',
       JSON.stringify(asked));
+
+    /* --- unless the village it read is nowhere near the building ------ */
+
+    // The 181 are a building within two kilometres of the village named in
+    // it. The exceptions are a WORD of a name matching a village at the
+    // other end of the country, and there the tariff is reading the name of
+    // somewhere else: `Kingston Mosque` is on the Corentyne and was priced
+    // as the Georgetown ward, $500 against $17,400.
+    //
+    // So the book wins where it holds the building AND a coordinate for it
+    // AND the tariff's reading is more than NAME_FROM_ELSEWHERE_KM away.
+    check('a village read from the name loses when it is 81 km from the building',
+      priceableEnd('Woodlands Smoke Hospital', null).place === 'Kitty',
+      priceableEnd('Woodlands Smoke Hospital', null).place);
+
+    // AND THE NEAR MISS IS LEFT ALONE, which is the whole point of drawing
+    // the line at five rather than at two. A change that flips this is the
+    // change that mispriced a hundred and forty-three schools.
+    check('but a village 3.7 km away is a boundary, and the tariff keeps it',
+      priceableEnd('Industry Smoke Centre', null).place === 'Industry Smoke Centre',
+      priceableEnd('Industry Smoke Centre', null).place);
+
+    // The rule needs a coordinate for the village the tariff READ, and some
+    // tariff names have none. `Grove` is one, which is why the order check
+    // above holds whether or not the school has a pin: with nothing to
+    // measure, nothing is overturned.
+    const { coordsFor: placeAt } = await import('./place-coords.ts');
+    check('and with no coordinate to measure against, the tariff stands',
+      placeAt('Grove') === null &&
+        priceableEnd('Grove Smoke School', null).place === 'Grove Smoke School',
+      String(placeAt('Grove')));
 
     // A landmark in two villages is a question, and the fare question asks
     // it now rather than shrugging.
