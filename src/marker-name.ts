@@ -88,6 +88,24 @@ export const STRETCHES = new Set([
  * a map node is, and scripts/splits.mjs, to count the names that mean two
  * places and hold one.
  */
+/**
+ * A tariff name with its stretch taken off, so the family can be found again.
+ *
+ * `Kingston Corentyne` is one member of a family whose shared name is
+ * `Kingston`, and `familyFor` is asked for the shared name. Longest stretch
+ * first, because `east coast` and `east coast demerara` are both in the set
+ * and the shorter one would leave `demerara` behind.
+ */
+const STRETCHES_LONGEST_FIRST = [...STRETCHES].sort((a, b) => b.length - a.length);
+
+export function baseOf(place: string): string {
+  const said = plain(place);
+  for (const s of STRETCHES_LONGEST_FIRST) {
+    if (said.endsWith(' ' + s)) return said.slice(0, said.length - s.length - 1);
+  }
+  return said;
+}
+
 export function familyFor(name: string): ReturnType<typeof tariff> {
   const said = plain(name);
   if (!said) return [];
@@ -128,9 +146,41 @@ export function tariffNameFor(mapName: string, at: { lat: number; lon: number })
     return placed[0]!.km <= SAME_PLACE_KM ? placed[0]!.place : null;
   }
 
-  // Nothing built on this name has a coordinate, so position cannot choose
-  // and there is nothing to be gained by refusing: answer as this always
-  // did, from the name alone.
+  // NOTHING BUILT ON THE NODE'S NAME HAS A COORDINATE. The old comment here
+  // read "position cannot choose, so answer from the name alone" — and that
+  // premise was wrong in the case that mattered.
+  //
+  // `familyFor` finds nothing for `No. 79 or Kingston`, not because the
+  // Kingstons are unplaced but because the node carries a COMPOUND name and
+  // no amount of stretch-matching makes a family out of it. The old fallback
+  // then handed it to `findZone`, which read `Kingston` out of the words and
+  // answered with the Georgetown ward — 154 km away, $500 against $17,400 —
+  // and returned it UNCHECKED. Every guard in this file was skipped by the
+  // one path that needed them most. Forty cached place nodes were named that
+  // way: `Burma` became Bourda, `Mora` became Dora, `Cove & John` became the
+  // Berbice John, `Mahaica-Berbice Region` became Mahaica.
+  //
+  // So the fallback now asks the same two questions the main path does.
   const known = findZone(mapName);
-  return known.kind === 'found' ? known.match.place : null;
+  if (known.kind !== 'found') return null;
+
+  // One: the tariff has just read a village out of the compound, and THAT
+  // name has a family even though the node's name does not. `Kingston` opens
+  // onto Kingston and Kingston Corentyne, and the node is 0.03 km from the
+  // second one.
+  const read = familyFor(baseOf(known.match.place));
+  const alsoPlaced: { place: string; km: number }[] = [];
+  for (const z of read) {
+    const point = coordsFor(z.place);
+    if (!point) continue;
+    alsoPlaced.push({ place: z.place, km: km(at, { lat: point.latitude, lon: point.longitude }) });
+  }
+  alsoPlaced.sort((a, b) => a.km - b.km);
+
+  // Two: and whichever it settles on must still BE there. If the tariff's
+  // reading of the name is a long way from the node, the name is a word the
+  // matcher found and not the name of this place, and the honest answer is
+  // no name at all.
+  if (alsoPlaced.length === 0) return known.match.place;
+  return alsoPlaced[0]!.km <= SAME_PLACE_KM ? alsoPlaced[0]!.place : null;
 }

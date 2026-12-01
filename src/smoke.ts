@@ -8039,7 +8039,7 @@ section('What a delivery costs, by where it goes');
   // The tariff splits those names ON PURPOSE so a customer can be asked
   // which. A map node needs no asking: it has coordinates.
   {
-    const { tariffNameFor, familyFor } = await import('./marker-name.ts');
+    const { tariffNameFor, familyFor, baseOf } = await import('./marker-name.ts');
 
     // Only a STRETCH may be added to a name for it to count as the same
     // place somewhere else.
@@ -8116,6 +8116,46 @@ section('What a delivery costs, by where it goes');
     check('Hopetown is not gathered up by Hope',
       tariffNameFor('Hopetown', { lat: 6.3978, lon: -57.6024 }) === 'Hopetown',
       String(tariffNameFor('Hopetown', { lat: 6.3978, lon: -57.6024 })));
+
+    /* --- and a COMPOUND name, which used to skip every guard above --- */
+
+    // `familyFor` can make nothing of `No. 79 or Kingston`: it is not a
+    // Kingston with a stretch added, it is two names joined by "or". So the
+    // function fell through to its last resort, which asked `findZone` and
+    // returned the answer WITHOUT checking where it was. The node sits on
+    // the Corentyne and the answer was the Georgetown ward: 154 km away,
+    // $500 against $17,400, and eight landmarks around Skeldon market
+    // priced as a trip across town.
+    //
+    // The fallback now asks the family of the name the TARIFF read out of
+    // the compound, and measures it like everything else.
+    const skeldon = { lat: 5.8847, lon: -57.1414 };
+    check('a compound name is resolved to the member nearest the node',
+      tariffNameFor('No. 79 or Kingston', skeldon) === 'Kingston Corentyne',
+      String(tariffNameFor('No. 79 or Kingston', skeldon)));
+    check('and the same name in Georgetown is still the ward',
+      tariffNameFor('No. 79 or Kingston', { lat: 6.8229, lon: -58.1617 }) === 'Kingston',
+      String(tariffNameFor('No. 79 or Kingston', { lat: 6.8229, lon: -58.1617 })));
+
+    // Where there is no nearer member, the compound is REFUSED rather than
+    // given a name from the other end of the country. `Burma` is in
+    // Mahaicony and the matcher reads Bourda out of it; `Mora` is not Dora;
+    // `Mahaica-Berbice Region` is a region and not a village at all.
+    for (const [name, at] of [
+      ['Burma', { lat: 6.6833, lon: -57.9833 }],
+      ['Mahaica-Berbice Region', { lat: 6.4, lon: -57.8 }],
+    ] as const) {
+      check(`${name} is refused rather than named from far away`,
+        tariffNameFor(name, at) === null, String(tariffNameFor(name, at)));
+    }
+
+    // The stretch comes off so the family can be found again, and the
+    // longest match wins — `east coast demerara` must not leave `demerara`.
+    check('baseOf takes the stretch off a qualified name',
+      baseOf('Kingston Corentyne') === 'kingston' &&
+        baseOf('Friendship East Coast Demerara') === 'friendship' &&
+        baseOf('Kitty') === 'kitty',
+      [baseOf('Kingston Corentyne'), baseOf('Friendship East Coast Demerara'), baseOf('Kitty')].join(' / '));
   }
 
   /* --- the names that had no coordinate ------------------------------- */

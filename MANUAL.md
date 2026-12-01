@@ -2378,6 +2378,76 @@ the names it already carries — and the street importer and the audit share
 the one copy of that rule, because a rule about which village is which is not
 a rule to have two of.
 
+#### And then the one path that skipped all of it
+
+`tariffNameFor` ended with a last resort for a node whose name has no family:
+
+> *Nothing built on this name has a coordinate, so position cannot choose and
+> there is nothing to be gained by refusing: answer as this always did, from
+> the name alone.*
+
+**The premise was wrong,** and it was wrong in the case that cost the most
+money. `familyFor` finds nothing for `No. 79 or Kingston` — not because the
+Kingstons are unplaced, but because the node carries a **compound** name and
+no amount of stretch-matching makes a family out of two names joined by *or*.
+So it fell to `findZone`, which read `Kingston` out of the words, answered
+with the Georgetown ward, and returned it **unchecked**. Every guard in the
+file was skipped by the one path that needed them most.
+
+Forty cached place nodes were named that way, all of them from more than
+twelve kilometres off:
+
+```
+No. 79 or Kingston        -> Kingston $500            154 km away
+Herstelling New Scheme    -> New Scheme $17,200       147 km away
+No. 44 or Good Hope       -> Good Hope $1,800         122 km away
+Cove & John               -> John $12,600              91 km away
+Burma                     -> Bourda $500               58 km away
+Mora                      -> Dora $4,500               62 km away
+Mahaica-Berbice Region    -> Mahaica $3,500            49 km away
+```
+
+The fallback now asks the same two questions the main path does. **One:** the
+tariff has just read a village out of the compound, and *that* name has a
+family even where the node's name does not — so `baseOf` takes the stretch
+off it and the nearest member wins.
+
+```
+No. 79 or Kingston   at Skeldon      -> Kingston Corentyne   $17,400
+No. 79 or Kingston   in Georgetown   -> Kingston                $500
+No. 44 or Good Hope  at No. 44       -> Good Hope Corentyne  $14,800
+```
+
+**Two:** whatever it settles on must still *be* there. `Burma` is in
+Mahaicony and the matcher reads Bourda out of it; `Mora` is not Dora;
+`Mahaica-Berbice Region` is a region and not a village at all. Those are
+refused, and their streets go to whichever village is genuinely nearest.
+
+**Twenty-five landmarks were mispricing live.** Eight of them around Skeldon
+market — the market itself, the national library, the Orealla stelling, four
+churches and a nursery — quoted **$500** for a trip the tariff prices at
+**$17,400**. Others erred the other way and lost the passenger instead:
+`brilliant beginnings` quoted $17,200 for a trip worth $1,800.
+
+```
+skeldon market       Kingston   $500      ->  Kingston Corentyne  $17,400
+orealla              Kingston   $500      ->  Kingston Corentyne  $17,400
+hindu college        John    $12,600      ->  Cove and John        $3,000
+brilliant beginnings New Scheme $17,200   ->  Farm                 $1,800
+```
+
+All twenty-five are gone, and refusing the forty bad markers cost **one
+landmark row and eleven street rows** — nearly everything near them had
+another marker within reach. `National Library` now **asks**, because the
+book holds one in Georgetown and one on the Corentyne, which is the honest
+answer and was the quiet $500 before.
+
+**What this does not fix.** `Kingston Mosque` and `Kingston Nursery School`
+are on the Corentyne and still quote $500, because `priceableEnd` consults
+the tariff *before* the book and the tariff reads `Kingston` straight out of
+the name. That ordering is right 181 times in 196 and wrong here. It is the
+same shape as the fault above, one layer up, and it is not fixed.
+
 ### The border, and the wards of the city
 
 ```powershell
