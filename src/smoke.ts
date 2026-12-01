@@ -4758,6 +4758,63 @@ section('Reading both ends out of what a passenger wrote');
       resolveEnd('smoke nowhere avenue')?.kind === 'unknown',
       JSON.stringify(resolveEnd('smoke nowhere avenue')));
 
+    /* --- a street named without its street-word ----------------------- */
+
+    // Asked for by name: "ALLOW BRICKDAM ST TO BE REFERRED TO AS BRICKDAM".
+    // Nobody says "Brickdam Street" — and `streetKey` needs a street-type
+    // word as a word of its OWN, so `\bdam\b` cannot see one inside
+    // "brickdam" and the bare name reached nothing at all, for a main
+    // Georgetown thoroughfare with the police station and the cathedral on
+    // it. 741 of the book's streets were unreachable that way.
+    fs.writeFileSync(
+      fixture,
+      [
+        'street,place,km_from_marker',
+        // One ward, reached bare.
+        'smoke brickdam street,Werk-en-Rust,0.34',
+        // Two streets sharing a bare form: no answer, like the real `regent
+        // road` and `regent street`, or `10th avenue` and `10th street`.
+        'smoke regent street,Lacytown,0.12',
+        'smoke regent road,Bourda,0.20',
+        // A bare form with TWO words left over is not a bare form at all,
+        // which is how `main street path` stays out of main's way.
+        'smoke brickdam street path,Kitty,0.11',
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    repo.loadStreetsFromMap(fixture);
+
+    check('the bare form finds the one street that fits',
+      repo.streetFromBareName('smoke brickdam') === 'smoke brickdam street',
+      String(repo.streetFromBareName('smoke brickdam')));
+    const bare = resolveEnd('smoke brickdam');
+    check('so a street named without its street-word still places',
+      bare?.kind === 'settled' && (bare as { place: string }).place === 'Werk-en-Rust',
+      JSON.stringify(bare));
+    // However they capitalise it.
+    // The place must match; `said` keeps their own spelling on purpose, so
+    // the chauffeur is told what they wrote.
+    check('and the capitals do not matter',
+      (resolveEnd('SMOKE BRICKDAM') as { place?: string })?.place === 'Werk-en-Rust',
+      JSON.stringify(resolveEnd('SMOKE BRICKDAM')));
+    // Typing it in full must still work, and agree.
+    check('while the full name still works',
+      (resolveEnd('smoke brickdam st') as { place?: string })?.place === 'Werk-en-Rust',
+      JSON.stringify(resolveEnd('smoke brickdam st')));
+
+    check('two streets sharing a bare form answer neither',
+      repo.streetFromBareName('smoke regent') === null,
+      String(repo.streetFromBareName('smoke regent')));
+    check('and three characters is too little to go on',
+      repo.streetFromBareName('smo') === null, String(repo.streetFromBareName('smo')));
+
+    // THE ORDER, pinned. A village outranks a street of the same name, and
+    // a bare street outranks a landmark that merely starts the same — the
+    // camp street fault, which this module has already made once.
+    check('a village still outranks a street spelled like it',
+      (resolveEnd('Kitty') as { place?: string })?.place === 'Kitty',
+      JSON.stringify(resolveEnd('Kitty')));
+
     // The real landmark book back, so nothing after this reads a fixture.
     // The fixture STREETS are left in place deliberately: every one is
     // prefixed `smoke ` and the street tests further down count only the

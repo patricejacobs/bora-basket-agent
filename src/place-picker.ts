@@ -42,6 +42,7 @@ import {
 } from './zones.ts';
 import type { Meant } from './did-you-mean.ts';
 import { settleDeliveryPlace } from './delivery-place.ts';
+import { priceableEnd } from './taxi.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
 /**
@@ -614,25 +615,46 @@ export function nextStep(
   phone: string,
   lang: Language = 'en',
 ): Extract<PickResult, { kind: 'reply' } | { kind: 'note' }> {
-  // An end is settled only by a NAME now. A pin is a position and the tariff
-  // is place names with no coordinates in it, so a pin could say where
-  // somebody was and never what the trip cost — which left the shop asking
-  // for the area anyway, one question later.
+  // An end used to be settled only by a NAME: a pin is a position, the
+  // tariff is place names with no coordinates in it, and a pin could say
+  // where somebody was and never what the trip cost — so taking one left the
+  // shop asking for the area anyway, one question later.
+  //
+  // THAT PREMISE NO LONGER HOLDS. `priceableEnd` prices a pin from the
+  // nearest village inside the pin tolerance, so a pin now says both where
+  // somebody is and what the trip costs. Leaving it out of this meant a
+  // passenger who sent their pickup location was asked for the pickup, which
+  // is the "put in my pickup location and it still asks" complaint from the
+  // other side.
+  //
+  // Named ends still win: a name is better evidence than a dropped pin,
+  // which may be the kerb outside or a point slid across a map.
   const picks = repo.taxiPicks(phone);
+  const pinned = repo.getParcelDraft(phone);
+  const fromPin = (side: 'pickup' | 'destination'): string => {
+    const at = pinned[side];
+    if (!at || typeof at.latitude !== 'number') return '';
+    const end = priceableEnd('', { latitude: at.latitude, longitude: at.longitude });
+    return end.fromPin ? end.place : '';
+  };
 
-  if (!picks.from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang)] };
-  if (!picks.to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang)] };
+  const from = picks.from || fromPin('pickup');
+  const to = picks.to || fromPin('destination');
 
-  const fare = fareBetween(picks.from, picks.to);
+  if (!from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang)] };
+  if (!to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang)] };
+  const picksNow = { from, to };
+
+  const fare = fareBetween(picksNow.from, picksNow.to);
   return {
     kind: 'note',
     note: [
-      `[The passenger has given both ends of the trip: pickup *${picks.from}*, destination *${picks.to}*.`,
+      `[The passenger has given both ends of the trip: pickup *${picksNow.from}*, destination *${picksNow.to}*.`,
       fare
         ? `The tariff prices that at ${money(fare.fee)}.`
         : 'The tariff cannot price that pair, so the driver will agree the fare.',
       'Ask how many are travelling and anything the driver should know, then call book_taxi with',
-      `pickup_address "${picks.from}" and destination_address "${picks.to}" exactly as written here.`,
+      `pickup_address "${picksNow.from}" and destination_address "${picksNow.to}" exactly as written here.`,
       'Quote the fare and get a yes before booking, as always.]',
     ].join(' '),
   };

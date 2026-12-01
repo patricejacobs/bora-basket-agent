@@ -4709,6 +4709,51 @@ export function streetAsFiled(written: string): string | null {
  * Empty when the shop has never delivered to it, which is the ordinary
  * answer for a long while after this is switched on.
  */
+/**
+ * The street somebody named WITHOUT its street-word, if exactly one fits.
+ *
+ * Nobody says "Brickdam Street". They say **Brickdam** — and `streetKey`
+ * requires a street-type word as a word of its own, so `\bdam\b` cannot see
+ * one inside "brickdam" and the bare name reached nothing at all. The same
+ * goes for "regent", "lombard", "hadfield": the way people actually write a
+ * street they know.
+ *
+ * EXACTLY ONE, and the remainder must be a single street-word. "10th" opens
+ * onto both `10th avenue` and `10th street` and is no answer; "main" would
+ * open onto `main street` and `main street path`, except the second leaves
+ * two words over and is not a bare form of anything.
+ *
+ * Returns the full key as the book files it, so everything downstream — the
+ * ward lookup, the too-many-places rule, the spelling read back to the
+ * customer — carries on exactly as if the street-word had been typed.
+ */
+export function streetFromBareName(bare: string): string | null {
+  const said = String(bare ?? '')
+    .toLowerCase()
+    .replace(/[.,;]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Four characters is the same floor streetKey uses, and a bare name has
+  // to be long enough that it is not matching half the index by accident.
+  if (said.length < 4) return null;
+
+  const rows = db
+    .prepare(`SELECT DISTINCT street FROM street_areas WHERE street = ? OR street LIKE ?`)
+    .all(said, said + ' %') as unknown as { street: string }[];
+
+  const fits = rows.filter((r) => {
+    const rest = r.street.slice(said.length).trim();
+    // A single street-word and nothing else. The same vocabulary streetKey
+    // tests for, because a rule about what names a street is not a rule to
+    // have two of.
+    return /^(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)$/.test(
+      rest,
+    );
+  });
+
+  return fits.length === 1 ? fits[0]!.street : null;
+}
+
 export function areasForStreet(written: string): { place: string; seen: number }[] {
   const typed = streetKey(written);
   if (!typed) return [];

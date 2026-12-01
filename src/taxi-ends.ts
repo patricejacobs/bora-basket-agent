@@ -33,7 +33,7 @@ import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
-import { areasForStreet, streetAsFiled } from './db/repo.ts';
+import { areasForStreet, streetAsFiled, streetFromBareName } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
 
@@ -97,6 +97,9 @@ const LEADING = [
   'whats the fare', 'what does it cost', 'price',
   'can i get', 'can i have', 'could i get', 'i would like', 'i want', 'i need',
   'i need a', 'i want a', 'need a', 'need', 'want', 'get me', 'gimme',
+  // The past tense, which is how somebody reports what they already asked
+  // for: "I wanted a taxi from Brickdam to Mahaica".
+  'i wanted a', 'i wanted', 'wanted a', 'wanted', 'i asked for a', 'i asked for',
   'send me', 'send', 'book me', 'book a taxi', 'book a car', 'book',
   'a taxi', 'a car', 'a cab', 'taxi', 'car', 'cab', 'ride',
   'pick me up', 'pick me', 'collect me', 'come for me', 'come get me',
@@ -308,6 +311,33 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
     // A street-shaped phrase the book has never heard of is unknown. It must
     // NOT fall through to a landmark prefix: that is the camp street fault.
     return { kind: 'unknown', said: words };
+  }
+
+  // A STREET NAMED WITHOUT ITS STREET-WORD, which is how people name one.
+  //
+  // Nobody says "Brickdam Street". `streetKey` needs a street-type word as a
+  // word of its own, so `\bdam\b` cannot see one inside "brickdam" and the
+  // bare name reached nothing — for a main Georgetown thoroughfare with the
+  // police station, the ministries and the cathedral on it.
+  //
+  // Dropping the street-word makes 832 of the book's 1,154 streets reachable
+  // bare and leaves 220 ambiguous, which are mostly the numbered ones, where
+  // `10th` is both an avenue and a street and must stay a question.
+  //
+  // BELOW THE TARIFF, so a village still wins: "Diamond" is a village and
+  // not `diamond street`. And ABOVE the landmark prefix rule, because
+  // "brickdam" must be the street rather than the first word of whatever
+  // building happens to stand on it — the camp street fault again, which is
+  // the one this module has already made once.
+  const bare = streetFromBareName(words);
+  if (bare) {
+    const wards = areasForStreet(bare);
+    if (wards.length === 1) return { kind: 'settled', said: words, place: wards[0]!.place };
+    if (wards.length > 1) {
+      return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
+    }
+    // Held in too many wards to narrow — known, and said so.
+    return { kind: 'everywhere', said: words };
   }
 
   const whole = settleOne(words);

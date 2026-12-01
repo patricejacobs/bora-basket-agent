@@ -1,4 +1,4 @@
-import { asksForACar, endsNote } from './taxi-ends.ts';
+import { asksForACar, endsNote, readEnds, resolveEnds } from './taxi-ends.ts';
 import {
   runAgent,
   friendlyErrorMessage,
@@ -1700,10 +1700,74 @@ ${text}` : note;
           ? { latitude: held.destination.latitude, longitude: held.destination.longitude }
           : null,
     });
+    // Resolved from WHAT THEY WROTE, before the note is put in front of it —
+    // parsing the note back would read the shop's own capitals as a place.
+    const said = text;
     if (ends) {
       text = `${ends}
 
 ${text}`;
+    }
+
+    // AND WRITTEN DOWN, which is the difference between understanding
+    // something and remembering it.
+    //
+    // Reported from the live base: "I said I wanted a taxi from Brickdam to
+    // Mahaica, I put in my pickup location and the system is still asking me
+    // where is my destination." Mahaica had been understood — the note said
+    // so and the agent read it back — and nothing had recorded it. Then the
+    // pin arrived, `nextStep` read `taxiPicks`, found no destination, and
+    // sent the destination picker.
+    //
+    // `taxiPicks` is the shop's own memory of the two ends and every other
+    // path consults it: the pin branch above, `nextStep`, and `book_taxi`
+    // where the agent passes nothing. So a settled end goes in.
+    //
+    // SETTLED ONLY. An ambiguous or unknown end is a question, and writing a
+    // guess down is worse than leaving it blank. And the words they just
+    // wrote OVERWRITE an earlier answer on purpose: somebody who tapped
+    // Grove and then types "actually, Diamond" has changed their mind.
+    // TWO GUARDS, both of which the suite caught me breaking.
+    //
+    // ONLY AN EMPTY SLOT. A pick is not always a bare village: when somebody
+    // gives a street and is then asked which area, the two are written
+    // together — "Lot 20 Garnet Street, Kitty" — because the street is what
+    // the chauffeur looks for and the area is only what prices it.
+    // Overwriting that with "Kitty" throws away the address and keeps the
+    // part nobody needs to navigate by.
+    //
+    // AND NOT WHILE A TRIP IS LIVE. Reported from the live shop once
+    // already: book_taxi clears the picker when it books, so "actually,
+    // Buxton" looked exactly like somebody starting a fresh trip. Buxton was
+    // taken as the PICKUP of a booking that did not exist, and they were
+    // asked where they were going — which they had just said. They were
+    // changing it, and that belongs to change_destination.
+    // AND A THIRD GUARD. Only a message that named BOTH ends is written
+    // down, which is how "from Brickdam to Mahaica" is told apart from
+    // "make it Grove".
+    //
+    // `readEnds` only fills `to` when it found a connective, and a
+    // connective is what says WHICH end is which. Without one it puts the
+    // whole phrase in `from` as its documented fallback — so "make it
+    // Grove" would file Grove as a pickup nobody named. The suite already
+    // held that line: "a correction naming neither end is a question for the
+    // agent, which can ask which they meant. Filling the empty one is a
+    // guess with a car on the end of it."
+    const bothNamed = readEnds(said).to !== '';
+    const inProgress = repo.liveTaxi(msg.phone);
+    if (bothNamed && !inProgress) {
+      const already = repo.taxiPicks(msg.phone);
+      const settledEnds = resolveEnds(said, {});
+      for (const side of ['from', 'to'] as const) {
+        if (already[side]) continue;
+        const end = settledEnds[side];
+        // The words they wrote, not the village they resolve to: the same
+        // reason as above, and `fareBetween` reads the village out of them
+        // again anyway.
+        if (end && end.kind === 'settled' && !end.fromPin) {
+          repo.setTaxiPick(msg.phone, side, end.said || end.place);
+        }
+      }
     }
   }
 

@@ -6746,6 +6746,114 @@ Both halves are the same complaint from opposite ends, and both were made
 worse by the note: before it, a stale pin sat unread in a table, and after it
 the agent was told about it in capitals.
 
+#### Brickdam, by the name people use
+
+Asked for directly: *"allow Brickdam St to be referred to as Brickdam"*.
+Nobody says "Brickdam Street". And `streetKey` needs a street-type word as a
+word of its **own**, so `\bdam\b` cannot see one inside `brickdam` and the
+bare name reached nothing at all — for a main Georgetown thoroughfare with
+the police station, the ministries and the cathedral on it.
+
+`streetFromBareName` takes a bare name and finds the one street it can be,
+where **exactly one** fits and the remainder is a single street-word:
+
+```
+brickdam   -> brickdam street    -> asks Bourda or Werk-en-Rust
+lombard    -> lombard street     -> asks Werk-en-Rust / Charlestown / La Penitence
+vlissengen -> vlissengen road    -> asks Queenstown / Wortmanville / Newtown
+regent     -> refused            the book holds regent road AND regent street
+10th       -> refused            10th avenue and 10th street
+main       -> refused            main road and main street
+```
+
+Of the book's 1,154 streets this makes **741 newly reachable** — 563 settle
+to one ward, 166 ask which, 12 are known-but-everywhere — and refuses 177 as
+ambiguous. 118 the tariff already answered and those are untouched.
+
+**Below the tariff**, so a village still wins: `Diamond` is a village, not
+`diamond street`. **Above the landmark prefix rule**, so `brickdam` is the
+street and not the first word of whatever building stands on it — the camp
+street fault, which this module has already made once.
+
+#### A fix I measured and then did not make
+
+`cross` resolves to **Ross $7,700** and `high` to **Nigg $12,000**, because
+the tariff's matcher reaches for a near spelling before the street book is
+asked, and `cross street` and `high street` are both in the book.
+
+So the obvious move was: where the tariff's answer is a **different spelling**
+from the words, let the street book win. 78 bare names are in that state, and
+reading the list is what killed the idea:
+
+```
+airy hall seaside  -> Airy Hall      the road IS in Airy Hall       tariff right
+enmore estate      -> Enmore                                        tariff right
+tain koker         -> Tain                                          tariff right
+rosignol public    -> Rosignol                                      tariff right
+cross              -> Ross                                          tariff wrong
+temple             -> Tempie                                        tariff wrong
+mora               -> Dora                                          tariff wrong
+```
+
+A street named after the village it runs through is the **commonest** kind of
+street name in Guyana, and "inexact" cannot tell it from a misspelling. The
+rule would have broken more than it fixed, so the tariff keeps precedence and
+`cross` still answers Ross. It is a matcher-tolerance question — four letters
+matching a four-letter village one letter apart — and that belongs to
+`findZone`, not here.
+
+#### Understanding something is not remembering it
+
+Reported from the live base: *"I said I wanted a taxi from Brickdam to
+Mahaica, I put in my pickup location and the system is still asking me where
+is my destination."*
+
+Mahaica **had** been understood — the note said so and the agent read it back
+— and nothing wrote it down. Then the pin arrived, the pin branch called
+`nextStep`, which reads `taxiPicks`, found no destination, and sent the
+destination picker. The base had resolved the ends and only ever *reported*
+them.
+
+`taxiPicks` is the shop's own memory of the two ends and every other path
+consults it, so a settled end now goes in — behind **three guards**, each of
+which the suite caught me breaking:
+
+- **Only an empty slot.** A pick is not always a bare village: a street and
+  its area are written together, `Lot 20 Garnet Street, Kitty`, because the
+  street is what the chauffeur looks for. Overwriting that with `Kitty` keeps
+  the part nobody navigates by.
+- **Only when the message named BOTH ends.** `readEnds` fills `to` only when
+  it found a connective, and a connective is what says which end is which.
+  Without one the whole phrase falls into `from`, so *"make it Grove"* would
+  file Grove as a pickup nobody named — and the suite already held that line:
+  *"filling the empty one is a guess with a car on the end of it."*
+- **Not while a trip is live.** Already a reported bug once: `book_taxi`
+  clears the picker when it books, so *"actually, Buxton"* looked exactly
+  like somebody starting a fresh trip. That belongs to `change_destination`.
+
+And the other half of the same report: **`nextStep` would then have asked for
+the pickup**, because its rule was that only a NAME settles an end —
+
+> *A pin is a position and the tariff is place names with no coordinates in
+> it, so a pin could say where somebody was and never what the trip cost.*
+
+That premise is no longer true. `priceableEnd` prices a pin from the nearest
+village inside the pin tolerance, so a pin now says both where somebody is
+and what the trip costs. Named ends still win, because a name is better
+evidence than a point slid across a map. The whole flow, replayed:
+
+```
+PASSENGER: i wanted a taxi from brickdam to mahaica
+  pickup       asks Bourda or Werk-en-Rust
+  destination  Mahaica                       <- written down
+PASSENGER: [sends pickup pin]
+  -> pickup Werk-en-Rust, destination mahaica, $3,500, book it
+```
+
+No second ask at either end. And `i wanted` went into the pared-away filler
+on the way: the past tense is how somebody reports what they already asked
+for, and without it the pickup read as *"i wanted a taxi from brickdam"*.
+
 #### A test that broke nine others
 
 The first version of these checks called `repo.loadStreetsFromMap()` with no
