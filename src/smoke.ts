@@ -4928,6 +4928,23 @@ section('Reading both ends out of what a passenger wrote');
         // the first version of this rule. Enmore Estate IS in Enmore.
         'enmore estate road,Haslington,0.34',
         'enmore estate road,Foulis,0.89',
+        // And these, for the geography rule below. Same reason again: with
+        // no row the override is never TEMPTED and the checks would pass
+        // whether the rule existed or not. All copied from the real book.
+        'john smith street,New Haven,0.46',
+        'spring view avenue,Festival City,0.22',
+        'diamond new scheme,Great Diamond,0.52',
+        // The same rule running the other way, UP the tariff.
+        'south first street,Rose Hall,0.11',
+        // 8.4 km apart: inside the gap the threshold stands on.
+        'crane place,South Ruimveldt Park,0.18',
+        // 0.5 km apart: a street named after the village it runs through.
+        'tain koker road,Miss Phoebe,0.31',
+        // Grove has no coordinate anybody trusts, so this one cannot be
+        // measured at all and the tariff must keep it.
+        '1st street grove,Craig,1.56',
+        // A whole name typed on its own, 92 km from the street of that name.
+        'linden drive,Enterprise,0.42',
       ].join(String.fromCharCode(10)) + String.fromCharCode(10),
       'utf8',
     );
@@ -5122,6 +5139,94 @@ section('Reading both ends out of what a passenger wrote');
       (resolveEnd('plantation walk') as { place?: string })?.place ===
         'Beterverwagting',
       JSON.stringify(resolveEnd('plantation walk')));
+
+    /* --- a village in a street's name is not the street's village --- */
+
+    // Reported: "do the john smith one".
+    //
+    // `John` is a village on the Corentyne. `John Smith Street` is in New
+    // Haven, Georgetown, a hundred and ten kilometres away. The tariff
+    // matched the word `john` EXACTLY — distance 0 — so neither the slack
+    // rule nor the word count above can see it, and the shop quoted $12,600
+    // for a $500 fare. The biggest single mispricing this module has found.
+    //
+    // SO IT IS ASKED OF THE MAP, the one thing that can tell a street named
+    // after its own village from a street whose name merely contains one.
+    // Both the village the tariff named and the ward the book filed the
+    // street under are tariff places, and `place-coords` has a coordinate
+    // for 151 of them.
+    check('a village in a street name is not the village the street is in',
+      (resolveEnd('john smith') as { place?: string })?.place === 'New Haven',
+      JSON.stringify(resolveEnd('john smith')));
+    check('and the same when the street-type word is typed as well',
+      (resolveEnd('john smith street') as { place?: string })?.place === 'New Haven',
+      JSON.stringify(resolveEnd('john smith street')));
+    check('Spring View Avenue is in Festival City, not Spring Garden 145km off',
+      (resolveEnd('spring view avenue') as { place?: string })?.place === 'Festival City',
+      JSON.stringify(resolveEnd('spring view avenue')));
+    check('and Diamond New Scheme is in Great Diamond, not New Scheme up the Corentyne',
+      (resolveEnd('diamond new scheme') as { place?: string })?.place === 'Great Diamond',
+      JSON.stringify(resolveEnd('diamond new scheme')));
+
+    // IT FOLLOWS THE MAP AND NOT THE MONEY, which is the check that matters
+    // most here. Every name above gets cheaper, and a rule that only ever
+    // moves the fare down is a discount wearing a measurement's clothes.
+    // This one goes twenty-four times DEARER: the map holds `south first
+    // street` in Rose Hall and nowhere else, and `south` is half of a ward
+    // name that names no place on its own — so the shop was quoting
+    // Georgetown's cheapest fare for a street in Berbice.
+    check('and it moves the fare UP where the map says so, not only down',
+      (resolveEnd('south first street') as { place?: string })?.place === 'Rose Hall',
+      JSON.stringify(resolveEnd('south first street')));
+
+    // THE NEAR SIDE, which is the reason the map is asked instead of the
+    // word count. A street named after the village it runs through IS in
+    // that village, and that is the commonest kind of street name in Guyana.
+    // Tain Koker Road is 0.5 km from Tain. `enmore estate` above is 0.9 km
+    // from Enmore.
+    check('a street named after its own village stays in it',
+      (resolveEnd('tain koker') as { place?: string })?.place === 'Tain',
+      JSON.stringify(resolveEnd('tain koker')));
+
+    // THE GAP IS THE EVIDENCE. Of the 45 names that reach this test the
+    // nearest one that should move is 14.4 km out and the furthest one that
+    // should stay is 8.4 km, with nothing in between, so any figure from 9
+    // to 14 picks the same 26 names. `crane place` is that 8.4 km: the book
+    // files it in South Ruimveldt Park at $500 and the tariff answers Crane
+    // at $3,000, across the Demerara. It is left alone ON PURPOSE —
+    // narrowing the gap to collect $2,500 would spend the evidence the other
+    // 26 stand on.
+    check('a village inside the gap keeps the fare, deliberately',
+      (resolveEnd('crane place') as { place?: string })?.place === 'Crane',
+      JSON.stringify(resolveEnd('crane place')));
+
+    // SILENCE WHEN IT CANNOT BE MEASURED, which is this repository's standing
+    // rule about coordinates. Grove has no coordinate anybody trusts, so
+    // `1st street grove` keeps Grove $2,000 though the book files it in
+    // Craig. A false accusation about somebody's own address is worse than
+    // no check at all.
+    //
+    // This exercises the UNPLACED VILLAGE, which is the only one of the two
+    // unmeasurable cases that happens: Grove is the one ward in the whole
+    // street book without a coordinate, and it is the tariff's own answer in
+    // all four names that reach the rule this way, so the other guard —
+    // every ward unplaced — cannot be reached with today's books and is not
+    // checked here. It stays in the code regardless, because without it an
+    // unmeasurable name would compare `Infinity > 12` and be overridden on
+    // no evidence whatever.
+    check('a place nobody has placed is not told it is somewhere else',
+      (resolveEnd('1st street grove') as { place?: string })?.place === 'Grove',
+      JSON.stringify(resolveEnd('1st street grove')));
+
+    // AND A WHOLE NAME TYPED ON ITS OWN is a village somebody named,
+    // whatever the street book holds of that name. Linden is the second town
+    // in the country; `linden drive` is in Enterprise on the East Coast,
+    // 92 km away. Without this line the shop would answer $2,200 for a
+    // $10,800 fare — so the geography is asked only once the tariff has been
+    // caught explaining PART of what somebody wrote.
+    check('a whole name typed on its own is the place, not a street of that name',
+      (resolveEnd('linden') as { place?: string })?.place === 'Linden',
+      JSON.stringify(resolveEnd('linden')));
 
     // Bare `main` is deliberately NOT checked here. It would need a
     // `main street` row in the fixture, the real book holds that street in

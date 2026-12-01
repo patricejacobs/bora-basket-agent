@@ -7108,10 +7108,13 @@ bare names answered    777               776
    never heard of       11                11
 ```
 
-#### What the 63 did show, and what is not fixed
+#### A village in a street's name is not the street's village
 
-The same fault exists at `distance 0`, where no spelling rule can see it,
-and it costs more than anything in this module:
+Reported: *"do the john smith one."*
+
+This is what the 63 were really showing. The same fault exists at
+`distance 0`, where no spelling rule can ever see it, and it cost more than
+anything else in this module:
 
 ```
 john smith           New Haven $500        priced as John            $12,600
@@ -7120,9 +7123,114 @@ diamond new scheme   Great Diamond $1,800  priced as New Scheme      $17,200
 rupert craig         the East Coast highway  priced as Craig, East Bank
 ```
 
-Every one is a street whose name **happens to contain** a village, matched on
-that word exactly. Written down rather than guessed at, because the lesson
-above is that this rule cannot be the one to fix them.
+`John` is a village on the Corentyne. **John Smith Street is in New Haven,
+Georgetown, a hundred and ten kilometres away**, and the tariff matched the
+word `john` *exactly* — so the slack rule had nothing to measure and the word
+count could not tell it from Enmore Estate.
+
+**So it is asked of the map**, which is the one thing that can tell the two
+apart. Both the village the tariff named and the ward the street book filed
+the street under are tariff places, and `place-coords` holds a coordinate for
+151 of them. A street named after the village it runs through *is* in that
+village. A street whose name merely contains one is not:
+
+```
+enmore estate road    Enmore          -> Haslington            0.9 km
+tain koker road       Tain            -> Miss Phoebe           0.5 km
+vryheid's lust road   Vryheid's Lust  -> Better Hope           0.6 km
+ogle airstrip         Ogle            -> Goedverwagting        5.8 km
+second cross street   Second Compound -> Woodley Park          7.8 km
+crane place           Crane           -> South Ruimveldt Park  8.4 km
+--------------------------------------------------- the gap -----------
+street peter's street Peter's Hall    -> Triumph              14.4 km
+rupert craig          Craig           -> 28 East Coast wards  14.6 km
+unity place           Unity           -> Tucville             23.3 km
+d'andrade street      D'Edward        -> Newtown              89.1 km
+john smith            John            -> New Haven           109.7 km
+diamond new scheme    New Scheme      -> Great Diamond       146.6 km
+```
+
+**The gap is the evidence.** Of the 45 names that reach the test, the nearest
+one that should move is 14.4 km out and the furthest one that should stay is
+8.4 km, with nothing at all in between — so the threshold is not a balancing
+act, and any figure from 9 to 14 picks out the same 26 names.
+`ITS_OWN_VILLAGE_KM` is 12 because that is the middle of the gap. It is a
+straight line and not a road distance on purpose: the question is not how long
+the drive is, it is whether these are the same place, and a straight line
+cannot be made wrong by a road the map is missing.
+
+The geography is only asked once the tariff has been caught explaining **part**
+of what somebody wrote. A whole name typed on its own is a village somebody
+named, whatever street the book holds of that name — `linden` is Linden, the
+second town in the country, and not `linden drive` in Enterprise 92 km away;
+`republic` is Republic Park, `hope` is Hope, `craig` is Craig.
+
+**26 names move.** Four are the family that was reported. The rest are the
+same fault in other clothes, and one group runs the **same way** the reported
+ones do — the tariff matching a fragment of a ward name and undercharging by
+a county:
+
+```
+south first street    South Ruimveldt $500  ->  Rose Hall    $12,200
+south second street   South Ruimveldt $500  ->  Rose Hall    $12,200
+hossana street south  South Ruimveldt $500  ->  Rosignol     $10,100
+mcrae street north    North Ruimveldt $500  ->  Rosignol     $10,100
+welcome street south  South Ruimveldt $500  ->  Rosignol     $10,100
+ali street (north)    North Ruimveldt $500  ->  Rosignol     $10,100
+```
+
+The map holds `south first street` in Rose Hall and **nowhere else**. `south`
+is half of a ward name and names no place on its own, so the shop was quoting
+Georgetown's cheapest fare for a street in Berbice. That matters beyond the
+money: a rule that only ever moves the fare *down* is a discount wearing a
+measurement's clothes, and this one goes twenty-four times dearer when the map
+says so.
+
+`rupert craig` becomes **"this road runs through a lot of the country — which
+part are you near?"**, which is the honest answer: Rupert Craig Highway is the
+East Coast highway and the book holds it in 28 wards, far too many to offer
+three of as a question.
+
+Across all 2,103 phrases the street book can be asked for — every key in it
+and every bare form of one — the movement is:
+
+```
+                       BEFORE            AFTER
+settled                1,780             1,775
+   asked which ward       210               213
+   asked which street      69                69
+   runs everywhere         34                35
+   never heard of          10                11
+```
+
+**What it costs, and it is small for once.** `crane place` stays at Crane
+$3,000 though the book files it in South Ruimveldt Park at $500 — 8.4 km is
+across the Demerara and inside the gap, so the rule does not reach it. And
+`second cross street` stays at Second Compound $8,200 against Woodley Park
+$9,000, 7.8 km and $800 apart. Both are left where they are rather than
+narrowing the gap to catch them, **because the gap is the evidence**, and
+spending it to recover $800 would leave the other 26 standing on a figure
+somebody chose.
+
+**Silence when it cannot be measured**, which is this shop's standing rule
+about coordinates. Four names reach the rule with the village unplaced —
+`1st street grove` and its three neighbours, all answered Grove $2,000 where
+the book says Craig or Great Diamond — and all four keep the tariff. Grove is
+the only ward in the whole street book without a coordinate, and it is the
+tariff's own answer in every one of those four, so the other unmeasurable
+case (*every* ward unplaced) cannot be reached at all with today's books. The
+guard against it stays regardless: without it an unmeasurable name would
+compare `Infinity > 12` and be overridden on no evidence whatever.
+
+**Two that are worse than before, and both are malformed map keys rather than
+anything a passenger types.** `street john` — the map's mangling of St John
+Street — went from John $12,600 to *never heard of it*, which is at least
+honest about not knowing. And `road georgetown to rossignol` now answers
+Belladrum $6,900 where it answered Georgetown $500; the road runs the sixty
+kilometres between the two and neither answer is right, but the book's is at
+least the ward the map recorded. If a passenger ever types either, the right
+fix is for that road to be held in its wards the way Rupert Craig Highway is,
+not for the rule to special-case a name.
 
 #### And bare `ballfield` is a judgement, not a measurement
 

@@ -33,6 +33,7 @@ import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
+import { coordsFor, straightKm } from './place-coords.ts';
 import {
   areasForStreet,
   everyWardForStreet,
@@ -585,9 +586,8 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  * 44 names reach this rule and 42 override. The two that stay with the
  * tariff are `mckenzie` and `ballfield`, both one word answering one word.
  *
- * WHAT THE 63 DID SHOW, and this is not fixed here because the lesson above
- * says it cannot be fixed by this rule, is that the same fault exists at
- * `distance 0` and costs more than anything in this module:
+ * A VILLAGE IN A STREET'S NAME IS NOT THE STREET'S VILLAGE, and this is what
+ * the 63 were really showing. Reported: "do the john smith one".
  *
  *     john smith           New Haven $500        priced as John    $12,600
  *     spring view avenue   Festival City $500    priced as Spring Garden $17,000
@@ -595,8 +595,59 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  *     rupert craig         the East Coast highway  priced as Craig, East Bank
  *
  * Every one of those is a street whose name HAPPENS TO CONTAIN a village,
- * matched on that word exactly, so no spelling rule can see it. Written down
- * rather than guessed at.
+ * matched on that word EXACTLY, so no spelling rule can ever see it. `John`
+ * is a village on the Corentyne and `John Smith Street` is in New Haven,
+ * Georgetown, a hundred and ten kilometres away. The shop was charging
+ * $12,600 for a $500 fare — the biggest single mispricing this module has
+ * found — and the word count cannot tell it from Enmore Estate.
+ *
+ * SO IT IS ASKED OF THE MAP, which is the one thing that can tell them apart.
+ * Both the village the tariff named and the ward the book filed the street
+ * under are tariff places, and `place-coords` holds a coordinate for 151 of
+ * them. A street named after the village it runs through is IN that village.
+ * A street whose name merely contains one is not:
+ *
+ *     enmore estate road    Enmore       -> Haslington           0.9 km
+ *     tain koker road       Tain         -> Miss Phoebe          0.5 km
+ *     vryheid's lust road   Vryheid's Lust -> Better Hope        0.6 km
+ *     ogle airstrip         Ogle         -> Goedverwagting       5.8 km
+ *     second cross street   Second Compound -> Woodley Park      7.8 km
+ *     crane place           Crane        -> South Ruimveldt Park 8.4 km
+ *     --------------------------------------------------- the gap ----------
+ *     street peter's street  Peter's Hall   -> Triumph           14.4 km
+ *     rupert craig          Craig        -> 28 East Coast wards 14.6 km
+ *     unity place           Unity        -> Tucville           23.3 km
+ *     d'andrade street      D'Edward     -> Newtown            89.1 km
+ *     john smith            John         -> New Haven         109.7 km
+ *     diamond new scheme    New Scheme   -> Great Diamond     146.6 km
+ *
+ * THE GAP IS REAL AND IT IS WIDE, which is the whole reason this rule is
+ * allowed to exist at all. Of the 45 names that reach the test, the nearest
+ * one that should move is 14.4 km out and the furthest one that should stay
+ * is 8.4 km, with NOTHING in between. The threshold is not a balancing act:
+ * any figure from 9 to 14 picks out the same 26 names.
+ *
+ * 26 names move. Four are the family that was reported; the rest are the same
+ * fault in different clothes, and one group is worth naming because it runs
+ * the same way the reported ones do — the tariff matching a FRAGMENT OF A
+ * WARD NAME and undercharging by a county:
+ *
+ *     south first street    South Ruimveldt $500  ->  Rose Hall  $12,200
+ *     hossana street south  South Ruimveldt $500  ->  Rosignol   $10,100
+ *     ali street (north)    North Ruimveldt $500  ->  Rosignol   $10,100
+ *
+ * The map holds `south first street` in Rose Hall and NOWHERE ELSE. `south`
+ * is half of a ward name and names no place on its own, so the shop was
+ * quoting Georgetown's cheapest fare for a street in Berbice.
+ *
+ * WHAT IT COSTS, and it is small for once. `crane place` stays at Crane
+ * $3,000 though the book files it in South Ruimveldt Park at $500 — 8.4 km is
+ * across the Demerara and inside the gap, so the rule does not reach it. And
+ * `second cross street` stays at Second Compound $8,200 against Woodley Park
+ * $9,000, 7.8 km and $800 apart. Both are left where they are rather than
+ * narrowing the gap to catch them, BECAUSE THE GAP IS THE EVIDENCE, and
+ * spending it to recover $800 would leave the other 26 standing on a figure
+ * somebody chose.
  *
  * WHAT IT COSTS. `johns dam` asks instead of answering John $12,600, because
  * the book holds `johns dam road` and not `johns dam`.
@@ -617,11 +668,22 @@ function aStreetTheTariffMisread(words: string, answered: string): boolean {
   if (zone.kind !== 'found') return false;
   if (zone.match.place !== answered) return false;
 
-  // A name whose own words were typed is not a guess at all, whatever else
-  // is in the phrase. `enmore estate` finds Enmore by holding the word, and
-  // Enmore Estate is in Enmore. Removing this line moves 63 names and most
-  // of them are right where they are.
-  if (zone.match.distance === 0) return false;
+  // The book holds the words exactly when `nearestKnownStreet` hands back
+  // the very key that was typed. Anything else is the street book's OWN near
+  // match, and two matchers guessing at once is not an improvement.
+  //
+  // First of all the tests, because it is the cheapest gate and because the
+  // geography below needs the wards it finds.
+  const typed = streetKey(words);
+  const exact = typed !== '' && streetAsFiled(words) === typed;
+  const keys = streetsFromBareName(words);
+  if (keys.length === 0 && exact) keys.push(typed);
+  if (keys.length === 0) return false;
+
+  const wards = [...new Set(keys.flatMap((key) => everyWardForStreet(key)))];
+  // The guess landed where the street is anyway, so there is nothing to
+  // correct: `schoonard street` stands in Schoonord.
+  if (wards.includes(answered)) return false;
 
   // `soundalike` because that is the form `findZone` measured the distance
   // against, and a name can change length on the way through it.
@@ -629,22 +691,81 @@ function aStreetTheTariffMisread(words: string, answered: string): boolean {
   // field is only set on the paths that search windows, and an
   // `undefined >= 1` is a silent false that would have overridden Abary,
   // Bourda and Hague Back.
-  const earned = slackEarned(soundalike(answered));
   const count = (text: string) => soundalike(text).trim().split(/\s+/).length;
-  if (zone.match.distance <= earned && count(answered) >= count(words)) {
-    return false;
+  const wholePhrase = count(answered) >= count(words);
+
+  // A NAME WHOSE OWN WORDS WERE TYPED is not a spelling guess at all, so the
+  // slack rule has nothing to say about it and only the map can judge it.
+  if (zone.match.distance === 0) {
+    // It accounted for everything typed, so it is not a fragment of what
+    // somebody wrote: `republic` is Republic Park, `linden` is Linden,
+    // `hope` is Hope, `craig` is Craig. Those are villages somebody named,
+    // and the book having a street of the same name does not change that.
+    if (wholePhrase) return false;
+    return awayFromItsOwnVillage(answered, wards);
   }
 
-  // The book holds the words exactly when `nearestKnownStreet` hands back
-  // the very key that was typed. Anything else is the street book's OWN near
-  // match, and two matchers guessing at once is not an improvement.
-  const typed = streetKey(words);
-  const exact = typed !== '' && streetAsFiled(words) === typed;
-  const keys = streetsFromBareName(words);
-  if (keys.length === 0 && exact) keys.push(typed);
-  if (keys.length === 0) return false;
+  const earned = slackEarned(soundalike(answered));
+  if (zone.match.distance <= earned && wholePhrase) return false;
 
-  return !keys.some((key) => everyWardForStreet(key).includes(answered));
+  return true;
+}
+
+/**
+ * How near the village the tariff named has to be to the street the book
+ * holds, for it to be the village that street is NAMED AFTER.
+ *
+ * Twelve kilometres, and for once the figure is not a judgement. Of the 45
+ * names that reach the test, the nearest one that should move is 14.4 km out
+ * and the furthest one that should stay is 8.4 km, and there is nothing at
+ * all in between — so any figure from 9 to 14 picks out the same 26 names.
+ * Twelve is the middle of the gap.
+ *
+ * A straight line and not a road distance, on purpose. The question is not
+ * how long the drive is, it is whether these are the same place, and a
+ * straight line cannot be made wrong by a road the map is missing.
+ */
+const ITS_OWN_VILLAGE_KM = 12;
+
+/**
+ * Whether the village the tariff named is nowhere near the street.
+ *
+ * SILENCE WHEN IT CANNOT BE MEASURED, which is this repository's standing
+ * rule about coordinates and not a new one: 151 of the priced places have a
+ * coordinate anybody trusts and the rest are simply not checkable. A missing
+ * coordinate means the tariff keeps its answer, because a wrong accusation
+ * about somebody's own address is worse than no check at all.
+ *
+ * TWO WAYS IT CAN FAIL TO MEASURE, and only one of them happens today.
+ *
+ * The village may be unplaced, and four names reach the rule that way —
+ * `1st street grove`, `2nd street grove`, `3rd street grove` and `back
+ * street grove`, every one answered Grove $2,000 where the book says Craig
+ * or Great Diamond. Grove has no coordinate, so the tariff keeps all four,
+ * and Craig and Great Diamond are a few kilometres from Grove on the same
+ * East Bank anyway.
+ *
+ * Or every ward could be unplaced, and NOTHING REACHES THAT. Grove is the
+ * only ward in the whole street book without a coordinate, and in all four
+ * cases above it is the tariff's own answer, so the first test catches them
+ * before the second is asked. The `Infinity` guard is therefore unreachable
+ * with today's books — which is a fact about the data and not about the code,
+ * and it stays, because without it an unmeasurable name would compare
+ * `Infinity > 12` and be overridden on no evidence at all. That is the one
+ * failure this function exists to prevent.
+ */
+function awayFromItsOwnVillage(place: string, wards: string[]): boolean {
+  const at = coordsFor(place);
+  if (!at) return false;
+  let nearest = Infinity;
+  for (const ward of wards) {
+    const there = coordsFor(ward);
+    if (!there) continue;
+    const km = straightKm(at, there);
+    if (km < nearest) nearest = km;
+  }
+  if (nearest === Infinity) return false;
+  return nearest > ITS_OWN_VILLAGE_KM;
 }
 
 /**

@@ -59,8 +59,43 @@ export function streetKey(written: string, place = ''): string {
   // useless key: it will never be written the same way twice, and
   // remembering it teaches the base nothing. A street says so — street,
   // road, dam, scheme, avenue — and those are the ones worth keeping.
+  //
+  // SIX MORE WERE ADDED FROM THE MAP, and the six that were refused matter
+  // as much. Georgetown was checked ward by ward: of the named ways the
+  // street importer threw away, these are the ones on a road people live
+  // on and whose only fault was the word they end in —
+  //
+  //   square    Dove Square, Self Help Square, Shirley Field Ridley Square
+  //   field     First Field, Third Field, Fourth Field
+  //   close     Sunflower Close, Beverly Close, Powis Close
+  //   terrace   Walker Terrace, Bombay Terrace, Damanbeer Terrace
+  //   oval      Hipani Oval, Anwa Oval, Burdas Oval
+  //   court     Belvoir Court, Cedar Court
+  //
+  // Somebody lives at every one of those and could write it as their
+  // address. What is still refused is refused on purpose:
+  //
+  //   BRIDGE, ROUNDABOUT, ENTRANCE, CORNER — a structure or a junction is
+  //   not somewhere anybody lives. The Berbice Bridge is a landmark and is
+  //   already in the landmark book; a street row for it would let the base
+  //   price a delivery to the middle of a river crossing.
+  //
+  //   WEG, STRAAT, OOST, WEST, POLDER — Citroenstraat, Doekhieweg,
+  //   Nurserystraat. Those are Nieuw Nickerie, across the Corentyne. The
+  //   tiles reach over the border and the importer already leaves what it
+  //   finds there alone; teaching this list Dutch would undo that.
+  //
+  // And the ones that look like gaps and are not: `Lot 45` is a house
+  // number, not a street, and 84 of them are tagged as roads on the map.
+  // A bare `Dam` is three letters and names nothing. `Plantain Walk` has
+  // its word and is still refused below, because the tariff prices a
+  // village by that name and the village keeps it.
   if (said.length < 4) return '';
-  if (!/\b(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)\b/.test(said)) {
+  if (
+    !/\b(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk|square|field|close|terrace|oval|court)\b/.test(
+      said,
+    )
+  ) {
     return '';
   }
   // A village the tariff already knows is not a street worth remembering —
