@@ -37,3 +37,8 @@ data/zone-tariff-matrix.csv
 
 # Working material for npm run streets: big, regenerable, not the shop's.
 data/overpass-cache/
+
+# Working material for npm run roads: Google's own replies, kept so a second
+# run asks nothing and is billed nothing. Regenerable, and not ours to
+# redistribute.
+data/maps-cache/

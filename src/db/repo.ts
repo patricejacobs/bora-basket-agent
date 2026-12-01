@@ -4728,6 +4728,39 @@ export function streetAsFiled(written: string): string | null {
  * customer — carries on exactly as if the street-word had been typed.
  */
 export function streetFromBareName(bare: string): string | null {
+  const fits = streetsFromBareName(bare);
+  return fits.length === 1 ? fits[0]! : null;
+}
+
+/**
+ * EVERY street a bare name could be, best-known first.
+ *
+ * The sibling of `streetFromBareName`, which answers only when exactly one
+ * street fits and otherwise refuses. Refusing was the whole of the fault:
+ * the book holds `regent road` AND `regent street`, so a passenger who wrote
+ * **regent** — a main Georgetown shopping street — was told the shop had
+ * never heard of it. Reported as such: "regent, main, 10th reach nothing".
+ *
+ * There are 82 names like it out of the 950 the book can be asked for bare,
+ * and offering both beats refusing both. They are nearly all a street and a
+ * road of the same name: 72 open onto two, 7 onto three, 3 onto four.
+ *
+ * ORDER, best-known first, because the first one offered is the one most
+ * people mean:
+ *   1. deliveries, because a count is proof and nothing else here is;
+ *   2. then how many wards the book holds the street in — `regent street`
+ *      stands in Lacytown, Stabroek and Bourda while `regent road` stands in
+ *      Bourda alone, and the one the map recorded in more places is the one
+ *      with more of it to record. `main street` 10 wards against `main road`
+ *      2; `church street` 14 against `church road` 1;
+ *   3. then the name, so the answer never changes between two calls.
+ *
+ * This decides nothing. It reports what the book holds so the question can
+ * be asked, and the question IS worth asking here even when every candidate
+ * costs the same, because Regent Street and Regent Road are not the same
+ * street and the chauffeur is the one who has to find it.
+ */
+export function streetsFromBareName(bare: string): string[] {
   const said = String(bare ?? '')
     .toLowerCase()
     .replace(/[.,;]/g, ' ')
@@ -4735,23 +4768,32 @@ export function streetFromBareName(bare: string): string | null {
     .trim();
   // Four characters is the same floor streetKey uses, and a bare name has
   // to be long enough that it is not matching half the index by accident.
-  if (said.length < 4) return null;
+  if (said.length < 4) return [];
+
+  // LIKE reads `%` and `_` as wildcards, and this string came from whatever
+  // a customer typed. Escaped, so "a%" asks about "a%" and not about every
+  // street beginning with a.
+  const escaped = said.replace(/[\\%_]/g, (c) => '\\' + c);
 
   const rows = db
-    .prepare(`SELECT DISTINCT street FROM street_areas WHERE street = ? OR street LIKE ?`)
-    .all(said, said + ' %') as unknown as { street: string }[];
+    .prepare(
+      `SELECT street, SUM(seen) AS seen, COUNT(*) AS wards FROM street_areas
+        WHERE street = ? OR street LIKE ? ESCAPE '\\'
+        GROUP BY street ORDER BY seen DESC, wards DESC, street ASC`,
+    )
+    .all(said, escaped + ' %') as unknown as { street: string }[];
 
-  const fits = rows.filter((r) => {
-    const rest = r.street.slice(said.length).trim();
-    // A single street-word and nothing else. The same vocabulary streetKey
-    // tests for, because a rule about what names a street is not a rule to
-    // have two of.
-    return /^(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)$/.test(
-      rest,
-    );
-  });
-
-  return fits.length === 1 ? fits[0]!.street : null;
+  return rows
+    .filter((r) => {
+      const rest = r.street.slice(said.length).trim();
+      // A single street-word and nothing else. The same vocabulary streetKey
+      // tests for, because a rule about what names a street is not a rule to
+      // have two of.
+      return /^(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)$/.test(
+        rest,
+      );
+    })
+    .map((r) => r.street);
 }
 
 /**

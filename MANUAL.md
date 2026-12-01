@@ -5317,10 +5317,58 @@ is run by hand and never by the base: a delivery that cannot be priced
 because somebody else's API is slow is worse than a price that is a little
 rough, and a road in Guyana does not move between Tuesday and Wednesday.
 
-The whole job is about 230 calls against a free allowance of 10,000 a month
-per API, so it costs nothing — but set a daily quota cap in the Cloud
-console anyway, because a key that can only spend a dollar is a key you can
-stop thinking about.
+**What the whole job costs.** Counted off the tariff rather than guessed:
+429 priced places, of which 154 already carry a coordinate and take one
+Routes call each, and 275 do not and take a Geocoding call plus a Routes
+call for whatever the geocoder found. So a full first run is at most **429
+Routes calls and 275 Geocoding calls**.
+
+Both are Essentials SKUs with **10,000 free calls a month, each, every
+month** — the old pooled $200 credit was withdrawn in March 2025 and the
+allowances are now per-SKU. Routes is the binding one at 429 a run, so the
+free tier covers **23 full runs a month**; past that it is $5 per 1,000,
+about $3.50 a run. Set a daily quota cap in the Cloud console anyway,
+because a key that can only spend a dollar is a key you can stop thinking
+about — and note that a *budget alert* is not a cap, it is an email after
+the money is gone.
+
+`TRAFFIC_UNAWARE` and a field mask of `routes.distanceMeters,routes.duration`
+are what keep this in Routes **Essentials**. Traffic-aware routing is
+Compute Routes **Pro**: $10 per 1,000 with only 5,000 free. Guyana has no
+live traffic worth the name, so the cheaper call is also the better answer.
+
+#### Asked once ever, not once a run
+
+The first version asked for all 704 again on every run, even when nothing
+had moved. `src/maps-cache.ts` keeps Google's reply on disk under
+`data/maps-cache/`, so the ordinary run now asks **nothing** and is billed
+nothing, and the script says so in as many words:
+
+```
+704 answer(s) read from data/maps-cache, oldest from 2026-12-01, 0 asked of Google and billed.
+```
+
+Same shape and the same discipline as `data/overpass-cache/`:
+
+- **The raw body, verbatim** — not our reading of it. `geocodePlace` refuses
+  an answer that is only the country's centroid, and that refusal is *our*
+  judgement about Google's reply. Keeping the reply means the judgement can
+  be improved without paying for the question twice.
+- **A failure is never an answer.** A 500, a timeout, a reply that is not
+  JSON: none are written, so the next run is free to ask again. "Google
+  answered, and the answer was no route" is a different thing, and that one
+  is kept — it is just as dear to ask twice.
+- **The question is part of the key.** The filename carries a hash of the
+  exact request — body, field mask, routing preference — so changing what is
+  asked does not reuse the answer to a different question. The API key is
+  left out of that hash deliberately: it is a secret with no business in a
+  filename, and rotating it should not cost 429 calls.
+- **Gitignored**, like the Overpass cache. Working material, regenerable,
+  and not ours to redistribute.
+
+When a road really does change — a new bridge, a street made one-way —
+`npm run roads --fresh` asks everything again and keeps the new answers. It
+is not the default, because the default should not spend money.
 
 **Zones, not kilometres.** Vreed-en-Hoop is 2.8 km from the base across the
 water and **16.4 km by road**. Straight-line distance under-prices exactly
@@ -6758,49 +6806,189 @@ the police station, the ministries and the cathedral on it.
 where **exactly one** fits and the remainder is a single street-word:
 
 ```
-brickdam   -> brickdam street    -> asks Bourda or Werk-en-Rust
-lombard    -> lombard street     -> asks Werk-en-Rust / Charlestown / La Penitence
-vlissengen -> vlissengen road    -> asks Queenstown / Wortmanville / Newtown
-regent     -> refused            the book holds regent road AND regent street
-10th       -> refused            10th avenue and 10th street
-main       -> refused            main road and main street
+brickdam   -> brickdam street    -> Bourda
+lombard    -> lombard street     -> Werk-en-Rust
+vlissengen -> vlissengen road    -> Queenstown
+regent     -> regent street, regent road       -> asks WHICH STREET
+10th       -> 10th avenue, 10th street         -> asks WHICH STREET
+main       -> main street, main road           -> asks WHICH STREET
 ```
 
-Of the book's 1,154 streets this makes **741 newly reachable** — 563 settle
-to one ward, 166 ask which, 12 are known-but-everywhere — and refuses 177 as
-ambiguous. 118 the tariff already answered and those are untouched.
+The bottom three were `refused` until *The same name on two streets* below;
+the top three asked which ward until *A question that cannot change the
+answer is not asked*.
+
+**950** of the book's 1,154 streets can be asked for bare — the rest leave
+two words over, or none, and are not a bare form of anything. Where those 950
+stand today:
+
+```
+776  answered outright
+ 82  asked which ward      the fare moves between them
+ 69  asked which street    the book holds two of the name
+ 10  known, but everywhere
+ 11  never heard of
+```
 
 **Below the tariff**, so a village still wins: `Diamond` is a village, not
 `diamond street`. **Above the landmark prefix rule**, so `brickdam` is the
 street and not the first word of whatever building stands on it — the camp
 street fault, which this module has already made once.
 
-#### A fix I measured and then did not make
+#### The same name on two streets
 
-`cross` resolves to **Ross $7,700** and `high` to **Nigg $12,000**, because
-the tariff's matcher reaches for a near spelling before the street book is
-asked, and `cross street` and `high street` are both in the book.
+Reported: *"regent, main and 10th reach nothing."*
 
-So the obvious move was: where the tariff's answer is a **different spelling**
-from the words, let the street book win. 78 bare names are in that state, and
-reading the list is what killed the idea:
+`streetFromBareName` answered only when **exactly one** street fitted, and
+the book holds `regent road` **and** `regent street` — so it refused both,
+and the shop told somebody standing on a main Georgetown shopping street
+that it had never heard of it. **82** of the 950 bare names are like that:
+72 open onto two streets, 7 onto three, 3 onto four. Nearly all are a street
+and a road of the same name.
+
+`streetsFromBareName` returns them all instead, **best-known first**:
+deliveries, because a count is proof and nothing else here is; then how many
+wards the book holds the street in, because the one the map recorded in more
+places has more of it to record (`regent street` in Lacytown, Stabroek and
+Bourda against `regent road` in Bourda alone; `main street` 10 wards against
+`main road` 2; `church street` 14 against `church road` 1); then the name, so
+the answer never changes between two calls. `streetFromBareName` is now a
+one-line wrapper over it and its callers are untouched.
+
+**This is not the Brickdam rule, and the difference is the whole of it.**
+Brickdam's two wards are both $500 and the chauffeur is told "Brickdam"
+either way, so that question buys nothing and is not asked. Regent Road and
+Regent Street are **two different streets**, and nobody can be driven to
+"Regent" — so this question is asked even when the fare is identical, because
+the answer is what the chauffeur has to find.
+
+When every candidate costs the same the **fare goes out with the question**
+rather than in the message after it, which is the exchange this whole module
+exists to save:
+
+```
+PICKUP: "regent" - the book holds MORE THAN ONE STREET of that name:
+Regent Street, Regent Road. They are all priced alike, so the fare is known
+and only the street is not.
+THE FARE IS $500 ... The street question below goes in the SAME message as
+the fare, not in a later one - the figure does not depend on the answer.
+SAY YOU KNOW "regent" - the shop has it, and has 2 streets by that name.
+ASK WHICH: Regent Street or Regent Road.
+```
+
+`titled` reads the key back the way a person writes it. Caps go after a
+space and after a hyphen (Fifty-Eighth Street) and **not** after an
+apostrophe, because Amelia's Way is not Amelia'S Way.
+
+#### A word that names a kind of building
+
+"hospital" is also two streets, and somebody who writes it bare almost
+certainly means a hospital. *"Hospital Road or Hospital Street?"* is a
+misleading question however politely it is put.
+
+The landmark book says which words those are, so no list is written by hand:
+count the landmarks whose **name ends** in the word.
+
+```
+school 202   church 93   station 59   nursery school 46   hospital 20
+market 17    gas station 14   park 10   outpost 5   ...then 1
+```
+
+Everything else is clean — regent, main, 10th, camp, middle, north, first and
+the rest of the 82. The counts fall off a cliff between 5 and 1, and
+`BUILDINGS_TO_BE_A_KIND = 3` sits in that gap: one building named for a place
+does not make the place a kind of building (the book holds `guyana defense
+force berbice`, and Berbice is not a kind of building). **The figure is a
+judgement and not a measurement, which is why it is a named constant.**
+
+A word like that still gets its streets offered — Market Street is real and
+stands in 17 wards — but the note says plainly that the word names buildings
+too, and **no fare is quoted**, even when every candidate ward costs the
+same. If they meant Bourda Market the figure is wrong, and a figure given
+before the place is known is the fault this module was written to stop.
+
+A list of facility words would have been my guess at Guyanese usage. The
+landmark book **is** Guyanese usage.
+
+#### A fix I measured, did not make, and then made differently
+
+`cross` resolved to **Ross $7,700** and `high` to **Nigg $12,000**: the
+tariff's matcher reaches for a near spelling before the street book is asked,
+and both streets are in the book. The first attempt at this was *where the
+tariff's answer is a different spelling from the words, let the street book
+win* — and reading the 78 affected names killed it, because a street named
+after the village it runs through is the **commonest** kind of street name in
+Guyana:
 
 ```
 airy hall seaside  -> Airy Hall      the road IS in Airy Hall       tariff right
 enmore estate      -> Enmore                                        tariff right
 tain koker         -> Tain                                          tariff right
-rosignol public    -> Rosignol                                      tariff right
 cross              -> Ross                                          tariff wrong
-temple             -> Tempie                                        tariff wrong
-mora               -> Dora                                          tariff wrong
 ```
 
-A street named after the village it runs through is the **commonest** kind of
-street name in Guyana, and "inexact" cannot tell it from a misspelling. The
-rule would have broken more than it fixed, so the tariff keeps precedence and
-`cross` still answers Ross. It is a matcher-tolerance question — four letters
-matching a four-letter village one letter apart — and that belongs to
-`findZone`, not here.
+**The word "inexact" was doing two jobs.** `airy hall seaside` reaches Airy
+Hall by matching those words **exactly** — `distance 0`, a subset of the
+address. `cross` reaches Ross by **changing a letter** — `distance 1`. Split
+those apart and the rule works:
+
+```
+main   -> Tain, Corentyne      $12,500      (Main Street, Cummingsburg, $500)
+high   -> Nigg, Corentyne      $12,000      (High Street, Kingston, $500)
+cross  -> Ross, Essequibo       $7,700      (Cross Street, Werk-en-Rust, $500)
+white  -> Whim, Corentyne      $12,800      (White Street, Kingston, $500)
+nora   -> Dora, Linden road     $4,500      (Nora Street, East La Penitence, $500)
+pope   -> Hope, East Coast      $2,800
+```
+
+**32 bare names and 14 written in full**, every one of them a street in the
+shop's own book and every one priced as a village in another county. `main`
+did not reach nothing; it reached $12,500.
+
+`aStreetTheTariffMisread` asks four questions and overrides only when all
+four agree:
+
+1. Was it a **spelling** guess — `distance > 0`? A name reached by matching
+   its words exactly is not a guess: `republic` is Republic Park and people
+   do call it that.
+2. Is the **tariff** what answered, rather than a landmark that happened to
+   settle the same end?
+3. Does the street book hold **these exact words** — bare, as `regent` holds
+   `regent road`, or in full, as `crown dam` is itself a key? Exact means
+   `streetAsFiled` hands back the very key that was typed; anything else is
+   the street book's own near match, and two matchers guessing at once is not
+   an improvement.
+4. Does the book land **somewhere other than** the guess? `schoonard street`
+   stands in Schoonord, so `schoonard -> Schoonord` is harmless and is left
+   alone.
+
+**31 of the 32 and 13 of the 14** are corrected. The book has coordinates
+behind every row, which is what settles the big swings: `yang dam east` is
+0.38 km from D'Edward on the West Coast Berbice, so $500 as Yarrow Dam in
+Georgetown was **under**charging by $9,500; `a-line dam` is 0.29 km from
+Versailles, not Line Path in Corentyne at $17,600.
+
+**Nothing in the tariff moved**, and that was measured too. A first-letter
+rule inside `findZone` — a word beginning with a different letter is a
+different word — looked obviously right and made things **worse**: across
+every single-keystroke slip on all 429 tariff names, correct answers fell
+from 96.9% to 92.7% and **wrong answers rose from 36 to 326**, because
+rejecting the right answer lets a worse one take its place. The matcher's
+slack is right for villages. What was wrong was asking it about a street.
+
+```
+                       BEFORE            AFTER
+bare names answered    790               776
+   asked which ward     77                82
+   asked which street    0                69
+   never heard of       71                11
+```
+
+Two left: `mckenzie -> MacKenzie` becomes Shieldstown, $10,200 against
+$10,800, because `mckenzie street` is written down in Shieldstown and the
+town of MacKenzie is one letter away — $600 on one name, against $12,000 on
+main and high. And `johns dam` now asks instead of answering John $12,600,
+because the book holds `johns dam road` and not `johns dam`.
 
 #### Understanding something is not remembering it
 

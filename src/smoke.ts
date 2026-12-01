@@ -4872,6 +4872,151 @@ section('Reading both ends out of what a passenger wrote');
         resolveEnd('smoke orphan street')?.kind !== 'settled',
       JSON.stringify(resolveEnd('smoke orphan street')));
 
+    /* --- the same name on two streets -------------------------------- */
+
+    // Reported: "regent, main and 10th reach nothing". The book holds
+    // `regent road` AND `regent street`, and the bare-name rule above
+    // answers only when exactly ONE street fits — so it refused both, and
+    // the shop told a passenger standing on a main Georgetown shopping
+    // street that it had never heard of it. 82 names out of the 950 the
+    // book can be asked for bare: 72 open onto two streets, 7 onto three,
+    // 3 onto four.
+    //
+    // NOT the Brickdam rule, and the difference is the whole of it.
+    // Brickdam's two wards are both $500 and the chauffeur is told
+    // "Brickdam" either way, so that question buys nothing and is not
+    // asked. Regent Road and Regent Street are two DIFFERENT STREETS and
+    // nobody can be driven to "Regent" — so this one is asked even when the
+    // fare is identical, and the fare goes out WITH the question.
+    fs.writeFileSync(
+      fixture,
+      [
+        'street,place,km_from_marker',
+        // Two streets, one bare form, every ward the same fare. The street
+        // stands in two wards and the road in one, which is how the
+        // better-known of the two is offered first.
+        'smoke regent street,Lacytown,0.12',
+        'smoke regent street,Stabroek,0.30',
+        'smoke regent road,Bourda,0.20',
+        // Two streets, one bare form, fares a world apart.
+        'smoke tenth avenue,Kitty,0.12',
+        'smoke tenth street,Mahaica,0.20',
+        // A bare form that the landmark book says is a KIND OF BUILDING.
+        // Both wards are Georgetown $500, so the fare WOULD be given — and
+        // must not be, because they may have meant the clinic.
+        'smoke clinic road,Kitty,0.12',
+        'smoke clinic street,Bourda,0.20',
+        // THE TARIFF'S OWN SPELLING GUESS, which needs real names: the
+        // tariff refuses to guess at anything with `smoke` left over, and
+        // that refusal is the leftover rule working correctly. No test
+        // after this one asks about crown or schoonard.
+        'crown street,Queenstown Georgetown,0.20',
+        'crown dam,Parika,0.30',
+        'schoonard street,Schoonord,0.20',
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    repo.loadStreetsFromMap(fixture);
+    putBook(
+      [
+        'landmark,kind,place,km_from_marker',
+        'smoke alpha smoke clinic,amenity=clinic,Kitty,0.10',
+        'smoke beta smoke clinic,amenity=clinic,Bourda,0.10',
+        'smoke gamma smoke clinic,amenity=clinic,Lacytown,0.10',
+      ].join(String.fromCharCode(10)),
+    );
+
+    check('a bare form that fits two streets now names both',
+      repo.streetsFromBareName('smoke regent').length === 2,
+      JSON.stringify(repo.streetsFromBareName('smoke regent')));
+    check('and the one the book holds in more wards is offered first',
+      repo.streetsFromBareName('smoke regent')[0] === 'smoke regent street',
+      JSON.stringify(repo.streetsFromBareName('smoke regent')));
+    check('while the one-fit rule still answers nothing, as its callers expect',
+      repo.streetFromBareName('smoke regent') === null,
+      String(repo.streetFromBareName('smoke regent')));
+
+    const twoStreets = resolveEnd('smoke regent');
+    check('so the passenger is asked which street, not told it is unknown',
+      twoStreets?.kind === 'whichStreet', JSON.stringify(twoStreets));
+    // The question is asked even though it cannot change the fare, because
+    // the chauffeur is the one who has to find the street.
+    check('and because every ward costs the same, the fare is known anyway',
+      (twoStreets as { place?: string })?.place !== undefined,
+      JSON.stringify(twoStreets));
+
+    const bothNote = endsNote('taxi from smoke regent to kitty') ?? '';
+    check('so the note carries the fare and the street question together',
+      /THE FARE IS/.test(bothNote) &&
+        /ASK WHICH: Smoke Regent Street or Smoke Regent Road/.test(bothNote),
+      bothNote);
+    check('and it reads the street back the way a person writes it',
+      !/smoke regent street/.test(bothNote.split('ASK WHICH')[1] ?? ''),
+      bothNote);
+
+    const mixed = resolveEnd('smoke tenth');
+    check('two streets at different fares are asked about with no fare',
+      mixed?.kind === 'whichStreet' && (mixed as { place?: string }).place === undefined,
+      JSON.stringify(mixed));
+
+    /* --- a word that names a kind of building ------------------------ */
+
+    // "hospital" is the last word of twenty landmarks, "market" of
+    // seventeen, "school" of two hundred and two. Somebody who writes one
+    // of those bare probably means the building, and "Hospital Road or
+    // Hospital Street?" is a misleading question however politely it is
+    // put. Read off the landmark book rather than written by hand, because
+    // a list of facility words would be a guess at Guyanese usage and the
+    // landmark book IS Guyanese usage.
+    const clinic = resolveEnd('smoke clinic');
+    check('a word the book holds buildings of still offers its streets',
+      clinic?.kind === 'whichStreet', JSON.stringify(clinic));
+    check('and says so, so the passenger can answer with a building instead',
+      (clinic as { buildings?: string[] })?.buildings?.length === 3,
+      JSON.stringify(clinic));
+    check('and NO fare is given, though both wards are $500 Georgetown',
+      (clinic as { place?: string })?.place === undefined,
+      JSON.stringify(clinic));
+    check('which the note says in as many words',
+      /NAMES A KIND OF BUILDING TOO/.test(endsNote('taxi from smoke clinic to kitty') ?? ''),
+      String(endsNote('taxi from smoke clinic to kitty')));
+
+    /* --- a street the tariff only reached by guessing ----------------- */
+
+    // A letter of slack is a QUARTER of a four-letter name, and the tariff
+    // is full of four-letter villages a hundred kilometres apart. So the
+    // shop priced `main` as Tain on the Corentyne, $12,500, when Main
+    // Street is in Cummingsburg at $500; `high` as Nigg, $12,000, for High
+    // Street in Kingston; `cross` as Ross, $7,700. Thirty-two names, every
+    // one of them a street in the shop's own book.
+    //
+    // A first-letter rule inside `findZone` was tried and measured and made
+    // things WORSE — the right answer got rejected and a worse one took its
+    // place, so wrong answers across every single-keystroke slip went from
+    // 36 to 326. Nothing in the tariff moves. The resolver asks instead
+    // whether the tariff guessed, and whether the street book holds the
+    // very words it guessed at.
+    const guessed = resolveEnd('crown');
+    check('a spelling guess loses to a street the book actually holds',
+      guessed?.kind === 'whichStreet', JSON.stringify(guessed));
+    check('rather than being priced as the village it merely resembles',
+      (guessed as { place?: string })?.place !== 'Crane', JSON.stringify(guessed));
+
+    // UNLESS the guess lands where the street is anyway: `schoonard street`
+    // stands in Schoonord, so there is nothing to correct and the tariff
+    // keeps it. 31 of the 32 are corrected; this is the one that is not.
+    const harmless = resolveEnd('schoonard');
+    check('but a guess that lands where the street is is left alone',
+      harmless?.kind === 'settled' &&
+        (harmless as { place: string }).place === 'Schoonord',
+      JSON.stringify(harmless));
+
+    // And a name reached by matching a word of it EXACTLY is not a guess.
+    // "Republic" is Republic Park and people do call it that.
+    check('a name matched exactly is not treated as a guess',
+      (resolveEnd('republic') as { place?: string })?.place === 'Republic Park',
+      JSON.stringify(resolveEnd('republic')));
+
     // The real landmark book back, so nothing after this reads a fixture.
     // The fixture STREETS are left in place deliberately: every one is
     // prefixed `smoke ` and the street tests further down count only the
@@ -12373,6 +12518,99 @@ section('Reading a location out of what somebody pasted');
   const unexpanded = call('read_location_link', { text: 'https://maps.app.goo.gl/QfxQfVoAa2MxjDtP7' });
   check('an unexpanded short link says so', unexpanded.found === false);
   check('rather than claiming the message had nothing in it', /could not be read/.test(unexpanded.reason), unexpanded.reason);
+}
+
+section('Answers Google has already been paid for');
+{
+  // The whole point of this cache is money, so what it is really guarding is
+  // that a question is asked ONCE and that a FAILURE is never mistaken for an
+  // answer. Both are tested without reaching Google: the fetcher is ours, and
+  // it counts how many times it was called.
+  const CACHE = path.resolve('./data/smoke-maps-cache');
+  fs.rmSync(CACHE, { recursive: true, force: true });
+  process.env.MAPS_CACHE_DIR = CACHE;
+  const cache = await import('./maps-cache.ts');
+
+  let calls = 0;
+  const answers = (body: string, status = 200) =>
+    async (): Promise<Response> => {
+      calls++;
+      return new Response(body, { status });
+    };
+
+  /* --- asked once, then read off the disk -------------------------------- */
+
+  const key = cache.cacheKey('route_6.80130_-58.15510', 'the question');
+  const first = await cache.askJson<{ metres: number }>(key, 'routes', answers('{"metres":25000}'));
+  check('an answer comes back', first?.metres === 25000, JSON.stringify(first));
+  check('and Google was asked exactly once', calls === 1, String(calls));
+  check('and the reply was kept verbatim',
+    fs.readFileSync(path.join(CACHE, `${key}.json`), 'utf8') === '{"metres":25000}');
+
+  const again = await cache.askJson<{ metres: number }>(key, 'routes', answers('{"metres":99}'));
+  check('the second ask reads the first answer', again?.metres === 25000, JSON.stringify(again));
+  check('and Google was not asked again', calls === 1, String(calls));
+
+  const bill = cache.callsMade();
+  check('the run reports one billed and one free', bill.paid === 1 && bill.served === 1,
+    JSON.stringify(bill));
+  check('and can say how old the oldest answer is', bill.oldest instanceof Date);
+
+  /* --- a failure is not an answer ---------------------------------------- */
+
+  const failKey = cache.cacheKey('route_failed', 'q');
+  const failed = await cache.askJson(failKey, 'routes', answers('upstream exploded', 500));
+  check('a 500 gives nothing back', failed === null);
+  check('and nothing is written down', !fs.existsSync(path.join(CACHE, `${failKey}.json`)));
+  calls = 0;
+  await cache.askJson(failKey, 'routes', answers('{"metres":1}'));
+  check('so the next run is free to ask again', calls === 1, String(calls));
+
+  // A body that is not JSON would poison every later run with a file that
+  // cannot be read, so it is refused before it is kept.
+  const junkKey = cache.cacheKey('route_junk', 'q');
+  check('a reply that is not JSON is refused',
+    (await cache.askJson(junkKey, 'routes', answers('<html>quota</html>'))) === null);
+  check('and not kept either', !fs.existsSync(path.join(CACHE, `${junkKey}.json`)));
+
+  // Google answering "no route" IS an answer, and a dear one to ask twice.
+  const emptyKey = cache.cacheKey('route_empty', 'q');
+  await cache.askJson(emptyKey, 'routes', answers('{"routes":[]}'));
+  calls = 0;
+  const noRoute = await cache.askJson<{ routes: unknown[] }>(emptyKey, 'routes', answers('{}'));
+  check('an empty answer is still an answer', noRoute?.routes?.length === 0, JSON.stringify(noRoute));
+  check('and is not paid for twice', calls === 0, String(calls));
+
+  /* --- the question is part of the key ----------------------------------- */
+
+  check('the same place asked a different way is a different question',
+    cache.cacheKey('geocode_Buxton', 'country:GY') !== cache.cacheKey('geocode_Buxton', 'country:GB'));
+  check('and the same question is the same key',
+    cache.cacheKey('geocode_Buxton', 'country:GY') === cache.cacheKey('geocode_Buxton', 'country:GY'));
+
+  // Two villages whose names slug to the same thing must not share an answer.
+  // Golden Grove East Coast and Golden Grove East Bank are eight hundred
+  // dollars apart, which is the whole reason roads.ts watches for twins.
+  check('names that read alike do not collide',
+    cache.cacheKey('geocode_Friendship (East Coast)', 'a') !==
+      cache.cacheKey('geocode_Friendship East Coast', 'b'));
+
+  const secret = 'AIzaSyEXAMPLEKEYTHATMUSTNOTBEONDISK01234';
+  check('an API key never reaches a filename',
+    !cache.cacheKey(`geocode_Buxton`, `address=Buxton&key=${secret}`).includes('aizasy'));
+
+  /* --- --fresh asks again ------------------------------------------------ */
+
+  cache.askEverythingAgain();
+  calls = 0;
+  const fresh = await cache.askJson<{ metres: number }>(key, 'routes', answers('{"metres":26000}'));
+  check('--fresh asks Google again', calls === 1, String(calls));
+  check('and takes the new answer', fresh?.metres === 26000, JSON.stringify(fresh));
+  check('and writes it over the old one',
+    fs.readFileSync(path.join(CACHE, `${key}.json`), 'utf8') === '{"metres":26000}');
+
+  fs.rmSync(CACHE, { recursive: true, force: true });
+  delete process.env.MAPS_CACHE_DIR;
 }
 
 section('One order in hand, start to end');

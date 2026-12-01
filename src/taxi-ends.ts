@@ -37,7 +37,7 @@ import {
   areasForStreet,
   everyWardForStreet,
   streetAsFiled,
-  streetFromBareName,
+  streetsFromBareName,
 } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
@@ -56,6 +56,29 @@ export type End =
    * understood and only the ward is missing.
    */
   | { kind: 'everywhere'; said: string }
+  /**
+   * A name the book holds MORE THAN ONE STREET of: `regent` is both Regent
+   * Road and Regent Street. A different question from `which`, which asks
+   * about wards — here it is the STREET that is in doubt, so the ward it
+   * stands in cannot settle it.
+   *
+   * `place` is set when every candidate carries the same fare, which is how
+   * the price can be given in the same message as the question instead of
+   * in the one after it. The end is still not settled: the chauffeur has to
+   * be told which street, and only the passenger knows.
+   */
+  | {
+      kind: 'whichStreet';
+      said: string;
+      streets: string[];
+      place?: string;
+      /**
+       * Buildings in the landmark book that are a KIND of this word, when
+       * there are enough of them for the word to be a kind of thing rather
+       * than a name. "market" is 17 of them; "regent" is none.
+       */
+      buildings?: string[];
+    }
   /** Nothing in any of the three books. */
   | { kind: 'unknown'; said: string };
 
@@ -274,8 +297,13 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
 
   // The whole phrase first, so an address finds its own village before any
   // clause of it is tried on its own.
+  //
+  // UNLESS the tariff only got there by guessing at the spelling of a street
+  // the shop has written down. See `aStreetTheTariffMisread`.
   const direct = throughTheTariff(words);
-  if (direct) return { kind: 'settled', said: words, place: direct };
+  if (direct && !aStreetTheTariffMisread(words, direct)) {
+    return { kind: 'settled', said: words, place: direct };
+  }
 
   // THE STREET BOOK, which this module was not reading at all — so the note
   // said "not a street the base knows" about 1,832 streets it does know,
@@ -349,7 +377,8 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // "brickdam" must be the street rather than the first word of whatever
   // building happens to stand on it — the camp street fault again, which is
   // the one this module has already made once.
-  const bare = streetFromBareName(words);
+  const bareFits = streetsFromBareName(words);
+  const bare = bareFits.length === 1 ? bareFits[0]! : null;
   if (bare) {
     const wards = areasForStreet(bare);
     if (wards.length === 1) return { kind: 'settled', said: words, place: wards[0]!.place };
@@ -363,6 +392,44 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
     const sameWide = onlyOneFare(everyWardForStreet(bare));
     if (sameWide) return { kind: 'settled', said: words, place: sameWide };
     return { kind: 'everywhere', said: words };
+  }
+
+  // THE SAME NAME ON TWO STREETS, which the base refused to answer at all.
+  //
+  // Reported: "regent, main, 10th reach nothing". The book holds `regent
+  // road` and `regent street`, so the bare-name rule above — which answers
+  // only when exactly one street fits — found two and gave up, and the shop
+  // told a passenger standing on a main Georgetown shopping street that it
+  // had never heard of it. 82 names out of 950.
+  //
+  // NOT the Brickdam rule, and the difference is the whole of it. Brickdam
+  // runs through Bourda and Werk-en-Rust: the chauffeur is told "Brickdam"
+  // either way, so the ward question buys nothing and is not asked. Regent
+  // Road and Regent Street are two different streets, and the chauffeur
+  // cannot be sent to "Regent". So this one IS asked, even when the fare is
+  // identical — the question is answerable in one tap and it is the only
+  // thing standing between the passenger and a car at the right kerb.
+  //
+  // When the fare does not move the price goes out WITH the question rather
+  // than after it, which is the exchange this module exists to save.
+  if (bareFits.length > 1) {
+    const answer: End & { kind: 'whichStreet' } = {
+      kind: 'whichStreet',
+      said: words,
+      streets: bareFits,
+    };
+    const kinds = buildingKind(words);
+    if (kinds.length >= BUILDINGS_TO_BE_A_KIND) {
+      // A fare is NOT quoted here even when every street costs the same. If
+      // they meant Bourda Market rather than Market Street the figure is
+      // wrong, and a figure given before the place is known is the fault
+      // this whole module exists to stop.
+      answer.buildings = kinds.slice(0, 3);
+      return answer;
+    }
+    const same = onlyOneFare(bareFits.flatMap((key) => everyWardForStreet(key)));
+    if (same) answer.place = same;
+    return answer;
   }
 
   const whole = settleOne(words);
@@ -388,6 +455,70 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   if (NOT_A_PLACE.has(words.toLowerCase())) return null;
 
   return { kind: 'unknown', said: words };
+}
+
+/**
+ * Whether the tariff reached this name by GUESSING AT ITS SPELLING while the
+ * street book holds those very words.
+ *
+ * A LETTER OF SLACK IS A QUARTER OF A FOUR-LETTER NAME, and the tariff is
+ * full of four-letter villages a hundred kilometres apart. So the shop was
+ * pricing:
+ *
+ *     main   -> Tain, Corentyne       $12,500   (Main Street, Cummingsburg, $500)
+ *     high   -> Nigg, Corentyne       $12,000   (High Street, Kingston, $500)
+ *     cross  -> Ross, Essequibo        $7,700   (Cross Street, Werk-en-Rust, $500)
+ *     white  -> Whim, Corentyne       $12,800   (White Street, Kingston, $500)
+ *     nora   -> Dora, Linden highway   $4,500   (Nora Street, East La Penitence, $500)
+ *     pope   -> Hope, East Coast       $2,800
+ *
+ * — thirty-two names in all, every one of them a street in the shop{Q}s own
+ * street book, and every one of them priced as a village in another county.
+ * Reported as "regent, main and 10th reach nothing"; main reached worse than
+ * nothing.
+ *
+ * MEASURED, because the tariff matcher is the wrong place to fix this. A
+ * first-letter rule in `findZone` was tried and made things worse: the right
+ * answer got rejected and a worse one took its place, so wrong answers across
+ * every single-keystroke slip went from 36 to 326. The matcher{Q}s slack is
+ * right for villages; what is wrong is asking it about a street at all.
+ *
+ * So nothing in the tariff moves. This asks three questions of the answer it
+ * already gave, and only overrides when all three say so:
+ *
+ *   1. Was it a SPELLING guess — `distance > 0`? A name reached by matching
+ *      a word of it exactly is not a guess: `republic` is Republic Park and
+ *      people do call it that.
+ *   2. Is the tariff what answered, rather than a landmark that happened to
+ *      settle the same end?
+ *   3. Does the STREET BOOK hold these exact words — bare, as `regent` holds
+ *      `regent road`, or in full, as `crown dam` is itself a key?
+ *
+ * And then one more, which is why it corrects 31 of the 32 rather than all of
+ * them: the override is skipped when the book lands in the very place the
+ * tariff guessed. `schoonard street` stands in Schoonord, so `schoonard` ->
+ * Schoonord is harmless and is left alone.
+ *
+ * WHAT IT COSTS. `mckenzie` -> MacKenzie becomes Shieldstown, $10,200 against
+ * $10,800, because `mckenzie street` is written down in Shieldstown and the
+ * town of MacKenzie is a hundred metres of spelling away. Six hundred dollars
+ * on one name, against twelve thousand on main and high.
+ */
+function aStreetTheTariffMisread(words: string, answered: string): boolean {
+  const zone = findZone(words);
+  if (zone.kind !== 'found' || zone.match.distance === 0) return false;
+  if (zone.match.place !== answered) return false;
+
+  // The book holds the words exactly when `nearestKnownStreet` hands back
+  // the very key that was typed. Anything else is the street book{Q}s OWN near
+  // match, and two matchers guessing at once is not an improvement.
+  const typed = streetKey(words);
+  const exact = typed !== '' && streetAsFiled(words) === typed;
+  const keys = streetsFromBareName(words);
+  if (keys.length === 0 && exact) keys.push(typed);
+  if (keys.length === 0) return false;
+
+  return !keys.some((key) => everyWardForStreet(key).includes(answered));
 }
 
 /**
@@ -496,6 +627,53 @@ export function resolveEnds(text: string, pins: { from?: Pin; to?: Pin } = {}): 
   };
 }
 
+/**
+ * Enough buildings of a kind for the word to BE a kind, rather than a name.
+ *
+ * One building is a coincidence — the book holds "guyana defense force
+ * berbice" and Berbice is not a kind of building. The counts the book
+ * actually has fall off a cliff: school 202, church 93, station 59, nursery
+ * school 46, hospital 20, market 17, gas station 14, park 10, outpost 5,
+ * and then 1. Three sits in that gap. It is a judgement and not a
+ * measurement, which is why it is written down here rather than inlined.
+ */
+const BUILDINGS_TO_BE_A_KIND = 3;
+
+/**
+ * Buildings whose NAME ENDS in this word, which is how the book says that a
+ * word is a kind of building and not a street.
+ *
+ * `hospital` is the last word of twenty landmarks — Davis Memorial, Balwant
+ * Singh{Q}s, St Joseph Mercy. So a passenger who writes "hospital" and nothing
+ * else probably means a hospital, and "Hospital Road or Hospital Street?" is
+ * a misleading question however politely it is asked.
+ *
+ * READ OFF THE BOOK and not written by hand, because a list of facility
+ * words would be my guess at Guyanese usage, and the landmark book is
+ * Guyanese usage. It tells street names apart from building kinds cleanly:
+ * regent, main, 10th, camp, middle, north and first are all clean, and every
+ * word that is not is a kind of building.
+ */
+const buildingKind = (word: string): string[] => {
+  const low = word.toLowerCase();
+  return landmarkNames().filter((name) => {
+    const n = String(name).toLowerCase();
+    return n !== low && n.endsWith(' ' + low);
+  });
+};
+
+/**
+ * A street key as a person writes it: `regent street` to Regent Street.
+ *
+ * The book files streets folded to lower case, and a question read back in
+ * the book's spelling looks like a database rather than like a shop. Caps go
+ * after a space and after a hyphen (Fifty-Eighth Street) and NOT after an
+ * apostrophe, because Amelia's Way is not Amelia'S Way.
+ */
+const titled = (key: string): string =>
+  key.replace(/(^|[\s-])([a-z])/g, (_all, lead: string, letter: string) =>
+    lead + letter.toUpperCase());
+
 const describe = (end: End): string => {
   if (end.kind === 'settled') {
     if (end.fromPin) {
@@ -508,6 +686,13 @@ const describe = (end: End): string => {
   }
   if (end.kind === 'which') {
     return `"${end.said}" — this means MORE THAN ONE place: ${end.places.join(', ')}`;
+  }
+  if (end.kind === 'whichStreet') {
+    const names = end.streets.map(titled).join(', ');
+    return `"${end.said}" — the book holds MORE THAN ONE STREET of that name: ${names}` +
+      (end.place
+        ? '. They are all priced alike, so the fare is known and only the street is not'
+        : '. They are priced differently, so there is no fare until they say which');
   }
   if (end.kind === 'everywhere') {
     return `"${end.said}" — a street the shop KNOWS, but it runs through too many` +
@@ -569,31 +754,55 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
       : 'DESTINATION: they named no destination in this message.',
   );
 
-  const settled = (end: End | null): end is End & { kind: 'settled' } =>
-    end !== null && end.kind === 'settled';
+  /**
+   * The place the tariff would price an end from, settled or not.
+   *
+   * A `whichStreet` end is NOT settled — nobody has said which of two
+   * streets yet — and can still be priced when every candidate costs the
+   * same. Regent Street and Regent Road are both $500 to Kitty, so the fare
+   * belongs in the same message as the question rather than in the one
+   * after it. One exchange instead of two, and the exchange saved is the one
+   * that loses fares.
+   */
+  const pricedFrom = (end: End | null): string | null => {
+    if (end === null) return null;
+    if (end.kind === 'settled') return end.place;
+    if (end.kind === 'whichStreet') return end.place ?? null;
+    return null;
+  };
 
-  if (settled(ends.from) && settled(ends.to)) {
-    const quoted = fareBetween(ends.from.place, ends.to.place);
+  const streetInDoubt = [ends.from, ends.to].filter(
+    (e): e is End & { kind: 'whichStreet' } => e !== null && e.kind === 'whichStreet',
+  );
+
+  const fromAt = pricedFrom(ends.from);
+  const toAt = pricedFrom(ends.to);
+  if (fromAt && toAt) {
+    const quoted = fareBetween(fromAt, toAt);
     lines.push(
       quoted
         ? `THE FARE IS ${money(quoted.fee)}, and that figure is the tariff's.` +
             ' Read both places back in your own words, say the fare, and ask whether' +
-            ' to send a car. Do not call taxi_fare — it is answered above.'
+            ' to send a car. Do not call taxi_fare — it is answered above.' +
+            (streetInDoubt.length > 0
+              ? ' The street question below goes in the SAME message as the fare, not' +
+                ' in a later one — the figure does not depend on the answer.'
+              : '')
         : 'Both ends are known but the tariff sets no fare between them. Say so' +
             ' plainly and that the chauffeur will agree it; do not invent a figure.',
     );
   }
 
   const missing: string[] = [];
-  if (!ends.from || ends.from.kind !== 'settled') missing.push('pickup');
-  if (!ends.to || ends.to.kind !== 'settled') missing.push('destination');
+  if (!fromAt) missing.push('pickup');
+  if (!toAt) missing.push('destination');
 
   if (missing.length > 0) {
     lines.push(
       'WHAT TO ASK FOR, and nothing else: the ' + missing.join(' and the ') + '.',
     );
     // The standing instruction, and the reason this module was written.
-    if (settled(ends.from) || settled(ends.to)) {
+    if (fromAt || toAt) {
       lines.push(
         'NAME THE END YOU ALREADY HAVE while you ask for the other one, so they' +
           ' can see it was understood and do not repeat it.',
@@ -640,6 +849,33 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
       `ASK WHICH "${one.said}" they mean, offering ${one.places.join(' and ')}.` +
         ' Do not choose for them — they are priced differently.',
     );
+  }
+
+  // A STREET NAME THE BOOK HOLDS TWO OF. Worth asking even when the fare is
+  // the same, because the answer is what the chauffeur drives to.
+  for (const one of streetInDoubt) {
+    const names = one.streets.map(titled);
+    const offer = names.length === 2
+      ? names.join(' or ')
+      : names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
+    lines.push(
+      `SAY YOU KNOW "${one.said}" — the shop has it, and has ${names.length} streets by` +
+        ` that name. ASK WHICH: ${offer}. One short question, in words, and do not` +
+        ' choose for them: the chauffeur is driving to whichever they say and' +
+        ' cannot be sent to a name that fits two streets.' +
+        (one.place
+          ? ' The fare is the same for all of them and is given above — say it in' +
+            ' this same message, so the only thing left to do is answer.'
+          : ''),
+    );
+    if (one.buildings) {
+      lines.push(
+        `AND "${one.said}" NAMES A KIND OF BUILDING TOO. The shop's book holds` +
+          ` ${one.buildings.map(titled).join(', ')} and others, so they may not have` +
+          ' meant a street at all. Let them answer with a building instead, and do' +
+          ' not price this end as a street until they have said which it is.',
+      );
+    }
   }
 
   lines.push(

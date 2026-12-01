@@ -24,6 +24,7 @@ import path from 'node:path';
 import { tariff } from './zones.ts';
 import { money } from './config.ts';
 import { mapsKeySet, roadDistance, geocodePlace, shopCentre, type Point } from './google-maps.ts';
+import { askEverythingAgain, callsMade } from './maps-cache.ts';
 
 const SOURCE = path.resolve('./data/zone-coordinates-review.csv');
 const ROADS = path.resolve('./data/road-distances.csv');
@@ -32,6 +33,15 @@ const FOUND = path.resolve('./data/places-found.csv');
 if (!mapsKeySet()) {
   console.log('GOOGLE_MAPS_KEY is not set, so there is nothing to ask. Nothing was changed.');
   process.exit(0);
+}
+
+// Every answer Google has already given is on disk, so the ordinary run of
+// this script asks nothing and costs nothing. --fresh is for the day a road
+// actually changes: a new bridge, a street made one-way, a village rerouted.
+// It is not the default, because the default should not spend money.
+if (process.argv.slice(2).some((a) => a === '--fresh')) {
+  console.log('--fresh: asking Google again for every one, and keeping the new answers.\n');
+  askEverythingAgain();
 }
 
 const centre = shopCentre();
@@ -198,4 +208,22 @@ if (without.length > 0) {
 }
 
 console.log(`Written to ${ROADS}`);
+
+// What this run cost, in the only unit that matters: calls Google billed.
+// Nobody should have to guess at a bill, and "0 asked" is the answer this
+// script should give on every run but the first.
+const bill = callsMade();
+const age = bill.oldest
+  ? `, oldest from ${bill.oldest.toISOString().slice(0, 10)}`
+  : '';
+console.log(
+  `\n${bill.served} answer(s) read from data/maps-cache${age}, ` +
+    `${bill.paid} asked of Google and billed.`,
+);
+if (bill.paid > 0) {
+  console.log(
+    'Both SKUs carry 10,000 free calls a month. Run --fresh only when a road' +
+      ' has really changed.',
+  );
+}
 console.log('\nNothing was changed. The prices are yours to set.');

@@ -15,10 +15,16 @@
  * No key, no calls. Every caller is a script that prints what it would
  * change and writes a file for a person to read, so a missing key is an
  * explanation rather than a failure.
+ *
+ * And asked ONCE EVER, not once per run: both go through ./maps-cache.ts,
+ * which keeps Google's reply on disk. A second run of `npm run roads` costs
+ * nothing, which is the whole point — the answers are facts about Guyana's
+ * roads, and a bill for asking the same question twice buys nothing.
  */
 import fs from 'node:fs';
 import { config } from './config.ts';
 import * as repo from './db/repo.ts';
+import { askJson, cacheKey } from './maps-cache.ts';
 
 const KEY = process.env.GOOGLE_MAPS_KEY?.trim() ?? '';
 
@@ -53,35 +59,44 @@ export async function roadDistance(
 ): Promise<{ metres: number; seconds: number } | null> {
   if (!mapsKeySet()) return null;
 
-  const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': KEY,
-      // Asking for two fields and no more. The bill and the payload are both
-      // charged by what you ask for, and a route's geometry is a kilobyte of
-      // polyline nobody here reads.
-      'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
-    },
-    body: JSON.stringify({
-      origin: { location: { latLng: from } },
-      destination: { location: { latLng: to } },
-      travelMode: 'DRIVE',
-      // Not TRAFFIC_AWARE: Guyana has no live traffic worth the name, and
-      // the mode costs more. What is wanted is the road, not the hour.
-      routingPreference: 'TRAFFIC_UNAWARE',
-      units: 'METRIC',
-    }),
+  // Asking for two fields and no more. The bill and the payload are both
+  // charged by what you ask for, and a route's geometry is a kilobyte of
+  // polyline nobody here reads. It is also what keeps this call in Routes
+  // ESSENTIALS — $5 per thousand with ten thousand free a month — rather
+  // than Pro, which is twice the price with half the free allowance.
+  const fieldMask = 'routes.distanceMeters,routes.duration';
+  const ask = JSON.stringify({
+    origin: { location: { latLng: from } },
+    destination: { location: { latLng: to } },
+    travelMode: 'DRIVE',
+    // Not TRAFFIC_AWARE: Guyana has no live traffic worth the name, and
+    // the mode costs more. What is wanted is the road, not the hour.
+    routingPreference: 'TRAFFIC_UNAWARE',
+    units: 'METRIC',
   });
 
-  if (!res.ok) {
-    console.error(`[maps] routes ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    return null;
-  }
+  // Five decimal places is about a metre, which is finer than any pin this
+  // shop holds — two requests that round to the same key are the same
+  // question about the same two doorsteps.
+  const where = (p: Point): string => `${p.latitude.toFixed(5)}_${p.longitude.toFixed(5)}`;
+  const key = cacheKey(`route_${where(from)}__${where(to)}`, `${fieldMask}|${ask}`);
 
-  const body = (await res.json()) as {
-    routes?: { distanceMeters?: number; duration?: string }[];
-  };
+  const body = await askJson<{ routes?: { distanceMeters?: number; duration?: string }[] }>(
+    key,
+    'routes',
+    () =>
+      fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': KEY,
+          'X-Goog-FieldMask': fieldMask,
+        },
+        body: ask,
+      }),
+  );
+  if (!body) return null;
+
   const route = body.routes?.[0];
   if (!route?.distanceMeters) return null;
 
@@ -102,22 +117,23 @@ export async function geocodePlace(
   // Guyana only. Without it "Buxton" is in Norfolk and "Georgetown" is in
   // Washington DC, and both answer confidently.
   url.searchParams.set('components', 'country:GY');
+
+  // Keyed on the question without the API key, which is both a secret and
+  // not part of what was asked. Built before the key is attached so there is
+  // no chance of it reaching a filename.
+  const key = cacheKey(`geocode_${name}`, url.toString());
   url.searchParams.set('key', KEY);
 
-  const res = await fetch(url);
-  if (!res.ok) {
-    console.error(`[maps] geocode ${res.status}`);
-    return null;
-  }
-
-  const body = (await res.json()) as {
+  const body = await askJson<{
     status?: string;
     results?: {
       geometry?: { location?: { lat: number; lng: number } };
       formatted_address?: string;
       types?: string[];
     }[];
-  };
+  }>(key, 'geocode', () => fetch(url));
+  if (!body) return null;
+
   const hit = body.results?.[0];
   const at = hit?.geometry?.location;
   if (!at) return null;
