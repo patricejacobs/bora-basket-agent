@@ -4644,6 +4644,121 @@ section('Reading both ends out of what a passenger wrote');
   check('which is what asksForACar decides',
     asksForACar('come for me') && !asksForACar('ok thanks'), '');
 
+  /* --- the street book, which it was not reading at all --------------- */
+
+  // Reported by Patrice: "this agent dont seem to know the streets that
+  // well". It did not — this module never asked. The note said "not a
+  // street the base knows" about 1,832 streets sitting in data/streets.csv,
+  // and the agent was sent off asking which area a street was in while the
+  // answer was in a file.
+  //
+  // WORSE THAN SILENT on one of them. "camp street" is in five wards; it is
+  // also the first two words of `camp street prison`, which stands in
+  // Newburg. The short-name rule got there first and answered NEWBURG —
+  // one ward, confidently, for a street that runs through five. So the
+  // street book is consulted BEFORE that rule, and a street-shaped phrase
+  // the book does not hold is unknown rather than handed to a prefix.
+  // A FIXTURE and not the real book, because loading `data/streets.csv` here
+  // put 1,832 real streets into the test database and broke nine checks
+  // further down that build their own small one. The rule is what is being
+  // tested, so the rule is given its own streets.
+  {
+    const { loadLandmarks: putBook, loadLandmarksFromDisk: realBook } = await import(
+      './landmark-memory.ts'
+    );
+    const fixture = './data/streets-ends-smoke.csv';
+    fs.writeFileSync(
+      fixture,
+      [
+        'street,place,km_from_marker',
+        // One ward, so it is an answer.
+        'smoke harpy drive,Kitty,0.20',
+        // Three wards, so it is a question. Several Georgetown streets do
+        // run through more than one ward.
+        'smoke camp street,Kitty,0.20',
+        'smoke camp street,Grove,0.30',
+        'smoke camp street,Kingston,0.40',
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    const read = repo.loadStreetsFromMap(fixture);
+    check('the fixture street book is read', read === 4, String(read));
+
+    // And a LANDMARK whose name begins with that street, which is the whole
+    // fault: `camp street prison` stands in one ward, and the short-name
+    // rule answered with it for a street that runs through three.
+    putBook(
+      [
+        'landmark,kind,place,km_from_marker',
+        'smoke camp street prison,amenity=prison,Grove,0.10',
+      ].join(String.fromCharCode(10)),
+    );
+
+    const one = resolveEnd('smoke harpy drive');
+    check('a street in one ward settles to it',
+      one?.kind === 'settled' && (one as { place: string }).place === 'Kitty',
+      JSON.stringify(one));
+
+    // Guessing between wards is how a car goes to the wrong end of a street
+    // somebody has already named correctly.
+    const many = resolveEnd('smoke camp street');
+    check('a street running through several wards is asked about',
+      many?.kind === 'which' && (many as { places: string[] }).places.length === 3,
+      JSON.stringify(many));
+
+    // THE FAULT ITSELF, pinned. A change that lets this answer the prison's
+    // ward is the change that prices a three-ward street as one ward.
+    check('and never with the ward of a landmark that merely starts the same',
+      !(many?.kind === 'settled'), JSON.stringify(many));
+
+    // A street-shaped phrase in no book must not fall through to a prefix.
+    check('a street the book has never heard of is unknown, not guessed',
+      resolveEnd('smoke nowhere avenue')?.kind === 'unknown',
+      JSON.stringify(resolveEnd('smoke nowhere avenue')));
+
+    const note = endsNote('smoke camp street to diamond') ?? '';
+    check('and the note stops claiming the base knows no streets',
+      !note.includes('not a street the base knows') && note.includes('MORE THAN ONE'), note);
+
+    // The real landmark book back, so nothing after this reads a fixture.
+    // The fixture STREETS are left in place deliberately: every one is
+    // prefixed `smoke ` and the street tests further down count only the
+    // rows their own file adds, so these cannot be mistaken for theirs.
+    realBook();
+    fs.rmSync(fixture, { force: true });
+  }
+
+  /* --- a pin the shop is already holding ------------------------------ */
+
+  // Also reported: "it apparently cannot place pinned location to an actual
+  // place". The pin machinery was sound — `priceableEnd('', pin)` has always
+  // answered — and this module was asking it with a NULL pin every time. So
+  // somebody who shared their location and then typed "going to Diamond" was
+  // reported as having named no pickup, while the base held a coordinate
+  // placing them within half a kilometre.
+  {
+    const kitty = { latitude: 6.8171, longitude: -58.1398 };
+    const held = resolveEnd('', kitty);
+    check('a pin with no words still places them',
+      held?.kind === 'settled' && (held as { place: string }).place === 'Kitty' &&
+        (held as { fromPin?: boolean }).fromPin === true,
+      JSON.stringify(held));
+
+    const note = endsNote('going to diamond', { from: kitty }) ?? '';
+    check('so a held pin is the pickup and the fare is known',
+      note.includes('location pin') && note.includes('Kitty') && note.includes('$1,800'),
+      note);
+    // Never read coordinates out to a passenger.
+    check('and the agent is told to say the area, never the coordinates',
+      note.includes('never the coordinates'), note);
+
+    // Beyond the pin tolerance a pin is not a place: it is merely the
+    // closest the tariff comes, and a fare built on it would be invented.
+    check('a pin beyond the tolerance is not turned into a place',
+      resolveEnd('', { latitude: 4.5, longitude: -58.9 }) === null,
+      JSON.stringify(resolveEnd('', { latitude: 4.5, longitude: -58.9 })));
+  }
+
   // The module never books and never replies — it only reports.
   const mod = await import('./taxi-ends.ts');
   check('it exposes nothing that could reply or book',

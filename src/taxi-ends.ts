@@ -32,6 +32,8 @@ import { findZone } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
+import { streetKey } from './street-memory.ts';
+import { areasForStreet } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
 
@@ -40,11 +42,14 @@ const NL = String.fromCharCode(10);
 /** What the base made of one end of the trip. */
 export type End =
   /** One place, and the tariff can price from it. */
-  | { kind: 'settled'; said: string; place: string }
+  | { kind: 'settled'; said: string; place: string; fromPin?: boolean }
   /** The name means more than one place. Answerable, so it is asked. */
   | { kind: 'which'; said: string; places: string[] }
   /** Nothing in any of the three books. */
   | { kind: 'unknown'; said: string };
+
+/** A pin the shop is already holding for one end, if any. */
+export type Pin = { latitude: number; longitude: number } | null;
 
 export type Ends = { from: End | null; to: End | null };
 
@@ -211,9 +216,25 @@ export function readEnds(text: string): { from: string; to: string } {
  * a landmark standing in two villages, which would otherwise look like "not
  * known" when it is really "which one".
  */
-export function resolveEnd(said: string): End | null {
+export function resolveEnd(said: string, pin: Pin = null): End | null {
   const words = String(said ?? '').trim();
-  if (words === '') return null;
+
+  // A PIN THE SHOP IS ALREADY HOLDING, where no words name this end.
+  //
+  // The pin machinery was sound and this module was not using it: it asked
+  // `priceableEnd` with a null pin every time, so a passenger who sent their
+  // location and then typed "going to Diamond" was reported as having named
+  // no pickup — while the base was holding a coordinate that places them
+  // inside half a kilometre.
+  if (words === '') {
+    if (!pin) return null;
+    const fromPin = priceableEnd('', pin);
+    if (!fromPin.place) return null; // beyond the pin tolerance; not a place
+    const zone = findZone(fromPin.place);
+    return zone.kind === 'found'
+      ? { kind: 'settled', said: '', place: zone.match.place, fromPin: true }
+      : null;
+  }
 
   // A LANDMARK standing in two villages. Asked about, never chosen between.
   const areas = areasForLandmark(words);
@@ -233,6 +254,37 @@ export function resolveEnd(said: string): End | null {
 
   // The whole phrase first, so an address finds its own village before any
   // clause of it is tried on its own.
+  const direct = throughTheTariff(words);
+  if (direct) return { kind: 'settled', said: words, place: direct };
+
+  // THE STREET BOOK, which this module was not reading at all — so the note
+  // said "not a street the base knows" about 1,832 streets it does know,
+  // and the agent was told to ask which area a street was in while the
+  // answer sat in a file.
+  //
+  // Before the short-name rule below, and that order is the whole of the
+  // fix. "camp street" is in five wards; it is also the first two words of
+  // `camp street prison`, which stands in Newburg. The prefix rule got there
+  // first and answered Newburg — one ward, confidently, for a street that
+  // runs through five. A street is a street, and the street book is what
+  // knows about streets.
+  if (looksLikeAStreet(words)) {
+    const wards = areasForStreet(words);
+    if (wards.length === 1) {
+      return { kind: 'settled', said: words, place: wards[0]!.place };
+    }
+    if (wards.length > 1) {
+      // Several Georgetown streets run through more than one ward, and
+      // guessing between them is how a car goes to the wrong end of a
+      // street somebody has already named correctly. Three at most, most
+      // seen first, which is what `askWhichArea` offers.
+      return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
+    }
+    // A street-shaped phrase the book has never heard of is unknown. It must
+    // NOT fall through to a landmark prefix: that is the camp street fault.
+    return { kind: 'unknown', said: words };
+  }
+
   const whole = settleOne(words);
   if (whole) return { kind: 'settled', said: words, place: whole };
 
@@ -256,6 +308,18 @@ export function resolveEnd(said: string): End | null {
   if (NOT_A_PLACE.has(words.toLowerCase())) return null;
 
   return { kind: 'unknown', said: words };
+}
+
+/**
+ * Whether these words are the name of a street.
+ *
+ * `streetKey` is the shop's own answer to that and demands a street-type
+ * word — road, street, avenue, dam, alley, scheme — which is why
+ * `street Thirst Park = Ruimveldt` was refused once: "park" is not one. The
+ * same rule is used here rather than a second list of street words.
+ */
+function looksLikeAStreet(words: string): boolean {
+  return streetKey(words) !== '';
 }
 
 /**
@@ -309,21 +373,28 @@ export function asksForACar(text: string): boolean {
 }
 
 /** Both ends of what they wrote, each settled, ambiguous, or unknown. */
-export function resolveEnds(text: string): Ends {
+export function resolveEnds(text: string, pins: { from?: Pin; to?: Pin } = {}): Ends {
   const { from, to } = readEnds(text);
-  return { from: resolveEnd(from), to: resolveEnd(to) };
+  return {
+    from: resolveEnd(from, pins.from ?? null),
+    to: resolveEnd(to, pins.to ?? null),
+  };
 }
 
 const describe = (end: End): string => {
   if (end.kind === 'settled') {
+    if (end.fromPin) {
+      return `a location pin they have already shared, which the base places in ${end.place}` +
+        ' — say the AREA back to them, never the coordinates, and do not ask for the pin again';
+    }
     return end.said.toLowerCase() === end.place.toLowerCase()
       ? `"${end.said}" — the tariff prices this as ${end.place}`
       : `"${end.said}" — the base places this in ${end.place}, and prices it from there`;
   }
   if (end.kind === 'which') {
-    return `"${end.said}" — this name means MORE THAN ONE place: ${end.places.join(', ')}`;
+    return `"${end.said}" — this means MORE THAN ONE place: ${end.places.join(', ')}`;
   }
-  return `"${end.said}" — NOT in the tariff, not in the landmark book, not a street the base knows`;
+  return `"${end.said}" — NOT in the tariff, not in the landmark book, and not a street the base knows`;
 };
 
 /**
@@ -337,8 +408,8 @@ const describe = (end: End): string => {
  * Nothing is returned when the base read no place at all, because a note
  * saying nothing would only crowd the turn.
  */
-export function endsNote(text: string): string | null {
-  const ends = resolveEnds(text);
+export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): string | null {
+  const ends = resolveEnds(text, pins);
 
   if (!ends.from && !ends.to) {
     // THEY WANT A CAR AND HAVE NAMED NOWHERE. "come for me", "need a taxi".
@@ -433,7 +504,7 @@ export function endsNote(text: string): string | null {
   for (const one of which) {
     lines.push(
       `ASK WHICH "${one.said}" they mean, offering ${one.places.join(' and ')}.` +
-        ' Do not choose for them — the two are priced differently.',
+        ' Do not choose for them — they are priced differently.',
     );
   }
 

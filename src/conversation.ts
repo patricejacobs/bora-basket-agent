@@ -1659,7 +1659,20 @@ ${text}` : note;
   // about pickups would be in the way. Where it reads nothing it returns
   // nothing and the turn runs exactly as it did before.
   if (text && (chosen === 'taxi' || (!chosen && asksForACar(text)))) {
-    const ends = endsNote(text);
+    // The pins the shop is ALREADY holding, so an end they pinned a message
+    // ago is not reported as an end they never named. The pin machinery was
+    // sound; this module was asking it with a null pin every time.
+    const held = repo.getParcelDraft(msg.phone);
+    const ends = endsNote(text, {
+      from:
+        held.pickup && typeof held.pickup.latitude === 'number'
+          ? { latitude: held.pickup.latitude, longitude: held.pickup.longitude }
+          : null,
+      to:
+        held.destination && typeof held.destination.latitude === 'number'
+          ? { latitude: held.destination.latitude, longitude: held.destination.longitude }
+          : null,
+    });
     if (ends) {
       text = `${ends}
 

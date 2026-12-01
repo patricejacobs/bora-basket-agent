@@ -6573,6 +6573,75 @@ It never replies, never books, and decides nothing the tariff decides. The
 check that matters most is that it and `book_taxi` **cannot disagree about a
 place**, because they go through the same call.
 
+#### Three books, not two
+
+Reported within the hour: *"this agent dont seem to know the streets that
+well"*, and *"it apparently cannot place pinned location to an actual
+place"*. Both were right, and both were this module asking the wrong
+question.
+
+**The street book was never consulted.** `priceableEnd` reads the tariff and
+the landmark book; it does not read `data/streets.csv`. So the note said *"not
+a street the base knows"* about **1,832 streets sitting in a file**, and sent
+the agent off asking which area a street was in while the answer was already
+written down.
+
+One of them was worse than silent:
+
+```
+camp street   the street book:  Stabroek / Newburg / Lacytown / Alberttown / Cummingsburg
+              what it answered: Newburg
+```
+
+Camp Street runs through five wards. It is also the first two words of **`camp
+street prison`**, which stands in Newburg — so the *short-name rule* reached it
+first and answered one ward, confidently, for a street that runs through five.
+That is the fault the whole of chapter 8 was spent removing, reintroduced by
+the rule meant to make `giftland` work.
+
+So the street book is read **before** the short-name rule, and a street-shaped
+phrase the book does not hold is **unknown** rather than handed to a prefix.
+`streetKey` decides what counts as a street — the shop's own rule, which
+demands a street-type word, and the reason `street Thirst Park = Ruimveldt`
+was refused once.
+
+```
+harpy drive     -> East La Penitence        one ward, so an answer
+ogle street     -> Beterverwagting          one ward, so an answer
+regent street   -> asks: Lacytown / Stabroek / Bourda
+camp street     -> asks, and never the prison's ward
+```
+
+**And the pin was being thrown away.** The machinery was sound —
+`priceableEnd('', pin)` has always answered, within the 8 km tolerance — and
+this module was calling it with a **null pin every single time**. So somebody
+who shared their location and then typed "going to Diamond" was reported as
+having named no pickup, while the base held a coordinate placing them inside
+half a kilometre:
+
+```
+PICKUP: a location pin they have already shared, which the base places in
+Kitty — say the AREA back to them, never the coordinates, and do not ask for
+the pin again.
+DESTINATION: "diamond" — the tariff prices this as Diamond.
+THE FARE IS $1,800.
+```
+
+The pins come from the draft the shop is already holding, so an end pinned a
+message ago is not asked for again. A pin beyond the tolerance is still not a
+place — it is merely the closest the tariff comes, and a fare built on it
+would be invented.
+
+#### A test that broke nine others
+
+The first version of these checks called `repo.loadStreetsFromMap()` with no
+argument, which loaded **the real 1,832-row book into the test database** and
+broke nine checks further down that build their own small one. The rule is
+what is being tested, so the rule now gets its own fixture streets, every one
+prefixed `smoke ` — including a `smoke camp street` in three wards and a
+`smoke camp street prison` in one, which is the fault above reproduced in
+four rows.
+
 ### Picking the two ends
 
 Each end is asked with a **place picker** — a tappable list built from the
