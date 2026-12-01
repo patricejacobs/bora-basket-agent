@@ -4913,6 +4913,16 @@ section('Reading both ends out of what a passenger wrote');
         'crown street,Queenstown Georgetown,0.20',
         'crown dam,Parika,0.30',
         'schoonard street,Schoonord,0.20',
+        // And the four below, for the same reason: without these rows the
+        // override is never TEMPTED, so the charity tests further down would
+        // pass whether the rule existed or not. Copied from the real book.
+        'mckenzie street,Shieldstown,0.41',
+        'ballfield street,Grant 1803,0.05',
+        'ballfield street,Crabwood Creek,0.16',
+        'pattenson main road,Sophia,0.17',
+        'pattenson main road,Lahama Park,0.31',
+        'pattenson main road,Plaisance,1.20',
+        'plantation walk,Beterverwagting,0.89',
       ].join(String.fromCharCode(10)) + String.fromCharCode(10),
       'utf8',
     );
@@ -5016,6 +5026,74 @@ section('Reading both ends out of what a passenger wrote');
     check('a name matched exactly is not treated as a guess',
       (resolveEnd('republic') as { place?: string })?.place === 'Republic Park',
       JSON.stringify(resolveEnd('republic')));
+
+    /* --- charity is not evidence -------------------------------------- */
+
+    // Reported: "check the mckenzie one". The rule above was written asking
+    // only whether the tariff had GUESSED AT ALL, and that took $10,800 off
+    // MacKenzie — half of Linden, the second town in the country — and sent
+    // the passenger to Shieldstown on the West Coast Berbice, because
+    // `mckenzie street` is one residential street there.
+    //
+    // `allowance` gives every word of a name at least one letter of slack on
+    // top of the one per seven its length earns, so that a four-letter
+    // village can be misspelled at all. That floor is a CHARITY:
+    //
+    //     Tain        4 letters, earns 0, forgiven 1   a QUARTER of the name
+    //     MacKenzie   9 letters, earns 1, forgiven 1   a letter in nine
+    //
+    // So the question is not whether the tariff guessed but whether the guess
+    // needed a letter THE NAME'S OWN LENGTH DID NOT PAY FOR.
+    const { slackEarned, allowance, soundalike: asSound } = await import('./zones.ts');
+
+    check('a four-letter name earns no slack at all',
+      slackEarned('tain') === 0 && slackEarned('ros') === 0,
+      slackEarned('tain') + '/' + slackEarned('ros'));
+    check('though the floor still forgives it one, as it must',
+      allowance('tain') === 1, String(allowance('tain')));
+    check('and a nine-letter name earns its letter honestly',
+      slackEarned(asSound('MacKenzie')) === 1, asSound('MacKenzie'));
+    check('counted word by word and capped, exactly as the allowance is',
+      slackEarned('beterverwagting east coast demerara') === 3,
+      String(slackEarned('beterverwagting east coast demerara')));
+
+    // So MacKenzie keeps the fare. `mckenzie` is not a typo at all — it is
+    // how the town has been spelt since the mine.
+    check('a town missing one letter in nine is still the town',
+      (resolveEnd('mckenzie') as { place?: string })?.place === 'MacKenzie',
+      JSON.stringify(resolveEnd('mckenzie')));
+
+    // The worse of the two, and the one nobody reported: `ballfield street`
+    // is in Grant 1803 and Crabwood Creek at the far end of the Corentyne,
+    // so somebody who meant Belfield on the East Coast was quoted $17,900
+    // against $3,200 — fourteen thousand seven hundred dollars over.
+    check('and a village one letter out is not a street 85km up the Corentyne',
+      (resolveEnd('ballfield') as { place?: string })?.place === 'Belfield',
+      JSON.stringify(resolveEnd('ballfield')));
+
+    // Pattensen Main Road is the main road THROUGH Pattensen, which the map
+    // filed under three neighbouring wards — so the question this used to
+    // ask had no right answer in it.
+    check('and a road named after its own village settles there',
+      (resolveEnd('pattenson main road') as { place?: string })?.place ===
+        'Pattensen',
+      JSON.stringify(resolveEnd('pattenson main road')));
+
+    // It is the DISTANCE measured against the earned slack, not merely
+    // whether the name earned any. `plantain falk` to `plantation falk` is
+    // two letters out of a name that earned one, so one of the two was
+    // charity and the override still stands.
+    check('but a name two letters out when it earned one is still overridden',
+      (resolveEnd('plantation walk') as { place?: string })?.place ===
+        'Beterverwagting',
+      JSON.stringify(resolveEnd('plantation walk')));
+
+    // Bare `main` is deliberately NOT checked here. It would need a
+    // `main street` row in the fixture, the real book holds that street in
+    // ten wards, and the agent tests further down ask the base about Main
+    // Street expecting a QUESTION — a row here would answer it. The override
+    // firing is covered by `crown` above; Tain earning no slack is covered by
+    // `slackEarned('tain') === 0`.
 
     // The real landmark book back, so nothing after this reads a fixture.
     // The fixture STREETS are left in place deliberately: every one is

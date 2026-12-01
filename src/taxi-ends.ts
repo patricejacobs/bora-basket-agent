@@ -28,7 +28,7 @@
  * every path through here degrades into the old behaviour rather than into
  * a wrong answer.
  */
-import { findZone } from './zones.ts';
+import { findZone, slackEarned, soundalike } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
@@ -472,7 +472,7 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  *     nora   -> Dora, Linden highway   $4,500   (Nora Street, East La Penitence, $500)
  *     pope   -> Hope, East Coast       $2,800
  *
- * — thirty-two names in all, every one of them a street in the shop{Q}s own
+ * — thirty-two names in all, every one of them a street in the shop's own
  * street book, and every one of them priced as a village in another county.
  * Reported as "regent, main and 10th reach nothing"; main reached worse than
  * nothing.
@@ -480,15 +480,14 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  * MEASURED, because the tariff matcher is the wrong place to fix this. A
  * first-letter rule in `findZone` was tried and made things worse: the right
  * answer got rejected and a worse one took its place, so wrong answers across
- * every single-keystroke slip went from 36 to 326. The matcher{Q}s slack is
+ * every single-keystroke slip went from 36 to 326. The matcher's slack is
  * right for villages; what is wrong is asking it about a street at all.
  *
  * So nothing in the tariff moves. This asks three questions of the answer it
  * already gave, and only overrides when all three say so:
  *
- *   1. Was it a SPELLING guess — `distance > 0`? A name reached by matching
- *      a word of it exactly is not a guess: `republic` is Republic Park and
- *      people do call it that.
+ *   1. Did the match need a letter the NAME'S OWN LENGTH DID NOT PAY FOR?
+ *      See below — this is the question that was wrong the first time.
  *   2. Is the tariff what answered, rather than a landmark that happened to
  *      settle the same end?
  *   3. Does the STREET BOOK hold these exact words — bare, as `regent` holds
@@ -499,18 +498,60 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  * tariff guessed. `schoonard street` stands in Schoonord, so `schoonard` ->
  * Schoonord is harmless and is left alone.
  *
- * WHAT IT COSTS. `mckenzie` -> MacKenzie becomes Shieldstown, $10,200 against
- * $10,800, because `mckenzie street` is written down in Shieldstown and the
- * town of MacKenzie is a hundred metres of spelling away. Six hundred dollars
- * on one name, against twelve thousand on main and high.
+ * CHARITY IS NOT EVIDENCE, and getting that wrong is what made this rule take
+ * $10,800 off MacKenzie. Reported as "check the mckenzie one".
+ *
+ * `allowance` gives every word of a tariff name at least one letter of slack,
+ * on top of the one per seven its length earns. Without that floor a
+ * four-letter village could never be misspelled at all and `Hope` would have
+ * to be typed perfectly. But the floor is a charity:
+ *
+ *     Tain        4 letters, earns 0, forgiven 1   a QUARTER of the name
+ *     MacKenzie   9 letters, earns 1, forgiven 1   a letter in nine
+ *
+ * `main` -> Tain is the charity spending itself. `mckenzie` -> MacKenzie is a
+ * nine-letter name missing a letter, which is what the slack is FOR — and
+ * MacKenzie is half of Linden, the second town in the country, while
+ * `mckenzie street` is one residential street in Shieldstown on the West
+ * Coast Berbice. The first version of this rule asked only whether the tariff
+ * had guessed at all, so it sent that passenger to the wrong county.
+ *
+ * So the first question is `distance > slackEarned(target)`: the match must
+ * stand on the slack the name earned, and the floor cannot carry it. Measured
+ * over every bare form and every key in the street book — 44 names reach this
+ * rule, 40 still override, and the 4 handed back to the tariff are:
+ *
+ *     ballfield            Grant 1803 $17,900  ->  Belfield       $3,200
+ *     mckenzie             Shieldstown $10,200 ->  MacKenzie     $10,800
+ *     pattenson main       asked which of 3    ->  Pattensen        $800
+ *     pattenson main road  asked which of 3    ->  Pattensen        $800
+ *
+ * `ballfield` is the worse of the two: `ballfield street` is in Grant 1803 and
+ * Crabwood Creek at the far end of the Corentyne, so somebody who meant
+ * Belfield on the East Coast was quoted $14,700 over. And Pattensen Main Road
+ * is the main road through Pattensen, which the map filed under three
+ * neighbouring wards — so the question it asked had no right answer in it.
+ *
+ * It is the DISTANCE against the earned slack and not merely whether the name
+ * earned any, because `plantation walk` -> Plantain Walk is two letters out of
+ * a name that earned one. One of those two was charity, so it is still
+ * overridden to Beterverwagting.
+ *
+ * NOTHING IS LEFT COSTING ANYTHING, which is why `johns dam` is the only entry
+ * under what it costs: it now asks instead of answering John $12,600, because
+ * the book holds `johns dam road` and not `johns dam`.
  */
 function aStreetTheTariffMisread(words: string, answered: string): boolean {
   const zone = findZone(words);
-  if (zone.kind !== 'found' || zone.match.distance === 0) return false;
+  if (zone.kind !== 'found') return false;
   if (zone.match.place !== answered) return false;
 
+  // `soundalike` because that is the form `findZone` measured the distance
+  // against, and a name can change length on the way through it.
+  if (zone.match.distance <= slackEarned(soundalike(answered))) return false;
+
   // The book holds the words exactly when `nearestKnownStreet` hands back
-  // the very key that was typed. Anything else is the street book{Q}s OWN near
+  // the very key that was typed. Anything else is the street book's OWN near
   // match, and two matchers guessing at once is not an improvement.
   const typed = streetKey(words);
   const exact = typed !== '' && streetAsFiled(words) === typed;
@@ -644,7 +685,7 @@ const BUILDINGS_TO_BE_A_KIND = 3;
  * word is a kind of building and not a street.
  *
  * `hospital` is the last word of twenty landmarks — Davis Memorial, Balwant
- * Singh{Q}s, St Joseph Mercy. So a passenger who writes "hospital" and nothing
+ * Singh's, St Joseph Mercy. So a passenger who writes "hospital" and nothing
  * else probably means a hospital, and "Hospital Road or Hospital Street?" is
  * a misleading question however politely it is asked.
  *

@@ -6984,11 +6984,82 @@ bare names answered    790               776
    never heard of       71                11
 ```
 
-Two left: `mckenzie -> MacKenzie` becomes Shieldstown, $10,200 against
-$10,800, because `mckenzie street` is written down in Shieldstown and the
-town of MacKenzie is one letter away — $600 on one name, against $12,000 on
-main and high. And `johns dam` now asks instead of answering John $12,600,
-because the book holds `johns dam road` and not `johns dam`.
+One left: `johns dam` now asks instead of answering John $12,600, because
+the book holds `johns dam road` and not `johns dam`.
+
+#### Charity is not evidence
+
+Reported: *"check the mckenzie one"* — the one thing the section above said
+the rule cost, and it cost more than it said.
+
+`mckenzie -> MacKenzie $10,800` had become **Shieldstown $10,200**, written up
+as $600 on one name. It is not $600. **MacKenzie is half of Linden**, the
+second town in the country; `mckenzie street` is one residential street in
+Shieldstown on the West Coast Berbice, a different county up a different
+river. The $600 is the only part of that a fare table can see.
+
+And `mckenzie` is not a misspelling at all. It is how the town has been
+written since the mine.
+
+**The question above was the wrong question.** It asked whether the tariff had
+guessed *at all*. What it should have asked is whether the guess needed a
+letter **the name's own length did not pay for**.
+
+`allowance` gives every word of a name at least one letter of slack on top of
+the one per seven its length earns, because without that floor a four-letter
+village could never be misspelled at all and `Hope` would have to be typed
+perfectly. The floor is a **charity**:
+
+```
+Tain        4 letters, earns 0, forgiven 1      a QUARTER of the name
+MacKenzie   9 letters, earns 1, forgiven 1      a letter in nine
+```
+
+`main -> Tain` is the charity spending itself. `mckenzie -> MacKenzie` is a
+nine-letter name missing a letter, which is what the slack is **for**.
+
+Charity is enough to price a village nobody else is claiming. It is not
+enough to outrank a street the shop has written down. So `slackEarned` is
+`allowance` without the floor — the same `LETTERS_PER_SLIP` constant, named so
+two sevens cannot drift apart — and the test is
+`distance > slackEarned(target)`.
+
+Measured over every bare form and every key in the street book. **44 names
+reach this rule, 40 still override**, and all four handed back to the tariff
+are ones the tariff had right:
+
+```
+ballfield            Grant 1803 $17,900   ->  Belfield       $3,200
+mckenzie             Shieldstown $10,200  ->  MacKenzie     $10,800
+pattenson main       asked which of three ->  Pattensen        $800
+pattenson main road  asked which of three ->  Pattensen        $800
+```
+
+**`ballfield` is the worse one, and nobody reported it.** `ballfield street`
+stands in Grant 1803 and Crabwood Creek at the far end of the Corentyne, so a
+passenger who meant Belfield on the East Coast was quoted **$17,900 against
+$3,200 — fourteen thousand seven hundred dollars over**. And Pattensen Main
+Road is the main road *through* Pattensen, which the map filed under three
+neighbouring wards — so the question it asked had no right answer in it.
+
+It is the **distance measured against the earned slack**, not merely whether
+the name earned any. `plantation walk -> Plantain Walk` is two letters out of
+a name that earned one, so one of the two was charity and it is still
+overridden to Beterverwagting $1,200.
+
+```
+                       BEFORE            AFTER
+bare names answered    776               777
+   asked which ward     82                81
+   asked which street   69                69
+   never heard of       11                11
+```
+
+Nothing is left costing anything but `johns dam`. The three behaviour checks
+for this were run against the old rule first and all three failed, which is
+the only reason to believe they test anything: without the street rows in
+the fixture the override is never **tempted**, and a test that is never
+tempted passes whether the rule exists or not.
 
 #### Understanding something is not remembering it
 

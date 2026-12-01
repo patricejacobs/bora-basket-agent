@@ -484,9 +484,41 @@ function namesSomething(word: string): boolean {
  * question costs a message, a wrong village costs the difference between $700
  * and $4,800 and nobody notices until the car arrives.
  */
+/**
+ * A letter of slack per this many letters of the name.
+ *
+ * Named because `allowance` and `slackEarned` below both have to count in the
+ * same units, and two sevens that must agree is two sevens that can drift.
+ */
+const LETTERS_PER_SLIP = 7;
+
+/**
+ * The slack the name EARNED BY ITS OWN LENGTH, without the floor of one a word
+ * that `allowance` adds on top.
+ *
+ * `allowance` gives every word at least one letter, because without it a
+ * four-letter village could never be misspelled at all and `Hope` would have
+ * to be typed perfectly. That floor is a CHARITY, not a measurement: `Tain` is
+ * four letters and earns nothing, so the letter it is forgiven is a quarter of
+ * the whole name.
+ *
+ * Charity is enough to price a village nobody else is claiming. It is not
+ * enough to outrank a street the shop has written down — which is the one
+ * place this is read, in `aStreetTheTariffMisread`.
+ */
+export function slackEarned(name: string): number {
+  const perWord = name
+    .split(' ')
+    .reduce((sum, word) => sum + Math.floor(word.length / LETTERS_PER_SLIP), 0);
+  return Math.min(3, perWord);
+}
+
 export function allowance(name: string): number {
   // A letter of slack per seven, counted WORD BY WORD and never less than one
   // a word, up to three for the whole name.
+  //
+  // The floor is what `slackEarned` above leaves out, and the difference
+  // between them is what tells a misspelling from a charity.
   //
   // Per word rather than over the whole string, because a budget spent on one
   // word is a different word. "Meadow Bank" is eleven characters and used to
@@ -506,7 +538,10 @@ export function allowance(name: string): number {
   // already flattened the spellings people genuinely disagree about.
   const perWord = name
     .split(' ')
-    .reduce((sum, word) => sum + Math.max(1, Math.floor(word.length / 7)), 0);
+    .reduce(
+      (sum, word) => sum + Math.max(1, Math.floor(word.length / LETTERS_PER_SLIP)),
+      0,
+    );
   return Math.min(3, perWord);
 }
 
