@@ -7975,8 +7975,12 @@ section('What a delivery costs, by where it goes');
     'Nando Gardens',
     'New Haven',
     'Newburg',
-    'Plantain Walk',
-    'Plastic City',
+    // Plantain Walk and Plastic City were in this list and are not any more.
+    // They were never in the city: they stand a few hundred metres from
+    // Vreed-en-Hoop on the far bank of the Demerara, and the flat $500 city
+    // fare undercut every neighbour in that cluster by about $2,400. Banded
+    // with Vreed-en-Hoop on Patrice's word; checked for in the landmark
+    // section instead, where their new fare and their reach are both pinned.
     'Roxanne Burnham Gardens',
     'Stevedor & Postal Scheme',
     'Yarrow Dam',
@@ -9135,6 +9139,45 @@ section('What a delivery costs, by where it goes');
         areasForLandmark(name).length > 0,
         JSON.stringify(areasForLandmark(name)));
     }
+
+    /* --- two localities moved across the river, and their reach ------ */
+
+    // Plantain Walk and Plastic City sat in the GEORGETOWN block at $500, the
+    // flat city fare, a few hundred metres from Vreed-en-Hoop on the far bank.
+    // Banded with Vreed-en-Hoop at $2,900 on Patrice's word.
+    //
+    // Moved SECTION and not merely given a new band, because the heading is
+    // the corridor and the band is only a label — and the proof that it
+    // really moved is the fare FROM the west bank, which is now a local hop.
+    const { fareBetween: fare } = await import('./zones.ts');
+    for (const place of ['Plastic City', 'Plantain Walk']) {
+      check(`${place} is priced over the bridge from town`,
+        fare('Stabroek', place)?.fee === 2900, JSON.stringify(fare('Stabroek', place)));
+      check(`and is a local hop from Vreed-en-Hoop`,
+        fare('Vreed-en-Hoop', place)?.fee === 500, JSON.stringify(fare('Vreed-en-Hoop', place)));
+      // Parika is on the same trunk now, so the fare is a difference and not
+      // a sum through Georgetown. It was $5,000.
+      check(`and ${place} from Parika is a difference along one trunk`,
+        fare('Parika', place)?.fee === 3400, JSON.stringify(fare('Parika', place)));
+    }
+
+    // AND THE REACH, which the move broke and which is the reason this has a
+    // test. Off the Georgetown corridor they took the COAST reach of three
+    // kilometres, and from that bank three kilometres crosses the Demerara
+    // into a city whose markers are 370 metres apart. They claimed the
+    // Government Technical Institute on Woolford Avenue at 2.95 km — a ten
+    // kilometre drive by the harbour bridge — which put the name in two
+    // villages and cost it its fare entirely.
+    check('a west bank marker does not reach across the river for a city landmark',
+      placeOfLandmark('Government Technical Institute') === 'Eve Leary',
+      String(placeOfLandmark('Government Technical Institute')));
+    // What they legitimately hold is all within 0.63 km, so the kilometre
+    // keeps every one of it.
+    check('but it still holds what is actually beside it',
+      placeOfLandmark('Vreed-en-Hoop Masjid') === 'Plantain Walk' &&
+        placeOfLandmark('St Swithins Anglican Church') === 'Plastic City',
+      [placeOfLandmark('Vreed-en-Hoop Masjid'),
+        placeOfLandmark('St Swithins Anglican Church')].join(' / '));
   }
 
   /* --- a pin that arrives after the booking -------------------------- */
@@ -9604,7 +9647,10 @@ section('What a delivery costs, by where it goes');
   // word off those leaves nothing at all. They are answered as themselves.
   check('a ward named after its avenue is still a ward',
     fee('Lot 12 Laing Avenue') === 'Laing Avenue=500', fee('Lot 12 Laing Avenue'));
-  check('and one named after a walk', fee('Plantain Walk') === 'Plantain Walk=500',
+  // $2,900 rather than the $500 this read for a long time: Plantain Walk is
+  // on the west bank, not in the city. The POINT of the check is untouched —
+  // stripping `Walk` as a road word would leave nothing at all to price.
+  check('and one named after a walk', fee('Plantain Walk') === 'Plantain Walk=2900',
     fee('Plantain Walk'));
   // `dam` and `walk` are left out of the road words for that reason: in
   // Guyana both are part of a name far more often than a kind of road.

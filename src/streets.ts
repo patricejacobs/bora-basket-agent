@@ -421,9 +421,46 @@ const inNewAmsterdam = new Set([
   'West Canje',
 ]);
 
-/** Three reaches, each measured against the place it is for. */
+/**
+ * The two localities directly opposite the city, which need a reach that
+ * does not cross the Demerara.
+ *
+ * Plantain Walk and Plastic City sat in the Georgetown block at $500 — the
+ * flat city fare — while standing a few hundred metres from Vreed-en-Hoop on
+ * the far side of the river. Banded with Vreed-en-Hoop at $2,900 on Patrice's
+ * word, which moved them off the Georgetown corridor, which took them out of
+ * `inGeorgetown` above, which handed them the COAST reach of three
+ * kilometres. From that bank, three kilometres reaches across the water into
+ * a city whose markers are 370 metres apart.
+ *
+ * It claimed two Georgetown landmarks immediately: the `Government Technical
+ * Institute` on Woolford Avenue at 2.95 km, and the `Georgetown Sea Wall`.
+ * Both had been refused before as outside every marker's reach, and both are
+ * a ten-kilometre drive away by the harbour bridge.
+ *
+ * Measured, the way Georgetown's 600 metres and Linden's 1.5 km were. The
+ * markers in this cluster sit **0.34 to 0.96 km** apart — Plastic City is
+ * 0.34 km from Vreed-en-Hoop, Plantain Walk 0.61 km — which is ward spacing
+ * and not village spacing. And every landmark these two legitimately hold is
+ * within **0.63 km**: the college, the masjid, the police station, the post
+ * office, the ferry terminal, St Swithin's. A kilometre keeps all eleven and
+ * drops only the two from across the river.
+ *
+ * TWO NAMES AND NOT THE WHOLE CLUSTER, deliberately. Vreed-en-Hoop and its
+ * neighbours have had the coast reach all along and still do; this is not a
+ * judgement that they should keep it — the same 0.34-0.96 km measurement
+ * argues they should not, and Vreed-en-Hoop's own three kilometres reaches
+ * the same sea wall. It is only that nothing changed for them today, and a
+ * reach change for ten places is a measurement pass of its own rather than
+ * a repair bolted onto a price edit.
+ */
+const OPPOSITE_THE_CITY = new Set(['Plantain Walk', 'Plastic City']);
+const ACROSS_THE_RIVER_KM = 1;
+
+/** Four reaches, each measured against the place it is for. */
 const reachFor = (place: string): number => {
   if (inGeorgetown.has(place)) return GEORGETOWN_KM;
+  if (OPPOSITE_THE_CITY.has(place)) return ACROSS_THE_RIVER_KM;
   if (inLinden.has(place) || inNewAmsterdam.has(place)) return LINDEN_KM;
   return COAST_KM;
 };

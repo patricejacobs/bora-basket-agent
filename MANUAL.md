@@ -1694,6 +1694,97 @@ has a Turkeyen campus *and* a West Demerara one, and both are on the map.
 `Splashmins Resort` and `Umbrella Creek` are up the Linden highway past the
 last priced marker.
 
+#### Two localities that were never in the city
+
+Checking whether the Cyril Potter College really has a West Demerara campus
+turned up a price, not a village. It does have one — eighteen in-service
+satellite centres, and the Vreed-en-Hoop centre got a new building in
+November 2022 — and the map node for it is 0.17 km from the Region 3
+Regional Democratic Council compound, which is where the college says that
+centre is. So the shop asking *which campus* is correct.
+
+But the node is **0.29 km from Plastic City and 0.37 km from Vreed-en-Hoop**,
+and those two were $2,400 apart:
+
+```
+0.29 km  Plastic City       $500     <- filed under Georgetown
+0.37 km  Vreed-en-Hoop    $2,900
+0.55 km  Plantain Walk      $500     <- filed under Georgetown
+1.33 km  Klien Pouderoyen $2,500
+1.79 km  Malgre Tout      $2,800
+2.27 km  Versailles       $2,800
+```
+
+Eighty metres of difference in which marker was nearest decided $2,400 of
+fare. `Plantain Walk` and `Plastic City` sat in the **Georgetown block** at
+the flat $500 city fare while standing on the far bank of the Demerara, where
+the bridge is inside every neighbour's fee. There is exactly one map node for
+each name and both are on the west bank; no Georgetown-side node of either
+name exists.
+
+**Banded with Vreed-en-Hoop at $2,900 on Patrice's word.** A price is the
+shop's to set, not the importer's — everything else in this file's recent
+history is *which village a thing is in*, and this is the one entry that is a
+figure.
+
+Moved into that **section**, not merely given a new band, because the heading
+is the corridor and the band is only a label. The proof it really moved is
+the fare *from* the west bank:
+
+```
+Stabroek      -> Plastic City    $500  ->  $2,900    over the bridge
+Vreed-en-Hoop -> Plastic City  $2,900  ->    $500    a local hop
+Parika        -> Plastic City  $5,000  ->  $3,400    one trunk, so a difference
+Diamond       -> Plastic City  $1,800  ->  $4,200    two trunks, so a sum
+```
+
+#### And the reach it broke on the way
+
+Off the Georgetown corridor they left `inGeorgetown`, which handed them the
+**coast reach of three kilometres** — and from that bank three kilometres
+crosses the river into a city whose markers are 370 metres apart. They
+claimed two Georgetown landmarks immediately: the **Government Technical
+Institute** on Woolford Avenue at 2.95 km, and the **Georgetown Sea Wall**.
+Both had been refused before as outside every marker's reach, and both are a
+ten-kilometre drive away over the harbour bridge. Worse, it put the Institute
+in two villages, which cost it its fare entirely.
+
+Measured the way Georgetown's 600 metres and Linden's 1.5 km were: the
+markers in that cluster sit **0.34 to 0.96 km** apart, which is ward spacing,
+and every landmark these two legitimately hold is within **0.63 km** — the
+college, the masjid, the police station, the post office, the ferry terminal,
+St Swithin's. So `ACROSS_THE_RIVER_KM = 1` keeps all eleven and drops only
+the two from the far bank.
+
+**Two names and not the whole cluster, deliberately.** The same measurement
+argues Vreed-en-Hoop and its neighbours should not have three kilometres
+either, and Vreed-en-Hoop's own reach touches the same sea wall. But nothing
+changed for them today, and a reach change for ten places is a measurement
+pass of its own rather than a repair bolted onto a price edit. It is written
+down here as open.
+
+#### How the side effect was caught
+
+By a **probe**: every answer the tariff gives, to a file, before and after.
+
+```powershell
+node scripts/tariff-probe.mjs before.txt   # 4,189 answers: every fee, 2,574 trips, 1,233 landmarks
+# ... edit the tariff, npm run streets ...
+node scripts/tariff-probe.mjs after.txt
+diff before.txt after.txt
+```
+
+The first diff showed the four intended changes **and** the two stolen
+Georgetown landmarks. After the reach fix it showed 32 changed lines, every
+one of them about Plantain Walk or Plastic City and nothing else.
+
+This is the discipline that was described in this file as having been done by
+hand once — *"1,217 probes over every address the tariff already answers were
+run before and after adding these, and not one answer changed"* — and it had
+never been written down as a script. Moving Free and Easy's band while its
+row sat under the West Bank heading is the same class of fault, and that one
+was caught by the suite only because a test happened to exist.
+
 #### A comma in the name, which cost six rows in silence
 
 `Ministry of Health, Guyana` has a comma in it. The importer wrote the row

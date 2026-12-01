@@ -50,8 +50,6 @@ Lodge Housing Scheme,Georgetown,500
 Nando Gardens,Georgetown,500
 New Haven,Georgetown,500
 Newburg,Georgetown,500
-Plantain Walk,Georgetown,500
-Plastic City,Georgetown,500
 Roxanne Burnham Gardens,Georgetown,500
 Stevedor & Postal Scheme,Georgetown,500
 Yarrow Dam,Georgetown,500
@@ -202,6 +200,30 @@ Moblissa,Highway,5000
 # ------------------------------- West Bank Demerara, over the bridge and south
 Resource West Bank,West Bank,3000
 Vreed-en-Hoop,West Bank,2900
+# Two localities that sat in the GEORGETOWN block at $500, which is the flat
+# city fare, while standing a few hundred metres from Vreed-en-Hoop on the
+# far side of the Demerara. Every neighbour in that cluster is $2,500-$3,000
+# because the bridge is inside every west-side fee, and these two undercut
+# all of them by about $2,400.
+#
+# Found by checking whether the Cyril Potter College of Education really has
+# a West Demerara campus. It does - eighteen in-service satellite centres,
+# and the Vreed-en-Hoop one got a new building in November 2022 - and the map
+# node for it is 0.17 km from the Region 3 Regional Democratic Council
+# compound, which is where the college says that centre is. But the node is
+# 0.29 km from Plastic City and 0.37 km from Vreed-en-Hoop, so eighty metres
+# of difference in which marker was nearest decided $2,400 of fare.
+#
+# They are moved into this SECTION and not merely given a new band, because
+# the heading is the corridor and the band is only a label. Changing Free and
+# Easy's band while its row sat under the West Bank heading sent
+# Vreed-en-Hoop -> Parika from $3,400 to $4,000.
+#
+# Banded with Vreed-en-Hoop on Patrice's word, which is also how the
+# hand-written part of this file has always banded: the fare of the nearest
+# already-priced village on the same stretch.
+Plantain Walk,West Bank,2900
+Plastic City,West Bank,2900
 Pouderoyen,West Bank,3000
 Klien Pouderoyen,West Bank near,2500
 Malgre Tout,West Bank near,2800
