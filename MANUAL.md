@@ -7036,30 +7036,118 @@ pattenson main road  asked which of three ->  Pattensen        $800
 ```
 
 **`ballfield` is the worse one, and nobody reported it.** `ballfield street`
-stands in Grant 1803 and Crabwood Creek at the far end of the Corentyne, so a
-passenger who meant Belfield on the East Coast was quoted **$17,900 against
-$3,200 — fourteen thousand seven hundred dollars over**. And Pattensen Main
-Road is the main road *through* Pattensen, which the map filed under three
-neighbouring wards — so the question it asked had no right answer in it.
+is five ways around 5.84N 57.15W at the far end of the Corentyne, so a
+passenger who meant Belfield on the East Coast — 130 km away — was quoted
+**$17,900 against $3,200. Fourteen thousand seven hundred dollars over.**
 
 It is the **distance measured against the earned slack**, not merely whether
 the name earned any. `plantation walk -> Plantain Walk` is two letters out of
 a name that earned one, so one of the two was charity and it is still
 overridden to Beterverwagting $1,200.
 
+The three behaviour checks for this were run against the old rule first and
+all three failed, which is the only reason to believe they test anything:
+without the street rows in the fixture the override is never **tempted**, and
+a test that is never tempted passes whether the rule exists or not.
+
+#### A word of a name is not the name
+
+Reported: *"check the ballfield and pattenson ones"*. Two of the four above
+were checked and one of them was wrong.
+
+**Pattensen Main Road is not the main road through Pattensen.** The map says
+so plainly:
+
+```
+Pattenson Main Road    27 ways, 6.7925N to 6.8092N along 58.125W
+Pattensen              relation 11212241, 6.81727N 58.11944W
+```
+
+The road runs through **Sophia**, whose marker it passes 0.17 km from.
+Pattensen the village is one to three kilometres off its northern end. And
+OSM spells the road `Pattenson` with an **o** while the village is
+`Pattensen` with an **e** — which is the spelling the shop's tariff carries.
+So somebody who types `pattenson main road` has written **the street's exact
+name**, and the one-letter resemblance between the two is a coincidence of
+spelling, not a typo.
+
+What gives it away without knowing any of that geography: **the tariff
+matched one word of the three.** `findZone` already refuses a near spelling
+when what is left over could itself be a place — but `main` and `road` name
+nothing, so nothing stopped it.
+
+#### And that rule alone is worse than the one it fixes
+
+Asked of *every* match rather than only of spelling guesses, "did it account
+for everything typed" moves **63** names, and most of them it moves are right
+where they are:
+
+```
+enmore estate         Enmore $2,200      ->  Haslington $2,800
+tain koker            Tain $12,500       ->  Miss Phoebe $12,500
+ogle airstrip         Ogle $1,000        ->  Goedverwagting $1,000
+vreed-en-hoop street  Vreed-en-Hoop      ->  Plastic City
+vryheid's lust road   Vryheid's Lust     ->  Better Hope
+```
+
+Enmore Estate is in Enmore. Tain Koker is in Tain. Ogle Airstrip is in Ogle.
+**A street named after the village it runs through** is the commonest kind of
+street name in Guyana, and it is this same family of names that killed the
+first version of this whole rule, two sections up. They reach their village
+at `distance 0` — the words typed, exactly — and a name typed exactly is not
+a guess however much else is in the phrase.
+
+So the word count is asked **only of a spelling guess**. Measured that way it
+moves two names, and they are the two:
+
 ```
                        BEFORE            AFTER
-bare names answered    776               777
-   asked which ward     82                81
+bare names answered    777               776
+   asked which ward     81                82
    asked which street   69                69
    never heard of       11                11
 ```
 
-Nothing is left costing anything but `johns dam`. The three behaviour checks
-for this were run against the old rule first and all three failed, which is
-the only reason to believe they test anything: without the street rows in
-the fixture the override is never **tempted**, and a test that is never
-tempted passes whether the rule exists or not.
+#### What the 63 did show, and what is not fixed
+
+The same fault exists at `distance 0`, where no spelling rule can see it,
+and it costs more than anything in this module:
+
+```
+john smith           New Haven $500        priced as John            $12,600
+spring view avenue   Festival City $500    priced as Spring Garden   $17,000
+diamond new scheme   Great Diamond $1,800  priced as New Scheme      $17,200
+rupert craig         the East Coast highway  priced as Craig, East Bank
+```
+
+Every one is a street whose name **happens to contain** a village, matched on
+that word exactly. Written down rather than guessed at, because the lesson
+above is that this rule cannot be the one to fix them.
+
+#### And bare `ballfield` is a judgement, not a measurement
+
+In Guyana a ball field is a playing field, and the map holds plenty of them:
+
+```
+Ball Field                     6.79472, -58.15086   Georgetown
+Plaisance Ball Field           6.82072, -58.09324
+Plaisance Community Ball Field 6.82141, -58.09439
+Stanleytown Ballfield          6.73086, -58.20542
+Belfield Ground                6.74847, -57.96330
+To ball field                  (a node, pointing)
+```
+
+**None of them reached the landmark book**, because that book was read off
+amenity kinds and these are pitches and named ways. So the shop cannot yet
+know that `ballfield` names a *kind of place* the way it knows `hospital`
+does, and until it can, the only question is which silent guess is the
+smaller error: Belfield is 23 km out at $3,200, Grant 1803 is 160 km out at
+$17,900, and there is a ball field in Belfield.
+
+One more thing the shop does not know: `ball field` **with a space** is a
+different street. `ball field street` stands in Stanleytown Canje at $11,200,
+so `ballfield` and `ball field` are $8,000 apart on a space. Both are left as
+they are.
 
 #### Understanding something is not remembering it
 

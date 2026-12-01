@@ -4923,6 +4923,11 @@ section('Reading both ends out of what a passenger wrote');
         'pattenson main road,Lahama Park,0.31',
         'pattenson main road,Plaisance,1.20',
         'plantation walk,Beterverwagting,0.89',
+        // A street named after the village it runs through, which is the
+        // commonest kind of street name in Guyana and the family that killed
+        // the first version of this rule. Enmore Estate IS in Enmore.
+        'enmore estate road,Haslington,0.34',
+        'enmore estate road,Foulis,0.89',
       ].join(String.fromCharCode(10)) + String.fromCharCode(10),
       'utf8',
     );
@@ -5071,13 +5076,43 @@ section('Reading both ends out of what a passenger wrote');
       (resolveEnd('ballfield') as { place?: string })?.place === 'Belfield',
       JSON.stringify(resolveEnd('ballfield')));
 
-    // Pattensen Main Road is the main road THROUGH Pattensen, which the map
-    // filed under three neighbouring wards — so the question this used to
-    // ask had no right answer in it.
-    check('and a road named after its own village settles there',
-      (resolveEnd('pattenson main road') as { place?: string })?.place ===
-        'Pattensen',
+    /* --- a word of a name is not the name ---------------------------- */
+
+    // Reported: "check the ballfield and pattenson ones". The rule above had
+    // handed `pattenson main road` to Pattensen $800 on the claim that it is
+    // the main road through Pattensen. IT IS NOT. The map holds 27 ways
+    // named `Pattenson Main Road` running 6.7925N to 6.8092N along 58.125W,
+    // and Pattensen the village as relation 11212241 at 6.81727N 58.11944W —
+    // one to three kilometres off the road's northern end. The road runs
+    // through SOPHIA, 0.17km from its marker.
+    //
+    // OSM spells the road `Pattenson` with an O and the village `Pattensen`
+    // with an E, and the shop's tariff carries the village. So somebody who
+    // types `pattenson main road` has written the street's EXACT NAME, and
+    // the one-letter resemblance is a coincidence of spelling.
+    //
+    // What gives it away without any of that geography: the tariff matched
+    // ONE word of the three.
+    check('a guess that explains one word of three loses to a book that explains all of them',
+      resolveEnd('pattenson main road')?.kind === 'which',
       JSON.stringify(resolveEnd('pattenson main road')));
+    check('and so does the same name with the street-type word left off',
+      resolveEnd('pattenson main')?.kind === 'which',
+      JSON.stringify(resolveEnd('pattenson main')));
+
+    // BUT THAT QUESTION IS ONLY ASKED OF A SPELLING GUESS, and the reason is
+    // this name. Asked of every match, "did it account for everything
+    // typed" moves 63 names and most of them are right where they are:
+    // `enmore estate` -> Haslington, `tain koker` -> Miss Phoebe,
+    // `ogle airstrip` -> Goedverwagting, `vreed-en-hoop street` ->
+    // Plastic City. A street named after the village it runs through is the
+    // commonest kind of street name in Guyana, and it is the family that
+    // killed the first version of this whole rule. They reach their village
+    // at `distance 0` — the words typed, exactly — and a name typed exactly
+    // is not a guess however much else is in the phrase.
+    check('a village whose name was typed keeps its street, whatever else was typed with it',
+      (resolveEnd('enmore estate') as { place?: string })?.place === 'Enmore',
+      JSON.stringify(resolveEnd('enmore estate')));
 
     // It is the DISTANCE measured against the earned slack, not merely
     // whether the name earned any. `plantain falk` to `plantation falk` is

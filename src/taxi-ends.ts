@@ -486,8 +486,9 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  * So nothing in the tariff moves. This asks three questions of the answer it
  * already gave, and only overrides when all three say so:
  *
- *   1. Did the match need a letter the NAME'S OWN LENGTH DID NOT PAY FOR?
- *      See below — this is the question that was wrong the first time.
+ *   1. Was it a SPELLING guess — `distance > 0`? AND did that guess need a
+ *      letter the NAME'S OWN LENGTH DID NOT PAY FOR, or ACCOUNT FOR LESS
+ *      THAN WAS TYPED? Every part of this was wrong once; see below.
  *   2. Is the tariff what answered, rather than a landmark that happened to
  *      settle the same end?
  *   3. Does the STREET BOOK hold these exact words — bare, as `regent` holds
@@ -526,29 +527,113 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  *     pattenson main       asked which of 3    ->  Pattensen        $800
  *     pattenson main road  asked which of 3    ->  Pattensen        $800
  *
- * `ballfield` is the worse of the two: `ballfield street` is in Grant 1803 and
- * Crabwood Creek at the far end of the Corentyne, so somebody who meant
- * Belfield on the East Coast was quoted $14,700 over. And Pattensen Main Road
- * is the main road through Pattensen, which the map filed under three
- * neighbouring wards — so the question it asked had no right answer in it.
+ * `ballfield` is the worse of the two: `ballfield street` is five ways around
+ * 5.84N 57.15W, at the far end of the Corentyne, so somebody who meant
+ * Belfield on the East Coast — 130km away and $3,200 — was quoted $17,900.
  *
  * It is the DISTANCE against the earned slack and not merely whether the name
  * earned any, because `plantation walk` -> Plantain Walk is two letters out of
  * a name that earned one. One of those two was charity, so it is still
  * overridden to Beterverwagting.
  *
- * NOTHING IS LEFT COSTING ANYTHING, which is why `johns dam` is the only entry
- * under what it costs: it now asks instead of answering John $12,600, because
+ * A WORD OF A NAME IS NOT THE NAME, which is the other half, and the other
+ * thing this had wrong. Reported: "check the ballfield and pattenson ones".
+ *
+ * `pattenson main road` was handed to Pattensen $800 on the claim that it is
+ * the main road through Pattensen. IT IS NOT, and the map says so plainly:
+ *
+ *     Pattenson Main Road   27 ways, 6.7925N to 6.8092N along 58.125W
+ *     Pattensen             relation 11212241, 6.81727N 58.11944W
+ *
+ * — the road runs through SOPHIA, whose marker it passes 0.17km from, and
+ * Pattensen the village is one to three kilometres off its northern end.
+ * OSM spells the road `Pattenson` with an O and the village `Pattensen` with
+ * an E, the shop's tariff carries the village, and somebody who types
+ * `pattenson main road` has written THE STREET'S EXACT NAME. The one-letter
+ * resemblance between the two is a coincidence of spelling, not a typo.
+ *
+ * What gives it away without knowing any of that geography: the tariff
+ * matched ONE word of the three. `findZone` already refuses a near spelling
+ * when what is left over could itself be a place — but `main` and `road`
+ * name nothing, so nothing stopped it. A guess that explains a third of what
+ * somebody wrote does not outrank a book that explains all of it.
+ *
+ * AND THAT ALONE IS A WORSE RULE THAN THE ONE IT FIXES, which is why the
+ * `distance === 0` line above it is not a tidying-up. Asked of every match
+ * rather than only of spelling guesses, "did it account for everything
+ * typed" moves 63 names, and most of them it moves are right where they are:
+ *
+ *     enmore estate        Enmore $2,200      ->  Haslington $2,800
+ *     tain koker           Tain $12,500       ->  Miss Phoebe $12,500
+ *     ogle airstrip        Ogle $1,000        ->  Goedverwagting $1,000
+ *     vreed-en-hoop street Vreed-en-Hoop      ->  Plastic City
+ *     vryheid's lust road   Vryheid's Lust      ->  Better Hope
+ *
+ * Enmore Estate is in Enmore. Tain Koker is in Tain. Ogle Airstrip is in
+ * Ogle. A STREET NAMED AFTER THE VILLAGE IT RUNS THROUGH is the commonest
+ * kind of street name in Guyana, and it was this same family of names that
+ * killed the first version of this whole rule. They reach their village at
+ * `distance 0` — the words typed, exactly — and a name typed exactly is not
+ * a guess however much else is in the phrase.
+ *
+ * So the word count is asked ONLY of a spelling guess. Measured that way it
+ * moves two names, and they are the two: `pattenson main` and `pattenson
+ * main road`, back to Sophia / Lahama Park / Plaisance, which is a WHICH
+ * WARD question and the honest one — the road is 1.9km long and runs past
+ * three markers at three fares.
+ *
+ * 44 names reach this rule and 42 override. The two that stay with the
+ * tariff are `mckenzie` and `ballfield`, both one word answering one word.
+ *
+ * WHAT THE 63 DID SHOW, and this is not fixed here because the lesson above
+ * says it cannot be fixed by this rule, is that the same fault exists at
+ * `distance 0` and costs more than anything in this module:
+ *
+ *     john smith           New Haven $500        priced as John    $12,600
+ *     spring view avenue   Festival City $500    priced as Spring Garden $17,000
+ *     diamond new scheme   Great Diamond $1,800  priced as New Scheme $17,200
+ *     rupert craig         the East Coast highway  priced as Craig, East Bank
+ *
+ * Every one of those is a street whose name HAPPENS TO CONTAIN a village,
+ * matched on that word exactly, so no spelling rule can see it. Written down
+ * rather than guessed at.
+ *
+ * WHAT IT COSTS. `johns dam` asks instead of answering John $12,600, because
  * the book holds `johns dam road` and not `johns dam`.
+ *
+ * AND WHAT IS STILL A JUDGEMENT. Bare `ballfield` is not measured, it is
+ * decided: in Guyana a ball field is a playing field, and the map holds
+ * `Ball Field` in Georgetown, `Plaisance Ball Field`, `Stanleytown
+ * Ballfield`, `Belfield Ground` and a node called `To ball field`. None of
+ * them reached the landmark book, because that book was read off amenity
+ * kinds and these are pitches and ways. So the shop cannot yet know that
+ * `ballfield` names a KIND OF PLACE the way it knows `hospital` does, and
+ * until it can, the question is only which silent guess is the smaller
+ * error: Belfield is 23km out at $3,200, Grant 1803 is 160km out at $17,900,
+ * and there is a ball field in Belfield.
  */
 function aStreetTheTariffMisread(words: string, answered: string): boolean {
   const zone = findZone(words);
   if (zone.kind !== 'found') return false;
   if (zone.match.place !== answered) return false;
 
+  // A name whose own words were typed is not a guess at all, whatever else
+  // is in the phrase. `enmore estate` finds Enmore by holding the word, and
+  // Enmore Estate is in Enmore. Removing this line moves 63 names and most
+  // of them are right where they are.
+  if (zone.match.distance === 0) return false;
+
   // `soundalike` because that is the form `findZone` measured the distance
   // against, and a name can change length on the way through it.
-  if (zone.match.distance <= slackEarned(soundalike(answered))) return false;
+  // Word counts off the SAME soundalike forms, not off `match.words`: that
+  // field is only set on the paths that search windows, and an
+  // `undefined >= 1` is a silent false that would have overridden Abary,
+  // Bourda and Hague Back.
+  const earned = slackEarned(soundalike(answered));
+  const count = (text: string) => soundalike(text).trim().split(/\s+/).length;
+  if (zone.match.distance <= earned && count(answered) >= count(words)) {
+    return false;
+  }
 
   // The book holds the words exactly when `nearestKnownStreet` hands back
   // the very key that was typed. Anything else is the street book's OWN near
