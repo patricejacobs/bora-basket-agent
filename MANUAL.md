@@ -6632,6 +6632,83 @@ message ago is not asked for again. A pin beyond the tolerance is still not a
 place — it is merely the closest the tariff comes, and a fare built on it
 would be invented.
 
+#### Known, but everywhere — which is not the same as unknown
+
+Asked whether **Brickdam** was in the database. It is, as `brickdam street`
+in Bourda and Werk-en-Rust, plus a police station and a secondary school in
+the landmark book. Asked about **`durban st`** too, which works properly: the
+abbreviation normalises, and the street-word stops `Durban` the *ward*
+($500) from answering for Durban Street, which runs through five **other**
+wards.
+
+But `main st` came back **unknown** — and Main Street is in the book in ten
+wards, from Cummingsburg to Amelia's Ward.
+
+`areasForStreet` deliberately returns **nothing** for a street in more than
+six wards with no delivery proving one of them. *Railway Embankment Road*
+runs through 28 villages; offering three is a guess dressed as a question.
+That judgement is right for the picker and wrong as a **verdict**, because
+this module read the empty answer as "never heard of it" and told the agent
+so. The base knows Main Street perfectly well.
+
+That is how an agent comes to *"not seem to know the streets that well"* — it
+kept disowning streets it knew.
+
+The two are now told apart, because they deserve different questions:
+
+```
+"thirst park"  ->  unknown      I don't know it. Which area is it in?
+"main st"      ->  everywhere   I know it — it runs through several areas.
+                                Which one are you near?
+```
+
+The second is the better question by some distance. It confirms the words
+were understood and asks for the one thing missing, which is the standing
+instruction about reading things back.
+
+```
+SAY YOU KNOW "main st" — do not say you have never heard of it, because the
+shop has it. Say it runs through several areas and ask which one they are
+near, or a landmark beside them.
+```
+
+#### Street coverage, measured
+
+Against the map, inside Guyana only — 214 refused names are Surinamese and
+the importer's border check throws them out:
+
+| | |
+|---|---|
+| distinct street names on the map that `streetKey` accepts | **1,199** |
+| distinct streets the book holds | **1,154** |
+| **coverage of what the key accepts** | **96%** |
+| street-and-ward rows | 2,059 |
+| priced places with at least one street | 308 of 429 |
+
+```
+Georgetown                60 places   54 with streets (90%)   655 rows
+East Bank                 35          34 (97%)                218
+Corentyne                101          76 (75%)                254
+East Coast                52          34 (65%)                326
+Linden Highway             7           1 (14%)                  1
+```
+
+**The import loses almost nothing; the loss is upstream.** 135 distinct names
+inside Guyana are refused before the book sees them, and the words missing
+from `streetKey` are the Guyanese ones — *roundabout, square, field, line,
+turn, close, terrace, oval, corner, track, entrance*. `Kitty Roundabout` and
+`Rahaman's Turn` are pickup points people really use. About 45–60 names, and
+25 more are `Lot 45`-style bare numbers that are **correctly** refused.
+
+`Brickdam` itself is in that gap: one word, and `dam` is deliberately not a
+road word (*"in Guyana both are part of a name far more often than a kind of
+road"*), so `streetKey('brickdam')` is empty and the bare name reaches
+nothing. Dropping the street-word from every name in the book would make
+**832 of 1,154** reachable bare and leave **220** ambiguous — the numbered
+streets, where `10th` is both an avenue and a street and must stay a
+question. Not done: it is a change to a core matcher and wants its own
+before-and-after pass.
+
 #### A test that broke nine others
 
 The first version of these checks called `repo.loadStreetsFromMap()` with no

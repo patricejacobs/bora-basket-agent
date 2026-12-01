@@ -4720,6 +4720,44 @@ section('Reading both ends out of what a passenger wrote');
     check('and the note stops claiming the base knows no streets',
       !note.includes('not a street the base knows') && note.includes('MORE THAN ONE'), note);
 
+    /* --- known, but everywhere ---------------------------------------- */
+
+    // `areasForStreet` returns NOTHING for a street in more than six wards
+    // with no delivery proving one: Railway Embankment Road runs through 28
+    // villages and offering three is a guess dressed as a question. Right
+    // for the picker — and wrong as a verdict, because this module then told
+    // the agent the base had never heard of MAIN STREET, which it holds in
+    // ten wards from Cummingsburg to Amelia's Ward.
+    //
+    // That is how an agent comes to "not seem to know the streets that
+    // well": it kept disowning streets it knew.
+    fs.writeFileSync(
+      fixture,
+      [
+        'street,place,km_from_marker',
+        // Seven wards, one more than TOO_MANY_PLACES, and none delivered to.
+        ...['Kitty', 'Grove', 'Kingston', 'Bourda', 'Lacytown', 'Stabroek', 'Albouystown'].map(
+          (w, i) => `smoke everywhere street,${w},0.${20 + i}`,
+        ),
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    repo.loadStreetsFromMap(fixture);
+
+    check('a street in too many wards offers none of them',
+      repo.areasForStreet('smoke everywhere street').length === 0,
+      JSON.stringify(repo.areasForStreet('smoke everywhere street')));
+    const wide = resolveEnd('smoke everywhere street');
+    check('but it is reported as KNOWN rather than never heard of',
+      wide?.kind === 'everywhere', JSON.stringify(wide));
+
+    const wideNote = endsNote('smoke everywhere street to diamond') ?? '';
+    check('and the agent is told to say it knows it',
+      wideNote.includes('SAY YOU KNOW') && !wideNote.includes('MAY NOT CONFIRM'), wideNote);
+    check('while a street in no book at all is still admitted as unknown',
+      resolveEnd('smoke nowhere avenue')?.kind === 'unknown',
+      JSON.stringify(resolveEnd('smoke nowhere avenue')));
+
     // The real landmark book back, so nothing after this reads a fixture.
     // The fixture STREETS are left in place deliberately: every one is
     // prefixed `smoke ` and the street tests further down count only the

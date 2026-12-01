@@ -33,7 +33,7 @@ import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey } from './street-memory.ts';
-import { areasForStreet } from './db/repo.ts';
+import { areasForStreet, streetAsFiled } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
 
@@ -45,6 +45,12 @@ export type End =
   | { kind: 'settled'; said: string; place: string; fromPin?: boolean }
   /** The name means more than one place. Answerable, so it is asked. */
   | { kind: 'which'; said: string; places: string[] }
+  /**
+   * A street the book holds in so many wards that none of them is an answer.
+   * KNOWN, unlike `unknown`, and said so — the passenger's words were
+   * understood and only the ward is missing.
+   */
+  | { kind: 'everywhere'; said: string }
   /** Nothing in any of the three books. */
   | { kind: 'unknown'; said: string };
 
@@ -280,6 +286,25 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
       // seen first, which is what `askWhichArea` offers.
       return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
     }
+    // KNOWN, BUT EVERYWHERE — which is not the same as never heard of, and
+    // telling a passenger the shop has never heard of Main Street is how
+    // this agent came to "not seem to know the streets that well".
+    //
+    // `areasForStreet` returns nothing for a street in more than six wards
+    // with no delivery to prove one of them: "Railway Embankment Road" runs
+    // through 28 villages, and offering three of them is a guess dressed as
+    // a question. That is right for the picker and wrong as a verdict —
+    // Main Street is in ten wards from Cummingsburg to Amelia's Ward, and
+    // the base knows it perfectly well.
+    //
+    // So the two are told apart, because they deserve different questions.
+    // "I don't know Thirst Park, which area is it in?" against "Main Street
+    // runs through a lot of the country — which one are you near?". The
+    // second confirms the words were understood, which is the whole point.
+    if (streetAsFiled(words)) {
+      return { kind: 'everywhere', said: words };
+    }
+
     // A street-shaped phrase the book has never heard of is unknown. It must
     // NOT fall through to a landmark prefix: that is the camp street fault.
     return { kind: 'unknown', said: words };
@@ -394,6 +419,10 @@ const describe = (end: End): string => {
   if (end.kind === 'which') {
     return `"${end.said}" — this means MORE THAN ONE place: ${end.places.join(', ')}`;
   }
+  if (end.kind === 'everywhere') {
+    return `"${end.said}" — a street the shop KNOWS, but it runs through too many` +
+      ' wards for any of them to be the answer';
+  }
   return `"${end.said}" — NOT in the tariff, not in the landmark book, and not a street the base knows`;
 };
 
@@ -495,6 +524,21 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
         ' afterwards. SAY YOU DO NOT KNOW IT, by name, and ask which area it is' +
         ' in. The area is what prices the trip; their own words are kept for the' +
         ' chauffeur to look for.',
+    );
+  }
+
+  // A STREET THE SHOP KNOWS but cannot narrow. A different question from an
+  // unknown place, and a better one, because it says plainly that the words
+  // were understood and only the ward is wanted.
+  const everywhere = [ends.from, ends.to].filter(
+    (e): e is End & { kind: 'everywhere' } => e !== null && e.kind === 'everywhere',
+  );
+  for (const one of everywhere) {
+    lines.push(
+      `SAY YOU KNOW "${one.said}" — do not say you have never heard of it, because the` +
+        ' shop has it. Say it runs through several areas and ask which one they are' +
+        ' near, or a landmark beside them. Their words are kept for the chauffeur' +
+        ' either way.',
     );
   }
 
