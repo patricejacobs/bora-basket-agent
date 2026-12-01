@@ -1,3 +1,4 @@
+import { asksForACar, endsNote } from './taxi-ends.ts';
 import {
   runAgent,
   friendlyErrorMessage,
@@ -1636,6 +1637,34 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     text = text ? `${note}
 
 ${text}` : note;
+  }
+
+  // THE PLACES, SETTLED BEFORE ANYTHING IS SAID ABOUT THEM.
+  //
+  // Reported from the live base: "I need a taxi from Thirst Park to go to
+  // Agricola" was answered with "pickup at Thirst Park, going to Agricola?",
+  // agreed to, and then followed by a fresh request for a pickup. The base
+  // had never heard of Thirst Park; the model read the words, was certain,
+  // and nothing had checked. The second ask is the one that loses the fare.
+  //
+  // So the base reads the message first and settles both ends against the
+  // same chokepoint that prices a booking, and the agent is handed the
+  // verdict instead of the question. A note, exactly as a shared pin is a
+  // note — the agent still does all the talking, and `taxi-ends.ts` neither
+  // replies nor books.
+  //
+  // Only for a taxi, and only where the service is already taxi or nothing
+  // has been chosen yet and they are plainly asking for a car. A grocery
+  // customer writing "deliver to Kitty" is not booking a trip, and a note
+  // about pickups would be in the way. Where it reads nothing it returns
+  // nothing and the turn runs exactly as it did before.
+  if (text && (chosen === 'taxi' || (!chosen && asksForACar(text)))) {
+    const ends = endsNote(text);
+    if (ends) {
+      text = `${ends}
+
+${text}`;
+    }
   }
 
   // Read BEFORE the agent runs, because running it writes the turn and would

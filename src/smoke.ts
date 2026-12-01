@@ -4507,6 +4507,162 @@ section('A car, and no fare anywhere');
   repo.setService(passenger, 'grocery');
 }
 
+/* ---------------------------------- the places, settled before the words */
+
+section('Reading both ends out of what a passenger wrote');
+{
+  const { readEnds, resolveEnd, resolveEnds, endsNote, asksForACar } = await import(
+    './taxi-ends.ts'
+  );
+
+  /* --- the split ------------------------------------------------------- */
+
+  // The LAST connective, not the first. "i need to book a taxi to kitty"
+  // holds ` to ` twice, and taking the first makes the pickup "i need" and
+  // the destination "book a taxi to kitty".
+  check('the last connective splits it, so the filler lands in front',
+    readEnds('i need to book a taxi to kitty').to === 'kitty' &&
+      readEnds('i need to book a taxi to kitty').from === '',
+    JSON.stringify(readEnds('i need to book a taxi to kitty')));
+
+  // But the LONGEST connective wins over position: "to go to" must not be
+  // split on its own inner " to ", which would leave "to go" on the pickup.
+  check('and the longest connective wins, so no "to go" is left behind',
+    readEnds('from thirst park to go to agricola').from === 'thirst park',
+    JSON.stringify(readEnds('from thirst park to go to agricola')));
+
+  for (const [said, from, to] of [
+    ['kitty to diamond', 'kitty', 'diamond'],
+    ['pick me up at stabroek market heading to mon repos', 'stabroek market', 'mon repos'],
+    ['good evening i want a car from campbellville to diamond please',
+      'campbellville', 'diamond'],
+    ['i am at vreed-en-hoop going to parika', 'vreed-en-hoop', 'parika'],
+    // A fare question is a booking sentence with two words on the front.
+    ['how much from kitty to parika', 'kitty', 'parika'],
+  ] as const) {
+    const got = readEnds(said);
+    check(`"${said.slice(0, 38)}" reads as two places`,
+      got.from === from && got.to === to, JSON.stringify(got));
+  }
+
+  // Clause by clause, because the noise and the place sit on opposite sides
+  // of a comma as often as not.
+  check('a clause of nothing is dropped and the place kept',
+    readEnds('need a car, am by giftland').from === 'giftland',
+    JSON.stringify(readEnds('need a car, am by giftland')));
+  check('and a message of pure noise yields no place at all',
+    readEnds('morning, need a car').from === '' &&
+      readEnds('come for me').from === '',
+    JSON.stringify([readEnds('morning, need a car'), readEnds('come for me')]));
+  // An address must keep its street: that is what the chauffeur looks for.
+  check('but an address keeps its street',
+    readEnds('Lot 20 Garnet Street, Kitty').from === 'Lot 20 Garnet Street, Kitty',
+    readEnds('Lot 20 Garnet Street, Kitty').from);
+
+  /* --- the verdict ----------------------------------------------------- */
+
+  check('a tariff village settles to itself',
+    resolveEnd('kitty')?.kind === 'settled' &&
+      (resolveEnd('kitty') as { place: string }).place === 'Kitty',
+    JSON.stringify(resolveEnd('kitty')));
+  // Through the landmark book, which is what the day's map imports bought.
+  check('a landmark settles to the village it stands in',
+    (resolveEnd('giftland mall') as { place: string })?.place === 'Pattensen',
+    JSON.stringify(resolveEnd('giftland mall')));
+  // A name written short, taken ONLY when exactly one landmark starts that
+  // way. A guess between branches of a chain is the fault of the whole day.
+  check('a name written short settles when only one landmark starts that way',
+    (resolveEnd('giftland') as { place: string })?.place === 'Pattensen',
+    JSON.stringify(resolveEnd('giftland')));
+  // "ministry" begins twenty-six of them, so it is no answer. `republic`
+  // would NOT do for this check: the tariff carries a village called
+  // Republic Park and matches it, which is the tariff-first order working
+  // rather than a short name being guessed at.
+  check('and a fragment that starts many of them settles nothing',
+    resolveEnd('ministry')?.kind !== 'settled', JSON.stringify(resolveEnd('ministry')));
+
+  // TWO BOOKS, TWO AMBIGUITIES. A landmark in two villages, and a VILLAGE
+  // name meaning two villages — the tariff was disambiguated on purpose so
+  // that one could be asked about.
+  const bush = resolveEnd('bush lot');
+  check('a village name meaning two villages is a question, not a guess',
+    bush?.kind === 'which' && (bush as { places: string[] }).places.length === 2,
+    JSON.stringify(bush));
+
+  check('and a place in none of the books is admitted as unknown',
+    resolveEnd('back of the sports club')?.kind === 'unknown',
+    JSON.stringify(resolveEnd('back of the sports club')));
+  check('nothing said is not the same as nothing known',
+    resolveEnd('') === null, JSON.stringify(resolveEnd('')));
+
+  /* --- the note the agent is handed ------------------------------------ */
+
+  // THE FAULT THIS WAS BUILT FOR. Thirst Park was confirmed by a model that
+  // had not understood it, and the passenger was then asked again.
+  const thirst = endsNote('i need a taxi from thirst park to go to agricola') ?? '';
+  check('the note settles Thirst Park before a word is said about it',
+    thirst.includes('Alexander Village') && thirst.includes('Agricola'), thirst);
+  check('and carries the fare, so the agent invents no figure',
+    thirst.includes('$800'), thirst);
+
+  // An unknown end must be NAMED as unknown and must not be confirmable.
+  const sports = endsNote('come for me at the back of the sports club') ?? '';
+  check('an unknown pickup is forbidden from being confirmed',
+    sports.includes('MAY NOT CONFIRM') && sports.includes('back of the sports club'),
+    sports);
+  check('and the agent is told to ask which area it is in',
+    /which area/i.test(sports), sports);
+
+  // The standing instruction: name the end you already have.
+  const half = endsNote('bush lot to new amsterdam') ?? '';
+  check('the end that IS known is named while the other is asked for',
+    half.includes('NAME THE END YOU ALREADY HAVE') && half.includes('New Amsterdam'), half);
+  check('and an ambiguous end offers both, chosen by nobody',
+    half.includes('ASK WHICH') && half.includes('Bush Lot Corentyne'), half);
+
+  // No menus. The whole point of the rebuild is that it stays conversational.
+  check('every note tells it to ask in words rather than send a list',
+    [thirst, sports, half].every((n) => n.includes('ask in')), '');
+
+  // Patrice's choice: ask in words AND offer the button, not one or other.
+  const nowhere = endsNote('come for me') ?? '';
+  check('naming nowhere asks in words and offers the button',
+    nowhere.includes('ASK IN WORDS') && nowhere.includes('request_location'), nowhere);
+  check('and an area is said to be enough, so no pin is insisted on',
+    nowhere.includes('AREA is enough'), nowhere);
+
+  // AND IT KEEPS QUIET OTHERWISE. Every path through here degrades into the
+  // old behaviour rather than into a wrong answer.
+  // AND AN ANSWER IS NOT A PLACE. "ok thanks" pared to "ok", found nothing,
+  // and was reported as an unknown PLACE — which told the agent to say it
+  // did not know where "ok" was and ask which area it was in. On the
+  // commonest message in any conversation. Worse than the fault being fixed.
+  for (const said of ['ok thanks', 'ok', 'yes', 'no', 'sure', 'wait', 'thanks']) {
+    check(`"${said}" is an answer, not a place the base has never heard of`,
+      endsNote(said) === null, String(endsNote(said)));
+  }
+  check('which is what asksForACar decides',
+    asksForACar('come for me') && !asksForACar('ok thanks'), '');
+
+  // The module never books and never replies — it only reports.
+  const mod = await import('./taxi-ends.ts');
+  check('it exposes nothing that could reply or book',
+    !('book' in mod) && !('reply' in mod) && !('send' in mod),
+    JSON.stringify(Object.keys(mod)));
+
+  // And both ends agree with the booking chokepoint, because they ARE it.
+  {
+    const { priceableEnd } = await import('./taxi.ts');
+    const { findZone: zoneOf } = await import('./zones.ts');
+    const ends = resolveEnds('giftland mall to thirst park');
+    const viaBooking = zoneOf(priceableEnd('giftland mall', null).place);
+    check('the note and the booking cannot disagree about a place',
+      viaBooking.kind === 'found' &&
+        (ends.from as { place: string }).place === viaBooking.match.place,
+      JSON.stringify(ends));
+  }
+}
+
 /* ------------------------------------------------- the taxi place picker */
 
 section('Picking a place instead of typing one');

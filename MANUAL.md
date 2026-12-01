@@ -6450,6 +6450,129 @@ address in words, or both**: somebody standing on a road waiting for a car can
 usually drop a pin on where they are, and nobody can drop one on where they
 are going until they get there.
 
+### The places are settled before a word is said about them
+
+Reported from the live base. A passenger wrote:
+
+> I need a taxi from Thirst Park to go to Agricola
+
+and was answered *"pickup at Thirst Park, going to Agricola?"*, said **yes**,
+and was then asked for a pickup from scratch. The base had never heard of
+Thirst Park. The model read the words, was certain, and nothing had checked.
+
+**The cause is an order, not a prompt.** The model decided both what the
+passenger meant *and* what to say about it, while the base — 429 priced
+places and over twelve hundred landmarks — was consulted only later, when
+`book_taxi` was finally called. So the model was free to be certain about
+something nothing had verified. Better instructions cannot fix that; it is a
+question of who is asked first.
+
+`src/taxi-ends.ts` inverts it. The base reads the message, settles both ends
+against **the same `priceableEnd` that prices the booking**, and hands the
+agent the verdict instead of the question:
+
+```
+PASSENGER: i need a taxi from thirst park to go to agricola
+
+[THE BASE HAS ALREADY CHECKED THE PLACES IN THIS MESSAGE. ...
+PICKUP: "thirst park" — the base places this in Alexander Village, and prices it from there.
+DESTINATION: "agricola" — the tariff prices this as Agricola.
+THE FARE IS $800, and that figure is the tariff's. Read both places back in
+your own words, say the fare, and ask whether to send a car. ...]
+```
+
+A **note**, exactly as a shared pin is a note. The agent still does all the
+talking and chooses all the words — it simply cannot claim to know a place
+the base could not place, because it is told which end is missing:
+
+```
+PASSENGER: come for me at the back of the sports club
+
+PICKUP: "back of the sports club" — NOT in the tariff, not in the landmark
+book, not a street the base knows.
+YOU MAY NOT CONFIRM "back of the sports club". ... SAY YOU DO NOT KNOW IT, by
+name, and ask which area it is in. The area is what prices the trip; their own
+words are kept for the chauffeur to look for.
+```
+
+And where one end is good and the other is not, the note says to **name the
+one it has** while asking for the other — so the passenger can see it was
+understood and does not repeat it. That is the standing instruction about
+reading back what a customer says, enforced at the point it was being broken.
+
+#### It reads the sentence people actually write
+
+| what they write | pickup | destination |
+|---|---|---|
+| `i need a taxi from thirst park to go to agricola` | Alexander Village | Agricola |
+| `kitty to diamond` | Kitty | Diamond |
+| `need a car, am by giftland` | Pattensen | — |
+| `pick me up at stabroek market heading to mon repos` | Stabroek | Mon Repos |
+| `i need to book a taxi to kitty` | — | Kitty |
+| `how much from kitty to parika` | Kitty | Parika |
+| `bush lot to new amsterdam` | **asks which** | New Amsterdam |
+
+Three rules earn their place there:
+
+- **The longest connective wins, and then the last of it.** `from thirst park
+  to go to agricola` holds ` to go to ` and ` to `; splitting on the short one
+  leaves "to go" stuck to the pickup. And `i need to book a taxi to kitty`
+  holds ` to ` twice — taking the **last** puts the filler in front, where it
+  pares away to nothing.
+- **Clause by clause.** The noise and the place sit on opposite sides of a
+  comma as often as not: `need a car, am by giftland` is one clause of nothing
+  and one of place. But `Lot 20 Garnet Street, Kitty` has nothing to strip in
+  either clause and comes back whole, because the street is what the chauffeur
+  looks for.
+- **A name written short.** People write `giftland`, not `Giftland Mall`.
+  Taken only when **exactly one** landmark starts that way: `ministry` begins
+  twenty-six of them and is no answer, and guessing between branches of a
+  chain is the fault the rest of this chapter was spent removing.
+
+#### Naming nowhere asks in words, with the button beside it
+
+```
+PASSENGER: come for me
+
+ASK IN WORDS where they are, and OFFER THE LOCATION BUTTON in the same
+message by calling request_location. Both, not one: the question is answered
+either way and the next step is the same.
+An AREA is enough to price the trip — do not insist on a pin.
+```
+
+Patrice's choice, over the button alone. The pin is an **improvement, not a
+gate**: a village is enough to price and dispatch, so the car goes and the
+pin is offered afterwards — and a pin arriving later already reaches the live
+job (see *A pin that arrived after the booking*).
+
+#### An answer is not a place
+
+The first version of this had a worse bug than the one it fixed. `ok thanks`
+pared down to `ok`, found nothing in any of the three books, and was reported
+to the agent as an **unknown place** — telling it to say it did not know
+where "ok" was and to ask which area it was in. On the commonest message in
+any conversation.
+
+A stop-list, not a length rule, because length does not separate them:
+`sure`, `wait`, `cool` and `fine` are four letters, and so is `Farm`.
+
+#### Where it stays silent
+
+- **Any service but taxi.** A grocery customer writing `deliver to kitty` is
+  not booking a trip. The note fires when the service is already taxi, or
+  when nothing is chosen yet *and* the message plainly asks for a car.
+- **When it reads nothing.** It returns nothing and the turn runs exactly as
+  it did before. Every path through here degrades into the old behaviour
+  rather than into a wrong answer.
+- `kitty to diamond` as a **first** message with no service chosen and no car
+  word in it gets no note — that sentence is as likely to be a delivery, so
+  establishing the service is left to the agent and the note comes on the
+  next message.
+
+It never replies, never books, and decides nothing the tariff decides. The
+check that matters most is that it and `book_taxi` **cannot disagree about a
+place**, because they go through the same call.
+
 ### Picking the two ends
 
 Each end is asked with a **place picker** — a tappable list built from the
