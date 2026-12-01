@@ -802,6 +802,19 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   if (lastTurn && Date.now() - new Date(lastTurn).getTime() > CONVERSATION_TTL_MS) {
     repo.setService(msg.phone, null);
     repo.setBrowsingOutlet(msg.phone, null);
+    // AND THE POSITIONS, which this did not reset and should always have.
+    //
+    // The service and the outlet were cleared, so the next message opened
+    // with the welcome and the customer was plainly on a new visit — while
+    // the places they had tapped and the pins they had dropped twelve hours
+    // earlier were still on file, ready to fill in an end of the next trip
+    // that the agent did not pass. "Keeps old locations rather than the more
+    // recent ones" is exactly that.
+    //
+    // A booked job already clears both, so this is the abandoned case: a
+    // fare asked and not taken, a picker opened and left.
+    repo.clearTaxiPicks(msg.phone);
+    repo.clearParcelDraft(msg.phone);
   }
 
   const chosen = repo.getService(msg.phone);
@@ -1662,14 +1675,28 @@ ${text}` : note;
     // The pins the shop is ALREADY holding, so an end they pinned a message
     // ago is not reported as an end they never named. The pin machinery was
     // sound; this module was asking it with a null pin every time.
+    //
+    // BUT ONLY WHILE THE PIN IS STILL TRUE. A draft is cleared when a job is
+    // booked or a picker abandons it, and not otherwise — so somebody who
+    // pinned where they were standing and then did not book still had that
+    // coordinate on file, and this note read it out as "a location pin they
+    // have already shared" however many hours later. Reported as the system
+    // keeping old locations instead of recent ones, and it was.
+    //
+    // The window is `associateLocationTtlMinutes`, which already answers
+    // "how long is a shared position trusted before it counts as unknown" —
+    // three hours by default. A rule about that is not a rule to have two of,
+    // and a passenger's pin goes stale the same way an associate's does.
     const held = repo.getParcelDraft(msg.phone);
+    const pinAge = held.updatedAt ? Date.now() - new Date(held.updatedAt).getTime() : Infinity;
+    const stillTrue = pinAge <= config.associateLocationTtlMinutes * 60 * 1000;
     const ends = endsNote(text, {
       from:
-        held.pickup && typeof held.pickup.latitude === 'number'
+        stillTrue && held.pickup && typeof held.pickup.latitude === 'number'
           ? { latitude: held.pickup.latitude, longitude: held.pickup.longitude }
           : null,
       to:
-        held.destination && typeof held.destination.latitude === 'number'
+        stillTrue && held.destination && typeof held.destination.latitude === 'number'
           ? { latitude: held.destination.latitude, longitude: held.destination.longitude }
           : null,
     });

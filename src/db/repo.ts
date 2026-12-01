@@ -3317,6 +3317,16 @@ export type ParcelDraft = {
    * would otherwise price their own shopping as if they lived there.
    */
   zone: string;
+  /**
+   * When this draft was last touched, so a caller can ask how old it is.
+   *
+   * Exposed because a PIN GOES STALE and nothing was checking. A draft is
+   * only cleared when a job is booked or a picker abandons it, so somebody
+   * who pinned where they were standing and did not book still had that
+   * coordinate on file — and the booking note read it out as "a location pin
+   * they have already shared" however long ago it was.
+   */
+  updatedAt: string | null;
 };
 
 const NOBODY: ParcelParty = { name: '', address: '', phone: '' };
@@ -3338,6 +3348,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
         recipient_phone: string | null;
         contents: string | null;
         zone: string | null;
+        updated_at: string | null;
       }
     | undefined;
   if (!row) {
@@ -3348,6 +3359,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
       recipient: NOBODY,
       contents: '',
       zone: '',
+      updatedAt: null,
     };
   }
 
@@ -3372,6 +3384,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
       row.dest_lat !== null && row.dest_lng !== null
         ? { latitude: row.dest_lat, longitude: row.dest_lng, label: row.dest_label ?? '' }
         : null,
+    updatedAt: row.updated_at ?? null,
   };
 }
 

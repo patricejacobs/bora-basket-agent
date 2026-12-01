@@ -6709,6 +6709,43 @@ streets, where `10th` is both an avenue and a street and must stay a
 question. Not done: it is a change to a core matcher and wants its own
 before-and-after pass.
 
+#### An old pin is not where somebody is standing
+
+Reported: the system *"seems to keep old locations or conversations rather
+than focus on the more recent ones"*. It did, in two places.
+
+**A draft is cleared when a job is booked or a picker abandons it, and not
+otherwise.** `book_taxi` clears both the pins and the tapped places — *"spent,
+like a parcel's: the next ride must not start with this one's pins already in
+it"* — so a completed booking was always clean. The hole was the **abandoned**
+flow: a fare asked and not taken, a picker opened and left. That coordinate
+stayed on file, and the booking note read it out as *"a location pin they have
+already shared"* however many hours later.
+
+`getParcelDraft` now says when it was last touched, and a pin is only believed
+while it is still true. The window is **`associateLocationTtlMinutes`** —
+three hours by default — which already answers *"how long is a shared position
+trusted before it counts as unknown"*. A passenger's pin goes stale the same
+way an associate's does, and a rule about that is not a rule to have two of.
+
+**And a cold conversation was only half forgotten.** After twelve hours of
+silence the service and the browsing outlet were reset, so the customer opened
+with the welcome and was plainly on a new visit — while the places they had
+tapped and the pins they had dropped were still on file, ready to fill in an
+end of the next trip the agent did not pass. The reset now lets go of those
+too:
+
+```ts
+repo.setService(msg.phone, null);
+repo.setBrowsingOutlet(msg.phone, null);
+repo.clearTaxiPicks(msg.phone);      // <- added
+repo.clearParcelDraft(msg.phone);    // <- added
+```
+
+Both halves are the same complaint from opposite ends, and both were made
+worse by the note: before it, a stale pin sat unread in a table, and after it
+the agent was told about it in capitals.
+
 #### A test that broke nine others
 
 The first version of these checks called `repo.loadStreetsFromMap()` with no

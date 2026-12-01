@@ -4795,6 +4795,72 @@ section('Reading both ends out of what a passenger wrote');
     check('a pin beyond the tolerance is not turned into a place',
       resolveEnd('', { latitude: 4.5, longitude: -58.9 }) === null,
       JSON.stringify(resolveEnd('', { latitude: 4.5, longitude: -58.9 })));
+
+    /* --- and a pin goes stale ----------------------------------------- */
+
+    // Reported: the system "seems to keep old locations rather than focus on
+    // the more recent ones". It did. A draft is cleared when a job is booked
+    // or a picker abandons it and NOT otherwise, so somebody who pinned
+    // where they were standing and then did not book still had that
+    // coordinate on file — and the note read it out as a pin they had just
+    // shared, however many hours later.
+    //
+    // The draft now says how old it is, so the caller can refuse it. Three
+    // hours by default, which is `associateLocationTtlMinutes` — the shop's
+    // existing answer to "how long is a shared position trusted", reused
+    // rather than reinvented.
+    {
+      const pinner = '5920009487';
+      repo.chooseLanguage(pinner, 'en');
+      repo.addParcelPin(pinner, { latitude: 6.8171, longitude: -58.1398 });
+      const fresh = repo.getParcelDraft(pinner);
+      check('a draft says when it was last touched',
+        typeof fresh.updatedAt === 'string' && fresh.updatedAt !== '',
+        String(fresh.updatedAt));
+      check('and an untouched draft says nothing rather than lying',
+        repo.getParcelDraft('5920000000').updatedAt === null,
+        String(repo.getParcelDraft('5920000000').updatedAt));
+      check('the pin itself is on it', fresh.pickup?.latitude === 6.8171,
+        JSON.stringify(fresh.pickup));
+    }
+
+    /* --- a cold conversation lets go of the positions too ------------- */
+
+    // The service and the browsing outlet were reset when a conversation
+    // went cold, so the customer was plainly on a new visit — while the
+    // places they had tapped and the pins they had dropped twelve hours
+    // earlier were still on file, ready to fill in an end of the next trip
+    // the agent did not pass. That is the same complaint from the other end.
+    {
+      const old = '5920009488';
+      repo.chooseLanguage(old, 'en');
+      repo.setService(old, 'taxi');
+      repo.setTaxiPick(old, 'from', 'Kitty');
+      repo.addParcelPin(old, { latitude: 6.8171, longitude: -58.1398 });
+      check('a pick and a pin are on file to begin with',
+        repo.taxiPicks(old).from === 'Kitty' && repo.getParcelDraft(old).pickup !== null,
+        JSON.stringify([repo.taxiPicks(old), repo.getParcelDraft(old).pickup]));
+
+      // Thirteen hours of silence, which is past SESSION_TTL_MS of twelve.
+      const longAgo = new Date(Date.now() - 13 * 60 * 60 * 1000).toISOString();
+      db.prepare(`UPDATE conversations SET updated_at = ? WHERE phone = ?`).run(longAgo, old);
+      repo.saveHistory(old, [{ role: 'user', content: 'hello' }]);
+      db.prepare(`UPDATE conversations SET updated_at = ? WHERE phone = ?`).run(longAgo, old);
+
+      const { handleIncoming: coldTurn } = await import('./conversation.ts');
+      await coldTurn({
+        phone: old,
+        text: 'hello again',
+        channel: 'whatsapp',
+        kind: 'text',
+      } as never);
+
+      check('a cold conversation forgets the tapped places',
+        repo.taxiPicks(old).from === '', JSON.stringify(repo.taxiPicks(old)));
+      check('and forgets the pins',
+        repo.getParcelDraft(old).pickup === null,
+        JSON.stringify(repo.getParcelDraft(old).pickup));
+    }
   }
 
   // The module never books and never replies — it only reports.
