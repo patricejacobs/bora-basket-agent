@@ -76,9 +76,16 @@ export function streetKey(written: string, place = ''): string {
   // address. What is still refused is refused on purpose:
   //
   //   BRIDGE, ROUNDABOUT, ENTRANCE, CORNER — a structure or a junction is
-  //   not somewhere anybody lives. The Berbice Bridge is a landmark and is
-  //   already in the landmark book; a street row for it would let the base
-  //   price a delivery to the middle of a river crossing.
+  //   not somewhere anybody lives, and a street row for one would let the
+  //   base price a delivery to the middle of a river crossing. They belong
+  //   in the LANDMARK book instead, which is where `bharrat jagdeo demerara
+  //   river bridge` and `puriman bridge` already sit, both by hand.
+  //
+  //   This comment used to say the Berbice Bridge was already there as the
+  //   reason. IT IS NOT, in either book, and nor is Kitty Roundabout. Both
+  //   are real pickup points and both are still missing — but the gap is in
+  //   the landmark book and not in this word list, which is why the words
+  //   stay refused here.
   //
   //   WEG, STRAAT, OOST, WEST, POLDER — Citroenstraat, Doekhieweg,
   //   Nurserystraat. Those are Nieuw Nickerie, across the Corentyne. The
@@ -86,9 +93,11 @@ export function streetKey(written: string, place = ''): string {
   //   finds there alone; teaching this list Dutch would undo that.
   //
   // And the ones that look like gaps and are not: `Lot 45` is a house
-  // number, not a street, and 84 of them are tagged as roads on the map.
-  // A bare `Dam` is three letters and names nothing. `Plantain Walk` has
-  // its word and is still refused below, because the tariff prices a
+  // number, not a street. The map tags 84 WAYS that way, which are 25
+  // DISTINCT NAMES — `Lot 36` through `Lot 60` — and this comment used to
+  // give the 84 alone, which reads as though 84 names were being thrown
+  // away. A bare `Dam` is three letters and names nothing. `Plantain Walk`
+  // has its word and is still refused below, because the tariff prices a
   // village by that name and the village keeps it.
   if (said.length < 4) return '';
   if (

@@ -5188,7 +5188,7 @@ section('Reading both ends out of what a passenger wrote');
       (resolveEnd('tain koker') as { place?: string })?.place === 'Tain',
       JSON.stringify(resolveEnd('tain koker')));
 
-    // THE GAP IS THE EVIDENCE. Of the 45 names that reach this test the
+    // THE GAP IS THE EVIDENCE. Of the 60 names that reach this test the
     // nearest one that should move is 14.4 km out and the furthest one that
     // should stay is 8.4 km, with nothing in between, so any figure from 9
     // to 14 picks the same 26 names. `crane place` is that 8.4 km: the book
@@ -18661,6 +18661,65 @@ section('A street named after a village is still a street');
     streetKey('New Scheme') === '', streetKey('New Scheme'));
   check('but a street with that village in its name is',
     streetKey('Diamond New Scheme') !== '', streetKey('Diamond New Scheme'));
+
+  /* --- six more types, taken off the map ---------------------------------- */
+
+  // Georgetown was checked ward by ward against the street importer's own
+  // refusals. Each of these is a road people live on whose only fault was
+  // the word it ends in, and somebody could write any of them as their
+  // address.
+  for (const named of [
+    'Dove Square',
+    'Self Help Square',
+    'Shirley Field Ridley Square',
+    'First Field',
+    'Walker Terrace',
+    'Bombay Terrace',
+    'Sunflower Close',
+    'Beverly Close',
+    'Cedar Court',
+    'Belvoir Court',
+    'Hipani Oval',
+  ]) {
+    check(`"${named}" is a street`, streetKey(named) !== '', `${named} -> ""`);
+  }
+
+  // And what is still refused is refused on purpose. A structure or a
+  // junction is not somewhere anybody lives, and a street row for the
+  // Berbice Bridge would let the base price a delivery to the middle of a
+  // river crossing. It belongs in the LANDMARK book, where two river
+  // bridges already sit by hand — `bharrat jagdeo demerara river bridge`
+  // and `puriman bridge`.
+  //
+  // THE BERBICE BRIDGE IS NOT ONE OF THEM. It is in neither book, and nor
+  // is Kitty Roundabout; both are real pickup points and both are still a
+  // gap. This comment used to claim the landmark book had it, as the reason
+  // the word could be refused here. The reason stands and the claim did
+  // not: the gap is in the landmark book, not in this word list.
+  for (const notAnAddress of [
+    'Berbice Bridge',
+    'Demerara Harbour Bridge',
+    'Kitty Roundabout',
+    'Harpy Eagle Roundabout',
+    'Bel Air Springs Entrance',
+    '2nd Corner',
+  ]) {
+    check(`"${notAnAddress}" is not a street`, streetKey(notAnAddress) === '',
+      `${notAnAddress} -> ${streetKey(notAnAddress)}`);
+  }
+
+  // The tiles reach over the Corentyne and the importer leaves what it
+  // finds there alone. Teaching this list Dutch would undo that.
+  for (const suriname of ['Citroenstraat Oost', 'Doekhieweg Oost', 'Canal #1 Polder']) {
+    check(`"${suriname}" is across the border, not a street here`,
+      streetKey(suriname) === '', `${suriname} -> ${streetKey(suriname)}`);
+  }
+
+  // The ones that look like gaps and are not.
+  check('a lot number is not a street', streetKey('Lot 45') === '', streetKey('Lot 45'));
+  check('a bare "Dam" names nothing', streetKey('Dam') === '', streetKey('Dam'));
+  check('and Plantain Walk is a village the tariff prices',
+    streetKey('Plantain Walk') === '', streetKey('Plantain Walk'));
 }
 section('A village split in two is still that village');
 {

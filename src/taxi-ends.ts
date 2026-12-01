@@ -622,7 +622,7 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
  *     diamond new scheme    New Scheme   -> Great Diamond     146.6 km
  *
  * THE GAP IS REAL AND IT IS WIDE, which is the whole reason this rule is
- * allowed to exist at all. Of the 45 names that reach the test, the nearest
+ * allowed to exist at all. Of the 60 names that reach the test, the nearest
  * one that should move is 14.4 km out and the furthest one that should stay
  * is 8.4 km, with NOTHING in between. The threshold is not a balancing act:
  * any figure from 9 to 14 picks out the same 26 names.
@@ -715,7 +715,7 @@ function aStreetTheTariffMisread(words: string, answered: string): boolean {
  * How near the village the tariff named has to be to the street the book
  * holds, for it to be the village that street is NAMED AFTER.
  *
- * Twelve kilometres, and for once the figure is not a judgement. Of the 45
+ * Twelve kilometres, and for once the figure is not a judgement. Of the 60
  * names that reach the test, the nearest one that should move is 14.4 km out
  * and the furthest one that should stay is 8.4 km, and there is nothing at
  * all in between — so any figure from 9 to 14 picks out the same 26 names.

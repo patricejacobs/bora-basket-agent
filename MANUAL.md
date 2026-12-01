@@ -338,6 +338,50 @@ written twice the same way. House numbers are stripped, so `Lot 20 Garnet
 Street` and `20 garnet st.` are one street. A village the tariff already
 carries is not a street at all.
 
+#### Six more types, and six refused
+
+Georgetown was checked ward by ward: every named way in the tile against
+every row the importer wrote. Each street in the book **did** carry a ward,
+but the importer had thrown away names on roads people live on whose only
+fault was the word they end in. Six were added — **square, field, close,
+terrace, oval, court** — and the book went from 2,059 pairs to **2,099**:
+
+```
+walker terrace                East La Penitence   0.59 km
+self help square              Ruimveldt           0.08 km
+dove square                   Stevedor & Postal   0.42 km
+sunflower close               Stevedor & Postal   0.45 km
+cedar court                   Sophia              0.35 km
+belvoir court                 New Haven           0.05 km
+first field                   Plaisance / Cummings Lodge / Industry
+```
+
+The six that stayed out matter as much:
+
+- **bridge, roundabout, entrance, corner** — a structure or a junction is
+  not somewhere anybody lives. The Berbice Bridge is a landmark and the
+  landmark book already has it; a street row for it would let the base
+  price a delivery to the middle of a river crossing.
+- **weg, straat, oost, west, polder** — Citroenstraat, Doekhieweg,
+  Nurserystraat. That is Nieuw Nickerie, across the Corentyne. The tiles
+  reach over the border and the importer leaves what it finds there alone;
+  teaching this list Dutch would undo that.
+
+And three that look like gaps and are not: `Lot 45` is a house number and
+84 of them are tagged as roads on the map; a bare `Dam` is three letters
+and names nothing; `Plantain Walk` has its word and is still refused,
+because the tariff prices a village by that name and the village keeps it.
+
+**Four Georgetown wards still hold no street at all** — Atlantic Ville,
+Robbstown, South Ruimveldt and Eve Leary. South Ruimveldt *Park* and
+*Gardens* carry 21 each; the bare name carries none. That is 50 of the 54
+wards, and the gap is the map's, not the importer's.
+
+Nine of the new names fall in more than one place, so the ambiguous count
+went from 303 to **312** — `first field` is in Plaisance, Cummings Lodge
+and Industry, and the shop asks which. Being connected to a ward was never
+the same as naming one.
+
 **It is learned at delivery, not at booking** — a placed order is somebody's
 intention, a delivered one is a fact an associate proved by arriving. And
 on first boot it reads the orders already finished, so a shop with a few
@@ -6741,12 +6785,53 @@ East Coast                52          34 (65%)                326
 Linden Highway             7           1 (14%)                  1
 ```
 
-**The import loses almost nothing; the loss is upstream.** 135 distinct names
-inside Guyana are refused before the book sees them, and the words missing
-from `streetKey` are the Guyanese ones — *roundabout, square, field, line,
-turn, close, terrace, oval, corner, track, entrance*. `Kitty Roundabout` and
-`Rahaman's Turn` are pickup points people really use. About 45–60 names, and
-25 more are `Lot 45`-style bare numbers that are **correctly** refused.
+**The import loses almost nothing; the loss is upstream** — names are refused
+by `streetKey` before the book ever sees them, and the words it was missing
+were the Guyanese ones. **Six of them have since been added**, and the table
+above was measured before that; what moved is this:
+
+```
+                                        BEFORE   AFTER
+distinct named highways streetKey takes  1,199   1,235
+distinct streets the book holds          1,154   1,183
+street-and-ward rows                     2,059   2,099
+```
+
+Georgetown was read ward by ward and the six were chosen off what was being
+thrown away — **square, field, close, terrace, oval, court**:
+
+```
+square    Dove Square, Self Help Square, Shirley Field Ridley Square
+field     First Field, Third Field, Fourth Field
+close     Sunflower Close, Beverly Close, Powis Close
+terrace   Walker Terrace, Bombay Terrace, Damanbeer Terrace
+oval      Hipani Oval, Anwa Oval, Burdas Oval
+court     Belvoir Court, Cedar Court
+```
+
+Somebody lives at every one of those and could write it as their address.
+**The six that were refused matter as much**, and they are refused on
+purpose:
+
+- **bridge, roundabout, entrance, corner** — a structure or a junction is not
+  somewhere anybody lives, and a street row for one would let the base price
+  a delivery to the middle of a river crossing. These belong in the **landmark
+  book** instead, which is where `bharrat jagdeo demerara river bridge` and
+  `puriman bridge` already sit, both put there by hand. **The Berbice Bridge
+  is in neither book, and nor is Kitty Roundabout** — both are real pickup
+  points and both are still a gap. The gap is in the landmark book, not in
+  this word list.
+- **weg, straat, oost, west, polder** — Citroenstraat, Doekhieweg,
+  Nurserystraat are Nieuw Nickerie, across the Corentyne. The tiles reach
+  over the border and the importer already leaves what it finds there alone;
+  teaching this list Dutch would undo that.
+
+And the ones that look like gaps and are not: `Lot 45` is a house number and
+not a street. The map tags **84 ways** that way, which are **25 distinct
+names** — `Lot 36` through `Lot 60` — and every one is correctly refused. A
+bare `Dam` is three letters and names nothing. `Plantain Walk` has its word
+and is still refused, because the tariff prices a village by that name and
+**the village keeps it**.
 
 `Brickdam` itself is in that gap: one word, and `dam` is deliberately not a
 road word (*"in Guyana both are part of a name far more often than a kind of
@@ -7150,7 +7235,7 @@ john smith            John            -> New Haven           109.7 km
 diamond new scheme    New Scheme      -> Great Diamond       146.6 km
 ```
 
-**The gap is the evidence.** Of the 45 names that reach the test, the nearest
+**The gap is the evidence.** Of the 60 names that reach the test, the nearest
 one that should move is 14.4 km out and the furthest one that should stay is
 8.4 km, with nothing at all in between — so the threshold is not a balancing
 act, and any figure from 9 to 14 picks out the same 26 names.
@@ -7191,16 +7276,16 @@ part are you near?"**, which is the honest answer: Rupert Craig Highway is the
 East Coast highway and the book holds it in 28 wards, far too many to offer
 three of as a question.
 
-Across all 2,103 phrases the street book can be asked for — every key in it
+Across all 2,147 phrases the street book can be asked for — every key in it
 and every bare form of one — the movement is:
 
 ```
                        BEFORE            AFTER
-settled                1,780             1,775
-   asked which ward       210               213
+settled                1,800             1,795
+   asked which ward       217               220
    asked which street      69                69
    runs everywhere         34                35
-   never heard of          10                11
+   never heard of          27                28
 ```
 
 **What it costs, and it is small for once.** `crane place` stays at Crane
