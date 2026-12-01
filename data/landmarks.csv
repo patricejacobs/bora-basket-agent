@@ -221,6 +221,7 @@ cotton tree church of christ,amenity=place_of_worship,Cotton Tree,0.29,6.29132,-
 cotton tree primary,amenity=school,Cotton Tree,0.60,6.28646,-57.54346
 cottontree gas station,amenity=fuel,D'Edward,0.43,6.28372,-57.54271
 court of appeal,amenity=courthouse,Kingston,0.17,6.82415,-58.16257
+courtyard by marriott cheddi jagan international airport guyana,by-hand,Timehri,0.00,6.50267,-58.25685
 cove and john police station,by-hand,Cove and John,0.00,6.75478,-57.97376
 covent garden nursery,amenity=school,Prospect,0.29,6.73413,-58.19163
 covent garden primary,amenity=school,Prospect,0.32,6.73431,-58.19226
@@ -253,6 +254,7 @@ davis memorial hospital,amenity=hospital,Century Palm Gardens,0.13,6.79841,-58.1
 de winkle building,office=government,Kingston,0.26,6.82358,-58.16396
 debbies bar,by-hand,Good Hope,0.00,6.79344,-58.04044
 demerara estates,by-hand,Pattensen,0.00,6.81710,-58.11869
+demerara paradise nursing home medical rehab and assisted living providence guyana,by-hand,Mocha,0.00,6.75296,-58.15789
 den amstel police,amenity=police,Fellowship,0.36,6.86070,-58.25656
 den amstel primary school,amenity=school,Fellowship,0.28,6.85562,-58.25544
 den amstel womans development centre,amenity=community_centre,Fellowship,0.19,6.85856,-58.25570
@@ -483,6 +485,7 @@ guyana pediatric and maternal hospital,amenity=hospital,Industry,2.73,6.79637,-5
 guyana police academy,by-hand,Eve Leary,0.00,6.82150,-58.15793
 guyana police force,by-hand,Eve Leary,0.00,6.82048,-58.15804
 guyana police force cadets compound,amenity=police,Kingston,0.26,6.82401,-58.15966
+guyana police force officers training centre,by-hand,Eve Leary,0.00,6.82221,-58.15775
 guyana police force service and protection office,amenity=police,Kingston,0.39,6.82464,-58.15866
 guyana police force sport club,amenity=police,Kingston,0.33,6.82128,-58.15914
 guyana police force traffic head quarters,amenity=police,Kingston,0.28,6.82136,-58.15969
@@ -709,6 +712,7 @@ ministry of education ground,by-hand,Eve Leary,0.00,6.82370,-58.15441
 ministry of finance,office=government,Cummingsburg,0.17,6.81982,-58.16403
 ministry of foreign affairs,office=government,Bourda,0.35,6.80630,-58.15165
 ministry of health central supplies unit,office=government,Kingston,0.41,6.82483,-58.16478
+ministry of health guyana,by-hand,Wortmanville,0.00,6.80467,-58.15174
 ministry of housing and water annex guyana,office=government,Stabroek,0.06,6.80744,-58.15938
 ministry of human services and social security,office=government,Werk-en-Rust,0.42,6.80861,-58.16795
 ministry of indigenous people,office=government,Alberttown,0.30,6.81322,-58.15850
@@ -921,6 +925,7 @@ renaissance gallery,by-hand,South Ruimveldt Park,0.00,6.78259,-58.13452
 renta hassan,by-hand,Tucville,0.00,6.78779,-58.13620
 republic bank old building,amenity=bank,Rosignol,0.21,6.27583,-57.54026
 republic bank sports club,by-hand,Cummingsburg,0.00,6.81802,-58.16063
+republic bank staff sports club,by-hand,Cummingsburg,0.00,6.81727,-58.16073
 revival baptist church,amenity=place_of_worship,Cummings Lodge,0.14,6.80657,-58.11359
 revival baptist church guyana,by-hand,Sophia,0.00,6.79835,-58.12276
 richard ishmael secondary school,amenity=school,Thomas Lands,0.51,6.81867,-58.15546
@@ -986,6 +991,7 @@ saint peters roman catholic church,amenity=place_of_worship,Triumph,0.63,6.80503
 saint pius primary school,amenity=school,Laing Avenue,0.45,6.79459,-58.15428
 saint pius roman catholic church,amenity=place_of_worship,Laing Avenue,0.56,6.79423,-58.15327
 saint roses high school,amenity=school,Alberttown,0.43,6.81224,-58.15949
+saint roses high school guyana,by-hand,Alberttown,0.00,6.81243,-58.15931
 saint sidwells primary school,amenity=school,Wortmanville,0.38,6.80384,-58.15078
 saint stanislaus college,amenity=school,Werk-en-Rust,0.28,6.80832,-58.16534
 saint swithins anglican church,amenity=place_of_worship,Plastic City,0.37,6.80836,-58.18129

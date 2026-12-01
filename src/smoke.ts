@@ -9113,6 +9113,28 @@ section('What a delivery costs, by where it goes');
 
     // The real book back, so nothing after this is reading a fixture.
     loadLandmarksFromDisk();
+
+    /* --- a comma in the name, which cost six rows in silence --------- */
+
+    // `data/landmarks-by-hand.csv` is written by the KML importer and read
+    // by the street importer, and both split on commas. Six names off one
+    // map carry a comma — `Ministry of Health, Guyana` is the plainest — so
+    // the latitude read " Guyana", came out NaN, and the row was skipped
+    // without a word. Six of three hundred and three, and the only reason it
+    // surfaced is that a report counted the pins that produce no fare.
+    //
+    // The writer quotes such a name now and the reader uses the shop's own
+    // parseCsv. Asserted against the REAL book, because the fault was in
+    // reading the real file and a fixture would not have caught it.
+    for (const name of [
+      'Ministry of Health, Guyana',
+      "Guyana Police Force, Officers' Training Centre",
+      "St. Rose's High School, Guyana",
+    ]) {
+      check(`a landmark named "${name.slice(0, 28)}…" survives its comma`,
+        areasForLandmark(name).length > 0,
+        JSON.stringify(areasForLandmark(name)));
+    }
   }
 
   /* --- a pin that arrives after the booking -------------------------- */

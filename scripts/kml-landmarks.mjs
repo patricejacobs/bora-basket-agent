@@ -203,8 +203,15 @@ if (dryRun) {
 const OUT = 'data/landmarks-by-hand.csv';
 const had = fs.readFileSync(OUT, 'utf8').replace(/\s*$/, '');
 const from = file.replace(/\\/g, '/').split('/').pop();
+// A NAME WITH A COMMA IN IT must be quoted, or the reader takes " Guyana" for
+// a latitude. `Ministry of Health, Guyana` and five others went in unquoted
+// and were dropped in silence, because a row that cannot be read is a row
+// that says nothing about itself.
+const cell = (text) =>
+  /[",]/.test(text) ? `"${String(text).replace(/"/g, '""')}"` : String(text);
+
 const rows = kept.map(
-  (k) => `${k.name},${k.lat.toFixed(7)},${k.lon.toFixed(7)},,"from ${from}"`,
+  (k) => `${cell(k.name)},${k.lat.toFixed(7)},${k.lon.toFixed(7)},,"from ${from}"`,
 );
 fs.writeFileSync(
   OUT,

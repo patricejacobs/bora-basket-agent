@@ -1666,6 +1666,65 @@ Parika   -> Cheddi Jagan International     Timehri          $8,300
 Linden highway past the last priced marker, so the shop asks. That is correct
 and not a gap: the tariff does not price it.
 
+#### Every pin, and what it costs
+
+```powershell
+node scripts/kml-landmarks.mjs "C:/path/to/map.kml" --dry-run
+```
+
+Of the 307 pins:
+
+| | |
+|---|---|
+| have a coordinate for the chauffeur's card | **287** |
+| produce a fare straight away | **294** |
+| name two places, so the shop asks which | 6 |
+| refused on purpose | 5 |
+| past the end of the tariff | 2 |
+
+Fares from Stabroek run **$500 to $5,000**, median $500 — which is the shape
+of a Georgetown sales map.
+
+The thirteen that do not price are all meant to. Five were refused by the
+guards above — `Gafoors`, `Royal Castle` and `Secret Villa` for naming a
+chain, `OMG!` for being too short to be a name, and `The Church of Jesus
+Christ of Latter-day Saints` because OpenStreetMap holds six of them. Six
+name two real places and the shop asks: `Cyril Potter College of Education`
+has a Turkeyen campus *and* a West Demerara one, and both are on the map.
+`Splashmins Resort` and `Umbrella Creek` are up the Linden highway past the
+last priced marker.
+
+#### A comma in the name, which cost six rows in silence
+
+`Ministry of Health, Guyana` has a comma in it. The importer wrote the row
+unquoted, the street importer split on commas, the latitude read `" Guyana"`,
+`Number()` returned NaN — and the row was skipped **without a word**. Six
+names off this one map carry a comma:
+
+```
+Ministry of Health, Guyana
+Republic Bank, staff Sports club
+Guyana Police Force, Officers' Training Centre
+St. Rose's High School, Guyana
+Demerara Paradise Nursing Home, Medical Rehab & Assisted Living, …
+Courtyard by Marriott Cheddi Jagan International Airport, Guyana
+```
+
+Six of three hundred and three, and nothing said so. The only reason it
+surfaced is the table above: a count of the pins that produce no fare, read
+line by line, with `Ministry of Health` sitting in it where it had no
+business being.
+
+The writer quotes such a name now, and the reader uses **`parseCsv`** — the
+shop's existing reader, which already handles a quoted field and a doubled
+quote inside one, and is already tested on `"two, with comma"`. A rule about
+reading a CSV is not a rule to have two of. The book went **1,227 → 1,233**.
+
+The lesson is the one this whole day keeps teaching in different costumes: a
+row that cannot be read must say so. Every other guard in these importers
+counts and names what it threw out, and this path threw six away in silence
+because `Number('')` and `Number(' Guyana')` look the same to an `if`.
+
 #### And the coordinate was corrected before it shipped
 
 The first link put it 278 m south-east, where the nearest priced place was

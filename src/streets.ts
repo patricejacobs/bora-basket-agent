@@ -36,6 +36,7 @@ import { tariffNameFor } from './marker-name.ts';
 import { coordsFor } from './place-coords.ts';
 import { streetKey } from './street-memory.ts';
 import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
+import { parseCsv } from './catalog/import-csv.ts';
 
 const OUT = path.resolve('./data/streets.csv');
 const CIVIC_OUT = path.resolve('./data/landmarks.csv');
@@ -71,7 +72,16 @@ function civicByHand(): { name: string; at: { lat: number; lon: number }; place:
   for (const line of fs.readFileSync(CIVIC_BY_HAND, 'utf8').split(/\r?\n/)) {
     const row = line.trim();
     if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
-    const cells = row.split(',');
+    // A COMMA IN THE NAME. `Ministry of Health, Guyana` and five others came
+    // off a map with a comma in the name, and splitting on commas made the
+    // latitude read " Guyana" — NaN — so the row was dropped without a word.
+    // Six of three hundred, lost in silence, and the only reason it was
+    // noticed is that a report counted the pins that produce no fare.
+    //
+    // parseCsv is the shop's existing reader and already handles a quoted
+    // field and a doubled quote inside one. A rule about reading a CSV is
+    // not a rule to have two of.
+    const cells = parseCsv(row)[0] ?? [];
     const name = (cells[0] ?? '').trim();
     const lat = Number(cells[1]);
     const lon = Number(cells[2]);
