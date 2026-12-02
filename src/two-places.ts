@@ -86,6 +86,19 @@ export const TWO_PLACES: ReadonlySet<string> = new Set([
   // Both Sisters. The West Bank row is qualified below and the Canje one is
   // generated, so nothing may claim the bare name as the rename frees it.
   'sisters',
+  // Both Providences, and this is the second attempt.
+  //
+  // The first renamed the East Bank row alone and was correctly backed out:
+  // a rename only makes a name ambiguous when a SECOND row carries it, and
+  // the Canje village was not priced, so `Providence` still resolved to the
+  // one remaining row and every Demerara customer paid in extra words for
+  // nothing. The Canje row exists now, at $11,200 - Patrice's figure, the
+  // fare its nearest village already charges 2.12 km away - so the bare
+  // name is ambiguous and the shop asks.
+  //
+  // 61 named streets at the Canje node, more than any other unfinished
+  // split, quoted $1,200 for a 95 km trip.
+  'providence',
   // AND THE REST OF THE SPLITS ARE NOT FIXED BY THIS LIST. I added twelve
   // more here — Queenstown, Hope, Paradise, Supply, Unity, Enterprise and
   // the others — measured it, and every one was a no-op. The reason is worth

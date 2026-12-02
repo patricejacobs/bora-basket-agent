@@ -628,7 +628,7 @@ east bank road,Soesdyke,0.17
 east bank road,Sarah Johanna,0.19
 east bank road,Herstelling,0.19
 east bank road,Land of Canaan,0.21
-east bank road,Providence,0.21
+east bank road,Providence East Bank,0.21
 east bank road,Meadow Bank,0.22
 east bank road,Alexander Village,0.26
 east bank road,Eccles,0.31
@@ -705,7 +705,7 @@ farouk street,Kingston Corentyne,0.28
 fellowship street,Den Amstel,0.29
 fern drive,Tucville,0.45
 fernandes street,Paradise,1.43
-ferouz street,Providence,0.14
+ferouz street,Providence East Bank,0.80
 ferry street,Smythfield,0.16
 ferry street,West Canje,0.65
 fifteenth street,Hope,0.92
@@ -743,7 +743,7 @@ fingal street,Rose Hall,0.06
 first avenue,Subryanville,0.15
 first avenue,Eccleston Gardens,0.19
 first avenue,La Grange,1.11
-first bridge street,Providence,0.41
+first bridge street,Herstelling,0.76
 first cross street,D'Edward,0.20
 first cross street north,Shieldstown,0.18
 first cross street south,Shieldstown,0.20
@@ -1018,7 +1018,7 @@ john street,Bel Air Park,0.32
 john street,Campbellville,0.43
 johnny rambo street,Stanleytown Canje,2.15
 johns dam road,Bloomfield,0.35
-jomo gill street,Providence,0.98
+jomo gill street,Covent Garden,1.25
 joseph polleydore street,Lodge Housing Scheme,0.03
 joseph polleydore street,Georgetown,0.25
 jubilee drive (humphrey street),Friendship East Bank,0.12
@@ -1274,7 +1274,7 @@ new market street,Cummingsburg,0.10
 new market street,Alberttown,0.28
 new market street,Rose Hall,0.32
 new market street,Williamsburg,0.41
-new providence road,Providence,0.08
+new providence road,Herstelling,1.02
 new settlers street,Mocha,0.48
 new spready's street,Free Yard,0.13
 new street,New Amsterdam,0.25
@@ -1393,7 +1393,7 @@ pitt street,New Amsterdam,0.28
 pitt street,Smythstown,0.35
 pitt street,Woodley Park,0.53
 plantation le ressouvenir shores street,Le Ressouvenir,0.15
-plantation road,Providence,0.12
+plantation road,Providence East Bank,0.12
 plantation road,Republic Park,0.63
 plantation road,Mocha,1.57
 plantation walk,Beterverwagting,0.89
@@ -1432,7 +1432,7 @@ prison street,West Canje,0.54
 private scheme,Union West Coast,1.63
 profit road,Mocha,0.87
 providence road,Mocha,0.92
-providence road,Providence,1.09
+providence road,Republic Park,1.12
 public road,Kitty,0.42
 public road,Moleson Creek,0.74
 public road,Overwinning,2.09
@@ -1644,8 +1644,8 @@ seawall road,Kitty,0.59
 second avenue,Subryanville,0.06
 second avenue,Eccleston Gardens,0.22
 second avenue,La Grange,1.20
-second bridge street,Providence,0.92
 second bridge street,Covent Garden,0.98
+second bridge street,Herstelling,1.45
 second compound road,Second Compound,0.06
 second cross street,Woodley Park,0.61
 second cross street north,Shieldstown,0.11
@@ -1764,7 +1764,7 @@ soesdyke-linden highway,Kara Kara,0.99
 soesdyke-linden highway,MacKenzie,1.01
 soesdyke-linden highway,Amelia's Ward,1.07
 soesdyke-linden highway,Soesdyke,1.88
-soldier street,Providence,0.21
+soldier street,Providence East Bank,0.21
 sorrel street,Eccles,0.80
 soufriere street,Festival City,0.16
 south essequibo road,Grove,0.09
@@ -1783,7 +1783,7 @@ spoily street,Enmore,0.13
 spring view avenue,Festival City,0.22
 spurwing drive,South Ruimveldt Park,0.18
 stadium road,Edinburgh,0.01
-stadium road,Providence,0.30
+stadium road,Providence East Bank,0.30
 stanley place,Kitty,0.36
 station road,Enmore,0.15
 station street,Newtown,0.31
@@ -1793,7 +1793,7 @@ stelling road,Parika,0.37
 stelling road,Rosignol,0.37
 stelling road,Plantain Walk,0.44
 steven street,Smythstown,2.28
-stoby street,Providence,0.22
+stoby street,Herstelling,0.85
 stone avenue,Bel Air Gardens,0.28
 stone avenue,Campbellville,0.29
 stone avenue,Prashad Nagar,0.38
@@ -1848,7 +1848,7 @@ third avenue,Subryanville,0.08
 third avenue,La Grange,1.26
 third bridge street,Farm,1.21
 third bridge street,Covent Garden,1.24
-third bridge street,Providence,1.28
+third bridge street,Mocha,1.68
 third cross street north,Shieldstown,0.06
 third cross street south,Shieldstown,0.09
 third field,Cummings Lodge,0.55

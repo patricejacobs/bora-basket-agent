@@ -9327,10 +9327,21 @@ section('What a delivery costs, by where it goes');
     // edit rather than two, so a tight allowance still forgives it.
     ['Leonroa', 'Leonora=3500'],
     ['Diamnod', 'Diamond=1800'],
-    ['Providnece', 'Providence=1200'],
+    // `Providnece` was here and came out when Providence was split. There is
+    // no bare row left to forgive a typo INTO, which is the standing cost of
+    // qualifying a name and was paid by every name split before it -
+    // measured, `Queenstwon`, `Golden Grov` and `Adventrue` all read as
+    // unknown too. Held explicitly below so nobody buys it back by widening
+    // the allowance onto a split name.
   ] as [string, string][]) {
     check(`"${typed}" is understood`, fee(`Lot 12 ${typed}`) === expected, `${typed} -> ${fee(`Lot 12 ${typed}`)}`);
   }
+
+  // The cost named above. The exact name asks between $1,200 and $11,200; a
+  // misspelling of it reaches nothing, and the shop saying so is better than
+  // it picking the cheap half.
+  check('a typo of a split name is not quietly priced as the cheap half',
+    fee('Lot 12 Providnece') === 'unknown', fee('Lot 12 Providnece'));
 
   /* --- and a different place is not a spelling of this one ------------- */
 
@@ -16265,7 +16276,7 @@ section('Offered to whoever just finished nearby');
   };
 
   finished(near, 'Diamond', 2);       // same band, just now
-  finished(same, 'Providence', 8);    // same corridor, a while back
+  finished(same, 'Providence East Bank', 8); // same corridor, a while back
   finished(far, 'Kitty', 60);         // town, and stale
 
   const ride = repo.createTaxiJob({
@@ -18985,6 +18996,52 @@ section('The map knows the streets the shop has not been to');
   check('a missing map file is an ordinary state',
     repo.loadStreetsFromMap('./data/there-is-no-such-file.csv') === 0);
 
+  /* --- a renamed village leaves residue, and the residue is a dead end -- */
+
+  // `loadStreetsFromMap` only ADDS, which is right for a refreshed CSV and
+  // wrong for a RENAME. Qualifying `Providence` as `Providence East Bank`
+  // left TWELVE streets in the live book still filed under the name that
+  // went, and the regenerated CSV added five correct ones beside them. A
+  // street that offers a village the tariff cannot price is a dead end: the
+  // shop asks which area, the customer taps it, and nothing can quote.
+  fs.writeFileSync(
+    mapCsv,
+    [
+      'street,place,km_from_marker',
+      'ghost lane,Nowhere At All,0.20',
+      'proved lane,Nowhere At All,0.30',
+    ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+    'utf8',
+  );
+  repo.loadStreetsFromMap(mapCsv);
+  check('a street can be filed under a village the tariff cannot price',
+    repo.areasForStreet('Ghost Lane')[0]?.place === 'Nowhere At All',
+    JSON.stringify(repo.areasForStreet('Ghost Lane')));
+
+  // One of the two has a delivery on it, which is the distinction the sweep
+  // turns on.
+  repo.rememberStreetArea('Lot 3 Proved Lane', 'Nowhere At All');
+
+  const swept = repo.sweepRenamedStreets();
+  check('the sweep takes the unproved row', swept >= 1, String(swept));
+  check('so the dead end is gone',
+    repo.areasForStreet('Ghost Lane').length === 0,
+    JSON.stringify(repo.areasForStreet('Ghost Lane')));
+
+  // A COUNT OUTRANKS A MAP, and it outranks this too. A delivery somebody
+  // actually made to a place that stopped being priced is a question for the
+  // shop, not a tidy-up, so it is reported and left standing.
+  check('but a delivery nobody disproved is left alone',
+    repo.areasForStreet('Proved Lane')[0]?.place === 'Nowhere At All',
+    JSON.stringify(repo.areasForStreet('Proved Lane')));
+  check('and sweeping again finds nothing new to take',
+    repo.sweepRenamedStreets() === 0);
+
+  // A priced village is never touched, however the sweep is run.
+  check('a street in a village the tariff prices is untouched',
+    repo.areasForStreet('Regent Street').length === 2,
+    JSON.stringify(repo.areasForStreet('Regent Street')));
+
   fs.rmSync(mapCsv, { force: true });
 }
 section('A name that means too many places means nothing');
@@ -19634,6 +19691,65 @@ section('A street named after a village is still a street');
   check('and Plantain Walk is a village the tariff prices',
     streetKey('Plantain Walk') === '', streetKey('Plantain Walk'));
 }
+section('Two Providences, and the shop asks which');
+{
+  const { findZone: zoneOf } = await import('./zones.ts');
+  const { meansTwoPlaces } = await import('./two-places.ts');
+  const { areasForLandmark: whereIs } = await import('./landmark-memory.ts');
+  const say = (text: string): string => {
+    const f = zoneOf(text);
+    return f.kind === 'found' ? `$${f.match.fee} ${f.match.place}` : f.kind;
+  };
+
+  // THE BIGGEST UNFINISHED SPLIT, and the second attempt at it.
+  //
+  // `scripts/splits.mjs` finds 27 map nodes the tariff names and prices
+  // somewhere else. Providence is the worst of them by a wide margin: 61
+  // named streets at the Canje node - more than twice the next - quoted
+  // $1,200 for a 95 km trip, because the only Providence row in the tariff
+  // was the East Bank village half an hour out of town.
+  //
+  // THE FIRST ATTEMPT RENAMED THE EAST BANK ROW ALONE AND WAS BACKED OUT.
+  // A rename only makes a name ambiguous when a SECOND row carries it, and
+  // the Canje village was not priced, so `Providence` still resolved to the
+  // one remaining row - the same wrong fare under a longer name, and every
+  // Demerara customer paying in extra words for nothing.
+  //
+  // Both halves are here now, which is what makes it work.
+  check('the Canje village has a fare of its own',
+    say('Providence Canje') === '$11200 Providence Canje', say('Providence Canje'));
+  check('and the East Bank village kept its own',
+    say('Providence East Bank') === '$1200 Providence East Bank', say('Providence East Bank'));
+
+  // The point of the whole exercise: no bare row exists, so nothing is
+  // quoted confidently and the passenger is asked. $11,200 is Patrice's
+  // figure - the fare Stanleytown Canje already charges 2.12 km away.
+  check('so the bare name is a question rather than a cheap guess',
+    say('Providence') === 'ambiguous', say('Providence'));
+  check('and the generator cannot claim the bare name the rename freed',
+    meansTwoPlaces('providence'), 'providence');
+
+  // RENAMING A TARIFF PLACE SHRINKS THE LANDMARK BOOK IF NOBODY RE-FILES IT.
+  //
+  // The `place` column of data/landmarks.csv holds a tariff name, so the
+  // rename orphaned all nine landmarks filed under `Providence` - the
+  // National Stadium, Amazonia Mall and the Harbour Bridge among them - and
+  // the book fell from 1242 to 1233 with the only sign a log line. This is
+  // the same fault that took Queenstown's book from 957 to 945.
+  //
+  // `npm run streets` re-files them, which is why the data in this commit
+  // was regenerated and not hand-edited.
+  check('the National Stadium did not fall out of the book',
+    whereIs('Guyana National Stadium')[0]?.place === 'Providence East Bank',
+    JSON.stringify(whereIs('Guyana National Stadium')));
+  check('nor did the Harbour Bridge',
+    whereIs('Bharrat Jagdeo Demerara River Bridge BJDRB')[0]?.place === 'Providence East Bank',
+    JSON.stringify(whereIs('Bharrat Jagdeo Demerara River Bridge BJDRB')));
+  check('and no landmark is left filed under the name that no longer exists',
+    whereIs('Amazonia Mall')[0]?.place === 'Providence East Bank',
+    JSON.stringify(whereIs('Amazonia Mall')));
+}
+
 section('A village split in two is still that village');
 {
   const { findZone: zoneOf2 } = await import('./zones.ts');

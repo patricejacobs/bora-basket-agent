@@ -7,7 +7,7 @@ import { parseOptionSpec, applySelection, summariseStored } from '../menu-option
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
 import { zoneFeeFor } from '../zones.ts';
 import { isStreetTypeWord, streetKey } from '../street-memory.ts';
-import { soundalike, distance, allowance } from '../zones.ts';
+import { soundalike, distance, allowance, findZone } from '../zones.ts';
 import { inShoppingOrder } from '../categories.ts';
 import { pointsFor, rewardsIn, REWARD_POINTS, REWARD_VALUE } from '../rewards.ts';
 import { waitingCharge } from '../taxi.ts';
@@ -4951,6 +4951,56 @@ export function loadStreetsFromMap(file = './data/streets.csv'): number {
 
   if (added > 0) console.log(`[streets] ${added} street(s) read from the map`);
   return added;
+}
+
+/**
+ * Clears the street book of villages the tariff no longer prices.
+ *
+ * `loadStreetsFromMap` only ever ADDS, which is right for a refreshed CSV and
+ * wrong for a RENAMED place: qualifying `Providence` as `Providence East
+ * Bank` left twelve streets still filed under the name that went, and the
+ * regenerated CSV simply added five correct ones beside them. A street that
+ * offers a village the tariff cannot price is a dead end - the shop asks
+ * which area, the customer taps it, and nothing can quote.
+ *
+ * ONLY WHAT NOTHING PROVED. A row at `seen = 0` is a line from a map and goes
+ * without ceremony. A row with a count on it is a delivery somebody actually
+ * made, which outranks any map and is not this function's to throw away - it
+ * is reported instead, because a real delivery to a place that stopped being
+ * priced is a question for the shop, not a tidy-up.
+ */
+export function sweepRenamedStreets(): number {
+  const dead = (
+    db.prepare(`SELECT DISTINCT place FROM street_areas`).all() as { place: string }[]
+  )
+    .map((r) => r.place)
+    .filter((place) => findZone(place).kind !== 'found');
+  if (dead.length === 0) return 0;
+
+  let swept = 0;
+  const proved: string[] = [];
+  for (const place of dead) {
+    const kept = db
+      .prepare(`SELECT COUNT(*) AS n FROM street_areas WHERE place = ? AND seen > 0`)
+      .get(place) as { n: number };
+    if (kept.n > 0) proved.push(`${place} (${kept.n} delivered)`);
+    const gone = db
+      .prepare(`DELETE FROM street_areas WHERE place = ? AND seen = 0`)
+      .run(place) as { changes?: number };
+    swept += Number(gone.changes ?? 0);
+  }
+
+  if (swept > 0) {
+    console.log(
+      `[streets] ${swept} unproved street(s) swept — their village is no longer priced: ${dead.join(', ')}`,
+    );
+  }
+  if (proved.length > 0) {
+    console.log(
+      `[streets] KEPT, and somebody should look: ${proved.join('; ')} — a delivery was made there and the tariff no longer prices it`,
+    );
+  }
+  return swept;
 }
 
 export function learnStreetsFromHistory(): number {

@@ -18,12 +18,10 @@
 node,lat,lon,streets_near,quoted_as,quoted_fee,km_to_that_place
 Queenstown,6.2528,-57.5149,86,Queenstown Corentyne,17400,58
 Golden Grove,6.7060,-58.1881,70,Golden Grove East Coast,2800,23
-Providence,6.2127,-57.5242,61,Providence East Bank,1200,95
-Belle Vue,6.7213,-58.2061,35,Belle Vue,3500,66
 Bel Air,6.4043,-57.6081,27,Bel Air,500,74
 Golden Grove,6.4142,-57.6173,26,Golden Grove East Coast,2800,55
 Hope,6.3774,-57.5870,26,Hope West Coast Berbice,7100,16
-Free and Easy,6.6548,-58.2092,9,Free and Easy,4000,45
+Two Friends,6.7370,-58.1503,24,Two Friends,3000,22
 Farm,6.8699,-58.3886,7,Farm,1800,28
 Good Hope,6.8709,-58.3822,7,Good Hope,1800,38
 Sophia,6.5674,-57.7991,7,Sophia,800,44
@@ -33,13 +31,14 @@ Bel Air,6.3219,-57.5645,6,Bel Air,500,84
 Paradise,6.4992,-57.6957,5,Paradise,2800,45
 Supply,6.5447,-57.7966,5,Supply,2400,46
 Foulis,6.5145,-57.7168,3,Foulis,2000,42
-Belle Vue,6.1809,-57.5304,3,Belle Vue,3500,35
+Belle Vue,6.1809,-57.5304,3,Belle Vue West Coast Berbice,7400,35
 Rising Sun,6.2158,-57.4836,2,Rising Sun Corentyne,15100,36
 Noitgedacht,6.7658,-58.2672,1,Noitgedacht Linden Highway,10800,86
-Unity,6.8237,-58.4642,1,Unity East Coast,3200,60
+Soesdyke,6.7722,-58.2917,1,Soesdyke,3200,26
+Unity,6.8237,-58.4642,1,Unity,3200,60
 Felicity,6.5402,-57.7964,1,Felicity,1800,44
 Adventure,6.5267,-57.7389,1,Adventure Corentyne,13200,62
 Hopetown,6.1403,-57.6242,1,Hopetown,8500,29
 Kitty,6.1436,-57.6260,1,Kitty,500,94
-Philadelphia,6.1919,-57.4528,1,Philadelphia West Coast,4200,126
+Philadelphia,6.1919,-57.4528,1,Philadelphia,4200,126
 Enterprise,6.2064,-57.4524,1,Enterprise,2200,88

@@ -10,7 +10,7 @@ import { importAssociatesText } from './catalog/import-associates.ts';
 import { startStallWatch } from './stalls.ts';
 import { startDutyWatch } from './duty-check-in.ts';
 import { deliveryFault } from './delivery-watch.ts';
-import { learnStreetsFromHistory, loadStreetsFromMap } from './db/repo.ts';
+import { learnStreetsFromHistory, loadStreetsFromMap, sweepRenamedStreets } from './db/repo.ts';
 import {
   ordersCsv,
   ordersJson,
@@ -253,6 +253,9 @@ startDutyWatch();
 // most of the streets it serves.
 learnStreetsFromHistory();
 loadStreetsFromMap();
+// After the loader, not before: the CSV brings the new name in and this
+// takes the old one out.
+sweepRenamedStreets();
 startBackupSchedule();
 
 const app = express();

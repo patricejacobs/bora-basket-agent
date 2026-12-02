@@ -26,7 +26,7 @@ all saints anglican church,amenity=place_of_worship,Vryman's Erven,0.45,6.24653,
 all saints presbyterian community development centre,amenity=community_centre,Vryman's Erven,0.62,6.25127,-57.51764
 all saints primary school,amenity=school,Vryman's Erven,0.58,6.25098,-57.51735
 alleyne a m e zion church,amenity=place_of_worship,Stabroek,0.26,6.80953,-58.15887
-amazonia mall,by-hand,Providence,0.00,6.75995,-58.17695
+amazonia mall,by-hand,Providence East Bank,0.00,6.75995,-58.17695
 amelias ward nursery school,amenity=school,Amelia's Ward,0.75,6.02139,-58.28000
 amelias ward police outpost,amenity=police,Amelia's Ward,1.26,6.02485,-58.26217
 amelias ward primary school,amenity=school,Amelia's Ward,0.81,6.02214,-58.28072
@@ -91,7 +91,7 @@ better hope assemblys of god,amenity=place_of_worship,Better Hope,0.08,6.81756,-
 better hope mandir,amenity=place_of_worship,Better Hope,0.30,6.81440,-58.08844
 better hope nursery school,amenity=school,Better Hope,0.08,6.82042,-58.08776
 bhagiraths pharmacy,amenity=pharmacy,Springlands,0.32,5.88789,-57.13718
-bharrat jagdeo demerara river bridge bjdrb,by-hand,Providence,0.00,6.76567,-58.18428
+bharrat jagdeo demerara river bridge bjdrb,by-hand,Providence East Bank,0.00,6.76567,-58.18428
 bible victory,amenity=place_of_worship,Triumph,0.36,6.81041,-58.05894
 bistro caf and bar,by-hand,Cummingsburg,0.00,6.81563,-58.16064
 bladen hall multilateral school,amenity=school,Bladen Hall,0.32,6.78368,-58.01958
@@ -477,7 +477,7 @@ guyana livestock development association glda,office=government,Mon Repos,1.24,6
 guyana marriott hotel georgetown,by-hand,Kingston,0.00,6.82556,-58.16426
 guyana national bureau of standards,office=government,Lamaha Gardens,0.35,6.80776,-58.12936
 guyana national park tarmac,leisure=stadium,Thomas Lands,0.18,6.82077,-58.14992
-guyana national stadium,leisure=stadium,Providence,0.49,6.75777,-58.17783
+guyana national stadium,leisure=stadium,Providence East Bank,0.49,6.75777,-58.17783
 guyana online academy of learning,by-hand,Industry,0.00,6.80103,-58.10285
 guyana open bible church,amenity=place_of_worship,Queenstown Georgetown,0.39,6.81598,-58.14994
 guyana pediatric and maternal hospital,amenity=hospital,Better Hope,2.60,6.79637,-58.10068
@@ -507,7 +507,7 @@ guyana womens institute,office=government,Cove and John,0.07,6.75331,-57.97263
 guyanese outreach,amenity=community_centre,Hong Kong,0.40,5.93305,-57.14979
 guygo gas station,amenity=fuel,Kara Kara,1.04,6.01072,-58.28522
 guyoil gas station,amenity=fuel,Friendship East Coast,0.12,6.79096,-58.02410
-guyoil gas station,amenity=fuel,Providence,0.41,6.75794,-58.18115
+guyoil gas station,amenity=fuel,Providence East Bank,0.41,6.75794,-58.18115
 guyoil vss,by-hand,Belfield,0.00,6.74920,-57.96749
 hairzone,by-hand,Stevedor & Postal Scheme,0.00,6.78949,-58.14147
 hajja islamic secondary school,amenity=school,Stockholm,0.07,5.92088,-57.14661
@@ -904,9 +904,9 @@ prashads hospital,amenity=hospital,Alberttown,0.29,6.81480,-58.15808
 presbyterian church school,amenity=school,Kingston Corentyne,0.33,5.88318,-57.13883
 princetown nursery school,amenity=school,Number 78 Eliza and Mary,0.15,5.89925,-57.13909
 print zone,by-hand,Newtown,0.00,6.81205,-58.13929
-providence cricket stadium,by-hand,Providence,0.00,6.75771,-58.17795
-providence police station,amenity=police,Providence,0.46,6.75008,-58.18280
-providence primary school,amenity=school,Providence,0.51,6.75081,-58.18366
+providence cricket stadium,by-hand,Providence East Bank,0.00,6.75771,-58.17795
+providence police station,amenity=police,Herstelling,0.59,6.75008,-58.18280
+providence primary school,amenity=school,Herstelling,0.60,6.75081,-58.18366
 pru dental,amenity=dentist,Alberttown,0.27,6.81394,-58.15818
 ptolemy reid rehabilitation centre,by-hand,Lacytown,0.00,6.81383,-58.16313
 ptolmy reid rehabilitation centre,amenity=school,Cummingsburg,0.23,6.81351,-58.16312
@@ -1030,7 +1030,7 @@ seventh day adventist family fest fellowship,amenity=place_of_worship,Vryheid's 
 shades of grey inn,by-hand,Covent Garden,0.00,6.74218,-58.17154
 shantas puri shop,by-hand,Alberttown,0.00,6.81674,-58.15873
 shawns health care pharmacy,amenity=pharmacy,Lusignan,0.12,6.79827,-58.03804
-shell gall station,amenity=fuel,Providence,0.51,6.75012,-58.18341
+shell gall station,amenity=fuel,Herstelling,0.55,6.75012,-58.18341
 shell gas,amenity=fuel,Free Yard,0.16,6.25051,-57.35003
 shell gas station,amenity=fuel,Rome,0.19,6.78233,-58.16960
 shell gas station,amenity=fuel,Alberttown,0.50,6.81708,-58.15858
@@ -1114,7 +1114,7 @@ tejmahal complex,leisure=sports_centre,Kingston Corentyne,0.36,5.88293,-57.13868
 texaco,amenity=fuel,Werk-en-Rust,0.23,6.80453,-58.16702
 texaco,amenity=fuel,Golden Fleece,0.31,6.49517,-57.69125
 texaco,amenity=fuel,East La Penitence,0.35,6.79275,-58.14315
-texaco gas station,amenity=fuel,Providence,0.37,6.75244,-58.18272
+texaco gas station,amenity=fuel,Herstelling,0.81,6.75244,-58.18272
 texila american university,amenity=college,Goedverwagting,0.16,6.82024,-58.09553
 texila american university,amenity=university,Republic Park,0.61,6.75859,-58.17388
 texila american university guyana,by-hand,Nandy Park,0.00,6.75918,-58.17367

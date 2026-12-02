@@ -106,7 +106,7 @@ Nandy Park,East Bank near,1200,East Bank Demerara,6.76423,-58.17574,5.1,ok,"plac
 Republic Park,East Bank near,1200,East Bank Demerara,6.76749,-58.17175,4.6,ok,"place/hamlet 5km Republic Park, Bagotstown, Eccles-Ramsburg Village District, [plain]"
 Bagotstown,East Bank near,1200,East Bank Demerara,6.76823,-58.17500,4.6,ok,"boundary/administrative 5km Bagotstown, Eccles - Ramsburg, Demerara-Mahaica, Guyana [plain]"
 Peter's Hall,East Bank near,1200,East Bank Demerara,6.76465,-58.17827,5.1,ok,"boundary/administrative 5km Peter's Hall, Eccles - Ramsburg, Demerara-Mahaica, Guyana [plain]"
-Providence,East Bank near,1200,East Bank Demerara,6.76150,-58.18019,5.5,ok,"boundary/administrative 6km Providence, Eccles - Ramsburg, Demerara-Mahaica, Guyana [plain]"
+Providence East Bank,East Bank near,1200,East Bank Demerara,6.76150,-58.18019,5.5,ok,"boundary/administrative 6km Providence, Eccles - Ramsburg, Demerara-Mahaica, Guyana [plain]"
 Mocha,East Bank,1600,East Bank Demerara,6.74093,-58.15527,7.4,ok,"boundary/administrative 7km Mocha, Mocha - Arcadia, Demerara-Mahaica, Guyana [plain]"
 Mocha Arcadia,East Bank,1600,East Bank Demerara,6.73181,-58.14636,8.5,ok,"boundary/administrative 9km Mocha - Arcadia, Demerara-Mahaica, Guyana [plain]"
 Barnwell,West Coast far,4200,West Coast Demerara,6.87273,-58.37209,31.3,corrected,"place/hamlet 25km Barnwell, Vergenogen, Greenwich Park - Vergenoegen, Essequib [plain]"
@@ -184,3 +184,4 @@ Naamryck,West Coast far,4500,West Coast Demerara,6.84103,-58.44384,31.3,correcte
 Greenwich Park,West Coast far,4800,West Coast Demerara,6.87167,-58.37794,25.1,ok,"place/hamlet 25km Greenwich Park, Vergenogen, Greenwich Park - Vergenoegen, Es [plain]"
 Hydronie,West Coast far,4800,West Coast Demerara,6.86145,-58.39939,27.1,ok,"boundary/administrative 27km Good Hope - Hydronie, Essequibo Islands, Guyana [plain]"
 Parika,West Coast far,5000,West Coast Demerara,6.85942,-58.42336,29.7,ok,"place/town 30km Parika, Mora - Parika, Wakenaam Local Government District, E [plain]"
+Providence Canje,New Amsterdam and Canje,11200,East Coast Demerara,6.21270,-57.52420,95.6,corrected,"the Providence place node up the Canje, 2.65 km from Stanleytown Canje. scripts/splits.mjs found 61 named streets here and the bare name was quoting them the East Bank village 95 km away. Added by hand, not by npm run roads, which posts coordinates to OSRM donated demo server."

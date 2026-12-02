@@ -933,7 +933,7 @@ in each place:
 | name | the bare row today | its streets | the other place |
 |---|---|---|---|
 | **Queenstown** | Georgetown $500 | 18 | **86** — quoted $17,400 |
-| **Providence** | East Bank $1,200 | 8 | **61** — quoted $1,200 for 95 km |
+| ~~**Providence**~~ | **done** — both rows named, bare name asks | 8 | **61** |
 | **Belle Vue** | West Bank $3,500 | **0** | 35 |
 | **Bel Air** | Georgetown $500 | 5 | 27 |
 | Hope | East Coast $2,800 | 44 | 26 |
@@ -966,7 +966,7 @@ no bare name exists and the matcher asks:
 **Sixteen thousand nine hundred dollars**, put to the passenger instead of
 guessed.
 
-#### And three that were renamed and put back
+#### And three that were renamed and put back — one of them since done
 
 `Providence`, `Unity` and `Philadelphia` got the same treatment and were
 reverted, because the result was measured rather than assumed:
@@ -981,6 +981,123 @@ name. It bought nothing and cost two things: every message grew a qualifier,
 and the landmark book lost rows (below).
 
 They want a surveyed row before they want a name.
+
+#### Providence, the second attempt — and it holds
+
+The sentence above is the whole instruction, and this is it carried out. The
+Canje village got a **priced row** first, and only then did the East Bank row
+get its qualifier:
+
+```
+Providence East Bank,East Bank near,1200
+Providence Canje,New Amsterdam and Canje,11200,taxi
+```
+
+$11,200 is **Patrice's figure**, not a derived one. Its twelve nearest priced
+neighbours all sit between $11,000 and $12,100, and Stanleytown Canje — 2.12 km
+away — already charges exactly $11,200. A price is the shop's to set; the
+bracket was measured and handed over, and the figure came back.
+
+Now a second row carries the name, so the thing the first attempt could not
+buy comes for free:
+
+```
+🚕 *Providence* is more than one place. Which one?
+   • Providence East Bank — *$1,200*
+   • Providence Canje — *$11,200*
+```
+
+**Ten thousand dollars a trip, put to the passenger instead of quietly lost.**
+61 named streets stand at that Canje node — more than twice the next worst
+unfinished split — and every one of them was being quoted the fare for a
+village an hour out of Georgetown.
+
+`'providence'` joins `TWO_PLACES` in the same commit, so a generated village
+cannot pick the bare name up as soon as the rename frees it — the rule
+Queenstown and Sisters already follow.
+
+##### The rename shrank the landmark book, exactly as predicted
+
+Nine landmarks were filed under `Providence` — the **National Stadium**,
+**Amazonia Mall** and the **Demerara Harbour Bridge** among them. The `place`
+column holds a tariff name, so the moment that name stopped existing the book
+fell **1242 → 1233** and all nine answered nothing:
+
+```
+[landmarks] 9 refused — their village is not in the tariff. A place was
+probably renamed; run npm run streets to re-file them.
+```
+
+That is the same fault that took Queenstown's book from 957 to 945 with
+nothing but a log line to show it. The cure is the one written in the code:
+`npm run streets`, which re-files each landmark by resolving it afresh. Run,
+and the book is back to **1242 with nothing refused**. Three checks in the
+suite now hold the Stadium, the Bridge and the Mall to their village, so the
+next rename cannot drop them quietly.
+
+##### Four landmarks moved village, and the reason is a coordinate
+
+Five of the nine re-filed to `Providence East Bank`. **Four went to
+Herstelling**, which moves anybody naming them from **$1,200 to $1,600**:
+
+| landmark | was | now |
+|---|---|---|
+| Providence Police Station | Providence 0.46 km | Herstelling 0.59 km |
+| Providence Primary School | Providence 0.51 km | Herstelling 0.60 km |
+| Shell Gall Station | Providence 0.51 km | Herstelling 0.55 km |
+| Texaco Gas Station | Providence 0.37 km | Herstelling 0.81 km |
+
+**This is not the rename misbehaving — it is an old coordinate surfacing.**
+The marker those four used to measure against was a map node called
+*Providence*, and that name is now ambiguous by design, so the importer can no
+longer match it. What is left is the tariff's own coordinate, and the review
+file says what it is: *"boundary/administrative"* — an administrative centroid
+at `6.76150, -58.18019`, roughly **1.3 km** from all four. Herstelling really
+is nearer to that centroid, so $1,600 is the honest answer from the data the
+shop trusts.
+
+It is still the wrong answer about the world. A police station named after
+Providence is in Providence. The fix is **one coordinate, not four rows**:
+give `Providence East Bank` the village centre rather than the boundary
+centroid and all four come home at once. That moves which fares apply, so it
+is the shop's call and is not done here.
+
+##### And the street book had to be swept, which is new code
+
+The landmark book re-files itself when you run the importer. **The street book
+does not.** `loadStreetsFromMap` only ever ADDS — which is right for a
+refreshed CSV and wrong for a rename:
+
+```
+12 streets in the live book still filed under  Providence   (gone)
+ 5 streets in the regenerated CSV filed under  Providence East Bank
+```
+
+So the old twelve sat there beside the new five. A street filed under a
+village the tariff cannot price is a **dead end**: the shop asks which area,
+the customer taps it, and nothing can quote. Nobody would have seen it until
+somebody on Stadium Road tried to book.
+
+`sweepRenamedStreets` runs at boot, straight after the loader, so the CSV
+brings the new name in and the sweep takes the old one out. Its rule is the
+authority rule the street book already lives by:
+
+| the row | what happens |
+|---|---|
+| `seen = 0`, village no longer priced | **deleted** — it was only ever a line from a map |
+| `seen > 0`, village no longer priced | **kept and reported** — somebody delivered there |
+
+A count outranks a map, and it outranks this too. A delivery to a place that
+stopped being priced is a question for the shop, not a tidy-up, so it is
+logged by name and left standing:
+
+```
+[streets] KEPT, and somebody should look: Nowhere At All (1 delivered)
+          — a delivery was made there and the tariff no longer prices it
+```
+
+All twelve Providence rows are `seen = 0`, so the live box clears them on the
+next boot with nothing lost.
 
 **Belle Vue and Free and Easy never got that far.** Their coordinates sit
 **19 km and 14 km** from anything on the stretch their own row claims — the
@@ -2542,7 +2659,7 @@ to show it. Both directions:
 | Java, West Bank Demerara | **$14,600** | the Java on the Corentyne, 136 km away |
 | Queenstown, West Coast Berbice | **$17,400** | Queenstown Corentyne, 58 km away |
 | Kitty, Berbice (90 km out) | **$500** | Kitty in Georgetown, 94 km away |
-| Providence, West Coast Berbice | **$1,200** | Providence on the East Bank, 95 km away |
+| ~~Providence, West Coast Berbice~~ | ~~**$1,200**~~ — **fixed**, see below | the bare name now asks |
 
 The last two are the shop's own money rather than the customer's.
 
