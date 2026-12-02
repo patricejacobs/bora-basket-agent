@@ -124,6 +124,24 @@ const LEADING = [
   // front, and somebody asking the price has named the same two places.
   'how much is it', 'how much is', 'how much does it cost', 'how much', 'what is the fare',
   'whats the fare', 'what does it cost', 'price',
+  // AND THE WORD THAT CARRIES THE QUESTION INTO THE SENTENCE. `how much` was
+  // here and `for` was not, so "how much for a car from no. 79 or kingston"
+  // pared down to "for a car from no. 79 or kingston" and stopped there.
+  //
+  // The tariff did not mind - it finds the word Kingston among the leftovers
+  // and answers GEORGETOWN. The landmark book does mind: it is keyed on the
+  // phrase, so `no. 79 or kingston` wrapped in four extra words reaches
+  // nothing, the binding never fires, and the shop quotes a Corentyne
+  // passenger the fare from town. Found by typing the question into the
+  // simulator the ordinary way.
+  //
+  // Measured over four bound names and thirteen ordinary ways of asking a
+  // fare: 28 of 52 kept the binding before these words, 52 of 52 after.
+  'for', 'looking', 'booking',
+  // `transport` alone is NOT here, and that is deliberate: the landmark book
+  // holds `transport and harbours hq`, and a bare strip would leave it as
+  // "and harbours hq". Two words cannot collide with it.
+  'transport from',
   'can i get', 'can i have', 'could i get', 'i would like', 'i want', 'i need',
   'i need a', 'i want a', 'need a', 'need', 'want', 'get me', 'gimme',
   // The past tense, which is how somebody reports what they already asked

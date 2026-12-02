@@ -7694,6 +7694,42 @@ before any of this work, and after it the ones still reaching nothing are the
 bare numbers — `No. 12`, `No. 24`, `No. 51` — which stay unanswered on
 purpose.
 
+#### And the word that carries the question in
+
+Typed into the simulator the ordinary way, an hour after the bindings shipped:
+
+> how much for a car from no. 79 or kingston to new amsterdam
+
+The answer came back from **Kingston, Georgetown** — $11,100, which is New
+Amsterdam's own fare from town. The binding that makes that name mean Kingston
+Corentyne never fired.
+
+`how much` was in the strip list and **`for` was not**, so the pickup pared
+down to `for a car from no. 79 or kingston` and stopped there. The **tariff**
+does not mind leftovers — it finds the word *Kingston* among them and answers
+Georgetown. The **landmark book** does mind: it is keyed on the phrase, so the
+binding never got the chance.
+
+This is the third time the same asymmetry has cost something. A village
+survives being wrapped in noise; a street, a correction word, and now a bound
+name do not. Anything that resolves by *phrase* rather than by *word* depends
+entirely on `pare` knowing the words people actually type around a place.
+
+Measured over four bound names and thirteen ordinary ways of asking a fare:
+
+```
+                                   BEFORE        AFTER
+phrasings that keep the binding    28 of 52    52 of 52
+```
+
+Added: **for, looking, booking** and the two-word **transport from**.
+`transport` alone is deliberately not stripped — the landmark book holds
+`transport and harbours hq` in Kingston, Georgetown, and a bare strip would
+leave it as "and harbours hq", losing a real landmark to save a rarer
+phrasing. There is a check on that, and it is honest about passing with or
+without the change: it is a guard against someone widening the two words to
+one, not a proof of anything today.
+
 And a bare number still reaches nothing and still asks which area, which is
 the honest answer — the map holds more than one `No. 41` and more than one
 `No. 10`, so a bare number is not a place.

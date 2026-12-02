@@ -5519,6 +5519,7 @@ section('Reading both ends out of what a passenger wrote');
       (resolveEnds('kitty').from as { place?: string })?.place === 'Kitty',
       JSON.stringify(resolveEnds('kitty').from));
 
+
     // Bare `main` is deliberately NOT checked here. It would need a
     // `main street` row in the fixture, the real book holds that street in
     // ten wards, and the agent tests further down ask the base about Main
@@ -19155,6 +19156,51 @@ section('The Corentyne is numbered and the tariff carries the names');
     canje.every((f, i) => i === 0 || f >= (canje[i - 1] ?? 0)) &&
       canje[0] === 10500 && canje[canje.length - 1] === 11000,
     canje.join(' -> '));
+
+  /* --- the word that carries the question in ----------------------- */
+
+  // Typed into the simulator the ordinary way: "how much for a car from
+  // no. 79 or kingston to new amsterdam". The answer came back from
+  // KINGSTON, GEORGETOWN — the binding shipped an hour earlier, which
+  // makes that name mean Kingston Corentyne, never fired.
+  //
+  // `how much` was in the strip list and `for` was not, so the pickup
+  // pared down to "for a car from no. 79 or kingston" and stopped. The
+  // TARIFF does not mind leftovers — it finds the word Kingston among them
+  // and answers Georgetown. The LANDMARK book does mind: it is keyed on
+  // the phrase, so the binding never got the chance.
+  //
+  // The same asymmetry as the street book and the correction words: a
+  // village survives being wrapped in noise and a bound name does not.
+  for (const said of [
+    'how much for a car from no. 79 or kingston to new amsterdam',
+    'what is the fare for a car from no. 79 or kingston to new amsterdam',
+    'price for a taxi from no. 79 or kingston to new amsterdam',
+    'looking for a taxi from no. 79 or kingston to new amsterdam',
+    'need transport from no. 79 or kingston to new amsterdam',
+    'booking a car for no. 79 or kingston to new amsterdam',
+  ]) {
+    const from = resolveEnds(said).from as { place?: string } | null;
+    check(`"${said.slice(0, 34)}..." keeps the Corentyne`,
+      from?.place === 'Kingston Corentyne', JSON.stringify(from));
+  }
+
+  // Measured over four bound names and thirteen ordinary ways of asking a
+  // fare: 28 of 52 kept the binding before these words, 52 of 52 after.
+
+  // `transport` ALONE IS NOT STRIPPED. The landmark book holds `transport
+  // and harbours hq`, in Kingston, Georgetown, and a bare strip would leave
+  // it as "and harbours hq" — a real landmark lost to save a rarer
+  // phrasing. So the strip is two words, `transport from`.
+  //
+  // THIS CHECK PASSES WITHOUT THE CHANGE TOO, and saying otherwise would be
+  // claiming credit for a line that is not holding anything up. It is a
+  // guard: it fails the day somebody widens `transport from` to `transport`,
+  // which is exactly the tidying-up that looks harmless from the list.
+  check('and a landmark that starts with one of those words survives',
+    (resolveEnds('transport and harbours hq').from as { place?: string })?.place ===
+      'Kingston',
+    JSON.stringify(resolveEnds('transport and harbours hq').from));
 
   // `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap
   // and are deliberately NOT priced: the generator skips a village named by
