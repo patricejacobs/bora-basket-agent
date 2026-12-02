@@ -31,10 +31,9 @@ import {
   namesOneService,
   serviceOpening,
   wantsServiceMenu,
-  wantsToCancel,
 } from './services.ts';
 import { findZone, plain } from './zones.ts';
-import { endMeant, changingTheirMind, endForPin } from './which-end.ts';
+import { endMeant, changingTheirMind } from './which-end.ts';
 import { destAnswerFromButtonId } from './order-status.ts';
 import {
   AISLE_BASKET,
@@ -53,7 +52,7 @@ import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-pickup.ts';
 import { areasForLandmark } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
-import { coordsFor, nearestPlace, straightKm } from './place-coords.ts';
+import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
 import {
   ADDR_PIN,
@@ -119,18 +118,6 @@ import type { IncomingMessage, OutboundMessage } from './channels/types.ts';
  */
 const SAME_SPOT_KM = 0.15;
 
-/**
- * How near a pin has to be to a priced place before the shop will NAME that
- * place back to the customer.
- *
- * The shop's own pin tolerance, which is what `priceableEnd` already uses to
- * decide a pin IS somewhere. Naming an area is a smaller claim than pricing
- * from it, so a looser figure would be defensible — but two numbers for one
- * question is how they drift apart, and the customer is about to be told the
- * area as a fact.
- */
-const NAME_THE_AREA_KM = config.store.pinToleranceKm;
-
 export function recordLocationPin(phone: string, pin: LocationPin): string {
   const saved = repo.saveLocationPin(phone, pin);
   // Saved either way, even when it falls outside the delivery area: it is still
@@ -142,22 +129,7 @@ export function recordLocationPin(phone: string, pin: LocationPin): string {
   console.log(
     `[location] ${phone} pinned ${formatCoordinates(saved)}${saved.label ? ` (${saved.label})` : ''}${how}`,
   );
-  // WHERE THE PIN IS, so the note can say it.
-  //
-  // Reported, watching a real conversation: "is there any possibility that
-  // when a client select a location that agent gives a confirmation of the
-  // location?" It could not. The note told the model to "name the area or
-  // the label if you have one" and then handed it nothing but two numbers —
-  // and a model cannot turn 6.802184, -58.153888 into Wortmanville. So it
-  // said "Got it, the chauffeur will have that" and named nothing, which is
-  // the one thing this shop is not supposed to do with something a customer
-  // has just told it.
-  //
-  // The base knew all along: `nearestPlace` puts that pin 0.17 km from
-  // Wortmanville. It was simply never passed on.
-  const near = nearestPlace({ latitude: saved.latitude, longitude: saved.longitude });
-  const placed = near && near.km <= NAME_THE_AREA_KM ? near : null;
-  return locationNote(saved, range, placed);
+  return locationNote(saved, range);
 }
 
 /**
@@ -698,11 +670,6 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // must not sit there answering the next question. The same rule the
       // checkout's own wrong pin follows.
       repo.clearParcelPin(msg.phone, 'pickup');
-      // Asked again, and for the PICKUP: the map is reopening on the end
-      // whose pin was just thrown away. Without this the replacement pin
-      // would arrive with the pickup slot empty and be worked out from that,
-      // which is right here by luck and wrong as a rule.
-      repo.setSpotAsked(msg.phone, 'from');
       return shopAnswered(
         msg,
         [{ kind: 'location_request', text: t('spot_prompt_from', lang) }],
@@ -1499,15 +1466,6 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         if (found.kind === 'found') {
           const lang = languageFor(msg.phone);
           repo.setTaxiPick(msg.phone, side, found.match.place);
-          // The end this ask is about, written down before the asking.
-          //
-          // This is the path the live fault came in on. Somebody types
-          // "Mahaica" as their destination, the base settles it and asks for
-          // the exact spot of it — and the pin that comes back used to be
-          // filed as the pickup, because the pickup was named and never
-          // pinned. They were then asked for the destination they had just
-          // given, and the chauffeur was pointed at Mahaica to collect from.
-          repo.setSpotAsked(msg.phone, side);
           return shopAnswered(msg, [spotAsk(side, found.match.place, lang)], said);
         }
 
@@ -1629,47 +1587,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         }
       }
 
-      // WHICH END THIS PIN IS, decided by what the shop asked for and not by
-      // which pin slot happens to be empty. `endForPin` holds the rule and the
-      // reasons; this gathers the facts it reads.
-      //
-      // Reported from the live base: "I am still getting problems with the
-      // agent still asking me my destination after I submit a map pin, or it
-      // sometimes mixes up my pick up and destination." One fault, two faces.
-      // A pickup named in words has no pin, so a DESTINATION pin went into the
-      // empty pickup slot: the destination stayed blank and was asked for a
-      // second time, and the card sent the chauffeur to the drop-off to
-      // collect.
       const picks = repo.taxiPicks(msg.phone);
-      const draft = repo.getParcelDraft(msg.phone);
-      const held = draft.pickup;
-      const asked = repo.spotAsked(msg.phone);
-
-      // Does this pin land where the NAMED pickup is? Null when the question
-      // cannot be asked — no named pickup, no coordinate for the name, or a
-      // shop that has turned the tolerance off — because an unanswerable
-      // question must not come back as "no".
-      const atTheNamedPickup = ((): boolean | null => {
-        if (!picks.from) return null;
-        const tolerance = config.store.pinToleranceKm;
-        if (!(tolerance > 0)) return null;
-        const named = coordsFor(picks.from);
-        if (!named) return null;
-        return straightKm(msg.location, named) <= tolerance;
-      })();
-
-      const slot: 'pickup' | 'destination' = endForPin({
-        asked,
-        fromPinned: held !== null,
-        toPinned: draft.destination !== null,
-        fromNamed: picks.from !== '',
-        toNamed: picks.to !== '',
-        atTheNamedPickup,
-      });
-      // Spent. A one-shot that outlived its pin would file the NEXT pin — a
-      // correction, a second thought — as another answer to a question that
-      // has already been answered.
-      if (asked) repo.setSpotAsked(msg.phone, '');
+      void picks;
+      const held = repo.getParcelDraft(msg.phone).pickup;
+      const slot: 'pickup' | 'destination' = held === null ? 'pickup' : 'destination';
 
       // A "destination" on top of the pickup is not a destination.
       //
@@ -1695,30 +1616,9 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         }
       }
       repo.addParcelPin(msg.phone, msg.location, slot);
-      console.log(
-        `[taxi] ${msg.phone} pinned ${slot} ${formatCoordinates(msg.location)}` +
-          ` (asked: ${asked || 'nothing'})`,
-      );
+      console.log(`[taxi] ${msg.phone} pinned ${slot} ${formatCoordinates(msg.location)}`);
 
-      // READ BACK WHICH END IT WAS TAKEN AS.
-      //
-      // "Got it — the chauffeur will have that" was the whole of what a
-      // passenger heard, and it says nothing a mistake could be caught by: it
-      // is the same sentence whether the base filed the pin as the place they
-      // are leaving or the place they are going. Somebody whose destination
-      // pin had just become their pickup read it as agreement.
-      //
-      // The END and not the area. The area was read back when the place was
-      // chosen — "*Kitty* — got it" — and the nearest village to a pin is
-      // often the NEXT one along: a pin a passenger dropped in Kitty sits 290 m
-      // from the Queenstown marker, and "the chauffeur will collect you in
-      // Queenstown" after they chose Kitty would be a fresh confusion of the
-      // same kind this is fixing. A pin far enough from the chosen place to be
-      // a real mistake is `checkPin`'s business, which says so in its own
-      // words.
-      const onward: OutboundMessage[] = [
-        { kind: 'text', text: t(slot === 'pickup' ? 'spot_saved_from' : 'spot_saved_to', lang) },
-      ];
+      const onward: OutboundMessage[] = [{ kind: 'text', text: t('spot_saved', lang) }];
       const step = nextStep(msg.phone, lang);
       if (step.kind === 'reply') {
         onward.push(...step.outbound);
@@ -1750,35 +1650,6 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     text = text ? `${note}
 
 ${text}` : note;
-  }
-
-  // CALLING IT OFF IS NOT A TOOL CALL, and that is why the first fix for
-  // this did not work.
-  //
-  // `cancel_my_order` now forgets the remembered trip, and in the reported
-  // conversation THE TOOL WAS NEVER CALLED. The context tells the model
-  // "Nothing of theirs is still running", so a passenger saying "Cancel"
-  // with no job booked gets an answer in words and no tool call at all —
-  // "That's cancelled, nothing booked, and no car on its way". The ends
-  // survived, and three minutes later the dead trip was offered back:
-  // "Where should the car collect you from? I've got Timehri as the
-  // destination."
-  //
-  // So the base reads the word itself, before anything else looks at the
-  // trip. The base resolves; the model only words it.
-  //
-  // NOT WHEN A JOB IS LIVE. Then cancelling means cancelling that job, which
-  // is `cancel_my_order`'s business and goes through the kitchen and the
-  // driver — and it clears the ends on its way. Wiping them here would only
-  // take the trip away from the tool that has to describe it.
-  if (text && chosen === 'taxi' && wantsToCancel(text) && !repo.liveTaxi(msg.phone)) {
-    const planned = repo.taxiPicks(msg.phone);
-    if (planned.from || planned.to) {
-      console.log(
-        `[taxi] ${msg.phone} called off ${[planned.from, planned.to].filter(Boolean).join(' to ')}`,
-      );
-      repo.clearTaxiPicks(msg.phone);
-    }
   }
 
   // THE PLACES, SETTLED BEFORE ANYTHING IS SAID ABOUT THEM.

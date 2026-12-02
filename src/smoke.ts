@@ -2377,68 +2377,6 @@ section('Location pins');
   const note = locationNote({ latitude: 6.80714, longitude: -58.15536, label: 'Stabroek Market' });
   check('the note says the pin is already saved', note.includes('saved as the delivery point'));
   check('the note forbids reading the numbers out', note.includes('never read the coordinates out'));
-
-  /* --- and it says WHERE the pin is ---------------------------------- */
-
-  // Reported, watching a real conversation: "is there any possibility that
-  // when a client select a location that agent gives a confirmation of the
-  // location?" It could not. The note told the model to "name the area or
-  // the label if you have one" and then handed it nothing but two numbers,
-  // and no model turns 6.802184, -58.153888 into Wortmanville. So it said
-  // "Got it, the chauffeur will have that" and named nothing — which is the
-  // one thing this shop is not supposed to do with something a customer has
-  // just told it.
-  //
-  // The base knew all along. `nearestPlace` puts that very pin 0.17 km from
-  // Wortmanville; it was simply never passed on.
-  const placedNote = locationNote(
-    { latitude: 6.802184, longitude: -58.153888, label: '' },
-    { state: 'unchecked' },
-    { place: 'Wortmanville', km: 0.17 },
-  );
-  check('the note names the area the base puts the pin in',
-    placedNote.includes('WORTMANVILLE'), placedNote);
-  check('and still forbids the numbers', placedNote.includes('never read the coordinates out'));
-
-  // AND REFUSES TO NAME ONE IT CANNOT PLACE. `nearestPlace` returns the
-  // nearest priced village however far away it is, so the caller holds it to
-  // the shop's own pin tolerance before the customer is told an area as a
-  // fact. A pin in the ocean must not be confirmed as anywhere.
-  const unplacedNote = locationNote(
-    { latitude: 7.4, longitude: -58.6, label: '' },
-    { state: 'unchecked' },
-    null,
-  );
-  check('a pin the base cannot place is not given an area',
-    unplacedNote.includes('do NOT name one'), unplacedNote);
-  check('and that note forbids the numbers too',
-    unplacedNote.includes('never read the coordinates out'));
-
-  // The half that proves the wiring: the base really can place that pin.
-  const { nearestPlace: whereIs } = await import('./place-coords.ts');
-  const found = whereIs({ latitude: 6.802184, longitude: -58.153888 });
-  check('and the base can place the pin from the transcript',
-    found?.place === 'Wortmanville' && found.km < 1, JSON.stringify(found));
-
-  // THROUGH THE REAL PATH, because the two checks above pass `placed` in by
-  // hand and would go on passing if nothing ever passed it. Reverting the one
-  // line in `recordLocationPin` left all of them green, which is exactly the
-  // way a test proves nothing.
-  const { recordLocationPin: pinArrives } = await import('./conversation.ts');
-  const wired = pinArrives('5920000777', {
-    latitude: 6.802184,
-    longitude: -58.153888,
-    label: '',
-  });
-  check('and a pin arriving really does carry its area into the note',
-    wired.includes('WORTMANVILLE'), wired);
-
-  // And a pin out at sea carries no area through the same path. It takes the
-  // OUT-OF-AREA branch, which is a different note and has never named an
-  // area — the point here is only that nothing invents one for it.
-  const atSea = pinArrives('5920000778', { latitude: 7.4, longitude: -58.6, label: '' });
-  check('while a pin far outside the area is given no area at all',
-    !/PLACES THIS PIN IN/.test(atSea) && atSea.includes('outside the'), atSea);
   check('the note asks for doorstep detail', note.includes('save_customer_details'));
 
   /* --- a pin arriving over the webhook --- */
@@ -4791,6 +4729,92 @@ section('Reading both ends out of what a passenger wrote');
   check('which is what asksForACar decides',
     asksForACar('come for me') && !asksForACar('ok thanks'), '');
 
+  // AND A SENTENCE IS NOT AN ADDRESS, which is the general case of the same
+  // fault and was reported from the live base: "the agent is working erratic,
+  // it is giving me taxi routes without being asked for them."
+  //
+  // It was, and the base was telling it to. The stop-list above is an
+  // EXACT-MATCH list of single words, so it caught "ok" and "what" and
+  // nothing longer. Every other sentence fell through `readEnds`'s documented
+  // fallback — no connective, so the WHOLE MESSAGE is the pickup — and this
+  // note then announced the guess as a finding: PICKUP "what time do you
+  // close", NOT in the tariff, YOU MAY NOT CONFIRM IT, and "WHAT TO ASK FOR,
+  // and nothing else: the pickup and the destination". The model obeyed.
+  //
+  // A passenger stays flagged `taxi` after a booking — nothing clears it —
+  // so on a number that has booked a car once, this was every message since.
+  for (const said of [
+    'what time do you close',
+    'how much is rice',
+    'do you have chicken',
+    'is the market open',
+    'send me the menu',
+    'my fridge is broken',
+    'can i pay cash',
+    'is anybody there',
+    '2 of us',
+    // The other three languages the base answers in. The rule rests on
+    // `endMeant`, which already knows them.
+    'a que hora cierran',
+    'quanto custa o arroz',
+    '几点关门',
+  ]) {
+    check(`"${said}" is a message, not a place the base has never heard of`,
+      endsNote(said) === null, String(endsNote(said)).replace(/[\r\n]+/g, ' ').slice(0, 110));
+  }
+
+  // THE PROHIBITION IS KEPT WHERE A PLACE WAS ANNOUNCED, which is the whole
+  // of what separates the two. "come for me at X" and "i'm at X" say a place
+  // is coming, so an unplaceable X must still not be confirmed — that is the
+  // Thirst Park fault and the reason this module exists.
+  for (const said of [
+    'come for me at the back of the sports club',
+    'i am at the back of the sports club',
+    'from the back of the sports club',
+  ]) {
+    const note = endsNote(said) ?? '';
+    check(`"${said.slice(0, 26)}…" still may not be confirmed`,
+      note.includes('MAY NOT CONFIRM'), note.replace(/[\r\n]+/g, ' ').slice(0, 110));
+  }
+  // And in the other languages, where the same markers are what announce it.
+  for (const said of ['estoy en giftland', 'estou em giftland', '我在 giftland']) {
+    check(`"${said}" announces a place and is read as one`,
+      endsNote(said) !== null, String(endsNote(said)));
+  }
+
+  // A MENTIONED CAR IS NOT A REQUESTED CAR, which is the other half of the
+  // same report. `asksForACar` matched the word `car` anywhere, so "my car is
+  // broken" and "i am at the car park" were read as asking for one — and with
+  // no service chosen yet, that is exactly what turns an ordinary message
+  // into a taxi question.
+  for (const said of [
+    'my car is broken',
+    'my car wont start',
+    'i am at the car park',
+    'is the car park open',
+    'do you deliver by car',
+    'the ride was fine',
+  ]) {
+    check(`"${said}" is not asking for a car`, !asksForACar(said), said);
+  }
+  for (const said of [
+    'i need a car',
+    'send a car to kitty',
+    'can i get a ride',
+    'gimme a ride',
+    'book a car for 5pm',
+    'i want a taxi',
+    'come for me',
+    'pick me up at kitty',
+  ]) {
+    check(`"${said}" is`, asksForACar(said), said);
+  }
+  // Said once rather than twice: a message that asks for a car and names
+  // nowhere still gets the words-and-button note, which is the one above.
+  check('and asking with nowhere named still offers both',
+    (endsNote('i need a car') ?? '').includes('request_location'),
+    String(endsNote('i need a car')).slice(0, 90));
+
   /* --- the street book, which it was not reading at all --------------- */
 
   // Reported by Patrice: "this agent dont seem to know the streets that
@@ -5921,13 +5945,7 @@ section('Picking a place instead of typing one');
       prompt[0]?.kind === 'location_request', prompt[0]?.kind);
 
     const saved = await sendBare({ location: { latitude: 6.81, longitude: -58.15 } });
-    // ACKNOWLEDGED AS THE PICKUP, in as many words. "The chauffeur will have
-    // that" is the same sentence for either end, so it told a passenger whose
-    // destination pin had just become their pickup that all was well.
-    check('the pin is acknowledged as the pickup',
-      saved[0]?.kind === 'text' && /collect you/i.test(saved[0].text), saved[0]?.kind === 'text' ? saved[0].text : saved[0]?.kind);
-    check('and not as the destination',
-      saved[0]?.kind === 'text' && !/take you/i.test(saved[0].text));
+    check('the pin is acknowledged', saved[0]?.kind === 'text' && /chauffeur will have/i.test(saved[0].text));
     check('and kept against the pickup', Boolean(repo.getParcelDraft(bare).pickup));
     check('it did not change the place', repo.taxiPicks(bare).from === 'Kitty',
       repo.taxiPicks(bare).from);
@@ -19202,6 +19220,41 @@ section('The Corentyne is numbered and the tariff carries the names');
       'Kingston',
     JSON.stringify(resolveEnds('transport and harbours hq').from));
 
+  /* --- and the line Belladrum was alone on ------------------------- */
+
+  // The audit of `no. 16 or belladrum` found the fault was not the village
+  // but WHICH village. Belladrum Canje was right on every count — a real
+  // place, 36.4 km from the West Coast Berbice Belladrum, 313 m from a
+  // drivable road, $11,000 on the shop's own rate — and it was ALONE on a
+  // line where 17 of 20 named places had no price, four of them within
+  // 1.2 km.
+  //
+  // It reached the worklist only because its name collides with a priced
+  // village, so it showed up as a WRONG answer. Its neighbours answer "never
+  // heard of it", which is honest, so they never showed up at all. The shop
+  // was quoting Belladrum $11,000 and denying knowledge of Wilhelmina 550 m
+  // away. A bias in how the work was chosen, not a measurement.
+  for (const [name, fare] of [
+    ['Tapinsburg', 11000],
+    ['Wilhelmina', 11100],
+    ['Promised Land', 11100],
+    ['Retmeyer', 11300],
+  ] as const) {
+    const z = findZone(name) as { kind: string; match?: { place: string; fee: number } };
+    check(`${name} on the Canje south line is priced`,
+      z.kind === 'found' && z.match?.place === name && z.match?.fee === fare,
+      JSON.stringify(z));
+  }
+
+  // They take their ALIAS names, as No. 11 or Treumeit does: `namesFor`
+  // splits on " or ", a number alone is never a place, so the row is
+  // Tapinsburg and the map's own spelling reaches it through the matcher's
+  // tolerance for leftover words. No binding needed.
+  check('and the map spelling reaches them without a binding',
+    where('no. 12 or tapinsburg') === 'Tapinsburg' &&
+      where('no. 18 or wilhelmina') === 'Wilhelmina',
+    where('no. 12 or tapinsburg') + ' / ' + where('no. 18 or wilhelmina'));
+
   // `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap
   // and are deliberately NOT priced: the generator skips a village named by
   // a number and nothing else, and that rule is right — a bare number is not
@@ -20600,155 +20653,6 @@ section('Starting the count again');
   db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('orders', 'order_events')`).run();
   db.prepare(`DELETE FROM customers WHERE phone = ?`).run(buyer);
   db.prepare(`DELETE FROM cart_items WHERE phone = ?`).run(buyer);
-}
-
-section('Which end a pin is, and the question it answers');
-{
-  const { endForPin } = await import('./which-end.ts');
-  const { handleIncoming: pinEnds } = await import('./conversation.ts');
-  const { handlePick: tapped } = await import('./place-picker.ts');
-
-  // Reported from the live base, in one sentence with both faults in it: "the
-  // agent still asks me my destination after I submit a map pin, or it
-  // sometimes mixes up my pick up and destination".
-  //
-  // One cause. The slot a pin went into was decided by whether a PICKUP PIN
-  // was already on file, so a passenger whose pickup was named in words — and
-  // so had no pin — had their DESTINATION pin filed as the pickup. The
-  // destination was then still blank and was asked for a second time, and the
-  // chauffeur's card pointed at the drop-off as the place to collect from.
-
-  /* --- the rule, with no database in the way --------------------------- */
-
-  const ends = (over: Partial<Parameters<typeof endForPin>[0]>): string =>
-    endForPin({
-      asked: '',
-      fromPinned: false,
-      toPinned: false,
-      fromNamed: false,
-      toNamed: false,
-      atTheNamedPickup: null,
-      ...over,
-    });
-
-  check('nothing known yet: the first pin is where they are standing',
-    ends({}) === 'pickup', ends({}));
-  check('and the second is where they are going',
-    ends({ fromPinned: true }) === 'destination', ends({ fromPinned: true }));
-
-  // The question the shop asked outranks every guess about empty slots.
-  check('asked for the destination spot, a pin is the destination',
-    ends({ asked: 'to' }) === 'destination', ends({ asked: 'to' }));
-  check('even with no pickup pin on file at all',
-    ends({ asked: 'to', fromNamed: true }) === 'destination',
-    ends({ asked: 'to', fromNamed: true }));
-  check('asked for the pickup, a pin is the pickup',
-    ends({ asked: 'from', fromPinned: true, toPinned: true }) === 'pickup',
-    ends({ asked: 'from', fromPinned: true, toPinned: true }));
-
-  // With nothing asked, what is SETTLED decides rather than which slot is
-  // empty. A pin landing where the named pickup is refines the pickup; one
-  // landing elsewhere, while the destination is the end nobody has given,
-  // can only be the destination.
-  check('a pin at the named pickup refines the pickup',
-    ends({ fromNamed: true, atTheNamedPickup: true }) === 'pickup',
-    ends({ fromNamed: true, atTheNamedPickup: true }));
-  check('a pin elsewhere answers the end still missing',
-    ends({ fromNamed: true, atTheNamedPickup: false }) === 'destination',
-    ends({ fromNamed: true, atTheNamedPickup: false }));
-  // Unmeasurable is not "no". A named pickup the base holds no coordinate for
-  // cannot be compared to anything, and a guess dressed up as a measurement
-  // is the whole of what went wrong here.
-  check('a pickup with no coordinate is not an answer either way',
-    ends({ fromNamed: true, atTheNamedPickup: null }) === 'pickup',
-    ends({ fromNamed: true, atTheNamedPickup: null }));
-  check('both ends named and nothing asked: the first pin is still the pickup',
-    ends({ fromNamed: true, toNamed: true, atTheNamedPickup: false }) === 'pickup',
-    ends({ fromNamed: true, toNamed: true, atTheNamedPickup: false }));
-  check('and a destination that already has its pin is not asked again',
-    ends({ fromNamed: true, toPinned: true, atTheNamedPickup: false }) === 'pickup',
-    ends({ fromNamed: true, toPinned: true, atTheNamedPickup: false }));
-
-  /* --- the whole booking, as it was reported --------------------------- */
-
-  const rider5 = '5920009470';
-  repo.chooseLanguage(rider5, 'en');
-  const send5 = (extra: Record<string, unknown>) =>
-    pinEnds({ phone: rider5, text: '', channel: 'smoke', ...extra } as never);
-
-  await send5({ text: 'hello' });
-  await send5({ text: '1' });
-  await send5({ text: 'pick:from:corr:0:Georgetown' });
-  await send5({ text: 'pick:from:place:Kitty' });
-  // The pickup is NAMED and never pinned, which is an ordinary booking: the
-  // ask carries a Skip button, and somebody arranging a car for later has
-  // nothing useful to send.
-  await send5({ text: 'pick:from:skip' });
-  check('the pickup is settled by name alone', repo.taxiPicks(rider5).from === 'Kitty',
-    repo.taxiPicks(rider5).from);
-  check('with no pickup pin', repo.getParcelDraft(rider5).pickup === null);
-
-  await send5({ text: 'pick:to:corr:0:East Bank' });
-  const askedTo = await send5({ text: 'pick:to:place:Diamond' });
-  check('the destination is settled too', repo.taxiPicks(rider5).to === 'Diamond',
-    repo.taxiPicks(rider5).to);
-  check('and its exact spot is asked for', askedTo[0]?.kind === 'buttons', askedTo[0]?.kind);
-  check('which end that ask was about is written down', repo.spotAsked(rider5) === 'to',
-    repo.spotAsked(rider5));
-
-  await send5({ text: 'pick:to:spot' });
-  check('and tapping Send location keeps it', repo.spotAsked(rider5) === 'to',
-    repo.spotAsked(rider5));
-
-  // Diamond, which is where they said they were going.
-  const dropped = await send5({ location: { latitude: 6.71445, longitude: -58.18955 } });
-  check('the destination pin is filed as the destination',
-    repo.getParcelDraft(rider5).destination !== null);
-  check('and not as the pickup', repo.getParcelDraft(rider5).pickup === null);
-  check('it is read back as the destination',
-    dropped[0]?.kind === 'text' && /take you/i.test(dropped[0].text),
-    dropped[0]?.kind === 'text' ? dropped[0].text : dropped[0]?.kind);
-  check('never as the pickup',
-    dropped[0]?.kind === 'text' && !/collect you/i.test(dropped[0].text));
-  // The complaint in as many words: they had just answered this.
-  check('and the destination is not asked for again',
-    dropped.every((out) => !(out.kind === 'list' || out.kind === 'buttons') ||
-      !/where are you going/i.test(out.text)),
-    JSON.stringify(dropped.map((o) => o.kind)));
-  check('the ask is spent', repo.spotAsked(rider5) === '', repo.spotAsked(rider5));
-
-  // A second pin, asked for by nobody. The destination already has one, so
-  // this is the end that does not — and it is read back as that.
-  const second = await send5({ location: { latitude: 6.82097, longitude: -58.14086 } });
-  check('an unprompted pin fills the end still without one',
-    repo.getParcelDraft(rider5).pickup !== null);
-  check('and says so', second[0]?.kind === 'text' && /collect you/i.test(second[0].text),
-    second[0]?.kind === 'text' ? second[0].text : second[0]?.kind);
-
-  /* --- the agent asks too, and must say which end ---------------------- */
-
-  const askCtx: ToolContext = { phone: rider5, outbound: [] };
-  JSON.parse(executeTool('request_location', { body: 'Where are you now?' }, askCtx));
-  check('the agent asking for a taxi pin means the pickup',
-    repo.spotAsked(rider5) === 'from', repo.spotAsked(rider5));
-  JSON.parse(
-    executeTool('request_location', { body: 'Where exactly?', end: 'destination' }, askCtx),
-  );
-  check('and it can say otherwise', repo.spotAsked(rider5) === 'to', repo.spotAsked(rider5));
-
-  /* --- a tap ends the question ----------------------------------------- */
-
-  repo.setSpotAsked(rider5, 'to');
-  tapped(rider5, 'pick:to:skip');
-  check('tapping past the spot ask ends it', repo.spotAsked(rider5) === '',
-    repo.spotAsked(rider5));
-  repo.setSpotAsked(rider5, 'to');
-  repo.clearTaxiPicks(rider5);
-  check('and calling the trip off takes it with everything else',
-    repo.spotAsked(rider5) === '', repo.spotAsked(rider5));
-
-  repo.setService(rider5, null);
-  repo.clearParcelDraft(rider5);
 }
 
 section('Two people can run the tests at once');

@@ -7695,82 +7695,6 @@ of its own. These four are named villages in a measured gap, so they go in
 `data/places-by-hand.csv` with their map coordinates, which is what that file
 is for, and are named in the leg's `byHand` list.
 
-#### A cancelled trip must not furnish the next one
-
-Reported from a live conversation, with the transcript:
-
-```
-11:28  I need a taxi
-11:29  That's Laing Avenue out to Timehri. How many of you are travelling...
-11:29  Cancel
-11:29  That's cancelled — nothing booked, and no car on its way.
-11:32  I need a taxi
-11:32  Before I send anyone — is this the run from Laing Avenue out to
-       Timehri, or the Beterverwagting to Eve Leary trip?
-11:32  Cancel thses jibs
-11:33  All cancelled — nothing is live, and no car has been sent anywhere.
-11:33  I need another
-11:33  Happy to sort that. Where should the car collect you from? I've got
-       Timehri as the destination.
-```
-
-**The model was not being stubborn. It was obeying an instruction about a
-trip that no longer existed.** `book_taxi` spends the remembered ends when a
-job is booked — *"the next ride must not start with this one's pins already
-in it"* — and **cancelling did not**. They are cleared on a reset, on the
-service menu, and when taxi is chosen afresh, but not on a cancel. So the
-agent's context went on saying, every turn:
-
-> This taxi already has its pickup **Laing Avenue**, destination **Timehri** —
-> treat that as said and **do not ask for it again**.
-
-**"Nothing booked" is the clue that matters.** The 11:29 reply says it in as
-many words, so no order ever existed: the passenger had named both ends and
-never agreed a fare. A fix that only cleared the ends on a real cancellation
-would not have touched this conversation at all. So cancelling clears them in
-both cases — when an order is cancelled and it is a taxi, and when there is no
-order and a half-built trip is what they are plainly cancelling.
-
-It will **not** clear them when they name an order number that is not theirs:
-asking to cancel somebody else's job says nothing about the trip they are
-planning.
-
-What was **never** wrong is the job state. `openJobsLine` already filters
-cancelled orders out and tells the model *"Never tell them an old one is still
-live, and never refuse a new one on account of it."* Only the remembered ends
-were stale.
-
-**And that fix was not enough, which the same transcript would have shown had
-it been read properly the first time.** Reported back: *"the system still had
-Timehri as a destination, why is that?"*
-
-`cancel_my_order` now forgets the trip — **but in that conversation the tool
-was never called.** The context tells the model *"Nothing of theirs is still
-running"*, so a passenger saying "Cancel" with no job booked gets an answer in
-words and no tool call at all. The 11:29 reply is the proof twice over: it says
-*nothing booked*, and it is phrased as a sentence rather than a cancellation.
-A fix living inside the tool could not fire.
-
-**So the base reads the word itself**, before anything looks at the trip — the
-same way it answers the service menu and the welcome without the model. The
-base resolves; the model only words it.
-
-It is deliberately loose about spelling, because this is read off a telephone
-and the reported message was *"Cancel thses jibs"* — but anchored to the start
-of the message, so *"the cancellation policy"* and *"I was going to cancel but
-no"* are not cancellations.
-
-**Not when a job is live.** Then cancelling means cancelling *that job*, which
-is `cancel_my_order`'s business: it goes through the kitchen and the driver,
-and clears the ends on its way. Wiping them in the base would only take the
-trip away from the tool that has to describe it.
-
-**The lesson is the one this file keeps recording.** Twice now a fix has been
-shipped into a tool when the fault was that the tool is not always reached:
-the model decides whether to call it, and the model is told the thing that
-makes calling it look unnecessary. Anything that MUST happen when a customer
-says something belongs in the base, where saying it is enough.
-
 #### The line Belladrum was alone on
 
 Reported: *"do the no. 16 or belladrum one."* The audit found the fault was
@@ -7952,48 +7876,6 @@ eaten by the strip.
 `change it to spring view street` is left as it is, and it is not a bug: the
 connective rule reads ` to ` and makes it a destination, which is what the
 words say.
-
-#### A pin the shop could place, and would not say
-
-Reported, watching that same conversation: *"is there any possibility that
-when a client select a location that agent gives a confirmation of the
-location?"*
-
-It could not. The note the model receives for a location pin said:
-
-> Confirm it warmly in words — name the area or the label **if you have one**,
-> never read the coordinates out.
-
-— and then handed it nothing but two numbers. No model turns
-`6.802184, -58.153888` into Wortmanville. So it said *"Got it — the chauffeur
-will have that"* and named nothing, which is the one thing this shop is not
-supposed to do with something a customer has just told it.
-
-**The base knew all along.** `nearestPlace` puts that very pin 0.17 km from
-Wortmanville, and `conversation.ts` was already calling it a few hundred
-lines further down for the taxi path. It was simply never passed into the
-note. One argument, and the live answer becomes:
-
-> Thanks for the pin. I have that landing in **Wortmanville**; does that sound
-> right for where it should go?
-
-It is held to the shop's own `pinToleranceKm` — the same 8 km `priceableEnd`
-uses to decide a pin *is* somewhere — because `nearestPlace` returns the
-nearest priced village however far away it is, and a pin out at sea must not
-be confirmed as anywhere. When it cannot be placed the note now says so and
-tells the model **not** to name an area, rather than inviting it to invent
-one.
-
-`location.ts` imports nothing, and `config.ts` imports `location.ts`, so the
-place is passed in by the caller rather than looked up there — importing
-`place-coords` into it would close the loop
-`location -> place-coords -> zones -> config -> location`.
-
-**The test for this passed before the fix existed**, which is worth recording
-next to it. The first two checks called `locationNote` with the place passed
-in by hand, so they proved the note could render it and nothing more —
-reverting the one line that actually passes it left them green. The check
-that matters goes through `recordLocationPin`, the path a real pin takes.
 
 #### And bare `ballfield` is a judgement, not a measurement
 
@@ -8687,67 +8569,31 @@ give the driver a gate instead of a village and Diamond is a large place. The
 destination, because somebody who knows the exact spot can save the driver
 hunting for it at the far end.
 
-**Which end a pin is, is the question the base asked.**
+**Which end a pin is, is decided by which pin slot is empty**, and that is
+known to be wrong. A passenger who names their pickup in words has no pickup
+pin, so a DESTINATION pin goes into the empty pickup slot: the destination
+stays blank and is asked for a second time, and the chauffeur's card points
+at the drop-off as the place to collect from. Only somebody who pins both
+ends in order escapes it.
 
-Reported from the live base as one complaint with two faces: *"the agent still
-asks me my destination after I submit a map pin, or it sometimes mixes up my
-pick up and destination."* Both came out of one line. The end a pin went into
-was chosen by whether a PICKUP PIN was already on file —
+It was fixed on 1 December and the fix was **reverted on 2 December on the
+owner's instruction**, along with the two other changes of that day — the
+area a pin is read back as, and a cancellation the base acts on without
+waiting for the model to call a tool. The instruction was to put the taxi
+booking back as it stood on 30 November and keep the tariff and coordinate
+work, and that is what this file now describes.
 
-```
-held === null ? 'pickup' : 'destination'
-```
+So three faults are live again, by choice and not by oversight:
 
-— and a pickup settled by NAME has no pin. So a passenger who named their
-pickup, was asked where they were going, settled that, and then sent the exact
-spot of it had the destination pin filed as the pickup. The destination was
-still blank, so it was asked for a second time; and the chauffeur's card
-pointed at the drop-off as the place to collect from. One fault, and it both
-re-asked a question the passenger had answered and swapped the two ends of the
-trip.
+| What returns | What the passenger sees |
+| --- | --- |
+| the pin slot decides the end | the destination asked for twice, and the car sent to the drop-off |
+| one sentence for either end | `Got it — the chauffeur will have that 📍`, which cannot be checked |
+| cancelling is the model's to notice | a cancelled trip furnishes the next one: *"I've got Timehri as the destination"* |
 
-The spot question is asked one end at a time and the base knows which. That
-end is now written down wherever the question is asked — the picker's
-`📍 Send location` tap, the ask that follows a place being tapped or typed,
-the pickup the base asks to have sent again, and `request_location` when the
-agent asks, which now takes `end: "pickup"` or `end: "destination"` — and the
-next pin is filed as the answer to it. A one-shot: spent by that pin, and
-cleared by any tap that moves past the question, so a pin sent for reasons of
-the passenger's own is never read as the answer to something asked four taps
-ago.
-
-Where nothing was asked, what is SETTLED decides rather than which slot is
-empty:
-
-| What the base is holding | Where the pin goes |
-|---|---|
-| Nothing yet | The pickup — the first pin is where they are standing |
-| A pickup pin already | The destination |
-| A pickup NAMED with no pin, and the pin lands there | The pickup, refining it |
-| A pickup NAMED with no pin, the pin elsewhere, and no destination at all | The destination — the only end it can be an answer to |
-
-*Lands there* is measured against the shop's own pin tolerance, 8 km. A named
-pickup the base holds no coordinate for gives no answer rather than a no: an
-unanswerable question must not come back as evidence, which is the shape of
-the mistake this whole area keeps making.
-
-**And it is read back as the end it was taken as.** `Got it — the chauffeur
-will have that 📍` was the whole of what a passenger heard, and it is the same
-sentence whichever end the pin became — so somebody whose destination had just
-turned into their pickup read it as agreement. It now says which:
-
-```
-◂ Got it — that is where the chauffeur will collect you. 📍
-◂ Got it — that is where the chauffeur will take you. 📍
-```
-
-The END, and not the area. The area was read back when the place was settled —
-*"Kitty — got it"* — and the nearest village to a pin is often the next one
-along: a pin sent after choosing Kitty can sit 290 m from the Queenstown
-marker, and *"collect you in Queenstown"* after they chose Kitty would be a
-fresh confusion of exactly the kind this is fixing. A pin far enough from the
-chosen place to be a real mistake is the pin check's business, and it says so
-in its own words.
+The reverted work is in the history — `a5659c2`, `c0bed5c`, `2e5e9bc` and
+`f19a096` — and the cuts are in the commit that reverted them. Nothing of the
+tariff, the landmark book, the street book or the coordinates went with it.
 
 **Declining is a real answer**, and it is there for a reason: somebody
 booking a car for later this afternoon has nothing useful to send and should

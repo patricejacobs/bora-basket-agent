@@ -346,12 +346,6 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
           description:
             'Short message shown above the button, explaining why you need the pin. Max 1024 characters.',
         },
-        end: {
-          type: 'string',
-          enum: ['pickup', 'destination'],
-          description:
-            "FOR A TAXI: which end of the trip you are asking for. A pin arrives as bare coordinates with no words on it, so this is the only thing that tells the base whether what comes back is where the chauffeur collects them or where it takes them — get it wrong and the car is sent to the drop-off. Almost always 'pickup', since words are enough for the far end. Ignored for a parcel, which has its own order.",
-        },
       },
       required: ['body'],
       additionalProperties: false,
@@ -1814,21 +1808,6 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         return fail(
           'Not this service, and not at this moment. The base asks for the pin itself at checkout, straight after the delivery area is agreed — area first, because that fixes the charge; the exact spot after, when they already know what it costs. Call start_delivery when the basket is right and the whole sequence runs itself.',
         );
-      }
-
-      // WHICH END A TAXI'S PIN WILL BE, written down at the moment of asking.
-      //
-      // The base files an arriving pin by what it last asked for, because a
-      // location message carries no caption to say which end it answers. Every
-      // other ask records that itself — the picker's taps, the ask that
-      // follows a place being typed — and this one did not, so a pin the model
-      // asked for landed wherever the empty slot happened to be.
-      //
-      // The pickup unless the model says otherwise, which is what the prompt
-      // tells it to ask for first and what nearly every one of these is.
-      if (basket === 'taxi') {
-        const which = asString(input.end).trim().toLowerCase();
-        repo.setSpotAsked(ctx.phone, which === 'destination' ? 'to' : 'from');
       }
 
       const existing = repo.getIdentity(ctx.phone).location;
@@ -3689,34 +3668,6 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           })();
 
       if (!order) {
-        // NOTHING BOOKED IS STILL SOMETHING TO CANCEL, and this is the case
-        // that was actually reported. The passenger had named both ends and
-        // never agreed a fare, so no order existed — and the half-built trip
-        // went on living in the remembered ends, which the context asserts
-        // every turn as "treat that as said and do not ask for it again".
-        //
-        // The live transcript: "Cancel" -> "That's cancelled — nothing
-        // booked, and no car on its way", and three minutes later "I need
-        // another" -> "Where should the car collect you from? I've got
-        // Timehri as the destination." The word NOTHING BOOKED in that reply
-        // is the proof no order was ever there, so a fix that only cleared
-        // on a real cancellation would not have touched it.
-        //
-        // Only when they did not name an order: asking to cancel a NUMBER
-        // that is not theirs says nothing about the trip they are planning.
-        const planned = reference ? { from: '', to: '' } : repo.taxiPicks(ctx.phone);
-        if (planned.from || planned.to) {
-          repo.clearTaxiPicks(ctx.phone);
-          return ok({
-            cancelled: 'nothing was booked',
-            forgotten: [planned.from, planned.to].filter(Boolean).join(' to '),
-            next:
-              'Nothing was ever booked, so there is nothing to undo — say that plainly and do not' +
-              ' apologise. The trip they were planning is now forgotten, both ends of it. If they' +
-              ' ask for another car, ask where from and where to as though it were the first time' +
-              ' — do NOT offer the cancelled trip back.',
-          });
-        }
         return fail(
           reference
             ? `No order ${reference} on this number. Offer to list their recent orders.`
@@ -3741,27 +3692,6 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       repo.setCancelReason(order.orderNo, 'Customer changed their mind', 'customer');
       repo.setOrderStatus(order.orderNo, 'cancelled');
 
-      // A CANCELLED TRIP MUST NOT FURNISH THE NEXT ONE.
-      //
-      // `book_taxi` spends the remembered ends for exactly this reason - "the
-      // next ride must not start with this one's pins already in it" - and
-      // cancelling did not. So the context went on telling the model, every
-      // turn, "this taxi already has its pickup X, destination Y, treat that
-      // as said and do not ask for it again", about a trip that no longer
-      // existed.
-      //
-      // Reported from a live conversation. The passenger cancelled twice,
-      // was told "All cancelled - nothing is live, and no car has been sent
-      // anywhere", asked for another car, and was answered "Where should the
-      // car collect you from? I've got Timehri as the destination." The model
-      // was not being stubborn; it was obeying an instruction about a dead
-      // trip.
-      //
-      // Only for a taxi, because only a taxi has these. The job state itself
-      // was never wrong - `openJobsLine` already filters cancelled orders out
-      // and tells the model never to call an old one live.
-      if (order.kind === 'taxi') repo.clearTaxiPicks(ctx.phone);
-
       // The kitchen was told to cook this when it was placed, and has not
       // answered yet — it must not accept it ten minutes from now.
       // Only reachable while still pending, so the kitchen never accepted it.
@@ -3771,12 +3701,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
 
       return ok({
         cancelled: order.orderNo,
-        next:
-          'Confirm it plainly and say nothing has been charged. Do not apologise — they asked for this.' +
-          (order.kind === 'taxi'
-            ? ' That trip is now forgotten, both ends of it. If they ask for another car, ask where from' +
-              ' and where to as though it were the first time — do NOT offer the cancelled trip back.'
-            : ''),
+        next: 'Confirm it plainly and say nothing has been charged. Do not apologise — they asked for this.',
       });
     }
 

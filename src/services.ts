@@ -275,36 +275,6 @@ export function namesOneService(text: string): Service | null {
   return matches.length === 1 ? (matches[0]!.key as Service) : null;
 }
 
-/**
- * True when the customer is calling something off.
- *
- * CANCELLING IS NOT A TOOL CALL, which is what the first attempt at this got
- * wrong. `cancel_my_order` was taught to forget the remembered trip, and in
- * the conversation that was reported THE TOOL WAS NEVER CALLED: the context
- * already tells the model "Nothing of theirs is still running", so when a
- * passenger says "Cancel" with no job booked the model has every reason to
- * answer in words — "That's cancelled, nothing booked, and no car on its
- * way" — and call nothing at all. The remembered ends then survived into the
- * next message, and the passenger was offered the dead trip back.
- *
- * So the base reads the word itself. Deliberately loose about spelling, since
- * this is read off a telephone: the reported message was "Cancel thses jibs".
- * What it must not do is fire on a sentence that merely mentions the word, so
- * it is anchored to the start.
- */
-export function wantsToCancel(text: string): boolean {
-  const said = String(text ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[.!?]+$/, '');
-  if (!said) return false;
-  // "cancel", "cancel it", "cancel these jobs", "cancelled", "cancel pls".
-  if (/^cancel(l?(ed|ing|s))?\b/.test(said)) return true;
-  return /^(forget it|forget that|never ?mind|scrap (that|it)|call it off|no longer need)\b/.test(
-    said,
-  );
-}
-
 /** True when the customer is asking to go back to the service menu. */
 export function wantsServiceMenu(text: string): boolean {
   return /^(menu|services?|back|start|change\s*service|options?)$/i.test(text.trim());

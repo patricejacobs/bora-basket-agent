@@ -66,6 +66,13 @@ const GOING = [
 const STANDING = [
   /\bpick(?:ing)? (?:me|us)\b/,
   /\bcollect (?:me|us)\b/,
+  // "come for me at the back of the sports club" says where somebody is as
+  // plainly as "pick me up" does, and `asksForACar` has always read it that
+  // way. It is here because `endsNote` now asks this module whether a message
+  // ANNOUNCED a place at all before it reports one, and a pickup phrase that
+  // went unrecognised would have taken the shop's one protection against
+  // confirming a place it cannot find with it.
+  /\bcome (?:for|get) (?:me|us)\b/,
   /\bi(?:m| am) (?:at|in|by|near|on)\b/,
   /\bwe(?:re| are) (?:at|in|by|near|on)\b/,
   /\bwaiting (?:at|in|by|near|on)\b/,
@@ -108,80 +115,4 @@ export function endMeant(said: string): 'from' | 'to' | null {
  */
 export function changingTheirMind(said: string): boolean {
   return /\b(instead|rather|actually|no wait|change (?:it|that|my)|make it)\b/.test(flat(said));
-}
-
-/**
- * Which end a PIN belongs to.
- *
- * Reported from the live base, twice in one message: "the agent still asks me
- * my destination after I submit a map pin", and "it sometimes mixes up my pick
- * up and destination". They are one fault.
- *
- * The slot was chosen by `held === null ? 'pickup' : 'destination'` — whether
- * a PICKUP PIN was already on file, and nothing else. So a passenger who
- * named their pickup in words, was asked "where are you going?", and dropped
- * a pin on where they were going had it filed as the pickup: the pickup had a
- * name but no pin, so the destination pin went into the empty pin slot. Both
- * complaints follow from that one line. The destination was still blank, so
- * the base asked for it again — and the chauffeur's card now pointed at the
- * drop-off as the place to collect from.
- *
- * WHAT THE SHOP ASKED FOR DECIDES IT. The spot question is asked for one end
- * at a time and the base knows which: "send the exact spot you are going to"
- * is a question with one answer, and a pin arriving after it is that answer.
- * That is `asked`, a one-shot spent by the next pin.
- *
- * Only where nothing was asked does the evidence decide, and the evidence is
- * what is SETTLED rather than which pin slot is empty:
- *
- *   A pin landing where the named pickup already is REFINES the pickup. Somebody
- *   who said Diamond and then pinned their gate in Diamond has given the gate,
- *   not a destination.
- *
- *   A pin landing somewhere else, while the destination is the end still
- *   unknown, is the destination. It is the only end it can be an answer to.
- *
- *   Otherwise the first pin is where they are standing and the second is where
- *   they are going, which is the order a journey is described in and how this
- *   behaved before.
- *
- * Pure, and takes the facts rather than reading them, so the rule can be
- * proved without a database and the words of it live in one place.
- */
-export type PinEnds = {
-  /** The end whose exact spot the shop asked for, or '' if it asked for neither. */
-  asked: 'from' | 'to' | '';
-  /** A pin already on file for each end. */
-  fromPinned: boolean;
-  toPinned: boolean;
-  /** An end settled by NAME, whether or not it also has a pin. */
-  fromNamed: boolean;
-  toNamed: boolean;
-  /**
-   * Whether this pin lands where the NAMED pickup is — within the shop's own
-   * pin tolerance — or null when there is nothing to measure it against: no
-   * named pickup, or a name the base holds no coordinate for. Null is not
-   * "no": it means the question could not be asked, and a guess dressed up as
-   * an answer is the fault this whole module exists to stop.
-   */
-  atTheNamedPickup: boolean | null;
-};
-
-export function endForPin(ends: PinEnds): 'pickup' | 'destination' {
-  if (ends.asked === 'from') return 'pickup';
-  if (ends.asked === 'to') return 'destination';
-
-  // The pickup is named, unpinned, and this pin is not there — and the
-  // destination is the end nobody has given at all.
-  if (
-    ends.fromNamed &&
-    !ends.fromPinned &&
-    !ends.toNamed &&
-    !ends.toPinned &&
-    ends.atTheNamedPickup === false
-  ) {
-    return 'destination';
-  }
-
-  return ends.fromPinned ? 'destination' : 'pickup';
 }

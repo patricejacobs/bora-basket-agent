@@ -30,6 +30,10 @@
  */
 import { findZone, slackEarned, soundalike } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
+// The one copy of "which end does this sentence mean", which this module now
+// also asks whether a sentence names an end AT ALL. which-end.ts imports
+// nothing, so there is no loop to worry about.
+import { endMeant } from './which-end.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey, withoutItsStreetWord } from './street-memory.ts';
@@ -1032,8 +1036,21 @@ function throughTheTariff(words: string): string | null {
  * wants an answer — from "thanks" and "ok", which do not.
  */
 export function asksForACar(text: string): boolean {
-  return /\b(taxi|cab|car|ride|come for me|come get me|pick me up|collect me|drop me|carry me)\b/i.test(
-    String(text ?? ''),
+  const said = String(text ?? '');
+
+  // The words that ask on their own. Nobody says "my taxi is broken".
+  if (/\b(taxi|cab|come for me|come get me|pick me up|collect me|drop me|carry me)\b/i.test(said)) {
+    return true;
+  }
+
+  // CAR AND RIDE ARE NOT, and this is the other half of the live report about
+  // the base giving out taxi routes unasked. `car` matched the word wherever
+  // it appeared, so "my car is broken" and "i am at the car park" were read
+  // as somebody asking for one — and with no service chosen yet, that is what
+  // turns an ordinary message into a taxi question. A mentioned car is not a
+  // requested car, so these two count only where something asks for one.
+  return /\b(need|want|send|book|get|order|call|give|gimme|hire|arrange|looking for|like)\b[^.!?]{0,24}\b(car|ride)\b/i.test(
+    said,
   );
 }
 
@@ -1134,7 +1151,72 @@ const describe = (end: End): string => {
 export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): string | null {
   const ends = resolveEnds(text, pins);
 
-  if (!ends.from && !ends.to) {
+  /** An end the base actually PLACED, as against one it merely read words at. */
+  const read = (end: End | null): boolean => end !== null && end.kind !== 'unknown';
+
+  /**
+   * Whether anything in the message said a place was coming.
+   *
+   * Reported from the live base: "the agent is working erratic, it is giving
+   * me taxi routes without being asked for them." It was, and the base was
+   * telling it to. A passenger in a taxi conversation who wrote
+   *
+   *     what time do you close
+   *
+   * was answered with "I don't know where that is — which area is it in?",
+   * because `readEnds` has a documented fallback — no connective, so the
+   * WHOLE MESSAGE is the pickup — and this note then announced that guess as
+   * a finding: PICKUP "what time do you close", NOT in the tariff, YOU MAY
+   * NOT CONFIRM IT, and "WHAT TO ASK FOR, and nothing else: the pickup and
+   * the destination". The model was obeying.
+   *
+   * The only guard was `NOT_A_PLACE`, which is an EXACT-MATCH list of single
+   * words: it catches "ok", "thanks" and "what", and nothing longer. "how
+   * much is rice" pares down to "rice" and was reported as a place. "send me
+   * the menu" became "menu". Every sentence that was not an address became
+   * an address nobody could find.
+   *
+   * So a guess is no longer a finding. Two things make one:
+   *
+   *   THE SENTENCE SAYS WHICH END IT IS ABOUT — `endMeant`, which is the one
+   *   copy of that rule and already knows it in four languages: "pick me up
+   *   at", "i'm at", "from", "going to", "take me to".
+   *
+   *   OR A CONNECTIVE SPLIT IT — "X to Y", so the words after it are a place
+   *   by position.
+   *
+   * Either way somebody has said a place is coming, and an unplaceable one is
+   * then worth the prohibition: "come for me at the back of the sports club"
+   * must not be confirmed as somewhere a car can be sent. With neither, the
+   * fallback is guessing, and the note says nothing at all.
+   *
+   * WHAT THIS GIVES UP, deliberately: a bare unplaceable answer — "vryheids
+   * lus" and nothing else — no longer carries the prohibition. The base
+   * already answers that one better elsewhere, with `didYouMean`, which offers
+   * the near names as taps; and a question wrongly read as a place is a fault
+   * on every message, while this is a fault on one.
+   */
+  const announcedAPlace = endMeant(text) !== null || readEnds(text).to !== '';
+
+  /**
+   * An end with WORDS in it the base could not place — the thing the
+   * prohibition is for.
+   *
+   * Separate from `announcedAPlace` because the two come apart in the
+   * commonest message of all. "Come for me" announces a pickup and names
+   * nowhere: `pare` strips it to nothing, so there is no end at all and the
+   * right answer is the words-and-button ask below, not a note reading
+   * "PICKUP: they named no pickup in this message". The suite caught me
+   * conflating them.
+   */
+  const unplaceable = (end: End | null): boolean => end !== null && end.kind === 'unknown';
+
+  const worthSaying =
+    read(ends.from) ||
+    read(ends.to) ||
+    ((unplaceable(ends.from) || unplaceable(ends.to)) && announcedAPlace);
+
+  if (!worthSaying) {
     // THEY WANT A CAR AND HAVE NAMED NOWHERE. "come for me", "need a taxi".
     //
     // Asked in WORDS with the button alongside, which is Patrice's choice

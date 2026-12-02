@@ -697,17 +697,6 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
         : pick.side;
   if (pick.kind !== 'fare' && pick.kind !== 'trip' && side === null) return null;
 
-  // A TAP ENDS THE SPOT QUESTION, whatever the tap was.
-  //
-  // The spot ask is a one-shot (`setSpotAsked`) that says which end the next
-  // pin belongs to. Somebody who was asked for their destination spot and
-  // instead tapped Skip, or went back to the list, is no longer answering it —
-  // and a pin they send later, for their own reasons, must not be filed as an
-  // answer to a question that is over. Cleared here and set again below by the
-  // branches that ask it, so every path through this function leaves the
-  // one-shot saying what the passenger was actually last asked.
-  repo.setSpotAsked(phone, '');
-
   // Both ends, from one tap.
   //
   // Then the same question a tapped pickup gets: whereabouts, for the
@@ -717,11 +706,6 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   if (pick.kind === 'trip') {
     repo.setTaxiPick(phone, 'from', pick.from);
     repo.setTaxiPick(phone, 'to', pick.to);
-    // Both ends are already named, so the pin that follows is the PICKUP's
-    // spot and nothing else. Said in the one-shot, because this is the one
-    // booking where neither end is blank and "the empty slot" would have
-    // nothing to go on at all.
-    repo.setSpotAsked(phone, 'from');
     return { kind: 'reply', outbound: [spotAsk('from', pick.from, lang)] };
   }
 
@@ -756,14 +740,6 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   }
 
   if (pick.kind === 'spot') {
-    // The map is about to open for ONE end, and the id says which. Written
-    // down here because what comes back is bare coordinates: WhatsApp sends no
-    // caption with a pin, so this tap is the last moment anything knows what
-    // the pin will mean.
-    // `side` rather than `pick.side`: a drop row never reaches this line — the
-    // guard above sends it back — and the narrowed name is what says so by
-    // type instead of by hope.
-    repo.setSpotAsked(phone, side!);
     return {
       kind: 'reply',
       outbound: [
@@ -822,12 +798,6 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   repo.setTaxiPick(phone, side!, pick.place);
   // The place prices the trip; now the exact spot, which is the driver's
   // half of the answer and no part of the fare.
-  //
-  // And it is THIS end's spot. A destination chosen off the list is followed
-  // by "send the exact spot you are going to", and the pin that answers it is
-  // the destination's however many pins the pickup has — which is the whole of
-  // what went wrong when the empty pin slot decided instead.
-  repo.setSpotAsked(phone, side!);
   return { kind: 'reply', outbound: [spotAsk(pick.side, pick.place, lang)] };
 }
 
