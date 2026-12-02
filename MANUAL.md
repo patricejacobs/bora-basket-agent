@@ -7644,6 +7644,56 @@ somewhere a chauffeur can be sent.
 A bare *industry* still answers the East Coast village, which is what somebody
 typing it on its own almost certainly means.
 
+#### And two Canje villages whose names belong to somewhere else
+
+Reported: *"do the no. 6 or prospect one."*
+
+`no. 6 or prospect` answered **Prospect on the East Bank, $1,600**, for a
+village ninety-two kilometres away up the Canje. `no. 16 or belladrum` did the
+same to **Belladrum on the West Coast Berbice**, thirty-seven kilometres out.
+Both are `locality` on the map — the same omission as the gap above.
+
+**The name is the twist.** `namesFor` reduces *"No. 6 or Prospect"* to
+*Prospect*, which is already a priced village on the East Bank, so the
+generator refuses the row for changing an answer already given — and it is
+right to. So they take the tariff's own way of saying which one, a county on
+the end, exactly as *Kingston Corentyne* and *Hope West Coast Berbice* do, and
+as their own neighbours *Hermitage Canje*, *East Canje*, *Voorburg Canje* and
+*West Canje* already do on this same road.
+
+The map's own spelling reaches them through the landmark book, which is what
+makes `no. 6 or prospect` find Prospect Canje rather than the word *Prospect*.
+
+```
+Prospect Canje     104.4 road km   $10,500
+Hermitage Canje    107.2 road km   $10,800   already priced — bound, not priced again
+No. 15 Susannah    108.6 road km   $10,900   already priced
+Belladrum Canje    109.1 road km   $11,000
+```
+
+**One of the three needed no fare at all.** `Hermitage Canje` was already
+priced at $10,800, and the map's `No. 13 or Hermitage` sits on the very same
+spot — measured independently at 107.2 road km, which is $10,800 on the
+tariff's own line. Same village, two spellings, and only one of them reached
+it. A binding, not a row.
+
+The method checked itself twice more on the way: `No. 15 Susannah` measures
+108.6 road km and its existing row is $10,900; `Treumeit` measures 106.7 and
+its row is $10,700. Both exact.
+
+**What it costs, and it is not nothing.** Two priced places now share each of
+two names, so *prospect* and *belladrum* typed alone stop answering and start
+asking — Prospect or Prospect Canje, Belladrum or Belladrum Canje. That is the
+tariff's deliberate pattern, the same as *kingston*, and the alternative is a
+confident answer that is ninety-two kilometres wrong for one of the two
+people asking. But a name that used to answer now asks, and that is a real
+change for East Bank customers.
+
+Of all 117 numbered villages the map holds, **51 already answered correctly**
+before any of this work, and after it the ones still reaching nothing are the
+bare numbers — `No. 12`, `No. 24`, `No. 51` — which stay unanswered on
+purpose.
+
 And a bare number still reaches nothing and still asks which area, which is
 the honest answer — the map holds more than one `No. 41` and more than one
 `No. 10`, so a bare number is not a place.

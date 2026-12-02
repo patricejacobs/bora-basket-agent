@@ -365,3 +365,21 @@ No. 54 or Union,6.03203,-57.17444,Union Corentyne,"numbered village, from the ma
 No. 49 or Mary's Hope,6.07047,-57.18644,Mary's Hope Corentyne,"numbered village, from the map"
 No. 47 or Rising Sun,6.08064,-57.19104,Rising Sun Corentyne,"numbered village, from the map"
 No. 44 or Good Hope,6.10153,-57.19466,Good Hope Corentyne,"numbered village, from the map"
+# THE CANJE NAMES THE TARIFF COULD NOT REACH.
+#
+# Reported: "do the no. 6 or prospect one".
+#
+# The first two are villages the tariff now carries under a county-suffixed
+# name, because their bare names belong to somewhere else: Prospect is on the
+# East Bank and Belladrum on the West Coast Berbice. The rows below are what
+# make the map's own spelling reach the right one - without them
+# `no. 6 or prospect` finds the word Prospect and prices a trip ninety-two
+# kilometres wrong.
+#
+# The third needs no fare at all. `Hermitage Canje` was already priced at
+# $10,800, and the map's `No. 13 or Hermitage` sits on the very same spot -
+# measured independently at 107.2 road km, which is $10,800 on the tariff's
+# own line. Same village, two spellings, and only one of them reached it.
+No. 6 or Prospect,6.28221,-57.49076,Prospect Canje,"numbered village, from the map"
+No. 16 or Belladrum,6.27485,-57.46406,Belladrum Canje,"numbered village, from the map"
+No. 13 or Hermitage,6.28841,-57.47176,Hermitage Canje,"numbered village, from the map"

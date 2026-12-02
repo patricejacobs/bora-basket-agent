@@ -196,3 +196,26 @@ No. 25 Industry,6.29145,-57.43956,"OpenStreetMap place=locality, which the coast
 No. 27 Hammersmith,6.29135,-57.43157,"OpenStreetMap place=locality, which the coast survey does not ask for"
 No. 29 Mervil,6.29195,-57.42143,"OpenStreetMap place=locality, which the coast survey does not ask for"
 No. 31 Cheswick,6.29126,-57.41644,"OpenStreetMap place=locality, which the coast survey does not ask for"
+# TWO CANJE VILLAGES WHOSE NAMES BELONG TO SOMEWHERE ELSE.
+#
+# Reported: "do the no. 6 or prospect one". `no. 6 or prospect` answered
+# Prospect on the EAST BANK, $1,600, for a village ninety-two kilometres away
+# up the Canje. `no. 16 or belladrum` did the same thing to Belladrum on the
+# West Coast Berbice, thirty-seven kilometres out.
+#
+# Both are `locality` on the map, the same omission as the Canje gap above.
+# What is different is the NAME. `namesFor` reduces "No. 6 or Prospect" to
+# "Prospect", which is already a priced village on the East Bank - so the
+# generator refuses the row for changing an answer already given, and it is
+# right to.
+#
+# So they take the tariff's own way of saying which one: a county on the end,
+# exactly as Kingston Corentyne, Good Hope Corentyne and Hope West Coast
+# Berbice do. Their neighbours here are already named that way - Hermitage
+# Canje, East Canje, Voorburg Canje, West Canje - so the suffix is the one
+# the road already uses.
+#
+# The map's own names are bound to them in the landmark book, which is what
+# makes `no. 6 or prospect` reach Prospect Canje rather than the East Bank.
+Prospect Canje,6.28221,-57.49076,"OpenStreetMap `No. 6 or Prospect`, place=locality, up the Canje"
+Belladrum Canje,6.27485,-57.46406,"OpenStreetMap `No. 16 or Belladrum`, place=locality, up the Canje"

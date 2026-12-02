@@ -19112,6 +19112,50 @@ section('The Corentyne is numbered and the tariff carries the names');
       along[along.length - 1] === 11500,
     along.join(' -> '));
 
+  /* --- and two whose names belong to somewhere else --------------- */
+
+  // Reported: "do the no. 6 or prospect one". It answered Prospect on the
+  // EAST BANK, $1,600, for a village ninety-two kilometres away up the
+  // Canje. `no. 16 or belladrum` did the same to Belladrum on the West
+  // Coast Berbice, thirty-seven kilometres out.
+  //
+  // Same `locality` omission as the gap above, but the NAME is the twist:
+  // `namesFor` reduces "No. 6 or Prospect" to "Prospect", which is already
+  // a priced village, so the generator refuses the row for changing an
+  // answer already given — and it is right to. They take the tariff's own
+  // way of saying which one, a county on the end, exactly as their
+  // neighbours Hermitage Canje, East Canje and Voorburg Canje already do.
+  check('a Canje village whose name belongs to the East Bank gets its own row',
+    where('no. 6 or prospect') === 'Prospect Canje', where('no. 6 or prospect'));
+  check('and one whose name belongs to the West Coast Berbice likewise',
+    where('no. 16 or belladrum') === 'Belladrum Canje', where('no. 16 or belladrum'));
+
+  // THE NAMES THEY BORROW MUST STILL MEAN WHAT THEY MEANT. Two priced places
+  // of one name is a question, not a guess — the same rule as Kingston.
+  for (const [bare, n] of [['prospect', 2], ['belladrum', 2]] as const) {
+    const end = resolveEnds(bare).from as { kind: string; places?: string[] } | null;
+    check(`"${bare}" alone now asks which of ${n}`,
+      end?.kind === 'which' && end.places?.length === n, JSON.stringify(end));
+  }
+
+  // AND ONE THAT NEEDED NO FARE AT ALL. `Hermitage Canje` was already priced
+  // at $10,800 and the map's `No. 13 or Hermitage` sits on the very same
+  // spot — measured independently at 107.2 road km, which is $10,800 on the
+  // tariff's own line. Same village, two spellings, one of them reaching
+  // nothing. A binding, not a row.
+  check('a name the tariff already prices is bound, not priced again',
+    where('no. 13 or hermitage') === 'Hermitage Canje', where('no. 13 or hermitage'));
+
+  // The fares still climb with the road through the whole Canje pocket,
+  // which is what a bad road distance would break without any one row
+  // looking wrong: 104.4, 107.2, 108.6 and 109.1 km.
+  const canje = ['Prospect Canje', 'Hermitage Canje', 'No. 15 Susannah', 'Belladrum Canje']
+    .map((n) => (findZone(n) as { match?: { fee: number } }).match?.fee ?? 0);
+  check('and the Canje fares climb with the road',
+    canje.every((f, i) => i === 0 || f >= (canje[i - 1] ?? 0)) &&
+      canje[0] === 10500 && canje[canje.length - 1] === 11000,
+    canje.join(' -> '));
+
   // `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap
   // and are deliberately NOT priced: the generator skips a village named by
   // a number and nothing else, and that rule is right — a bare number is not

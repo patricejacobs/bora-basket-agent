@@ -206,6 +206,22 @@ const LEGS: Leg[] = [
       'No. 27 Hammersmith',
       'No. 29 Mervil',
       'No. 31 Cheswick',
+      // AND TWO WHOSE NAMES BELONG TO SOMEWHERE ELSE. `no. 6 or prospect`
+      // answered Prospect on the East Bank, $1,600, for a village 92 km away
+      // up the Canje; `no. 16 or belladrum` did the same to Belladrum on the
+      // West Coast Berbice, 37 km out.
+      //
+      // They cannot be added under the map's own names: `namesFor` reduces
+      // "No. 6 or Prospect" to "Prospect", which is already a priced village,
+      // and the generator refuses a row that changes an answer already given.
+      // So they take the tariff's own way of saying WHICH one - a county on
+      // the end, as Kingston Corentyne and Hope West Coast Berbice do, and as
+      // their own neighbours Hermitage Canje, East Canje and Voorburg Canje
+      // already do on this same road.
+      //
+      // The map's names reach them through the landmark book.
+      'Prospect Canje',
+      'Belladrum Canje',
     ],
   },
   {
