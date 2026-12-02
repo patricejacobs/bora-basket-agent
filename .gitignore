@@ -23,6 +23,11 @@ store-*.db
 *.db.partial
 .DS_Store
 
+# One folder per `npm run smoke`, named after the process so that two people
+# — or two sessions in one checkout — can run the tests at the same time.
+# Deleted when the run ends, and swept by the next run if it did not.
+data/smoke-run-*/
+
 # Scratch artefacts from the delivery walkthrough
 walkthrough.txt
 data/walk.db

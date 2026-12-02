@@ -10024,6 +10024,76 @@ them in a second each.
 `npm run smoke:only` skips the type check, for when you are mid-edit and want
 the suite anyway.
 
+### Two people can run the suite at once
+
+Each run works in its own folder, `data/smoke-run-<pid>/`, and deletes it on
+the way out.
+
+It used to work in `data/smoke-test.db`, one hardcoded name, and the suite
+begins by deleting that file so every run starts from nothing. With two
+sessions in one checkout the second one died on its first line:
+
+```
+EPERM: operation not permitted, rm '...\data\smoke-test.db'
+```
+
+Not a failed check — no check had run. The first session held the database
+open, and whoever typed `npm run smoke` second could not run the tests at all
+until it finished. That cost most of an afternoon here, twice.
+
+**The database was the part that failed loudly.** Six fixture CSVs, the
+scratch images folder and the maps cache each had a single name too, so two
+runs wrote and deleted each other's files in the middle of a test. That one
+does not announce itself: it surfaces as a wrong answer in a test of something
+else entirely, which is a much worse afternoon than an EPERM on line one.
+Everything now lives in the run's own folder — including the backup directory,
+which `backup.ts` puts beside whatever database it is given and so moved by
+itself.
+
+There is a check that the suite reads its own source for `./data/…smoke…`
+paths and finds none, because a fixture added later with a name of its own
+would bring the collision straight back, and would pass for whoever added it.
+
+**A folder left behind is swept by the next run, on age.** A run that dies
+before its cleanup — a crash, a Ctrl-C — leaves its folder, and anything older
+than an hour goes when the suite next starts. Deliberately the clock and not
+"can I delete it": Windows refuses to remove a folder holding an open
+database, which would do as a test for *somebody is using this*, and Linux
+unlinks an open file without complaint, which would have the sweep delete a
+live run's database out from under it. A run takes two minutes, so an hour is
+not a close call.
+
+**The sweep touches only what the suite made and git ignores** — its own run
+folders, and the old `data/smoke-test.db`. It swept more than that for about
+ten minutes, and `data/smoke-images/DAI-003.jpg` turned out to be a COMMITTED
+file: a one-line fake jpeg the suite writes at startup, tracked by accident
+long ago. The sweep deleted it, and `git status` showed a deletion nobody had
+made — which is a worse fault than the one being fixed, because a test suite
+that quietly removes tracked files cannot be trusted to be run. "Is this file
+ignored" is not a question the suite can answer, so it no longer asks: it
+touches its own run folders and that one database, and nothing else.
+
+The jpeg is gone from the repository now, deleted once so nobody else has to.
+If you have an older checkout, these are leftovers you can remove by hand and
+nothing will miss them:
+
+```
+data/smoke-images/
+data/smoke-maps-cache/
+data/streets-smoke.csv        data/streets-ends-smoke.csv
+data/streets-wide-smoke.csv   data/streets-where-smoke.csv
+data/streets-fuzzy-smoke.csv  data/streets-spelled-smoke.csv
+```
+
+```powershell
+$env:SMOKE_DIR = "C:\tmp\smoke"; npm run smoke
+```
+
+**`SMOKE_DIR` keeps the scratch**, which is the only reason to set it: a folder
+the suite named itself is deleted at the end, and one you asked for is left
+where you can read the database afterwards. The path is printed when the run
+ends.
+
 ### Backups
 
 A copy of everything is sent to your WhatsApp every `BACKUP_SEND_HOURS` — an

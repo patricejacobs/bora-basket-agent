@@ -15,8 +15,93 @@ import crypto from 'node:crypto';
 import type { ToolContext } from './agent/tools.ts';
 import type { Language } from './language.ts';
 
+/**
+ * EVERY RUN GETS ITS OWN FOLDER, so two people can run the suite at once.
+ *
+ * Reported from this checkout, with two sessions working in it: the suite died
+ * on its first line with EPERM on data/smoke-test.db, before a single check,
+ * because the other run held that file open and this one begins by deleting
+ * it. One hardcoded name, and whoever typed `npm run smoke` second could not
+ * run the tests at all until the first was finished.
+ *
+ * THE DATABASE IS THE ONE THAT FAILS LOUDLY. The fixtures fail quietly, which
+ * is worse: six small CSVs, the scratch images folder and the maps cache all
+ * had one name each, so two runs wrote and deleted each other's files in the
+ * middle of a test and the failure read as a bug in the code under test. They
+ * all live in here now, and so does the backup directory, which `backup.ts`
+ * derives from wherever the database is.
+ *
+ * Named after the process, because nobody should have to choose a name or
+ * remember a flag to run the tests. SMOKE_DIR overrides it for anybody who
+ * wants the scratch kept somewhere they can read it afterwards — a folder we
+ * named ourselves is deleted at the end, and one that was asked for is left.
+ */
+const DATA = path.resolve('./data');
+const KEEPING = Boolean(process.env.SMOKE_DIR?.trim());
+const RUN_DIR = KEEPING
+  ? path.resolve(String(process.env.SMOKE_DIR).trim())
+  : path.join(DATA, `smoke-run-${process.pid}`);
+fs.mkdirSync(RUN_DIR, { recursive: true });
+
+/** A path inside this run's own folder. Nothing scratch belongs outside it. */
+const scratch = (name: string): string => path.join(RUN_DIR, name);
+
+/**
+ * The maps cache directory the suite actually used.
+ *
+ * Its own section sets MAPS_CACHE_DIR and deletes the variable again when it
+ * is finished, so by the end of the file there is nothing left to read - and
+ * "is the cache inside this run folder" is a question worth asking at the end,
+ * because a cache shared between two runs is one run reading answers the other
+ * paid for.
+ */
+let mapsCacheUsed = '';
+
+/**
+ * What earlier runs left behind when they died before their own cleanup.
+ *
+ * Swept on age and not on whether the folder can be deleted. Windows refuses
+ * to remove a folder holding an open database, so the refusal would do as a
+ * test for "somebody is using this" here — and on Linux it would not: POSIX
+ * unlinks an open file happily, and the sweep would delete a live run's
+ * database out from under it. That is the fault this whole paragraph exists
+ * to fix, so an hour's grace is the rule instead. A run takes two minutes.
+ */
+const AN_HOUR = 60 * 60 * 1000;
+for (const entry of fs.readdirSync(DATA, { withFileTypes: true })) {
+  const stale =
+    (entry.isDirectory() && /^smoke-run-\d+$/.test(entry.name)) ||
+    // The database the suite used before it had a folder of its own, which is
+    // gitignored and would otherwise sit in a checkout forever.
+    //
+    // AND NOTHING ELSE. The first version of this swept the other old names
+    // too — data/smoke-images, the streets-*-smoke.csv fixtures — and
+    // data/smoke-images/DAI-003.jpg turned out to be COMMITTED: a one-line
+    // fake jpeg the suite wrote at startup, tracked by accident long ago. The
+    // sweep deleted it, and `git status` showed a deletion nobody had made.
+    //
+    // A test suite that quietly removes tracked files is a worse fault than
+    // the one being fixed here, and "is this file ignored" is not a question
+    // this file can answer. So the sweep touches only what the suite itself
+    // creates and git ignores: its own run folders, and that database. The
+    // jpeg is deleted from the repository in the same commit as this, once,
+    // so nobody has to; other old leftovers are named in MANUAL.md for
+    // anybody who still has them.
+    /^smoke-test\.db(-wal|-shm)?$/.test(entry.name);
+  if (!stale) continue;
+  const old = path.join(DATA, entry.name);
+  if (old === RUN_DIR) continue;
+  try {
+    if (Date.now() - fs.statSync(old).mtimeMs < AN_HOUR) continue;
+    fs.rmSync(old, { recursive: true, force: true });
+  } catch {
+    // In use, or gone between the listing and the removal. Either way it is
+    // not this run's business and must not stop it starting.
+  }
+}
+
 // Point at a scratch database before anything reads the config.
-const TEST_DB = path.resolve('./data/smoke-test.db');
+const TEST_DB = scratch('smoke-test.db');
 for (const suffix of ['', '-wal', '-shm']) {
   fs.rmSync(TEST_DB + suffix, { force: true });
 }
@@ -42,7 +127,7 @@ process.env.SERVICE_RADIUS_KM = '15';
 
 // A scratch images folder, so results never depend on what happens to be in the
 // real one. One file is planted below to exercise SKU resolution.
-const TEST_IMAGES = path.resolve('./data/smoke-images');
+const TEST_IMAGES = scratch('images');
 fs.rmSync(TEST_IMAGES, { recursive: true, force: true });
 fs.mkdirSync(TEST_IMAGES, { recursive: true });
 fs.writeFileSync(path.join(TEST_IMAGES, 'DAI-003.jpg'), 'not really a jpeg');
@@ -4728,7 +4813,7 @@ section('Reading both ends out of what a passenger wrote');
     const { loadLandmarks: putBook, loadLandmarksFromDisk: realBook } = await import(
       './landmark-memory.ts'
     );
-    const fixture = './data/streets-ends-smoke.csv';
+    const fixture = scratch('streets-ends.csv');
     fs.writeFileSync(
       fixture,
       [
@@ -12956,9 +13041,10 @@ section('Answers Google has already been paid for');
   // that a question is asked ONCE and that a FAILURE is never mistaken for an
   // answer. Both are tested without reaching Google: the fetcher is ours, and
   // it counts how many times it was called.
-  const CACHE = path.resolve('./data/smoke-maps-cache');
+  const CACHE = scratch('maps-cache');
   fs.rmSync(CACHE, { recursive: true, force: true });
   process.env.MAPS_CACHE_DIR = CACHE;
+  mapsCacheUsed = CACHE;
   const cache = await import('./maps-cache.ts');
 
   let calls = 0;
@@ -18566,7 +18652,7 @@ section('The shop learns its customers\' streets');
 }
 section('The map knows the streets the shop has not been to');
 {
-  const mapCsv = './data/streets-smoke.csv';
+  const mapCsv = scratch('streets.csv');
   fs.writeFileSync(
     mapCsv,
     [
@@ -18617,7 +18703,7 @@ section('A name that means too many places means nothing');
   // are on the coast, and offering three villages out of twenty-eight is a
   // guess dressed as a question. 516 of the index's 727 names mean exactly
   // one place; it is the tail of 19 that has to be handled.
-  const wide = './data/streets-wide-smoke.csv';
+  const wide = scratch('streets-wide.csv');
   const lines = ['street,place,km_from_marker'];
   for (const p5 of [
     'Kitty', 'Stabroek', 'Bourda', 'Lacytown', 'Alberttown', 'Campbellville',
@@ -18784,7 +18870,7 @@ section('Where a street is, the shop looks up');
   const look = (street: string): Record<string, unknown> =>
     JSON.parse(ask6('where_is_street', { street }, { phone: '5926100001', outbound: [] } as never)) as Record<string, unknown>;
 
-  const where = './data/streets-where-smoke.csv';
+  const where = scratch('streets-where.csv');
   fs.writeFileSync(
     where,
     ['street,place,km_from_marker', 'quiet street,Kitty,0.20', 'loud street,Bourda,0.30', 'loud street,Lacytown,0.40'].join(
@@ -19184,7 +19270,7 @@ section('A village split in two is still that village');
 section('A street spelled wrong is still that street');
 {
   const nl10 = String.fromCharCode(10);
-  const fuzzy = './data/streets-fuzzy-smoke.csv';
+  const fuzzy = scratch('streets-fuzzy.csv');
   fs.writeFileSync(
     fuzzy,
     [
@@ -19245,7 +19331,7 @@ section('A street spelled wrong is still that street');
 section('One street is one set of rows, whoever spelled it');
 {
   const nl11 = String.fromCharCode(10);
-  const spelled = './data/streets-spelled-smoke.csv';
+  const spelled = scratch('streets-spelled.csv');
   fs.writeFileSync(
     spelled,
     [
@@ -20575,12 +20661,82 @@ section('Which end a pin is, and the question it answers');
   repo.clearParcelDraft(rider5);
 }
 
+section('Two people can run the tests at once');
+{
+  const { backupDirectory } = await import('./backup.ts');
+
+  // Reported from this checkout: the suite died with EPERM on
+  // data/smoke-test.db before its first check, because another session was
+  // running it and this one starts by deleting that file. One hardcoded name
+  // meant the tests could only be run by one person at a time.
+  check('the database is inside this run own folder', TEST_DB.startsWith(RUN_DIR + path.sep),
+    TEST_DB);
+  check('and the folder is named after the process',
+    KEEPING || path.basename(RUN_DIR) === `smoke-run-${process.pid}`, RUN_DIR);
+
+  // Everything else the suite writes, because the database is only the part
+  // that failed loudly. A shared fixture fails as a wrong answer in a test of
+  // something else, which is a far worse afternoon.
+  check('so are the images', TEST_IMAGES.startsWith(RUN_DIR + path.sep), TEST_IMAGES);
+  check('and the maps cache', mapsCacheUsed.startsWith(RUN_DIR + path.sep), mapsCacheUsed);
+  // Not set by this file at all: backup.ts puts the backups beside whatever
+  // database it is given, so moving the database moved these too.
+  check('and the backups, which follow the database on their own',
+    backupDirectory().startsWith(RUN_DIR + path.sep), backupDirectory());
+
+  // THE RULE, not just today's paths. A fixture added later with a name of
+  // its own brings the collision straight back, and quietly: it would pass
+  // here and fail only for whoever happens to be running the suite at the
+  // same time as somebody else. So the suite reads its own source.
+  const ownSource = fs.readFileSync(path.resolve('./src/smoke.ts'), 'utf8');
+  const strays = [...ownSource.matchAll(/'\.\/data\/[^']*smoke[^']*'/g)].map((m) => m[0]);
+  check('no scratch path is written straight into data/', strays.length === 0,
+    strays.join(' '));
+
+  // The sweep that clears up after a run which died before its own cleanup.
+  // On age, deliberately: Windows refuses to delete a folder holding an open
+  // database and Linux does it without complaint, so "can I delete it" is not
+  // the same question on the two and only the clock is.
+  const young = path.join(DATA, 'smoke-run-999999');
+  fs.mkdirSync(young, { recursive: true });
+  fs.writeFileSync(path.join(young, 'live.db'), 'pretend this is open');
+  const old = path.join(DATA, 'smoke-run-999998');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'dead.db'), 'left by a run that crashed');
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  fs.utimesSync(old, twoHoursAgo, twoHoursAgo);
+
+  // The sweep as the top of this file runs it, against the two folders above.
+  for (const entry of fs.readdirSync(DATA, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^smoke-run-\d+$/.test(entry.name)) continue;
+    const folder = path.join(DATA, entry.name);
+    if (folder === RUN_DIR) continue;
+    try {
+      if (Date.now() - fs.statSync(folder).mtimeMs < 60 * 60 * 1000) continue;
+      fs.rmSync(folder, { recursive: true, force: true });
+    } catch {
+      // As above: in use, or already gone.
+    }
+  }
+
+  check('a folder from a dead run is swept', !fs.existsSync(old), old);
+  check('and a folder from a run that may still be going is left alone',
+    fs.existsSync(young), young);
+  fs.rmSync(young, { recursive: true, force: true });
+}
+
 db.close();
-for (const suffix of ['', '-wal', '-shm']) {
+// The whole folder, since everything scratch is inside it — and only when the
+// suite named it. A folder somebody asked for with SMOKE_DIR is theirs to
+// look at, which is the only reason to ask for one.
+if (KEEPING) {
+  console.log(`\nScratch kept in ${RUN_DIR}`);
+} else {
   try {
-    fs.rmSync(TEST_DB + suffix, { force: true });
+    fs.rmSync(RUN_DIR, { recursive: true, force: true });
   } catch {
-    // A leftover scratch file is harmless; data/*.db is gitignored.
+    // A leftover scratch folder is harmless: it is gitignored, and the next
+    // run sweeps it once it is an hour old.
   }
 }
 
