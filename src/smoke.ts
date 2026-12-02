@@ -18897,6 +18897,79 @@ section('An ampersand is the word and');
   check('and leaving the word out altogether is NOT fixed, on purpose',
     says('cove john') === 'John', says('cove john'));
 }
+section('The Corentyne is numbered and the tariff carries the names');
+{
+  const { resolveEnds } = await import('./taxi-ends.ts');
+  const { findZone } = await import('./zones.ts');
+  const where = (said: string): string => {
+    const end = resolveEnds(said).from;
+    if (!end) return 'null';
+    return end.kind === 'settled' ? end.place : end.kind;
+  };
+
+  // Reported: "do the no. 79 or kingston one".
+  //
+  // The map holds 117 numbered villages between the Abary and the Corentyne
+  // river and writes them the way people there say them — `No. 79 or
+  // Kingston`. The tariff carries the NAME half, with a county on the end to
+  // tell it from its Georgetown twin: Kingston Corentyne.
+  //
+  // So `no. 79 or kingston` matched the word Kingston, found the GEORGETOWN
+  // ward and quoted $500 for a $17,400 fare — 154 km, and the cheapest fare
+  // in the book for one of the dearest.
+  check('a numbered Corentyne village is not its Georgetown twin',
+    where('no. 79 or kingston') === 'Kingston Corentyne', where('no. 79 or kingston'));
+  check('nor is No. 44', where('no. 44 or good hope') === 'Good Hope Corentyne',
+    where('no. 44 or good hope'));
+  check('nor No. 49', where("no. 49 or mary's hope") === "Mary's Hope Corentyne",
+    where("no. 49 or mary's hope"));
+
+  // And three that reached NOTHING at all before, so the shop said it had
+  // never heard of a village it prices.
+  check('No. 54 is no longer unknown', where('no. 54 or union') === 'Union Corentyne',
+    where('no. 54 or union'));
+  check('nor No. 47', where('no. 47 or rising sun') === 'Rising Sun Corentyne',
+    where('no. 47 or rising sun'));
+  check('nor No. 69', where('no. 69 or friendship') === 'No. 69 Friendship',
+    where('no. 69 or friendship'));
+
+  // NO NEW CODE. `priceableEnd` already prefers the landmark book when the
+  // book holds a coordinate and the village the tariff read is far from it —
+  // the rule written for `Kingston Mosque`, which is the same Kingston and
+  // the same 154 km. These are six rows in the book, each certain on two
+  // counts at once: the map node and the tariff place share the name AND sit
+  // on the same spot.
+  //
+  // THE GEORGETOWN TWINS MUST BE UNTOUCHED, which is the thing a row like
+  // this could break. Each of these is two priced places of one name and has
+  // to stay a question.
+  for (const [bare, expect] of [
+    ['kingston', 2],
+    ['good hope', 2],
+    ['rising sun', 2],
+    ['friendship', 3],
+  ] as const) {
+    const end = resolveEnds(bare).from as { kind: string; places?: string[] } | null;
+    check(`"${bare}" alone is still a question with ${expect} answers`,
+      end?.kind === 'which' && end.places?.length === expect,
+      JSON.stringify(end));
+  }
+
+  // And the numbers alone still ask, which is the honest answer: the map has
+  // more than one No. 41 and more than one No. 10, so a bare number is not a
+  // place. Left as it is on purpose rather than guessed at.
+  check('a bare number is not a place', where('no 79') === 'unknown', where('no 79'));
+
+  // Two of the eight that were wrong are NOT fixed here, because nothing of
+  // their name is priced on the Corentyne and the nearest priced village is
+  // a different one. `No. 25 Industry` still answers Industry on the East
+  // Coast, 94 km away. Those need a FARE, and a price is the shop's to set —
+  // they are written up in MANUAL.md with their figures instead.
+  check('and the ones that would need a new fare are left alone, not guessed',
+    findZone('no. 25 industry').kind === 'found' &&
+      (findZone('no. 25 industry') as { match: { place: string } }).match.place === 'Industry',
+    JSON.stringify(findZone('no. 25 industry')));
+}
 section('A street named after a village is still a street');
 {
   const { streetKey } = await import('./street-memory.ts');

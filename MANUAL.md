@@ -7533,11 +7533,69 @@ can be asked which one they mean. But the Corentyne lays its villages out by
 lot number, and the map writes them `No. 79 or Kingston`. The shop matches the
 Georgetown twin on the shared word and quotes **$500 for a $17,400 fare**.
 
-Only `Cove & John` is fixed above, because only that one was a spelling fault.
-**The rest need a tariff or a landmark entry, and a price is the shop's to set,
-not this module's to guess** — so they are measured, costed and written down
-rather than quietly answered. Adding the `No. N or Name` forms as aliases of
-their Corentyne entries would close most of the list in one pass.
+Only `Cove & John` was fixed there, because only that one was a spelling
+fault. The `No. N or Name` family is dealt with below.
+
+#### The Corentyne is numbered, and the tariff carries the names
+
+Reported: *"do the no. 79 or kingston one."*
+
+The map holds **117 numbered villages** between the Abary and the Corentyne
+river, and writes them the way people there say them — `No. 79 or Kingston`,
+`No. 44 or Good Hope`. The tariff carries the *name* half of most of them,
+usually with a county on the end to tell it from its Georgetown twin:
+**Kingston Corentyne**, **Good Hope Corentyne**, **Mary's Hope Corentyne**.
+
+So `no. 79 or kingston` matched the word *Kingston*, found the **Georgetown**
+ward, and quoted **$500 for a $17,400 fare**. A hundred and fifty-four
+kilometres, and the cheapest fare in the book for one of the dearest.
+
+**Measured over all 117: eight answered a place more than 12 km from where the
+village actually is.** 88 of the 117 sit within 500 m of a priced place, so
+the map and the tariff mostly agree already — these eight are where they do
+not:
+
+```
+No. 79 or Kingston     Kingston $500        153 km off   Kingston Corentyne  $17,400
+No. 44 or Good Hope    Good Hope $1,800     122 km off   Good Hope Corentyne $14,800
+No. 49 or Mary's Hope  Hope $2,800          117 km off   Mary's Hope Corentyne $15,200
+No. 54 or Union        never heard of it                 Union Corentyne     $15,600
+No. 47 or Rising Sun   never heard of it                 Rising Sun Corentyne $15,100
+No. 69 or Friendship   never heard of it                 No. 69 Friendship   $16,600
+---------------------------------------------------------------------------------
+No. 25 Industry        Industry $1,000       94 km off   nothing of that name is priced there
+No. 6 or Prospect      Prospect $1,600       92 km off   likewise
+```
+
+**No new code was needed.** `priceableEnd` already prefers the landmark book
+when the book holds a coordinate and the village the tariff read is a long way
+from it — the rule written for `Kingston Mosque`, which is the same Kingston
+and the same 154 km. The six are six rows in the book.
+
+Each is certain on **two counts at once**: the map node and the tariff place
+share the name, *and* they sit on the same spot — 0.00 km for five of them and
+50 m for Friendship. Binding on the nearest priced place alone would have been
+wrong, and the measurement shows why: the nearest priced village to `No. 25
+Industry` is `No. 23 Dunrobin`, 600 m away and a different village entirely.
+
+A blanket binding was measured too and **not** made. Most of the 117 already
+resolve correctly, and binding them all would have renamed a dozen that were
+right — turning the precise `No. 77 New Scheme` into the vaguer `New Scheme`
+for no change of fare. The rule is a **repair**: it only touches a name whose
+current answer is unknown or far from where the village is.
+
+**What is deliberately still unfixed.** `No. 25 Industry` and `No. 6 or
+Prospect` answer the East Coast villages of those names, 94 and 92 km away.
+Nothing of either name is priced on the Corentyne, so repairing them means
+**setting a fare**, and a price is the shop's to set. They are costed here
+rather than guessed at.
+
+And a bare number still reaches nothing and still asks which area, which is
+the honest answer — the map holds more than one `No. 41` and more than one
+`No. 10`, so a bare number is not a place.
+
+The Georgetown twins are untouched and still ask which: *kingston* offers
+Kingston and Kingston Corentyne, *friendship* offers three.
 
 #### Two things that only showed up when somebody drove it
 

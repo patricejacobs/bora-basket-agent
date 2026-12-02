@@ -324,3 +324,44 @@ Guyana Times,6.7895954,-58.1628291,,"from Just Now Express.kml"
 Alexander Village Nursery School,6.7937173,-58.1613371,,"from Just Now Express.kml"
 West Ruimveldt full gospel Church,6.7940109,-58.1618219,,"from Just Now Express.kml"
 Cool Square Inn,6.7944952,-58.1626576,,"from Just Now Express.kml"
+# THE CORENTYNE IS NUMBERED, AND THE TARIFF CARRIES ONLY THE NAMES.
+#
+# Reported: "do the no. 79 or kingston one". The map holds 117 numbered
+# villages between the Abary and the Corentyne river, and writes them the way
+# people there say them - `No. 79 or Kingston`, `No. 44 or Good Hope`. The
+# tariff carries the NAME half of most of them, often with a county on the
+# end to tell it from its Georgetown twin: Kingston Corentyne, Good Hope
+# Corentyne, Mary's Hope Corentyne.
+#
+# So `no. 79 or kingston` matched the word Kingston, found the GEORGETOWN
+# ward, and quoted $500 for a $17,400 fare. A hundred and fifty-four
+# kilometres, and the cheapest fare in the book for one of the dearest.
+#
+# Measured over all 117: eight answered a place more than 12 km from where
+# the village actually is. Six of those are repaired by the rows below, and
+# every one is certain on two counts at once - the map node and the tariff
+# place share the name, AND they sit on the same spot (0.00 km for five of
+# them, 50 m for Friendship). The remaining two cannot be repaired here and
+# are left alone deliberately:
+#
+#   No. 25 Industry     nothing of that name is priced on the Corentyne
+#   No. 6 or Prospect   likewise; the nearest priced village is a different one
+#   No. 16 or Belladrum, No. 5 or Rosehall, No. 41 - the same
+#
+# Those need a FARE, and a price is the shop's to set. They are written up in
+# MANUAL.md with their figures rather than guessed at here.
+#
+# NO NEW CODE WAS NEEDED. `priceableEnd` already prefers the landmark book
+# when the book holds a coordinate and the village the tariff read is far
+# from it - the rule written for `Kingston Mosque`, which is the same
+# Kingston and the same 154 km.
+#
+# The numbers alone - "no 79", "79" - still reach nothing and still ask which
+# area, which is the honest answer: the map has more than one No. 41 and more
+# than one No. 10, and a bare number is not a place.
+No. 79 or Kingston,5.88472,-57.14141,Kingston Corentyne,"numbered village, from the map"
+No. 69 or Friendship,5.94757,-57.14849,No. 69 Friendship,"numbered village, from the map"
+No. 54 or Union,6.03203,-57.17444,Union Corentyne,"numbered village, from the map"
+No. 49 or Mary's Hope,6.07047,-57.18644,Mary's Hope Corentyne,"numbered village, from the map"
+No. 47 or Rising Sun,6.08064,-57.19104,Rising Sun Corentyne,"numbered village, from the map"
+No. 44 or Good Hope,6.10153,-57.19466,Good Hope Corentyne,"numbered village, from the map"
