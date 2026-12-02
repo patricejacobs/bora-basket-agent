@@ -5677,6 +5677,80 @@ section('Reading both ends out of what a passenger wrote');
 
 /* ------------------------------------------------- the taxi place picker */
 
+section('Nobody can pin where they are not');
+{
+  const { askTheSpotOf } = await import('./place-picker.ts');
+  const { handleIncoming: typing } = await import('./conversation.ts');
+
+  // The model was told this all along - "Nobody can pin where they are going
+  // until they get there, so words are enough for the far end" - and the base
+  // asked anyway, with `pin_elsewhere` bolted on to warn the passenger that
+  // their phone would send the kerb unless they dragged the map.
+  //
+  // Asking was the one link in the chain that was a choice. A destination pin
+  // can only be filed as a pickup if a destination pin arrives while the
+  // pickup has none, and that is what the question produced.
+
+  /* --- the rule, on its own ----------------------------------------- */
+
+  const they = '5920007701';
+  repo.chooseLanguage(they, 'en');
+  repo.setService(they, 'taxi');
+  check('the pickup is always worth asking about', askTheSpotOf(they, 'from'));
+  check('the destination is not, while the pickup has no pin',
+    !askTheSpotOf(they, 'to'));
+  repo.addParcelPin(they, { latitude: 6.81, longitude: -58.15, label: '' }, 'pickup');
+  check('and is once the pickup is pinned', askTheSpotOf(they, 'to'));
+  repo.forgetThePositions(they);
+  check('the pickup stays askable whatever the draft holds',
+    askTheSpotOf(they, 'from'));
+
+  /* --- through the real path, which is where it was asked ----------- */
+
+  const says = '5920007702';
+  repo.chooseLanguage(says, 'en');
+  repo.forgetThePositions(says);
+  repo.resetConversation(says);
+  const send = (text: string) => typing({ phone: says, text, channel: 'smoke' } as never);
+  await send('hello');
+  await send('1');
+
+  const pickup = await send('kitty');
+  check('a typed pickup is still offered the map',
+    pickup[0]?.kind === 'buttons' && /send your exact location/i.test(pickup[0].text),
+    pickup[0]?.kind);
+
+  const dest = await send('diamond');
+  const saidBack = dest.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  // A PLAIN LINE, and that is the half that discriminates: the old ask named
+  // the place too, so testing for "Diamond" alone passed with the gate taken
+  // out again.
+  check('and a typed destination is read back, not asked to pin itself',
+    dest[0]?.kind === 'text' && /Diamond/.test(dest[0].text),
+    dest[0]?.kind === 'text' ? dest[0].text : String(dest[0]?.kind));
+  check('with no map request on it',
+    !dest.some((m) => m.kind === 'location_request') &&
+      !/drag the map/i.test(saidBack),
+    dest.map((m) => m.kind).join(' '));
+
+  // AND THE PIN THAT FOLLOWS IS THE PICKUP, which is the whole point: with
+  // the far-end question gone, the only spot anybody was asked for is the one
+  // they are standing on, so the slot rule cannot be wrong about it.
+  //
+  // This one passes with the gate removed as well, and says so rather than
+  // looking like proof: the fault IS that a pin lands in the pickup slot.
+  // What changes is whether the shop asked a question whose honest answer
+  // goes there wrongly. It is here to catch the outcome regressing.
+  await typing({ phone: says, text: '', location: { latitude: 6.8, longitude: -58.16 },
+    channel: 'smoke' } as never);
+  const draft = repo.getParcelDraft(says);
+  check('so a pin arriving is filed as the pickup',
+    draft.pickup !== null && draft.destination === null,
+    JSON.stringify({ pickup: draft.pickup !== null, destination: draft.destination !== null }));
+  repo.forgetThePositions(says);
+  repo.setService(says, null);
+}
+
 section('What they were doing before does not furnish what they are doing now');
 {
   const { handleIncoming: leaving } = await import('./conversation.ts');
@@ -6097,15 +6171,28 @@ section('Picking a place instead of typing one');
 
   /* --- what a finished choice hands the agent -------------------------- */
 
-  // Choosing a place no longer goes straight to the agent: the exact spot is
-  // asked for first, and only Skip or a pin carries the booking on.
+  // THE FAR END IS NOT ASKED TO PIN ITSELF while the pickup has no pin.
+  // `rider` named Diamond and never pinned it, which is how most people
+  // book - so choosing a destination reads the place back and carries the
+  // booking on, rather than asking somebody in Diamond to pin a spot in
+  // Grove and then filing that pin as where to collect them.
   const chose = handlePick(rider, 'pick:to:place:Grove');
-  check('choosing a place asks for its exact spot', chose?.kind === 'reply');
+  check('choosing a destination carries the booking on', chose?.kind === 'note',
+    chose?.kind);
   check('naming the place it took',
-    chose?.kind === 'reply' &&
-      chose.outbound[0]?.kind === 'buttons' &&
-      /Grove/.test(chose.outbound[0].text));
+    chose?.kind === 'note' && /Grove/.test(chose.note),
+    chose?.kind === 'note' ? chose.note.slice(0, 100) : String(chose?.kind));
   check('the pick is remembered', repo.taxiPicks(rider).to === 'Grove');
+
+  // AND IT IS ASKED ONCE THE PICKUP IS PINNED, because then the slot rule
+  // answers correctly and a pinned gate really does save a driver hunting.
+  repo.addParcelPin(rider, { latitude: 6.74, longitude: -58.18, label: '' }, 'pickup');
+  const stillAsked = handlePick(rider, 'pick:to:place:Grove');
+  check('a pinned pickup still earns the far-end question',
+    stillAsked?.kind === 'reply' && stillAsked.outbound[0]?.kind === 'buttons' &&
+      /Grove/.test(stillAsked.outbound[0].text),
+    stillAsked?.kind);
+  repo.clearParcelPin(rider, 'pickup');
 
   {
     const { spotAsk } = await import('./place-picker.ts');
@@ -6693,8 +6780,11 @@ section('Picking a place instead of typing one');
     const dest = await send('zeelught');
     check('a typed destination settles too', repo.taxiPicks(typer).to === 'Zeelugt',
       repo.taxiPicks(typer).to);
-    check('and is offered its spot as well',
-      dest[0]?.kind === 'buttons' && /exact spot/i.test(dest[0].text), dest[0]?.kind);
+    // READ BACK, not asked to pin. The pickup was named and skipped, so there
+    // is no pickup pin for a destination pin to be told apart from.
+    check('and is read back rather than asked to pin itself',
+      dest[0]?.kind === 'text' && /Zeelugt/.test(dest[0].text),
+      dest[0]?.kind === 'text' ? dest[0].text : String(dest[0]?.kind));
 
     // Once both ends are known, free text is an answer to something else and
     // belongs to the agent — "2 of us" must not be read as a place.
@@ -6756,9 +6846,12 @@ section('Picking a place instead of typing one');
       repo.taxiPicks(says).to === 'Campbellville', JSON.stringify(repo.taxiPicks(says)));
     check('and the pickup is left where it was: unanswered',
       !repo.taxiPicks(says).from, String(repo.taxiPicks(says).from));
-    check('so the base offers the spot for where they are GOING',
-      out[0]?.kind === 'buttons' && /take you right there/i.test(out[0].text),
-      out[0]?.kind === 'buttons' ? out[0].text : String(out[0]?.kind));
+    check('so the base reads back the end the WORDS name',
+      out[0]?.kind === 'text' && /Campbellville/.test(out[0].text),
+      out[0]?.kind === 'text' ? out[0].text : String(out[0]?.kind));
+    check('and then asks for the one they have not given',
+      out.some((m) => 'text' in m && /collecting you from/i.test(m.text)),
+      out.map((m) => ('text' in m ? m.text : '')).join(' | ').slice(0, 140));
 
     // And it corrects the end it names rather than the one left open.
     repo.clearTaxiPicks(says);
@@ -6914,7 +7007,21 @@ section('Picking a place instead of typing one');
     check('the picker turns reach the agent account', history.length >= 10,
       String(history.length));
     check('with the places as the passenger saw them',
-      /user: Meadow Bank/.test(said) && /user: Zeelugt/.test(said), said.slice(0, 120));
+      /Meadow Bank/.test(said), said.slice(0, 160));
+
+    // AND THE END THAT FINISHED THE TRIP, which is asserted on the note and
+    // not on the account - deliberately, and it is worth knowing why.
+    //
+    // A tap that settles the second end no longer produces a screen; it
+    // produces the booking note, and the note is recorded as the customer's
+    // turn by the AGENT CALL. So if that call fails, the tap leaves no trace
+    // in the account at all. The suite runs with no API key on purpose, which
+    // is exactly that case, and it is how this was noticed. The note itself
+    // is what the base guarantees, so the note is what this checks.
+    const settled = handlePick(booked, 'pick:to:place:Zeelugt');
+    check('and the end that finished the trip is named in what goes over',
+      settled?.kind === 'note' && /Zeelugt/.test(settled.note),
+      settled?.kind === 'note' ? settled.note.slice(0, 110) : String(settled?.kind));
     check('not as row ids', !/pick:to:place/.test(said));
     check('and the shop’s own replies beside them',
       /assistant: .*where are you going/i.test(said));

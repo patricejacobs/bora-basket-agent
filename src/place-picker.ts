@@ -594,6 +594,46 @@ export function spotAsk(
 }
 
 /**
+ * Whether the exact spot of this end is worth asking for.
+ *
+ * THE PICKUP, ALWAYS. Somebody waiting for a car can drop a pin on where
+ * they are standing, it is the one thing WhatsApp sends without being
+ * dragged anywhere, and it is what a chauffeur's maps app opens.
+ *
+ * THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED, and that is the change.
+ * Three things had to line up for a destination pin to be filed as a pickup:
+ * a pickup NAMED and not pinned, the destination's spot asked for, and the
+ * passenger answering. The first is how most people book. The third is
+ * obedience. The second is the only one that was a choice - and it was the
+ * shop asking somebody standing in Kitty to pin a place in Diamond, with
+ * `pin_elsewhere` bolted on to warn them that their phone would send the
+ * kerb instead unless they dragged the map.
+ *
+ * With the ask gone, a pin arriving while the pickup is unpinned is the
+ * answer to the only spot question anybody was asked, so
+ *
+ *     held === null ? 'pickup' : 'destination'
+ *
+ * is right. And where the pickup IS pinned the far-end ask stays, because
+ * then that same line answers correctly and a pinned gate really does save a
+ * driver hunting at the far end - which is why the destination was asked
+ * about in the first place.
+ *
+ * WHAT THIS DOES NOT FIX: a pin nobody asked for. Somebody who names both
+ * ends and then drops a pin on where they are going still has it filed as
+ * the pickup. Only writing down which end the shop asked about catches that
+ * one, and it is deliberately not here.
+ *
+ * The model was already told this. `system-prompt.ts`: "Nobody can pin where
+ * they are going until they get there, so words are enough for the far end."
+ * The base was the half that disagreed.
+ */
+export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
+  if (side === 'from') return true;
+  return repo.getParcelDraft(phone).pickup !== null;
+}
+
+/**
  * What the booking needs next, once an end has just been settled.
  *
  * ONE place decides it, because the order matters and used to be spread
@@ -797,7 +837,13 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
 
   repo.setTaxiPick(phone, side!, pick.place);
   // The place prices the trip; now the exact spot, which is the driver's
-  // half of the answer and no part of the fare.
+  // half of the answer and no part of the fare - if it is worth asking for.
+  if (!askTheSpotOf(phone, side!)) {
+    const step = nextStep(phone, lang);
+    const heard: OutboundMessage = { kind: 'text', text: t('end_noted', lang, { place: pick.place }) };
+    if (step.kind === 'reply') return { kind: 'reply', outbound: [heard, ...step.outbound] };
+    return step;
+  }
   return { kind: 'reply', outbound: [spotAsk(pick.side, pick.place, lang)] };
 }
 

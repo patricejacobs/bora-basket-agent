@@ -7,7 +7,7 @@ import {
   greetedFirst,
   SESSION_TTL_MS as CONVERSATION_TTL_MS,
 } from './agent/run.ts';
-import { detectLanguage, t } from './language.ts';
+import { detectLanguage, t, type Language } from './language.ts';
 import { languageFor } from './services.ts';
 import {
   isStaff,
@@ -93,6 +93,7 @@ import {
   endPicker,
   handlePick,
   isPickerId,
+  askTheSpotOf,
   nextStep,
   pickerAvailable,
   spotAsk,
@@ -208,6 +209,55 @@ function shopAnswered(
   for (const out of outbound) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
   repo.rememberExchange(msg.phone, said, outbound.map(outboundLogBody).join(chr10));
   return outbound;
+}
+
+/**
+ * Says the base's piece, then lets the agent carry on from the note.
+ *
+ * The shape was already here, inline, on the path a pin arrives by: send the
+ * acknowledgement, hand `nextStep`'s note to the model, return both. Three
+ * callers want it now, so it is one function rather than three copies of a
+ * sequence that has error handling in it.
+ */
+async function thenTheAgent(
+  msg: IncomingMessage,
+  before: OutboundMessage[],
+  note: string,
+): Promise<OutboundMessage[]> {
+  for (const out of before) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
+  const rest = await (async () => {
+    try {
+      return (await runAgent(msg.phone, note, msg.image)).outbound;
+    } catch (err) {
+      return [{ kind: 'text', text: friendlyErrorMessage(err) } as OutboundMessage];
+    }
+  })();
+  for (const out of rest) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
+  return [...before, ...rest];
+}
+
+/**
+ * What the shop says once a TYPED place has settled an end.
+ *
+ * The exact spot if it is worth asking for - `askTheSpotOf` holds that rule
+ * and the reasons - and otherwise the place read back and straight on with
+ * the booking. Never silence: a place somebody typed is read back to them
+ * either way, which is the one thing this shop does not leave to chance.
+ */
+async function afterSettling(
+  msg: IncomingMessage,
+  side: 'from' | 'to',
+  place: string,
+  lang: Language,
+  said: string,
+): Promise<OutboundMessage[]> {
+  if (askTheSpotOf(msg.phone, side)) {
+    return shopAnswered(msg, [spotAsk(side, place, lang)], said);
+  }
+  const heard: OutboundMessage = { kind: 'text', text: t('end_noted', lang, { place }) };
+  const step = nextStep(msg.phone, lang);
+  if (step.kind === 'reply') return shopAnswered(msg, [heard, ...step.outbound], said);
+  return thenTheAgent(msg, [heard], step.note);
 }
 
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
@@ -1002,7 +1052,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
       repo.setTypingEnd(msg.phone, '');
       repo.setTaxiPick(msg.phone, typing, place);
-      return shopAnswered(msg, [spotAsk(typing, place, lang)], said);
+      return afterSettling(msg, typing, place, lang, said);
     }
   }
 
@@ -1471,7 +1521,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         if (found.kind === 'found') {
           const lang = languageFor(msg.phone);
           repo.setTaxiPick(msg.phone, side, found.match.place);
-          return shopAnswered(msg, [spotAsk(side, found.match.place, lang)], said);
+          return afterSettling(msg, side, found.match.place, lang, said);
         }
 
         // Nothing placed it, and the nearest names are worth offering.
@@ -1629,23 +1679,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         onward.push(...step.outbound);
         return shopAnswered(msg, onward, '(sent their location)');
       }
-      for (const out of onward) {
-        repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
-      }
-
       // Both ends settled and priced: the acknowledgement goes now, and the
-      // agent takes the note from here.
-      text = step.note;
-      const said = onward.slice(0, 1);
-      const rest = await (async () => {
-        try {
-          return (await runAgent(msg.phone, text, msg.image)).outbound;
-        } catch (err) {
-          return [{ kind: 'text', text: friendlyErrorMessage(err) } as OutboundMessage];
-        }
-      })();
-      for (const out of rest) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
-      return [...said, ...rest];
+      // agent takes the note from here. The sequence lives in `thenTheAgent`,
+      // which this used to be the only copy of.
+      return thenTheAgent(msg, onward, step.note);
     }
 
     const note =

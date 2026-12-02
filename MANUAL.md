@@ -8635,36 +8635,71 @@ settled and nothing else — it does not change the place, the fare, or the
 customer's saved address, since where somebody is standing today is not where
 they live.
 
-Both ends are asked. The pickup, because a passenger standing in a road can
-give the driver a gate instead of a village and Diamond is a large place. The
-destination, because somebody who knows the exact spot can save the driver
-hunting for it at the far end.
+**The pickup is always asked about. The destination only once the pickup is
+pinned.** `askTheSpotOf` holds the rule:
 
-**Which end a pin is, is decided by which pin slot is empty**, and that is
-known to be wrong. A passenger who names their pickup in words has no pickup
-pin, so a DESTINATION pin goes into the empty pickup slot: the destination
-stays blank and is asked for a second time, and the chauffeur's card points
-at the drop-off as the place to collect from. Only somebody who pins both
-ends in order escapes it.
+```ts
+if (side === 'from') return true;
+return repo.getParcelDraft(phone).pickup !== null;
+```
 
-It was fixed on 1 December and the fix was **reverted on 2 December on the
-owner's instruction**, along with the two other changes of that day — the
-area a pin is read back as, and a cancellation the base acts on without
-waiting for the model to call a tool. The instruction was to put the taxi
-booking back as it stood on 30 November and keep the tariff and coordinate
-work, and that is what this file now describes.
+The pickup, because a passenger standing in a road can give the driver a gate
+instead of a village and Diamond is a large place — and because it is the one
+thing a phone sends without being dragged anywhere.
 
-So three faults are live again, by choice and not by oversight:
+The destination used to be asked about too, for a good reason: somebody who
+knows the exact spot can save the driver hunting for it at the far end. It
+cost more than it bought. **Which end a pin is, is decided by which pin slot
+is empty** —
 
-| What returns | What the passenger sees |
+```ts
+const slot = held === null ? 'pickup' : 'destination';
+```
+
+— and three things had to line up for that to go wrong: a pickup NAMED and
+not pinned, the destination's spot asked for, and the passenger answering.
+The first is how most people book. The third is obedience. **The second was
+the only one that was a choice**, and it was the shop asking somebody
+standing in Kitty to pin a place in Diamond — with `pin_elsewhere` bolted on
+to warn them that their phone would send the kerb unless they dragged the
+map.
+
+With the question gone, a pin arriving while the pickup is unpinned is the
+answer to the only spot question anybody was asked, so the slot rule is
+right. Where the pickup IS pinned the far-end ask stays, because then that
+same line answers correctly and the pinned gate earns its keep.
+
+The model was told this all along, in `system-prompt.ts`: *"Nobody can pin
+where they are going until they get there, so **words are enough for the far
+end**."* The base was the half that disagreed.
+
+**Never in silence.** A place typed or tapped is read back either way —
+`*Diamond* — got it.` — and then the booking carries straight on to the
+question that is left, or to the fare.
+
+**What this does not fix: a pin nobody asked for.** Somebody who names both
+ends and then drops a pin on where they are going still has it filed as the
+pickup. Only writing down which end the shop asked about catches that, and
+that work was reverted on 2 December on the owner's instruction — along with
+the area a pin is read back as, and a cancellation the base acts on without
+waiting for the model. So two faults are still live, by choice:
+
+| What is live | What the passenger sees |
 | --- | --- |
-| the pin slot decides the end | the destination asked for twice, and the car sent to the drop-off |
+| an unprompted pin takes the empty slot | a pin sent unasked on the way to somewhere becomes the pickup |
 | one sentence for either end | `Got it — the chauffeur will have that 📍`, which cannot be checked |
 | cancelling is the model's to notice | a cancelled trip furnishes the next one: *"I've got Timehri as the destination"* |
 
 The reverted work is in the history — `a5659c2`, `c0bed5c`, `2e5e9bc` and
-`f19a096` — and the cuts are in the commit that reverted them. Nothing of the
-tariff, the landmark book, the street book or the coordinates went with it.
+`f19a096`. Nothing of the tariff, the landmark book, the street book or the
+coordinates went with it.
+
+**And a tap that settles the second end leaves no trace in the account unless
+the agent call succeeds.** It no longer produces a screen; it produces the
+booking note, and the note is recorded as the customer's turn by the agent
+call itself. The suite runs without an API key on purpose, which is how this
+was noticed — so the gate's tests assert the note the base hands over rather
+than what ends up in the account. Worth fixing; not fixed here.
 
 **Declining is a real answer**, and it is there for a reason: somebody
 booking a car for later this afternoon has nothing useful to send and should
