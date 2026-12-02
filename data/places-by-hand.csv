@@ -219,3 +219,31 @@ No. 31 Cheswick,6.29126,-57.41644,"OpenStreetMap place=locality, which the coast
 # makes `no. 6 or prospect` reach Prospect Canje rather than the East Bank.
 Prospect Canje,6.28221,-57.49076,"OpenStreetMap `No. 6 or Prospect`, place=locality, up the Canje"
 Belladrum Canje,6.27485,-57.46406,"OpenStreetMap `No. 16 or Belladrum`, place=locality, up the Canje"
+# AND THE REST OF THE LINE BELLADRUM WAS ON.
+#
+# Reported: "do the no. 16 or belladrum one" - and the audit found the fault
+# was not the village, it was WHICH village. Belladrum Canje was correct on
+# every count: a real place, 36.4 km from the West Coast Berbice Belladrum,
+# 313 m from a drivable road, $11,000 on the shop's own rate. But it sits on
+# the Canje's SOUTH line, where 17 of 20 named places had no price - four of
+# them within 1.2 km of it.
+#
+# It only reached the worklist because its name collides with a priced
+# village, so it showed up as a WRONG answer. Its neighbours answer "never
+# heard of it", which is honest, so they never showed up at all. The shop was
+# quoting Belladrum $11,000 and denying knowledge of Wilhelmina 550 m away.
+#
+# That is a bias in how the work was chosen, not a measurement. These four
+# are the named villages on that line, on the same rate and the same router.
+#
+# Tapinsburg is 1,137 m from the nearest drivable road and snaps to within
+# 70 m of Belladrum's own snap point, so its fare cannot be told from
+# Belladrum's and both read 109.1 km. That is the honest precision available
+# on this line, and it is written here rather than hidden behind a figure.
+#
+# `No. 14`, `No. 24`, `No. 26` and the other bare numbers on the line stay
+# unpriced, as everywhere else.
+No. 12 or Tapinsburg,6.27739,-57.47466,"OpenStreetMap place=locality, Canje south line"
+No. 18 or Wilhelmina,6.27332,-57.45926,"OpenStreetMap place=locality, Canje south line"
+No. 20 or Promised Land,6.27146,-57.45334,"OpenStreetMap place=locality, Canje south line"
+No. 22 or Retmeyer,6.27065,-57.44816,"OpenStreetMap place=locality, Canje south line"

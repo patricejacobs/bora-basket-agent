@@ -6648,14 +6648,73 @@ any conversation.
 A stop-list, not a length rule, because length does not separate them:
 `sure`, `wait`, `cool` and `fine` are four letters, and so is `Farm`.
 
+#### A sentence is not an address either
+
+That stop-list fixed one word and left the sentence. Reported from the live
+base: *"the agent is working erratic, it is giving me taxi routes without
+being asked for them."*
+
+It was, and the base was telling it to. This is what a passenger asking
+`what time do you close` had handed to the model on their behalf:
+
+```
+PICKUP: "what time do you close" — NOT in the tariff, not in the landmark
+        book, and not a street the base knows.
+DESTINATION: they named no destination in this message.
+WHAT TO ASK FOR, and nothing else: the pickup and the destination.
+YOU MAY NOT CONFIRM "what time do you close"... SAY YOU DO NOT KNOW IT, by
+name, and ask which area it is in.
+```
+
+The model was obeying. `NOT_A_PLACE` is exact-match on **single words**, so it
+caught `ok`, `thanks` and `what` and nothing longer; every other sentence fell
+through `readEnds`'s documented fallback — no connective, so the whole message
+is the pickup — and the note announced that guess as a finding. `how much is
+rice` pared down to `rice` and was reported as a place. `send me the menu`
+became `menu`.
+
+**It was every message, not an occasional one**, because nothing clears the
+service: `book_taxi` clears the picked places and leaves the customer flagged
+`taxi`, so a number that has booked one car is in a taxi conversation
+for ever after.
+
+**A guess is no longer a finding.** Two things make one, and neither is a
+guess:
+
+- **The sentence says which end it is about** — `endMeant`, the one copy of
+  that rule, which already knows it in all four languages: *pick me up at*,
+  *i'm at*, *from*, *going to*, *take me to*, *estoy en*, *我在*.
+- **Or a connective split it** — `X to Y`, so what follows is a place by
+  position.
+
+With neither, the note says nothing at all and the turn runs as it did before
+any of this existed. `come for me at the back of the sports club` still may
+not be confirmed, because *come for me at* announces a place; `what time do
+you close` announces nothing.
+
+**And a mentioned car is not a requested car.** `asksForACar` matched the word
+`car` wherever it appeared, so `my car is broken` and `i am at the car park`
+read as somebody asking for one — which, with no service chosen yet, is what
+turned an ordinary message into a taxi question. `taxi`, `cab`, `pick me up`
+and `come for me` ask on their own; `car` and `ride` now count only where
+something asks for one — *need*, *want*, *send*, *book*, *get*, *order*,
+*call*, *give*, *hire*, *arrange*, *looking for*.
+
+**What this gives up, deliberately.** A bare unplaceable answer — `vryheids
+lus` and nothing else — no longer carries the do-not-confirm warning. The base
+answers that one better elsewhere: `didYouMean` offers the near names as taps.
+A question read as a place is a fault on every message; this is a fault on
+one, and it already has a better fix.
+
 #### Where it stays silent
 
 - **Any service but taxi.** A grocery customer writing `deliver to kitty` is
   not booking a trip. The note fires when the service is already taxi, or
   when nothing is chosen yet *and* the message plainly asks for a car.
 - **When it reads nothing.** It returns nothing and the turn runs exactly as
-  it did before. Every path through here degrades into the old behaviour
-  rather than into a wrong answer.
+  it did before. This bullet was here before the code did it: for a month the
+  note spoke whenever the message was not an address, which is the fault
+  above. It is true now.
 - `kitty to diamond` as a **first** message with no service chosen and no car
   word in it gets no note — that sentence is as likely to be a delivery, so
   establishing the service is left to the agent and the note comes on the
@@ -7635,6 +7694,47 @@ the tariff nobody lives at. Deciding which of the 36 are villages is a survey
 of its own. These four are named villages in a measured gap, so they go in
 `data/places-by-hand.csv` with their map coordinates, which is what that file
 is for, and are named in the leg's `byHand` list.
+
+#### The line Belladrum was alone on
+
+Reported: *"do the no. 16 or belladrum one."* The audit found the fault was
+not the village but **which village**.
+
+Belladrum Canje was right on every count: a real place, **36.4 km** from the
+West Coast Berbice Belladrum, **313 m** from a drivable road, $11,000 on the
+shop's own rate. And it was **alone on a line where 17 of 20 named places had
+no price** — four of them within 1.2 km.
+
+```
+Canje north line (odd numbers)    13 of 16 priced
+Canje south line (even numbers)    3 of 20 priced   <- Belladrum was one of the 3
+```
+
+**It reached the worklist only because its name collides with a priced
+village**, so it showed up as a *wrong* answer. Its neighbours answer "never
+heard of it", which is honest, so they never showed up at all. The shop was
+quoting Belladrum $11,000 and denying knowledge of Wilhelmina 550 m away.
+
+That is a bias in how the work was chosen, not a measurement — the worklist
+was "names that answer wrongly", and a village with no twin elsewhere can
+never be on it. So the rest of the line is priced on the same rate:
+
+```
+Tapinsburg      109.1 road km   $11,000
+Belladrum Canje 109.1 road km   $11,000
+Wilhelmina      110.7 road km   $11,100
+Promised Land   110.7 road km   $11,100
+Retmeyer        111.9 road km   $11,300
+```
+
+They take their **alias** names, as `No. 11 or Treumeit` does, so no binding
+is needed — the map's own spelling reaches them through the matcher's
+tolerance for leftover words.
+
+**Tapinsburg is 1,137 m from the nearest drivable road** and snaps to within
+70 m of Belladrum's own snap point, so its fare cannot be told from
+Belladrum's and both read 109.1 km. That is the honest precision available on
+this line, and it is written here rather than hidden behind a figure.
 
 `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap and
 are **deliberately not priced**: the generator skips a village named by a

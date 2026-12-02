@@ -222,6 +222,24 @@ const LEGS: Leg[] = [
       // The map's names reach them through the landmark book.
       'Prospect Canje',
       'Belladrum Canje',
+      // AND THE REST OF THE LINE BELLADRUM WAS ON. The audit of it found the
+      // fault was not the village but WHICH village: Belladrum Canje was
+      // right on every count, and alone on a line where 17 of 20 named
+      // places had no price - four of them within 1.2 km.
+      //
+      // It reached the worklist only because its name collides with a priced
+      // village, so it showed up as a WRONG answer; its neighbours answer
+      // "never heard of it", which is honest, so they never showed up at
+      // all. A bias in how the work was chosen, not a measurement.
+      //
+      // These take their alias names, as No. 11 or Treumeit does: `namesFor`
+      // splits on " or " and the number alone is never a place, so the row is
+      // Tapinsburg and the map's own spelling still reaches it through the
+      // matcher's tolerance for leftover words.
+      'No. 12 or Tapinsburg',
+      'No. 18 or Wilhelmina',
+      'No. 20 or Promised Land',
+      'No. 22 or Retmeyer',
     ],
   },
   {
