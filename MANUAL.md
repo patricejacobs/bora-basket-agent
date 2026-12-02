@@ -7740,6 +7740,37 @@ cancelled orders out and tells the model *"Never tell them an old one is still
 live, and never refuse a new one on account of it."* Only the remembered ends
 were stale.
 
+**And that fix was not enough, which the same transcript would have shown had
+it been read properly the first time.** Reported back: *"the system still had
+Timehri as a destination, why is that?"*
+
+`cancel_my_order` now forgets the trip — **but in that conversation the tool
+was never called.** The context tells the model *"Nothing of theirs is still
+running"*, so a passenger saying "Cancel" with no job booked gets an answer in
+words and no tool call at all. The 11:29 reply is the proof twice over: it says
+*nothing booked*, and it is phrased as a sentence rather than a cancellation.
+A fix living inside the tool could not fire.
+
+**So the base reads the word itself**, before anything looks at the trip — the
+same way it answers the service menu and the welcome without the model. The
+base resolves; the model only words it.
+
+It is deliberately loose about spelling, because this is read off a telephone
+and the reported message was *"Cancel thses jibs"* — but anchored to the start
+of the message, so *"the cancellation policy"* and *"I was going to cancel but
+no"* are not cancellations.
+
+**Not when a job is live.** Then cancelling means cancelling *that job*, which
+is `cancel_my_order`'s business: it goes through the kitchen and the driver,
+and clears the ends on its way. Wiping them in the base would only take the
+trip away from the tool that has to describe it.
+
+**The lesson is the one this file keeps recording.** Twice now a fix has been
+shipped into a tool when the fault was that the tool is not always reached:
+the model decides whether to call it, and the model is told the thing that
+makes calling it look unnecessary. Anything that MUST happen when a customer
+says something belongs in the base, where saying it is enough.
+
 #### The line Belladrum was alone on
 
 Reported: *"do the no. 16 or belladrum one."* The audit found the fault was

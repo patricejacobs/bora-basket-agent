@@ -31,6 +31,7 @@ import {
   namesOneService,
   serviceOpening,
   wantsServiceMenu,
+  wantsToCancel,
 } from './services.ts';
 import { findZone, plain } from './zones.ts';
 import { endMeant, changingTheirMind, endForPin } from './which-end.ts';
@@ -1749,6 +1750,35 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     text = text ? `${note}
 
 ${text}` : note;
+  }
+
+  // CALLING IT OFF IS NOT A TOOL CALL, and that is why the first fix for
+  // this did not work.
+  //
+  // `cancel_my_order` now forgets the remembered trip, and in the reported
+  // conversation THE TOOL WAS NEVER CALLED. The context tells the model
+  // "Nothing of theirs is still running", so a passenger saying "Cancel"
+  // with no job booked gets an answer in words and no tool call at all —
+  // "That's cancelled, nothing booked, and no car on its way". The ends
+  // survived, and three minutes later the dead trip was offered back:
+  // "Where should the car collect you from? I've got Timehri as the
+  // destination."
+  //
+  // So the base reads the word itself, before anything else looks at the
+  // trip. The base resolves; the model only words it.
+  //
+  // NOT WHEN A JOB IS LIVE. Then cancelling means cancelling that job, which
+  // is `cancel_my_order`'s business and goes through the kitchen and the
+  // driver — and it clears the ends on its way. Wiping them here would only
+  // take the trip away from the tool that has to describe it.
+  if (text && chosen === 'taxi' && wantsToCancel(text) && !repo.liveTaxi(msg.phone)) {
+    const planned = repo.taxiPicks(msg.phone);
+    if (planned.from || planned.to) {
+      console.log(
+        `[taxi] ${msg.phone} called off ${[planned.from, planned.to].filter(Boolean).join(' to ')}`,
+      );
+      repo.clearTaxiPicks(msg.phone);
+    }
   }
 
   // THE PLACES, SETTLED BEFORE ANYTHING IS SAID ABOUT THEM.
