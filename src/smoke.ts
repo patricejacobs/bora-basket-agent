@@ -5741,12 +5741,40 @@ section('Nobody can pin where they are not');
   // looking like proof: the fault IS that a pin lands in the pickup slot.
   // What changes is whether the shop asked a question whose honest answer
   // goes there wrongly. It is here to catch the outcome regressing.
-  await typing({ phone: says, text: '', location: { latitude: 6.8, longitude: -58.16 },
-    channel: 'smoke' } as never);
+  const asPickup = await typing({ phone: says, text: '',
+    location: { latitude: 6.8, longitude: -58.16 }, channel: 'smoke' } as never);
   const draft = repo.getParcelDraft(says);
   check('so a pin arriving is filed as the pickup',
     draft.pickup !== null && draft.destination === null,
     JSON.stringify({ pickup: draft.pickup !== null, destination: draft.destination !== null }));
+
+  /* --- and it is read back as the end it was taken as --------------- */
+
+  // "Got it - the chauffeur will have that" was the whole of what a passenger
+  // heard, and it is the same sentence whichever end the pin became, so
+  // somebody whose destination had just turned into their pickup read it as
+  // agreement. The base always knew which slot it had used.
+  const firstBack = asPickup.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  check('a pin taken as the pickup says so',
+    /collect you/i.test(firstBack), firstBack.slice(0, 120));
+  check('and does not say the other thing',
+    !/take you/i.test(firstBack), firstBack.slice(0, 120));
+
+  // THE FAR END, which only arrives once the pickup is pinned - and it is,
+  // now - so this is the other half of the same sentence. Far from the
+  // pickup on purpose: a second pin within 150 m of the first is answered by
+  // `spot_same_as_pickup`, which is a different message and its own rule.
+  const asDest = await typing({ phone: says, text: '',
+    location: { latitude: 6.71445, longitude: -58.18955 }, channel: 'smoke' } as never);
+  const thenBack = asDest.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  check('a pin taken as the destination says THAT',
+    /take you/i.test(thenBack), thenBack.slice(0, 120));
+  check('and not that they will be collected there',
+    !/collect you/i.test(thenBack), thenBack.slice(0, 120));
+  check('and the pin really did go to the far end',
+    repo.getParcelDraft(says).destination !== null,
+    JSON.stringify(repo.getParcelDraft(says).destination));
+
   repo.forgetThePositions(says);
   repo.setService(says, null);
 }
@@ -6129,7 +6157,12 @@ section('Picking a place instead of typing one');
       prompt[0]?.kind === 'location_request', prompt[0]?.kind);
 
     const saved = await sendBare({ location: { latitude: 6.81, longitude: -58.15 } });
-    check('the pin is acknowledged', saved[0]?.kind === 'text' && /chauffeur will have/i.test(saved[0].text));
+    check('the pin is acknowledged as the PICKUP, in as many words',
+      saved[0]?.kind === 'text' && /collect you/i.test(saved[0].text),
+      saved[0]?.kind === 'text' ? saved[0].text : String(saved[0]?.kind));
+    check('and not as the destination',
+      saved[0]?.kind === 'text' && !/take you/i.test(saved[0].text),
+      saved[0]?.kind === 'text' ? saved[0].text : String(saved[0]?.kind));
     check('and kept against the pickup', Boolean(repo.getParcelDraft(bare).pickup));
     check('it did not change the place', repo.taxiPicks(bare).from === 'Kitty',
       repo.taxiPicks(bare).from);
@@ -18368,7 +18401,8 @@ section('Two names, and which one depends on the job');
     'taxi_confirmed', 'taxi_fare_with_driver', 'taxi_fare_quoted', 'taxi_fare_from',
     'taxi_no_show', 'taxi_driver_outside', 'taxi_driver_outside_nocode',
     'taxi_safety_code', 'spot_ask_from',
-    'spot_ask_to', 'spot_saved_from', 'spot_saved_to', 'dest_ask', 'dest_changed', 'dest_kept',
+    'spot_ask_to', 'end_noted', 'spot_saved_from', 'spot_saved_to',
+    'dest_ask', 'dest_changed', 'dest_kept',
     'dest_asked', 'dest_refused', 'pickup_unplaced', 'pick_fare_unknown',
   ] as const;
 
@@ -18395,6 +18429,13 @@ section('Two names, and which one depends on the job');
       name: 'Ann', order: 'TXI-7', fare: '$1,800', code: '1234', place: 'Grove',
       now: '$2,000', was: '$1,800', km: '40 m', nl: ' ',
     } as never);
+    // SAYS SOMETHING FIRST. `t` returns '' for a key that is not there, and
+    // an empty string contains no "driver", so a key removed from the shop
+    // went on passing this for as long as its name stayed in the list above.
+    // Both halves of the pin acknowledgement did exactly that between being
+    // reverted and being put back - and the live string of that day was not
+    // in the list at all.
+    check(`"${key}" is a string the shop actually has`, said !== '', key);
     check(`"${key}" calls them a chauffeur, never a driver`,
       !/\bdrivers?\b/i.test(said) && !/\bcabb?ie\b/i.test(said),
       said.slice(0, 80));

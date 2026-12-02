@@ -1673,7 +1673,24 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       repo.addParcelPin(msg.phone, msg.location, slot);
       console.log(`[taxi] ${msg.phone} pinned ${slot} ${formatCoordinates(msg.location)}`);
 
-      const onward: OutboundMessage[] = [{ kind: 'text', text: t('spot_saved', lang) }];
+      // READ BACK AS THE END IT WAS TAKEN AS.
+      //
+      // "Got it - the chauffeur will have that" was the whole of what a
+      // passenger heard, and it is the same sentence whichever end the pin
+      // became - so somebody whose destination pin had just turned into
+      // their pickup read it as agreement. The base knew: `slot` is decided
+      // twenty lines above. It simply never said it out loud.
+      //
+      // THE END, AND NOT THE AREA. The area was read back when the place was
+      // settled - "*Kitty* - got it" - and the nearest village to a pin is
+      // often the next one along: a pin sent after choosing Kitty can sit
+      // 290 m from the Queenstown marker, so "collect you in Queenstown"
+      // would be a fresh confusion of exactly the kind this is for. A pin far
+      // enough from the chosen place to be a real mistake is `checkPin`'s
+      // business, above, and it says so in its own words.
+      const onward: OutboundMessage[] = [
+        { kind: 'text', text: t(slot === 'pickup' ? 'spot_saved_from' : 'spot_saved_to', lang) },
+      ];
       const step = nextStep(msg.phone, lang);
       if (step.kind === 'reply') {
         onward.push(...step.outbound);

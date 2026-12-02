@@ -8677,6 +8677,41 @@ end**."* The base was the half that disagreed.
 `*Diamond* — got it.` — and then the booking carries straight on to the
 question that is left, or to the fare.
 
+**And a pin is read back as the end it was taken as.** One sentence used to
+answer both questions:
+
+```
+was:  Got it — the chauffeur will have that. 📍
+
+now:  Got it — that is where the chauffeur will collect you. 📍
+      Got it — that is where the chauffeur will take you. 📍
+```
+
+It read the same whichever end the pin became, so somebody whose destination
+pin had just turned into their pickup was told all was well in words that
+could not be checked. **No new state was needed** — `slot` is decided twenty
+lines above the acknowledgement; the base simply never said it out loud.
+`spot_saved` becomes `spot_saved_from` and `spot_saved_to` in all four
+languages, leaving no unused string behind.
+
+THE END, AND NOT THE AREA, deliberately. The area was read back when the
+place was settled — *"Kitty — got it"* — and the nearest village to a pin is
+often the next one along: a pin sent after choosing Kitty can sit 290 m from
+the Queenstown marker, so *"collect you in Queenstown"* would be a fresh
+confusion of exactly the kind this is for. A pin far enough from the chosen
+place to be a real mistake is the pin check's business, and it says so in its
+own words.
+
+**A rule that cannot fail is not a rule.** The suite checks that the shop's
+taxi strings say *chauffeur* and never *driver*, by name, from a list — and
+`t` returns an empty string for a key that is not there. An empty string
+contains no "driver". So between the revert and this change, both halves of
+the acknowledgement passed that check **while not existing**, and the live
+string of those hours was not in the list at all. The loop now asserts the
+string is there before asking what it says. Renaming a key in all four
+languages keeps the parity check green, which is why that one did not catch
+it either.
+
 **What this does not fix: a pin nobody asked for.** Somebody who names both
 ends and then drops a pin on where they are going still has it filed as the
 pickup. Only writing down which end the shop asked about catches that, and
@@ -8687,7 +8722,6 @@ waiting for the model. So two faults are still live, by choice:
 | What is live | What the passenger sees |
 | --- | --- |
 | an unprompted pin takes the empty slot | a pin sent unasked on the way to somewhere becomes the pickup |
-| one sentence for either end | `Got it — the chauffeur will have that 📍`, which cannot be checked |
 | cancelling is the model's to notice | a cancelled trip furnishes the next one: *"I've got Timehri as the destination"* |
 
 The reverted work is in the history — `a5659c2`, `c0bed5c`, `2e5e9bc` and
