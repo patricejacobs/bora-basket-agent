@@ -187,6 +187,25 @@ const LEGS: Leg[] = [
       // was lending it this coordinate by fall-through. The street importer
       // had already filed "east berbice road" under the West Bank village.
       'Sisters Canje',
+      // THE CANJE GAP. Four villages between No. 23 Dunrobin and No. 33 East
+      // Lothian - both priced, 3.7 road km apart - that the survey never saw,
+      // because `coast-villages.mjs` asks the map for city, town, village,
+      // hamlet, suburb and neighbourhood, and these four are tagged
+      // `locality`. Their neighbours either side are `hamlet`.
+      //
+      // Reported as "do the no. 25 industry one": `no. 25 industry` was
+      // answering Industry on the East Coast, $1,000, for a village ninety-
+      // four kilometres away.
+      //
+      // `locality` is not simply added to that query. OpenStreetMap uses it
+      // for any named spot with no population, and 36 of them sit within
+      // 2.5 km of this road - a survey change, and its own pass. These four
+      // are named villages in a measured gap, placed by hand in
+      // data/places-by-hand.csv with the coordinates the map gives them.
+      'No. 25 Industry',
+      'No. 27 Hammersmith',
+      'No. 29 Mervil',
+      'No. 31 Cheswick',
     ],
   },
   {

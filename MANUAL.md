@@ -7584,11 +7584,65 @@ right — turning the precise `No. 77 New Scheme` into the vaguer `New Scheme`
 for no change of fare. The rule is a **repair**: it only touches a name whose
 current answer is unknown or far from where the village is.
 
-**What is deliberately still unfixed.** `No. 25 Industry` and `No. 6 or
-Prospect` answer the East Coast villages of those names, 94 and 92 km away.
-Nothing of either name is priced on the Corentyne, so repairing them means
-**setting a fare**, and a price is the shop's to set. They are costed here
-rather than guessed at.
+**One of the eight needed a fare rather than a binding**, and is dealt with
+in the next section. `No. 6 or Prospect` still answers the East Coast village
+of that name, 92 km away.
+
+#### The Canje gap, and the one word that caused it
+
+Reported: *"do the no. 25 industry one."*
+
+`no. 25 industry` answered **Industry on the East Coast, $1,000**, for a
+village ninety-four kilometres away up the Canje — because the tariff did not
+carry it at all. Nor three of its neighbours. All four sit in a gap between
+two villages the shop **does** price, 3.7 road km apart.
+
+**The cause is one word.** `scripts/coast-villages.mjs` asks the map for
+
+```
+node["place"~"^(city|town|village|hamlet|suburb|neighbourhood)$"]
+```
+
+and these four are tagged **`locality`**, while No. 23 Dunrobin and No. 33
+East Lothian either side of them are tagged `hamlet`. One omission in one
+query, and a run of villages on a road the shop serves at both ends never
+reached the survey, the tariff, or the answer a passenger gets.
+
+**The fare is not a guess.** `berbice.ts` prices this road at **$100 the ROAD
+kilometre** on a line from Georgetown at $500/4.4 km, and that is the shop's
+own published rate. OSRM reproduces both neighbours' distances exactly as the
+files already record them, and the project's own `kmFromTown` reproduces
+their straight-line figures exactly, so the four new rows are measured by the
+same two instruments that produced the old ones:
+
+```
+No. 23 Dunrobin      110.2 km   $11,100   already priced
+No. 25 Industry      110.8 km   $11,100
+No. 27 Hammersmith   111.7 km   $11,200
+No. 29 Mervil        112.8 km   $11,300
+No. 31 Cheswick      113.4 km   $11,400
+No. 33 East Lothian  113.9 km   $11,500   already priced
+```
+
+Running the generator added **exactly four lines** to the tariff and changed
+nothing else. 429 priced places becomes 433.
+
+**`locality` was not simply added to the survey query**, which would have been
+the one-word fix. OpenStreetMap uses it for any named spot with no population
+— a field, a bend in a road, an estate that is gone — and **36 of them sit
+within 2.5 km of this route**. Letting them in wholesale would put places in
+the tariff nobody lives at. Deciding which of the 36 are villages is a survey
+of its own. These four are named villages in a measured gap, so they go in
+`data/places-by-hand.csv` with their map coordinates, which is what that file
+is for, and are named in the leg's `byHand` list.
+
+`No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap and
+are **deliberately not priced**: the generator skips a village named by a
+number and nothing else, and that rule is right — a bare number is not
+somewhere a chauffeur can be sent.
+
+A bare *industry* still answers the East Coast village, which is what somebody
+typing it on its own almost certainly means.
 
 And a bare number still reaches nothing and still asks which area, which is
 the honest answer — the map holds more than one `No. 41` and more than one

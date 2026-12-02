@@ -125,6 +125,18 @@ const km = (a, b) => {
 // these itself or the village list has no source anybody else can check.
 const places = await ask(
   `[out:json][timeout:300];` +
+    // `locality` is deliberately NOT here, and it costs something: the map
+    // tags No. 25 Industry, No. 27 Hammersmith, No. 29 Mervil and No. 31
+    // Cheswick that way, so a run of four villages between two priced ones
+    // on the Canje never reached the survey or the tariff. They are placed
+    // by hand in data/places-by-hand.csv instead and named in berbice.ts.
+    //
+    // The reason it stays out: OpenStreetMap uses `locality` for any named
+    // spot with no population - a field, a bend in a road, an estate that is
+    // gone - and 36 of them sit within 2.5 km of this route. Letting them in
+    // wholesale would put places in the tariff that nobody lives at. Doing it
+    // properly means deciding which of the 36 are villages, which is a survey
+    // of its own and not a word in a query.
     `node["place"~"^(city|town|village|hamlet|suburb|neighbourhood)$"](${BOX});` +
     `out body;`,
   `${WHICH}-1-places`,

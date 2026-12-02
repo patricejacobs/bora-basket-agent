@@ -166,3 +166,33 @@ Goed Intent,6.71424,-58.20801,"the Good Intent node on the West Bank - the angli
 # and banded New Amsterdam and Canje as they are. The survey does not carry
 # it, so it enters through the berbice leg own byHand list.
 Sisters Canje,6.17708,-57.55115,"the Sisters town node up the Canje, 6.8 km from Stanleytown Canje, with the Sisters Port Office beside it at 6.17779,-57.55357"
+# THE CANJE GAP, and the one word that caused it.
+#
+# Reported: "do the no. 25 industry one". `no. 25 industry` was answering
+# Industry on the East Coast, $1,000, for a village ninety-four kilometres
+# away up the Canje - because the tariff does not carry it at all.
+#
+# It does not carry it because `scripts/coast-villages.mjs` asks the map for
+#
+#     node["place"~"^(city|town|village|hamlet|suburb|neighbourhood)$"]
+#
+# and these four are tagged `locality`. Their neighbours either side, No. 23
+# Dunrobin and No. 33 East Lothian, are tagged `hamlet` and are priced. One
+# word in one query, and a run of five villages on a road the shop already
+# serves at both ends fell out of the tariff.
+#
+# Not fixed by adding `locality` to that query: OpenStreetMap uses it for any
+# named spot with no population - a field, a bend, an estate that is gone -
+# and 36 of them sit within 2.5 km of this road. That is a survey change and
+# wants its own pass. These four are named villages in a measured gap, so
+# they are placed here by hand with their map coordinates, which is what this
+# file is for.
+#
+# `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap and
+# are NOT here: the generator skips a village named by a number and nothing
+# else, and that rule is right - a bare number is not something a chauffeur
+# can be sent to.
+No. 25 Industry,6.29145,-57.43956,"OpenStreetMap place=locality, which the coast survey does not ask for"
+No. 27 Hammersmith,6.29135,-57.43157,"OpenStreetMap place=locality, which the coast survey does not ask for"
+No. 29 Mervil,6.29195,-57.42143,"OpenStreetMap place=locality, which the coast survey does not ask for"
+No. 31 Cheswick,6.29126,-57.41644,"OpenStreetMap place=locality, which the coast survey does not ask for"
