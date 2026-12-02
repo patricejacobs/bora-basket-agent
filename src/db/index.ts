@@ -693,6 +693,21 @@ addColumnIfMissing('customers', 'taxi_fare_shown', 'INTEGER NOT NULL DEFAULT -1'
 // tariff has never heard of it.
 addColumnIfMissing('customers', 'taxi_typing_end', "TEXT NOT NULL DEFAULT ''");
 
+// Which end of a taxi the shop has just asked for the exact SPOT of, if any.
+//
+// The companion to the column above, for a map pin instead of a line of text,
+// and set wherever the base asks the question: the picker's Send location tap,
+// the ask that follows a place being chosen or typed, and the pickup it asks
+// to have sent again. Spent by the next pin.
+//
+// Without it the pin had to be guessed at, and the guess was which pin slot
+// was empty — so a destination pin from a passenger whose pickup was named
+// but never pinned was filed as the pickup, the destination stayed blank and
+// was asked for again, and the chauffeur was sent to the drop-off. The
+// question the shop asked is the one thing that says which end an answer
+// answers, and it was the one thing nobody wrote down.
+addColumnIfMissing('customers', 'taxi_spot_end', "TEXT NOT NULL DEFAULT ''");
+
 // A destination change the DRIVER has raised, waiting on the passenger.
 //
 // The request happens in the car, to the driver, so the driver is who hears

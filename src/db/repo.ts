@@ -440,6 +440,35 @@ export function typingEnd(phone: string): 'from' | 'to' | '' {
 }
 
 /**
+ * Which end's exact SPOT the shop has just asked for.
+ *
+ * A one-shot, like the typing end above: set when the base asks for a pin for
+ * a named end, read and cleared by the pin that answers it. It is the whole
+ * of what tells a coordinate apart from another coordinate — a pin carries no
+ * words saying which end it is, and the base used to work it out from which
+ * pin slot was still empty, which is how a destination pin became a pickup.
+ *
+ * A blank clears it, and anything that is not one of the two ends reads as a
+ * blank: an unprompted pin must not inherit the answer to a question asked
+ * four taps ago.
+ */
+export function setSpotAsked(phone: string, side: 'from' | 'to' | ''): void {
+  db.prepare(
+    `INSERT INTO customers (phone, taxi_spot_end, created_at, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(phone) DO UPDATE SET taxi_spot_end = excluded.taxi_spot_end,
+       updated_at = excluded.updated_at`,
+  ).run(phone, side, nowIso(), nowIso());
+}
+
+export function spotAsked(phone: string): 'from' | 'to' | '' {
+  const row = db.prepare(`SELECT taxi_spot_end AS side FROM customers WHERE phone = ?`).get(phone) as
+    | { side: string }
+    | undefined;
+  return row?.side === 'from' || row?.side === 'to' ? row.side : '';
+}
+
+/**
  * Sends a booked taxi somewhere else.
  *
  * Only the destination, and only before the passenger is in the car — the
@@ -788,7 +817,7 @@ export function liveTaxi(phone: string): OrderRecord | null {
 export function clearTaxiPicks(phone: string): void {
   db.prepare(
     `UPDATE customers SET taxi_pick_from = '', taxi_pick_to = '', taxi_fare_shown = -1,
-       taxi_typing_end = '', updated_at = ? WHERE phone = ?`,
+       taxi_typing_end = '', taxi_spot_end = '', updated_at = ? WHERE phone = ?`,
   ).run(nowIso(), phone);
 }
 

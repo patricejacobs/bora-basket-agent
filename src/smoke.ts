@@ -5835,7 +5835,13 @@ section('Picking a place instead of typing one');
       prompt[0]?.kind === 'location_request', prompt[0]?.kind);
 
     const saved = await sendBare({ location: { latitude: 6.81, longitude: -58.15 } });
-    check('the pin is acknowledged', saved[0]?.kind === 'text' && /chauffeur will have/i.test(saved[0].text));
+    // ACKNOWLEDGED AS THE PICKUP, in as many words. "The chauffeur will have
+    // that" is the same sentence for either end, so it told a passenger whose
+    // destination pin had just become their pickup that all was well.
+    check('the pin is acknowledged as the pickup',
+      saved[0]?.kind === 'text' && /collect you/i.test(saved[0].text), saved[0]?.kind === 'text' ? saved[0].text : saved[0]?.kind);
+    check('and not as the destination',
+      saved[0]?.kind === 'text' && !/take you/i.test(saved[0].text));
     check('and kept against the pickup', Boolean(repo.getParcelDraft(bare).pickup));
     check('it did not change the place', repo.taxiPicks(bare).from === 'Kitty',
       repo.taxiPicks(bare).from);
@@ -18040,7 +18046,7 @@ section('Two names, and which one depends on the job');
     'taxi_confirmed', 'taxi_fare_with_driver', 'taxi_fare_quoted', 'taxi_fare_from',
     'taxi_no_show', 'taxi_driver_outside', 'taxi_driver_outside_nocode',
     'taxi_safety_code', 'spot_ask_from',
-    'spot_ask_to', 'spot_saved', 'dest_ask', 'dest_changed', 'dest_kept',
+    'spot_ask_to', 'spot_saved_from', 'spot_saved_to', 'dest_ask', 'dest_changed', 'dest_kept',
     'dest_asked', 'dest_refused', 'pickup_unplaced', 'pick_fare_unknown',
   ] as const;
 
@@ -18960,15 +18966,74 @@ section('The Corentyne is numbered and the tariff carries the names');
   // place. Left as it is on purpose rather than guessed at.
   check('a bare number is not a place', where('no 79') === 'unknown', where('no 79'));
 
-  // Two of the eight that were wrong are NOT fixed here, because nothing of
-  // their name is priced on the Corentyne and the nearest priced village is
-  // a different one. `No. 25 Industry` still answers Industry on the East
-  // Coast, 94 km away. Those need a FARE, and a price is the shop's to set —
-  // they are written up in MANUAL.md with their figures instead.
-  check('and the ones that would need a new fare are left alone, not guessed',
+  // `No. 25 Industry` was the eighth of those, and it needed a FARE rather
+  // than a binding — nothing of its name is priced on the Corentyne. It has
+  // since been priced, on the shop's own $100-a-road-kilometre line, with
+  // its three neighbours in the same gap. See the section below.
+  check('No. 25 Industry is now priced where it actually is',
     findZone('no. 25 industry').kind === 'found' &&
-      (findZone('no. 25 industry') as { match: { place: string } }).match.place === 'Industry',
+      (findZone('no. 25 industry') as { match: { place: string } }).match.place ===
+        'No. 25 Industry',
     JSON.stringify(findZone('no. 25 industry')));
+  check('and a bare "industry" is still the East Coast village',
+    findZone('industry').kind === 'found' &&
+      (findZone('industry') as { match: { place: string } }).match.place === 'Industry',
+    JSON.stringify(findZone('industry')));
+
+  /* --- the Canje gap, and the one word that caused it --------------- */
+
+  // `no. 25 industry` was answering Industry on the East Coast, $1,000, for
+  // a village 94 km away up the Canje — because the tariff did not carry it
+  // at all. Nor three of its neighbours. All four sit between No. 23
+  // Dunrobin and No. 33 East Lothian, which ARE priced, 3.7 road km apart.
+  //
+  // The cause was one word. `scripts/coast-villages.mjs` asks the map for
+  // city, town, village, hamlet, suburb and neighbourhood — and these four
+  // are tagged `locality`, while their neighbours either side are `hamlet`.
+  //
+  // THE FARE IS NOT A GUESS. `berbice.ts` prices this road at $100 the ROAD
+  // kilometre on a line from Georgetown at $500/4.4 km, and OSRM reproduces
+  // both neighbours' distances exactly as the files already record them —
+  // 110.2 km for Dunrobin, 113.9 for East Lothian. The four fall between:
+  //
+  //     No. 23 Dunrobin      110.2 km   $11,100   (already priced)
+  //     No. 25 Industry      110.8 km   $11,100
+  //     No. 27 Hammersmith   111.7 km   $11,200
+  //     No. 29 Mervil        112.8 km   $11,300
+  //     No. 31 Cheswick      113.4 km   $11,400
+  //     No. 33 East Lothian  113.9 km   $11,500   (already priced)
+  for (const [name, fare] of [
+    ['No. 25 Industry', 11100],
+    ['No. 27 Hammersmith', 11200],
+    ['No. 29 Mervil', 11300],
+    ['No. 31 Cheswick', 11400],
+  ] as const) {
+    const z = findZone(name) as { kind: string; match?: { place: string; fee: number; zone: string } };
+    check(`${name} is priced where it is`,
+      z.kind === 'found' && z.match?.place === name && z.match?.fee === fare,
+      JSON.stringify(z));
+    check(`and lands in the band its neighbours are in`,
+      z.match?.zone === 'New Amsterdam and Canje', String(z.match?.zone));
+  }
+
+  // The fares have to RISE along the road, which is the thing a bad road
+  // distance would break without any single row looking wrong.
+  const along = ['No. 23 Dunrobin', 'No. 25 Industry', 'No. 27 Hammersmith',
+    'No. 29 Mervil', 'No. 31 Cheswick', 'No. 33 East Lothian']
+    .map((n) => (findZone(n) as { match?: { fee: number } }).match?.fee ?? 0);
+  check('and the fares never fall as the road goes east',
+    along.every((f, i) => i === 0 || f >= (along[i - 1] ?? 0)) && along[0] === 11100 &&
+      along[along.length - 1] === 11500,
+    along.join(' -> '));
+
+  // `No. 24`, `No. 26`, `No. 28`, `No. 30` and `No. 32` are in the same gap
+  // and are deliberately NOT priced: the generator skips a village named by
+  // a number and nothing else, and that rule is right — a bare number is not
+  // somewhere a chauffeur can be sent.
+  check('a village named by a number alone is still not priced',
+    findZone('no. 24').kind !== 'found' ||
+      (findZone('no. 24') as { match: { place: string } }).match.place !== 'No. 24',
+    JSON.stringify(findZone('no. 24')));
 }
 section('A street named after a village is still a street');
 {
@@ -20359,6 +20424,155 @@ section('Starting the count again');
   db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('orders', 'order_events')`).run();
   db.prepare(`DELETE FROM customers WHERE phone = ?`).run(buyer);
   db.prepare(`DELETE FROM cart_items WHERE phone = ?`).run(buyer);
+}
+
+section('Which end a pin is, and the question it answers');
+{
+  const { endForPin } = await import('./which-end.ts');
+  const { handleIncoming: pinEnds } = await import('./conversation.ts');
+  const { handlePick: tapped } = await import('./place-picker.ts');
+
+  // Reported from the live base, in one sentence with both faults in it: "the
+  // agent still asks me my destination after I submit a map pin, or it
+  // sometimes mixes up my pick up and destination".
+  //
+  // One cause. The slot a pin went into was decided by whether a PICKUP PIN
+  // was already on file, so a passenger whose pickup was named in words — and
+  // so had no pin — had their DESTINATION pin filed as the pickup. The
+  // destination was then still blank and was asked for a second time, and the
+  // chauffeur's card pointed at the drop-off as the place to collect from.
+
+  /* --- the rule, with no database in the way --------------------------- */
+
+  const ends = (over: Partial<Parameters<typeof endForPin>[0]>): string =>
+    endForPin({
+      asked: '',
+      fromPinned: false,
+      toPinned: false,
+      fromNamed: false,
+      toNamed: false,
+      atTheNamedPickup: null,
+      ...over,
+    });
+
+  check('nothing known yet: the first pin is where they are standing',
+    ends({}) === 'pickup', ends({}));
+  check('and the second is where they are going',
+    ends({ fromPinned: true }) === 'destination', ends({ fromPinned: true }));
+
+  // The question the shop asked outranks every guess about empty slots.
+  check('asked for the destination spot, a pin is the destination',
+    ends({ asked: 'to' }) === 'destination', ends({ asked: 'to' }));
+  check('even with no pickup pin on file at all',
+    ends({ asked: 'to', fromNamed: true }) === 'destination',
+    ends({ asked: 'to', fromNamed: true }));
+  check('asked for the pickup, a pin is the pickup',
+    ends({ asked: 'from', fromPinned: true, toPinned: true }) === 'pickup',
+    ends({ asked: 'from', fromPinned: true, toPinned: true }));
+
+  // With nothing asked, what is SETTLED decides rather than which slot is
+  // empty. A pin landing where the named pickup is refines the pickup; one
+  // landing elsewhere, while the destination is the end nobody has given,
+  // can only be the destination.
+  check('a pin at the named pickup refines the pickup',
+    ends({ fromNamed: true, atTheNamedPickup: true }) === 'pickup',
+    ends({ fromNamed: true, atTheNamedPickup: true }));
+  check('a pin elsewhere answers the end still missing',
+    ends({ fromNamed: true, atTheNamedPickup: false }) === 'destination',
+    ends({ fromNamed: true, atTheNamedPickup: false }));
+  // Unmeasurable is not "no". A named pickup the base holds no coordinate for
+  // cannot be compared to anything, and a guess dressed up as a measurement
+  // is the whole of what went wrong here.
+  check('a pickup with no coordinate is not an answer either way',
+    ends({ fromNamed: true, atTheNamedPickup: null }) === 'pickup',
+    ends({ fromNamed: true, atTheNamedPickup: null }));
+  check('both ends named and nothing asked: the first pin is still the pickup',
+    ends({ fromNamed: true, toNamed: true, atTheNamedPickup: false }) === 'pickup',
+    ends({ fromNamed: true, toNamed: true, atTheNamedPickup: false }));
+  check('and a destination that already has its pin is not asked again',
+    ends({ fromNamed: true, toPinned: true, atTheNamedPickup: false }) === 'pickup',
+    ends({ fromNamed: true, toPinned: true, atTheNamedPickup: false }));
+
+  /* --- the whole booking, as it was reported --------------------------- */
+
+  const rider5 = '5920009470';
+  repo.chooseLanguage(rider5, 'en');
+  const send5 = (extra: Record<string, unknown>) =>
+    pinEnds({ phone: rider5, text: '', channel: 'smoke', ...extra } as never);
+
+  await send5({ text: 'hello' });
+  await send5({ text: '1' });
+  await send5({ text: 'pick:from:corr:0:Georgetown' });
+  await send5({ text: 'pick:from:place:Kitty' });
+  // The pickup is NAMED and never pinned, which is an ordinary booking: the
+  // ask carries a Skip button, and somebody arranging a car for later has
+  // nothing useful to send.
+  await send5({ text: 'pick:from:skip' });
+  check('the pickup is settled by name alone', repo.taxiPicks(rider5).from === 'Kitty',
+    repo.taxiPicks(rider5).from);
+  check('with no pickup pin', repo.getParcelDraft(rider5).pickup === null);
+
+  await send5({ text: 'pick:to:corr:0:East Bank' });
+  const askedTo = await send5({ text: 'pick:to:place:Diamond' });
+  check('the destination is settled too', repo.taxiPicks(rider5).to === 'Diamond',
+    repo.taxiPicks(rider5).to);
+  check('and its exact spot is asked for', askedTo[0]?.kind === 'buttons', askedTo[0]?.kind);
+  check('which end that ask was about is written down', repo.spotAsked(rider5) === 'to',
+    repo.spotAsked(rider5));
+
+  await send5({ text: 'pick:to:spot' });
+  check('and tapping Send location keeps it', repo.spotAsked(rider5) === 'to',
+    repo.spotAsked(rider5));
+
+  // Diamond, which is where they said they were going.
+  const dropped = await send5({ location: { latitude: 6.71445, longitude: -58.18955 } });
+  check('the destination pin is filed as the destination',
+    repo.getParcelDraft(rider5).destination !== null);
+  check('and not as the pickup', repo.getParcelDraft(rider5).pickup === null);
+  check('it is read back as the destination',
+    dropped[0]?.kind === 'text' && /take you/i.test(dropped[0].text),
+    dropped[0]?.kind === 'text' ? dropped[0].text : dropped[0]?.kind);
+  check('never as the pickup',
+    dropped[0]?.kind === 'text' && !/collect you/i.test(dropped[0].text));
+  // The complaint in as many words: they had just answered this.
+  check('and the destination is not asked for again',
+    dropped.every((out) => !(out.kind === 'list' || out.kind === 'buttons') ||
+      !/where are you going/i.test(out.text)),
+    JSON.stringify(dropped.map((o) => o.kind)));
+  check('the ask is spent', repo.spotAsked(rider5) === '', repo.spotAsked(rider5));
+
+  // A second pin, asked for by nobody. The destination already has one, so
+  // this is the end that does not — and it is read back as that.
+  const second = await send5({ location: { latitude: 6.82097, longitude: -58.14086 } });
+  check('an unprompted pin fills the end still without one',
+    repo.getParcelDraft(rider5).pickup !== null);
+  check('and says so', second[0]?.kind === 'text' && /collect you/i.test(second[0].text),
+    second[0]?.kind === 'text' ? second[0].text : second[0]?.kind);
+
+  /* --- the agent asks too, and must say which end ---------------------- */
+
+  const askCtx: ToolContext = { phone: rider5, outbound: [] };
+  JSON.parse(executeTool('request_location', { body: 'Where are you now?' }, askCtx));
+  check('the agent asking for a taxi pin means the pickup',
+    repo.spotAsked(rider5) === 'from', repo.spotAsked(rider5));
+  JSON.parse(
+    executeTool('request_location', { body: 'Where exactly?', end: 'destination' }, askCtx),
+  );
+  check('and it can say otherwise', repo.spotAsked(rider5) === 'to', repo.spotAsked(rider5));
+
+  /* --- a tap ends the question ----------------------------------------- */
+
+  repo.setSpotAsked(rider5, 'to');
+  tapped(rider5, 'pick:to:skip');
+  check('tapping past the spot ask ends it', repo.spotAsked(rider5) === '',
+    repo.spotAsked(rider5));
+  repo.setSpotAsked(rider5, 'to');
+  repo.clearTaxiPicks(rider5);
+  check('and calling the trip off takes it with everything else',
+    repo.spotAsked(rider5) === '', repo.spotAsked(rider5));
+
+  repo.setService(rider5, null);
+  repo.clearParcelDraft(rider5);
 }
 
 db.close();

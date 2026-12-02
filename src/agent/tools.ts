@@ -346,6 +346,12 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
           description:
             'Short message shown above the button, explaining why you need the pin. Max 1024 characters.',
         },
+        end: {
+          type: 'string',
+          enum: ['pickup', 'destination'],
+          description:
+            "FOR A TAXI: which end of the trip you are asking for. A pin arrives as bare coordinates with no words on it, so this is the only thing that tells the base whether what comes back is where the chauffeur collects them or where it takes them — get it wrong and the car is sent to the drop-off. Almost always 'pickup', since words are enough for the far end. Ignored for a parcel, which has its own order.",
+        },
       },
       required: ['body'],
       additionalProperties: false,
@@ -1808,6 +1814,21 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         return fail(
           'Not this service, and not at this moment. The base asks for the pin itself at checkout, straight after the delivery area is agreed — area first, because that fixes the charge; the exact spot after, when they already know what it costs. Call start_delivery when the basket is right and the whole sequence runs itself.',
         );
+      }
+
+      // WHICH END A TAXI'S PIN WILL BE, written down at the moment of asking.
+      //
+      // The base files an arriving pin by what it last asked for, because a
+      // location message carries no caption to say which end it answers. Every
+      // other ask records that itself — the picker's taps, the ask that
+      // follows a place being typed — and this one did not, so a pin the model
+      // asked for landed wherever the empty slot happened to be.
+      //
+      // The pickup unless the model says otherwise, which is what the prompt
+      // tells it to ask for first and what nearly every one of these is.
+      if (basket === 'taxi') {
+        const which = asString(input.end).trim().toLowerCase();
+        repo.setSpotAsked(ctx.phone, which === 'destination' ? 'to' : 'from');
       }
 
       const existing = repo.getIdentity(ctx.phone).location;

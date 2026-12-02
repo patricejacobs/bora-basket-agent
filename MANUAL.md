@@ -8371,6 +8371,68 @@ give the driver a gate instead of a village and Diamond is a large place. The
 destination, because somebody who knows the exact spot can save the driver
 hunting for it at the far end.
 
+**Which end a pin is, is the question the base asked.**
+
+Reported from the live base as one complaint with two faces: *"the agent still
+asks me my destination after I submit a map pin, or it sometimes mixes up my
+pick up and destination."* Both came out of one line. The end a pin went into
+was chosen by whether a PICKUP PIN was already on file —
+
+```
+held === null ? 'pickup' : 'destination'
+```
+
+— and a pickup settled by NAME has no pin. So a passenger who named their
+pickup, was asked where they were going, settled that, and then sent the exact
+spot of it had the destination pin filed as the pickup. The destination was
+still blank, so it was asked for a second time; and the chauffeur's card
+pointed at the drop-off as the place to collect from. One fault, and it both
+re-asked a question the passenger had answered and swapped the two ends of the
+trip.
+
+The spot question is asked one end at a time and the base knows which. That
+end is now written down wherever the question is asked — the picker's
+`📍 Send location` tap, the ask that follows a place being tapped or typed,
+the pickup the base asks to have sent again, and `request_location` when the
+agent asks, which now takes `end: "pickup"` or `end: "destination"` — and the
+next pin is filed as the answer to it. A one-shot: spent by that pin, and
+cleared by any tap that moves past the question, so a pin sent for reasons of
+the passenger's own is never read as the answer to something asked four taps
+ago.
+
+Where nothing was asked, what is SETTLED decides rather than which slot is
+empty:
+
+| What the base is holding | Where the pin goes |
+|---|---|
+| Nothing yet | The pickup — the first pin is where they are standing |
+| A pickup pin already | The destination |
+| A pickup NAMED with no pin, and the pin lands there | The pickup, refining it |
+| A pickup NAMED with no pin, the pin elsewhere, and no destination at all | The destination — the only end it can be an answer to |
+
+*Lands there* is measured against the shop's own pin tolerance, 8 km. A named
+pickup the base holds no coordinate for gives no answer rather than a no: an
+unanswerable question must not come back as evidence, which is the shape of
+the mistake this whole area keeps making.
+
+**And it is read back as the end it was taken as.** `Got it — the chauffeur
+will have that 📍` was the whole of what a passenger heard, and it is the same
+sentence whichever end the pin became — so somebody whose destination had just
+turned into their pickup read it as agreement. It now says which:
+
+```
+◂ Got it — that is where the chauffeur will collect you. 📍
+◂ Got it — that is where the chauffeur will take you. 📍
+```
+
+The END, and not the area. The area was read back when the place was settled —
+*"Kitty — got it"* — and the nearest village to a pin is often the next one
+along: a pin sent after choosing Kitty can sit 290 m from the Queenstown
+marker, and *"collect you in Queenstown"* after they chose Kitty would be a
+fresh confusion of exactly the kind this is fixing. A pin far enough from the
+chosen place to be a real mistake is the pin check's business, and it says so
+in its own words.
+
 **Declining is a real answer**, and it is there for a reason: somebody
 booking a car for later this afternoon has nothing useful to send and should
 not be made to pretend otherwise. `Skip` carries the booking straight on to
