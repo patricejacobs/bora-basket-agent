@@ -503,7 +503,7 @@ guyana times,by-hand,Roxanne Burnham Gardens,0.00,6.78960,-58.16283
 guyana tourism authority,office=government,Lamaha Gardens,0.40,6.80763,-58.12894
 guyana water inc,office=government,Queenstown Georgetown,0.44,6.80897,-58.14736
 guyana water incorporated friendship water treatment plant,by-hand,Buxton,0.00,6.79758,-58.02143
-guyana womens institute,office=government,Nabaclis,0.60,6.75331,-57.97263
+guyana womens institute,office=government,Cove and John,0.07,6.75331,-57.97263
 guyanese outreach,amenity=community_centre,Hong Kong,0.40,5.93305,-57.14979
 guygo gas station,amenity=fuel,Kara Kara,1.04,6.01072,-58.28522
 guyoil gas station,amenity=fuel,Friendship East Coast,0.12,6.79096,-58.02410
@@ -531,7 +531,7 @@ hibiscus craft plaza,amenity=marketplace,Lacytown,0.31,6.81313,-58.16569
 high commission of belize to the co operative republic of guyana,by-hand,Kingston,0.00,6.82126,-58.16339
 high commission of canada in guyana and suriname,by-hand,Kingston,0.00,6.82356,-58.16172
 hinds service station,amenity=fuel,Wisroc,0.35,6.00445,-58.32736
-hindu college,amenity=school,Nabaclis,0.86,6.75358,-57.97014
+hindu college,amenity=school,Cove and John,0.27,6.75358,-57.97014
 hindu temple,amenity=place_of_worship,Enmore,0.17,6.75635,-57.99000
 hindu temple,amenity=place_of_worship,Neville,0.28,6.15412,-57.22393
 hole in the wall,by-hand,Industry,0.00,6.81374,-58.11750
@@ -835,6 +835,15 @@ on the go gas,amenity=fuel,Nismes,0.30,6.74747,-58.20330
 one mile heath centre,amenity=hospital,One Mile,0.23,6.00362,-58.31458
 one mile nursery school,amenity=school,One Mile,0.02,6.00385,-58.31667
 one mile primary school,amenity=school,One Mile,0.08,6.00363,-58.31743
+or belladrum,by-hand,Belladrum Canje,0.00,6.27485,-57.46406
+or friendship,by-hand,No. 69 Friendship,0.00,5.94757,-57.14849
+or good hope,by-hand,Good Hope Corentyne,0.00,6.10153,-57.19466
+or hermitage,by-hand,Hermitage Canje,0.00,6.28841,-57.47176
+or kingston,by-hand,Kingston Corentyne,0.00,5.88472,-57.14141
+or marys hope,by-hand,Mary's Hope Corentyne,0.00,6.07047,-57.18644
+or prospect,by-hand,Prospect Canje,0.00,6.28221,-57.49076
+or rising sun,by-hand,Rising Sun Corentyne,0.00,6.08064,-57.19104
+or union,by-hand,Union Corentyne,0.00,6.03203,-57.17444
 orealla,amenity=ferry_terminal,Kingston Corentyne,0.43,5.88503,-57.13751
 our lady of fatima roman catolich church,amenity=place_of_worship,Bourda,0.39,6.80885,-58.15083
 our lady of mt carmel roman catholic church,amenity=place_of_worship,Linden,0.35,6.01291,-58.31134
@@ -844,7 +853,7 @@ our lady of the mount roman catholic church,amenity=place_of_worship,Meadow Bank
 our lady of the rosary roman catholic church,amenity=place_of_worship,Kitty,0.27,6.82257,-58.14272
 overwinning primary,amenity=school,Overwinning,0.03,6.22350,-57.52425
 p f changs guyana,by-hand,Kingston,0.00,6.82355,-58.16245
-palmyra mandir,amenity=place_of_worship,Sheet Anchor,2.14,6.27391,-57.49270
+palmyra mandir,amenity=place_of_worship,Prospect Canje,0.95,6.27391,-57.49270
 paradise assembly of god church,amenity=place_of_worship,Paradise,0.78,6.76372,-58.00104
 paradise primary school,amenity=school,Bachelor's Adventure,0.32,6.77354,-57.99804
 parfaite harmonie health clinic,amenity=hospital,La Grange,1.36,6.77463,-58.22596
@@ -964,7 +973,7 @@ saint aidans primary school,amenity=school,Blueberry Hill,0.24,6.01251,-58.31648
 saint aloysius primary school,amenity=school,West Canje,0.32,6.25525,-57.51212
 saint andrew lutheran church,amenity=place_of_worship,Success,0.26,6.81349,-58.06902
 saint andrews kirk,amenity=place_of_worship,Lacytown,0.38,6.80932,-58.16628
-saint andrews primary school,amenity=school,Nabaclis,0.95,6.75056,-57.97044
+saint andrews primary school,amenity=school,Cove and John,0.33,6.75056,-57.97044
 saint angelas primary,amenity=school,Alberttown,0.36,6.81235,-58.15877
 saint annes primary school,amenity=school,Agricola,0.19,6.77775,-58.17019
 saint anns,amenity=school,Alberttown,0.36,6.81265,-58.15887
@@ -1119,7 +1128,7 @@ the medicine hub pharmacy,by-hand,Campbellville,0.00,6.81217,-58.13709
 the new double happiness chinese restaurant,by-hand,Industry,0.00,6.81809,-58.10668
 the original sheriff bar,by-hand,Campbellville,0.00,6.81510,-58.13588
 thebeautybar est gy,by-hand,South Ruimveldt Park,0.00,6.78286,-58.13304
-thirst park,by-hand,Alexander Village,0.00,6.79293,-58.16894
+thirst park,by-hand,Ruimveldt,0.00,6.79293,-58.16894
 timehri bus park,amenity=bus_station,Werk-en-Rust,0.42,6.80911,-58.16728
 timehri police station,amenity=police,Timehri,2.25,6.51131,-58.26812
 total care pharmacy and medical spa,amenity=pharmacy,Nando Gardens,0.50,6.82405,-58.11402
@@ -1161,7 +1170,7 @@ venezuela embassy,office=government,Alberttown,0.28,6.81347,-58.15830
 versalles nursery,amenity=kindergarten,Malgre Tout,0.20,6.79388,-58.18703
 veterinary public health unit,office=government,Cummingsburg,0.40,6.81819,-58.15940
 victoria ground,by-hand,Belfield,0.00,6.75056,-57.96614
-victoria methodist church,amenity=place_of_worship,Nabaclis,1.18,6.75010,-57.96834
+victoria methodist church,amenity=place_of_worship,Cove and John,0.54,6.75010,-57.96834
 vigilence police station,amenity=police,Vigilance,0.17,6.79021,-58.02061
 village ndc,office=government,Dead Tree,2.38,6.03187,-57.17187
 vishnu mandir,amenity=place_of_worship,Floyd Ward,0.09,6.07524,-57.18958
@@ -1203,7 +1212,7 @@ western union,amenity=bank,Werk-en-Rust,0.28,6.80805,-58.16656
 western union,amenity=bank,Cummingsburg,0.35,6.81453,-58.16668
 western union guyana,amenity=bank,Newburg,0.27,6.80402,-58.15738
 whim magistrate court,amenity=courthouse,Tarlogie,0.20,6.16875,-57.23305
-wilberforce church,amenity=place_of_worship,Nabaclis,1.31,6.75090,-57.96668
+wilberforce church,amenity=place_of_worship,Cove and John,0.66,6.75090,-57.96668
 windsor estates guyana,by-hand,Republic Park,0.00,6.76303,-58.15996
 windsor forest masjid,amenity=place_of_worship,Windsor Forest,0.16,6.84775,-58.23623
 windsor forest primary school,amenity=school,Windsor Forest,0.22,6.84831,-58.23634
@@ -1232,12 +1241,3 @@ world apolistic church,amenity=place_of_worship,Strathspey,0.37,6.78454,-58.0131
 wrights temple a m e church,amenity=place_of_worship,Ruimveldt,0.32,6.79096,-58.15138
 youth health centre,amenity=hospital,Williamsburg,0.15,6.25832,-57.36140
 zions house of prayer,amenity=place_of_worship,Tucville,0.31,6.78536,-58.13513
-no. 79 or kingston,by-hand,Kingston Corentyne,0.00,5.88472,-57.14141
-no. 69 or friendship,by-hand,No. 69 Friendship,0.05,5.94757,-57.14849
-no. 54 or union,by-hand,Union Corentyne,0.00,6.03203,-57.17444
-no. 49 or mary's hope,by-hand,Mary's Hope Corentyne,0.00,6.07047,-57.18644
-no. 47 or rising sun,by-hand,Rising Sun Corentyne,0.00,6.08064,-57.19104
-no. 44 or good hope,by-hand,Good Hope Corentyne,0.00,6.10153,-57.19466
-no. 6 or prospect,by-hand,Prospect Canje,0.00,6.28221,-57.49076
-no. 16 or belladrum,by-hand,Belladrum Canje,0.00,6.27485,-57.46406
-no. 13 or hermitage,by-hand,Hermitage Canje,0.00,6.28841,-57.47176

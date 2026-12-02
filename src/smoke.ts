@@ -4686,7 +4686,7 @@ section('Reading both ends out of what a passenger wrote');
   // had not understood it, and the passenger was then asked again.
   const thirst = endsNote('i need a taxi from thirst park to go to agricola') ?? '';
   check('the note settles Thirst Park before a word is said about it',
-    thirst.includes('Alexander Village') && thirst.includes('Agricola'), thirst);
+    thirst.includes('Ruimveldt') && thirst.includes('Agricola'), thirst);
   check('and carries the fare, so the agent invents no figure',
     thirst.includes('$800'), thirst);
 
@@ -9989,12 +9989,21 @@ section('What a delivery costs, by where it goes');
     // police, hospitals, markets, churches and government offices.
     //
     // data/landmarks-by-hand.csv is merged by the importer, so it survives
-    // the next run, and the village is worked out by the same rule every
-    // landmark read off the map goes through: the nearest priced marker
-    // within its own stretch's reach.
+    // the next run. Its village column may be NAMED or left blank, and blank
+    // means the importer takes the nearest priced marker within the stretch's
+    // reach - a fallback, not the primary path.
+    //
+    // Thirst Park names it, and the two numbers are what make this check
+    // worth anything: blank, the derivation picks Alexander Village at
+    // 0.36 km, so Ruimveldt at 2.02 km can ONLY be here because the field was
+    // read. Patrice's word, 2 December 2026 - the brewery is Ruimveldt in how
+    // people say it, whatever the crow flies.
     const { areasForLandmark: whereIs } = await import('./landmark-memory.ts');
     check('a landmark the map does not hold can still be known',
-      whereIs('Thirst Park')[0]?.place === 'Alexander Village',
+      whereIs('Thirst Park')[0]?.place === 'Ruimveldt',
+      JSON.stringify(whereIs('Thirst Park')));
+    check('and the village it was GIVEN beats the nearer one proximity derives',
+      whereIs('Thirst Park')[0]?.place !== 'Alexander Village',
       JSON.stringify(whereIs('Thirst Park')));
     check('and it carries the coordinate it was given',
       Math.abs((pinForLandmark('Thirst Park')?.latitude ?? 0) - 6.79293) < 0.001,
@@ -10005,6 +10014,11 @@ section('What a delivery costs, by where it goes');
     const thirst = priceTrip('Thirst Park', 'Agricola');
     check('and a trip from it is priced rather than asked about again',
       thirst.kind === 'priced', JSON.stringify(thirst));
+    // And renaming the village moved no money: Alexander Village and
+    // Ruimveldt are both Georgetown $500 rows, so the fare the passenger who
+    // reported this would have been quoted is the one they are quoted now.
+    check('and renaming its village moved no money',
+      thirst.kind === 'priced' && thirst.fee === 800, JSON.stringify(thirst));
 
     // The orders this block made, taken away again.
     //

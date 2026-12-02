@@ -639,6 +639,7 @@ east bank road,Craig,0.54
 east bank road,Covent Garden,0.58
 east bank road,Patentia,1.46
 east bank road,Timehri,2.00
+east berbice highway,Prospect Canje,1.21
 east berbice highway,Voorburg Canje,2.36
 east berbice road,Sisters Canje,1.38
 east dam road north,Bloomfield,0.20
@@ -759,6 +760,7 @@ first street,Yarrow Dam,0.10
 first street,Houston,0.11
 first street,Bloomfield,0.16
 first street,Onverwagt,0.16
+first street,Cove and John,0.16
 first street,Williamsburg,0.18
 first street,Second Compound,0.19
 first street,Cummings Lodge,0.19
@@ -782,7 +784,6 @@ first street,Paradise,0.53
 first street,Prospect,0.56
 first street,East Canje,0.62
 first street,Craig,0.63
-first street,Nabaclis,0.69
 first street,Schoonord,1.16
 first street swamp,Rose Hall,0.41
 five dollar street,Lodge Housing Scheme,0.11
@@ -1488,6 +1489,7 @@ railway embankment road,La Bonne Intention,0.68
 railway road,Haslington,0.28
 railway road,Nabaclis,0.30
 railway road,Success,0.43
+railway road,Cove and John,0.45
 railway road,Foulis,0.55
 railway road,Non Pareil,0.62
 railway road,Good Hope,0.78
@@ -1560,6 +1562,7 @@ rupert craig highway,Enterprise,0.09
 rupert craig highway,Haslington,0.10
 rupert craig highway,Sparendaam,0.14
 rupert craig highway,Nando Gardens,0.14
+rupert craig highway,Cove and John,0.14
 rupert craig highway,Foulis,0.15
 rupert craig highway,Friendship East Coast,0.15
 rupert craig highway,Annandale,0.15
@@ -1668,6 +1671,7 @@ second street,Woodley Park,0.18
 second street,Eccleston Gardens,0.21
 second street,Bloomfield,0.25
 second street,Queenstown Georgetown,0.26
+second street,Cove and John,0.31
 second street,Alberttown,0.32
 second street,La Bonne Intention,0.33
 second street,Industry,0.38
@@ -1677,7 +1681,6 @@ second street,Good Hope,0.47
 second street,Craig,0.59
 second street,Paradise,0.63
 second street,East Canje,0.68
-second street,Nabaclis,0.80
 second street,Schoonord,1.24
 second street swamp,Williamsburg,0.39
 second street swamp,Rose Hall,0.50

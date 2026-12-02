@@ -27,7 +27,7 @@
 #
 # place,lat,lon,source
 landmark,lat,lon,place,source
-Thirst Park,6.7929313,-58.1689405,,"Banks DIH Ltd — the coordinate Patrice sent, corrected: his first link was 278 m south-east and made the nearest priced place Rahaman's Park at $800. This one is 0.36 km from Alexander Village, and its three nearest are all $500, so the fare no longer turns on a near-tie."
+Thirst Park,6.7929313,-58.1689405,Ruimveldt,"Banks DIH Ltd — the coordinate Patrice sent, corrected: his first link was 278 m south-east and made the nearest priced place Rahaman's Park at $800. THE VILLAGE IS NAMED OUTRIGHT rather than left to the importer: Patrice's word, 2 December 2026. Blank, the field derived Alexander Village at 0.36 km, which is the truly nearest; Thirst Park is Ruimveldt in how people say it, and both are Georgetown $500 rows so no fare moves. 2.02 km, well inside the 8 km pin tolerance."
 #
 # From Demonstration Sales Distribution Map.kml, read by scripts/kml-landmarks.mjs.
 # Plaisance Guinness Bar was pinned TWICE on that map, 4.84 km apart, and the

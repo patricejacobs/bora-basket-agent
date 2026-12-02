@@ -1571,13 +1571,32 @@ Two things made it unfixable by the means that existed:
 
 So `data/landmarks-by-hand.csv` is merged by the importer, which means it
 survives the next run — the same way `places-by-hand.csv` is merged into the
-tariff. Leave the village blank and it is worked out by **the same rule every
-landmark read off the map goes through**: the nearest priced marker inside its
-own stretch's reach.
+tariff. **Name the village** and that is what prices the trip. Leave it blank
+and it is worked out by **the same rule every landmark read off the map goes
+through**: the nearest priced marker inside its own stretch's reach.
+
+The blank is the fallback, not the primary path, and the run output shows only
+the landmarks that took it:
 
 ```
-landmarks-by-hand: Thirst Park -> Alexander Village (0.36 km)
+landmarks-by-hand: Cool Square Inn -> Alexander Village (0.41 km)
 ```
+
+Thirst Park is no longer in that list. It **names** Ruimveldt, which is
+Patrice's call and not a measurement — blank, the derivation picked Alexander
+Village at 0.36 km, and Ruimveldt is 2.02 km away. Two things make the rename
+free:
+
+- **No money moves.** Alexander Village and Ruimveldt are both Georgetown
+  $500 rows, so the trip that caused this landmark to be written — Thirst Park
+  to Agricola — is $800 either way.
+- **No pin is doubted.** 2.02 km sits well inside the 8 km pin tolerance, so
+  somebody who pins the brewery gate while naming Ruimveldt is not told they
+  are somewhere else.
+
+What it does give up is proximity: Alexander Village is 5.6x closer as the
+crow flies. The brewery is Ruimveldt in how people say it, and how people say
+it is the shop's to decide.
 
 #### A Google My Maps export, read in
 
@@ -1870,6 +1889,10 @@ from **Alexander Village**, and its three nearest are *all* $500.
 **The correction did not just move the answer, it removed the knife-edge.** A
 fare that turns on which of two markers is 50 m closer is a fare waiting to be
 wrong.
+
+The village is no longer derived at all — it is named `Ruimveldt` outright, as
+above — but the knife-edge mattered while it was, and it is why the coordinate
+had to be right before the name could be argued about.
 
 ### A pin that arrived after the booking
 
