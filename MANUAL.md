@@ -7695,6 +7695,51 @@ of its own. These four are named villages in a measured gap, so they go in
 `data/places-by-hand.csv` with their map coordinates, which is what that file
 is for, and are named in the leg's `byHand` list.
 
+#### A cancelled trip must not furnish the next one
+
+Reported from a live conversation, with the transcript:
+
+```
+11:28  I need a taxi
+11:29  That's Laing Avenue out to Timehri. How many of you are travelling...
+11:29  Cancel
+11:29  That's cancelled — nothing booked, and no car on its way.
+11:32  I need a taxi
+11:32  Before I send anyone — is this the run from Laing Avenue out to
+       Timehri, or the Beterverwagting to Eve Leary trip?
+11:32  Cancel thses jibs
+11:33  All cancelled — nothing is live, and no car has been sent anywhere.
+11:33  I need another
+11:33  Happy to sort that. Where should the car collect you from? I've got
+       Timehri as the destination.
+```
+
+**The model was not being stubborn. It was obeying an instruction about a
+trip that no longer existed.** `book_taxi` spends the remembered ends when a
+job is booked — *"the next ride must not start with this one's pins already
+in it"* — and **cancelling did not**. They are cleared on a reset, on the
+service menu, and when taxi is chosen afresh, but not on a cancel. So the
+agent's context went on saying, every turn:
+
+> This taxi already has its pickup **Laing Avenue**, destination **Timehri** —
+> treat that as said and **do not ask for it again**.
+
+**"Nothing booked" is the clue that matters.** The 11:29 reply says it in as
+many words, so no order ever existed: the passenger had named both ends and
+never agreed a fare. A fix that only cleared the ends on a real cancellation
+would not have touched this conversation at all. So cancelling clears them in
+both cases — when an order is cancelled and it is a taxi, and when there is no
+order and a half-built trip is what they are plainly cancelling.
+
+It will **not** clear them when they name an order number that is not theirs:
+asking to cancel somebody else's job says nothing about the trip they are
+planning.
+
+What was **never** wrong is the job state. `openJobsLine` already filters
+cancelled orders out and tells the model *"Never tell them an old one is still
+live, and never refuse a new one on account of it."* Only the remembered ends
+were stale.
+
 #### The line Belladrum was alone on
 
 Reported: *"do the no. 16 or belladrum one."* The audit found the fault was
