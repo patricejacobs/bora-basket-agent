@@ -5677,6 +5677,116 @@ section('Reading both ends out of what a passenger wrote');
 
 /* ------------------------------------------------- the taxi place picker */
 
+section('What they were doing before does not furnish what they are doing now');
+{
+  const { handleIncoming: leaving } = await import('./conversation.ts');
+  const { nextStep } = await import('./place-picker.ts');
+
+  // Found by re-reading the pin rule rather than from a report, and worse
+  // than the fault that led to it. A taxi files its pins in the PARCEL
+  // DRAFT - one set of positions per customer - and the service menu cleared
+  // the taxi ends while leaving the draft alone. So a half-built parcel's
+  // uplift pin became the next taxi's pickup, through
+  //
+  //     const from = picks.from || fromPin('pickup');
+  //
+  // in nextStep. The passenger was never asked where to collect them, and
+  // answering the one question they did get had the agent told "the
+  // passenger has given both ends of the trip: pickup *Diamond*... call
+  // book_taxi" about a place they had never said.
+
+  /* --- the fault, through the real path ----------------------------- */
+
+  const switcher = '5920007601';
+  repo.chooseLanguage(switcher, 'en');
+  repo.setService(switcher, 'parcel');
+  repo.addParcelPin(switcher, { latitude: 6.71445, longitude: -58.18955, label: '' }, 'pickup');
+  check('a parcel has its uplift point pinned',
+    repo.getParcelDraft(switcher).pickup !== null,
+    JSON.stringify(repo.getParcelDraft(switcher).pickup));
+
+  await leaving({ phone: switcher, text: 'menu', channel: 'smoke' } as never);
+  check('and the menu does not leave the pin behind',
+    repo.getParcelDraft(switcher).pickup === null,
+    JSON.stringify(repo.getParcelDraft(switcher).pickup));
+
+  await leaving({ phone: switcher, text: '1', channel: 'smoke' } as never);
+
+  // ASKED OF `nextStep`, which is where the fault lived. The taxi's opening
+  // screen is the pickup picker whatever the draft holds, so checking what
+  // the first reply says proves nothing: both checks written that way passed
+  // with the fix taken out again. This is the question the base asks once a
+  // tap or a typed place has been dealt with, and it is the one that read a
+  // pin nobody sent.
+  const first = nextStep(switcher, 'en');
+  const firstAsk = first.kind === 'reply'
+    ? first.outbound.map((m) => ('text' in m ? m.text : '')).join(' ')
+    : first.note;
+  check('so the taxi asks where to COLLECT them',
+    /collecting you from/i.test(firstAsk), firstAsk.slice(0, 130));
+  check('and not where they are going, which is the fault',
+    !/where are you going/i.test(firstAsk), firstAsk.slice(0, 130));
+
+  // And one end given does not conjure the other out of a stale pin.
+  repo.setTaxiPick(switcher, 'to', 'Kitty');
+  const step = nextStep(switcher, 'en');
+  check('with one end given, the other is still asked for',
+    step.kind === 'reply',
+    step.kind === 'note' ? step.note.slice(0, 120) : step.kind);
+  repo.forgetThePositions(switcher);
+  repo.setService(switcher, null);
+
+  /* --- every way out of a service, not just that one ---------------- */
+
+  // The service menu was the branch that was reported; it was not the only
+  // one. Leaving the aisles and the checkout menu cleared NEITHER the ends
+  // nor the pins, which is why the rule went into `setService` - the one
+  // function all eleven of them already call.
+  const shopper = '5920007602';
+  repo.chooseLanguage(shopper, 'en');
+  repo.setService(shopper, 'taxi');
+  repo.setTaxiPick(shopper, 'from', 'Kitty');
+  repo.setTaxiPick(shopper, 'to', 'Diamond');
+  repo.setService(shopper, 'grocery');
+  check('a trip does not follow them into the aisles',
+    !repo.taxiPicks(shopper).from && !repo.taxiPicks(shopper).to,
+    JSON.stringify(repo.taxiPicks(shopper)));
+  repo.setService(shopper, null);
+
+  /* --- only on a real change ---------------------------------------- */
+
+  // A flow setting the service it already has is something it does to
+  // itself mid-order. Without this guard the rule above would cost a parcel
+  // the pins it had just collected, which is the same fault facing the other
+  // way.
+  const builder = '5920007603';
+  repo.chooseLanguage(builder, 'en');
+  repo.setService(builder, 'parcel');
+  repo.addParcelPin(builder, { latitude: 6.81, longitude: -58.15, label: '' }, 'pickup');
+  repo.setService(builder, 'parcel');
+  check('setting the same service keeps the places',
+    repo.getParcelDraft(builder).pickup !== null,
+    JSON.stringify(repo.getParcelDraft(builder).pickup));
+  repo.forgetThePositions(builder);
+  repo.setService(builder, null);
+
+  /* --- the door they live at is not a position ---------------------- */
+
+  // The pin on the CUSTOMER is where they live. It is meant to outlast a
+  // visit, let alone a change of mind about which service they want, and
+  // clearing it would make somebody re-send their own address to shop twice.
+  const resident = '5920007604';
+  repo.chooseLanguage(resident, 'en');
+  repo.setService(resident, 'grocery');
+  repo.saveLocationPin(resident, { latitude: 6.807, longitude: -58.155, label: 'home' });
+  repo.setService(resident, 'taxi');
+  check('the saved door survives a change of service',
+    repo.getIdentity(resident).location?.label === 'home',
+    JSON.stringify(repo.getIdentity(resident).location));
+  repo.clearLocationPin(resident);
+  repo.setService(resident, null);
+}
+
 section('Picking a place instead of typing one');
 {
   const {

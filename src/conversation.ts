@@ -374,7 +374,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     repo.clearCart(msg.phone);
     repo.setService(msg.phone, null);
     repo.setBrowsingOutlet(msg.phone, null);
-    repo.clearTaxiPicks(msg.phone);
+    // Said outright, not left to `setService`: starting over has to clear the
+    // places even when there was no service to leave, and "reset" typed twice
+    // is exactly that case.
+    repo.forgetThePositions(msg.phone);
     const reply = serviceMenuReply(msg.phone);
     for (const out of reply) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
     return reply;
@@ -813,8 +816,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     //
     // A booked job already clears both, so this is the abandoned case: a
     // fare asked and not taken, a picker opened and left.
-    repo.clearTaxiPicks(msg.phone);
-    repo.clearParcelDraft(msg.phone);
+    // One copy of the rule, which `setService` above would already have run
+    // for anybody who had a service. This is here for the customer whose
+    // visit went cold with none chosen, where that call changes nothing.
+    repo.forgetThePositions(msg.phone);
   }
 
   const chosen = repo.getService(msg.phone);

@@ -6930,13 +6930,84 @@ too:
 ```ts
 repo.setService(msg.phone, null);
 repo.setBrowsingOutlet(msg.phone, null);
-repo.clearTaxiPicks(msg.phone);      // <- added
-repo.clearParcelDraft(msg.phone);    // <- added
+repo.forgetThePositions(msg.phone);  // <- the two clears, under one name
 ```
 
 Both halves are the same complaint from opposite ends, and both were made
 worse by the note: before it, a stale pin sat unread in a table, and after it
 the agent was told about it in capitals.
+
+#### And a third half: changing service
+
+Found by re-reading the pin rule rather than from a report, and worse than
+either half above, because it does not misread something a customer sent —
+**it invents a place they never said and does not ask.**
+
+A taxi files its pins in the PARCEL DRAFT. There is one set of positions per
+customer and a journey is a journey, so the pickup and destination slots are
+shared. The lesson above was applied to a conversation going **cold** and
+nowhere else — and the service menu cleared the tapped ends while leaving the
+pins exactly where they were:
+
+```ts
+if (chosen && wantsServiceMenu(text)) {
+  repo.setService(msg.phone, null);
+  repo.setBrowsingOutlet(msg.phone, null);
+  repo.clearTaxiPicks(msg.phone);      // the ends
+                                       // the pins stayed
+```
+
+So: a parcel half built, its uplift point pinned on Diamond. *"menu"*. Taxi.
+The ends are empty and the draft is not, and `nextStep` reads a pin as a
+settled end —
+
+```ts
+const from = picks.from || fromPin('pickup');
+```
+
+— so the passenger is **never asked where to collect them**. Answer the one
+question they do get and the agent is handed this:
+
+```
+[The passenger has given both ends of the trip: pickup *Diamond*,
+ destination *Kitty*. The tariff prices that at $1,800. ... call book_taxi
+ with pickup_address "Diamond" ... Quote the fare and get a yes.]
+```
+
+They never said Diamond. The fare is priced from it, the model is told to
+treat it as said, and a chauffeur is sent to it.
+
+**The rule went into `setService`, not into the callers.** Eleven places
+change the service and each cleared a different subset of the places: leaving
+the aisles cleared neither, the checkout menu cleared neither, the service
+menu cleared the ends and not the pins. One rule, in the one function all
+eleven already call:
+
+```ts
+const before = getService(phone);
+// ... the update ...
+if (before !== service) forgetThePositions(phone);
+```
+
+**Only on a real change.** A flow setting the service it already has is
+something it does to itself mid-order, and clearing then would cost a parcel
+the pins it had just collected — the same fault facing the other way. The
+guard is what keeps the fix from becoming the next bug.
+
+**The door they live at is not a position.** `forgetThePositions` takes the
+trip and the draft and never the pin on the CUSTOMER, which is where they
+live and is meant to outlast a visit, let alone a change of mind about which
+service they wanted.
+
+Five checks fail with the one line taken out again, and the failure messages
+are the fault in its own words — *"pickup \*Diamond\*, destination \*Kitty\*...
+$1,800"*. Three more pass either way on purpose: they are there to catch the
+fix over-reaching, not to prove it works.
+
+A first attempt at two of those five read the taxi's opening reply instead,
+and **passed with the fix removed** — the opening screen is the pickup picker
+whatever the draft holds. They ask `nextStep` now, which is where the rule
+lives.
 
 #### Brickdam, by the name people use
 

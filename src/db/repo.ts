@@ -976,7 +976,51 @@ export function recentTaxiPlaces(phone: string, limit = 2): string[] {
   return usualTaxiPlaces(phone, limit);
 }
 
+/**
+ * Everything on file that says WHERE this customer is going, forgotten.
+ *
+ * The tapped ends of a trip and the pins of a parcel, which are the same two
+ * slots: a taxi files its pickup and destination pins in the parcel draft,
+ * because a journey is a journey and there is one set of positions per
+ * customer. Nothing here touches the pin on the CUSTOMER — that is the door
+ * they live at, and it is meant to outlast a visit.
+ *
+ * Named after the comment that first said it, in the cold-conversation
+ * branch: "AND THE POSITIONS, which this did not reset and should always
+ * have." That lesson was applied to a conversation going cold and nowhere
+ * else, and the places that change SERVICE are the ones that needed it.
+ */
+export function forgetThePositions(phone: string): void {
+  clearTaxiPicks(phone);
+  clearParcelDraft(phone);
+}
+
 export function setService(phone: string, service: string | null): void {
+  // WHAT THEY WERE DOING BEFORE DOES NOT FURNISH WHAT THEY ARE DOING NOW.
+  //
+  // Reproduced: a half-built parcel with its uplift point pinned on Diamond,
+  // then "menu", then Taxi. The taxi picks were cleared and the draft was
+  // not, so `nextStep` read the parcel's pin as the taxi's pickup -
+  //
+  //     const from = picks.from || fromPin('pickup');
+  //
+  // - and the passenger was never asked where to collect them. Answer the one
+  // question they did get and the agent is told "the passenger has given both
+  // ends of the trip: pickup *Diamond*, destination *Kitty*. The tariff
+  // prices that at $1,800... call book_taxi". They never said Diamond. A
+  // chauffeur goes there.
+  //
+  // IT BELONGS HERE AND NOT AT THE CALLERS. Eleven places change the service
+  // and each cleared a different subset: leaving the aisles cleared neither,
+  // the checkout menu cleared neither, the service menu cleared the ends but
+  // not the pins. One rule in the one function every one of them already
+  // calls, so the next way out of a service cannot miss it.
+  //
+  // Only on a real change. Setting the service it already has is something a
+  // flow does to itself mid-order, and must not cost it the places it has
+  // collected.
+  const before = getService(phone);
+
   // A customer may choose a service before we know anything else about them.
   db.prepare(
     `INSERT INTO customers (phone, created_at, updated_at) VALUES (?, ?, ?)
@@ -985,6 +1029,8 @@ export function setService(phone: string, service: string | null): void {
   db.prepare(
     `UPDATE customers SET service = ?, service_chosen_at = ?, updated_at = ? WHERE phone = ?`,
   ).run(service, service ? nowIso() : null, nowIso(), phone);
+
+  if (before !== service) forgetThePositions(phone);
 }
 
 export function setItemSoldOut(sku: string, soldOut: boolean): void {
