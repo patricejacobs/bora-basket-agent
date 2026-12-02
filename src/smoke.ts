@@ -18728,6 +18728,74 @@ section('Where a street is, the shop looks up');
 
   fs.rmSync(where, { force: true });
 }
+section('An ampersand is the word and');
+{
+  const { plain, findZone, tariff } = await import('./zones.ts');
+
+  // Found while checking `diamond new scheme`, which was right.
+  //
+  // `plain` strips punctuation so Vreed-en-Hoop and "vreed en hoop" are one
+  // name. An ampersand went out with every other symbol — swept away rather
+  // than read — so `Cove & John` became `cove john`. The tariff carries Cove
+  // and John at $3,000, the shop could not find it, and answered JOHN on the
+  // Corentyne at $12,600 instead. OpenStreetMap itself writes the village
+  // `Cove & John`, which is how this was found at all.
+  check('an ampersand reads as the word it is',
+    plain('Cove & John') === 'cove and john', plain('Cove & John'));
+  check('spaced or not',
+    plain('Cove&John') === 'cove and john' && plain('Cove &John') === 'cove and john',
+    plain('Cove&John') + '/' + plain('Cove &John'));
+
+  const says = (q: string): string => {
+    const z = findZone(q);
+    return z.kind === 'found' ? z.match.place : z.kind;
+  };
+  check('so the village is found when it is written with one',
+    says('cove & john') === 'Cove and John', says('cove & john'));
+  check('and is not priced as a village 91km up the Corentyne',
+    says('cove & john') !== 'John', says('cove & john'));
+  check('while the spelled-out form still works',
+    says('cove and john') === 'Cove and John', says('cove and john'));
+
+  // BOTH WAYS, because the tariff writes one of its OWN names with an
+  // ampersand. Somebody who typed Stevedor and Postal Scheme out in full
+  // reached nothing at all.
+  check('a tariff name written with an ampersand is found when typed in full',
+    says('stevedor and postal scheme') === 'Stevedor & Postal Scheme',
+    says('stevedor and postal scheme'));
+  check('and still found as the tariff writes it',
+    says('stevedor & postal scheme') === 'Stevedor & Postal Scheme',
+    says('stevedor & postal scheme'));
+
+  // Six names carry an & or the word and, and every one of them used to fail
+  // in one direction or the other. Now none do.
+  const joined = tariff().map((z) => z.place).filter((q) => /&| and /i.test(q));
+  check('six tariff names carry a joining word', joined.length === 6,
+    joined.join(' | '));
+  const bothWays = joined.filter((q) => {
+    const amp = q.replace(/ and /gi, ' & ');
+    const wordy = q.replace(/\s*&\s*/g, ' and ');
+    return says(amp) === q && says(wordy) === q;
+  });
+  check('and every one is found whichever way it is written',
+    bothWays.length === 6, bothWays.length + ' of ' + joined.length);
+
+  // WHAT IS DELIBERATELY STILL BROKEN, and the figure is why.
+  //
+  // Leaving the joining word out altogether — `Cove John` — still answers
+  // John. Dropping the word `and` in `plain`, so both spellings met in the
+  // middle, fixed that too and cost 84 MORE WRONG ANSWERS across the 117,033
+  // single-keystroke slips on the tariff: 95.3% correct down to 95.0%, wrong
+  // answers 256 up to 340. The matcher's slack is counted per word and
+  // against each word's length, so taking a word out of a name leaves less
+  // to tell it from its neighbours.
+  //
+  // That is the same measurement that rejected the first-letter rule inside
+  // `findZone`, and it rejected this. This check is here so that anybody who
+  // "fixes" it has to meet the measurement first.
+  check('and leaving the word out altogether is NOT fixed, on purpose',
+    says('cove john') === 'John', says('cove john'));
+}
 section('A street named after a village is still a street');
 {
   const { streetKey } = await import('./street-memory.ts');

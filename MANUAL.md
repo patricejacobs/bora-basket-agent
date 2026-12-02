@@ -7431,6 +7431,114 @@ noticed. One of the two is also enough: `areasForStreet` resolves its key
 through the very same `nearestKnownStreet`, so a street the book can place at
 all has a filed name.
 
+#### An ampersand is the word "and"
+
+Found while checking `diamond new scheme`, which was right.
+
+`plain` strips punctuation so that *Vreed-en-Hoop* and *vreed en hoop* are one
+name. An ampersand went the same way as every other symbol — swept out, not
+read — so `Cove & John` became `cove john`. The tariff carries **Cove and
+John at $3,000**, the shop could not find it, and it answered **John** on the
+Corentyne at **$12,600** instead.
+
+It runs both ways, because the tariff writes one of its own names with an
+ampersand. Six names carry an `&` or the word *and*, and **every one of them
+failed in one direction**:
+
+```
+Stevedor & Postal Scheme            typed "and"  ->  nothing
+Cove and John                       typed "&"    ->  John, $9,600 over
+Free and Easy                       typed "&"    ->  nothing
+Rising Sun New Amsterdam and Canje  typed "&"    ->  New Amsterdam
+Eliza and Mary                      typed "&"    ->  nothing
+Number 78 Eliza and Mary            typed "&"    ->  nothing
+```
+
+OpenStreetMap itself writes the village `Cove & John`, which is how the fault
+was found at all.
+
+**The obvious fix was worse, and was measured.** Dropping the word *and* as
+well, so both spellings met in the middle, fixed all six — and cost **84 more
+wrong answers** across the 117,033 single-keystroke slips on the tariff,
+95.3% correct down to 95.0%:
+
+```
+                            BEFORE   dropping "and"   & as the word
+answered CORRECTLY         111,495      111,183          111,494
+answered the WRONG place       256          340              256
+not answered at all          5,282        5,510            5,283
+```
+
+The matcher's slack is counted per word and against each word's length, so
+taking a word out of a name leaves less to tell it from its neighbours. This
+is the same measurement that rejected the first-letter rule inside `findZone`,
+and it rejected this too.
+
+**The right-hand column is exact rather than sampled, and it did not need the
+whole sweep.** The change is one line — an `&` becomes the word — which is a
+no-op on every string that has no `&` in it, and exactly one tariff name has
+one. So the only answers that can move are that name's own, and all 547 of
+its single-keystroke slips were measured: 546 correct became 545, nothing
+answered the wrong place either way, and the one slip that moved is
+`stevedor postal scheme` — the ampersand deleted altogether, which is the
+very case left unfixed below. The whole 117,033-slip sweep was then run
+anyway, and returned those three figures exactly.
+
+So **the ampersand becomes the word and the word stays.** Only one tariff name
+has an `&` in it, so only that name's spelling moves, and nothing else in the
+matcher is touched.
+
+What is still not fixed, deliberately: leaving the joining word out
+altogether. `Cove John` still answers John, and `Eliza Mary` still reaches
+nothing. That is the case the rejected version would have caught, and it cost
+84 wrong answers to catch it — so it is left alone, and written down here
+instead.
+
+#### The same fault where there is no street to check
+
+`diamond new scheme` itself was right, and the map says so:
+
+```
+Diamond New Scheme   way, secondary   6.70602, -58.17552   East Bank
+Great Diamond        way, village     6.71064, -58.17625   0.52 km away
+No. 77 New Scheme    node, hamlet     5.90199, -57.14507   ~146 km away
+```
+
+The only New Scheme on the map is the Corentyne hamlet, and Diamond and Great
+Diamond share a tariff coordinate and a $1,800 fare — so every spelling of it
+settles correctly.
+
+**But the geography rule can only protect names the street book holds.** A
+place name the shop has no record of reaches the same fault with nothing to
+check it against. Measured over every place the map names — hamlet, village,
+town, suburb, neighbourhood — that the tariff does **not** carry: **38 of them
+are answered with somewhere more than 12 km away.** The worst:
+
+```
+147 km  Herstelling New Scheme  -> New Scheme $17,200   ~Herstelling     $1,600
+154 km  No. 79 or Kingston      -> Kingston $500        Kingston Corentyne $17,400
+122 km  No. 44 or Good Hope     -> Good Hope $1,800     Good Hope Corentyne $14,800
+117 km  No. 49 or Mary's Hope   -> Hope $2,800          Mary's Hope Corentyne $15,200
+ 94 km  No. 25 Industry         -> Industry $1,000      the Corentyne, not East Coast
+ 92 km  No. 6 or Prospect       -> Prospect $1,600      the Corentyne, not East Bank
+ 91 km  Cove & John             -> John $12,600         Cove and John     $3,000
+ 25 km  Craig Milne             -> Craig $2,800         Craig Milne is in Linden $10,800
+ 23 km  Catherina Sophia        -> Sophia $800          West Coast Berbice
+```
+
+**The `No. N or Name` family is the sharp one, and it undercharges.** The
+tariff deliberately carries disambiguated pairs — *Kingston* and *Kingston
+Corentyne*, *Good Hope* and *Good Hope Corentyne* — precisely so a passenger
+can be asked which one they mean. But the Corentyne lays its villages out by
+lot number, and the map writes them `No. 79 or Kingston`. The shop matches the
+Georgetown twin on the shared word and quotes **$500 for a $17,400 fare**.
+
+Only `Cove & John` is fixed above, because only that one was a spelling fault.
+**The rest need a tariff or a landmark entry, and a price is the shop's to set,
+not this module's to guess** — so they are measured, costed and written down
+rather than quietly answered. Adding the `No. N or Name` forms as aliases of
+their Corentyne entries would close most of the list in one pass.
+
 #### And bare `ballfield` is a judgement, not a measurement
 
 In Guyana a ball field is a playing field, and the map holds plenty of them:

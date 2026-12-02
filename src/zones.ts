@@ -294,9 +294,51 @@ export function loadZonesFromDisk(): number {
 
 /* ------------------------------------------------------------- the matching */
 
-/** Punctuation and case gone, so "Vreed-en-Hoop" and "vreed en hoop" are one. */
+/**
+ * Punctuation and case gone, so "Vreed-en-Hoop" and "vreed en hoop" are one.
+ *
+ * AN AMPERSAND IS THE WORD "AND", not punctuation to be swept away. It used
+ * to go the way of every other symbol, which left `Cove & John` as `cove
+ * john` — and the tariff carries Cove and John at $3,000, so the shop could
+ * not find it and answered John on the Corentyne at $12,600 instead.
+ *
+ * It runs BOTH WAYS, because the tariff writes one of its own names with an
+ * ampersand: Stevedor & Postal Scheme. Somebody who typed that out in full
+ * reached nothing at all. Six names carry an & or the word and, and every one
+ * of them failed in one direction or the other:
+ *
+ *     Stevedor & Postal Scheme            typed "and"  -> nothing
+ *     Cove and John                       typed "&"    -> John, $9,600 over
+ *     Free and Easy                       typed "&"    -> nothing
+ *     Rising Sun New Amsterdam and Canje  typed "&"    -> New Amsterdam
+ *     Eliza and Mary                      typed "&"    -> nothing
+ *     Number 78 Eliza and Mary            typed "&"    -> nothing
+ *
+ * THE OBVIOUS FIX WAS WORSE AND WAS MEASURED. Dropping the word "and" as
+ * well, so both spellings met in the middle, fixed all six and cost 84 more
+ * wrong answers across the 117,033 single-keystroke slips on the tariff —
+ * 95.3% correct down to 95.0%. The matcher's slack is counted per word and
+ * against each word's length, so taking a word out of a name leaves less to
+ * tell it from its neighbours. This is the same measurement that rejected the
+ * first-letter rule, and it rejected this too.
+ *
+ * So the ampersand becomes the word and the word stays. WHAT THAT COSTS is
+ * one slip of one name. The line below is a no-op on any string without an &,
+ * and Stevedor & Postal Scheme is the only tariff name that has one, so its
+ * own 547 slips are the only answers that can move: 546 correct became 545,
+ * nothing answered the wrong place either way, and the slip that moved is
+ * `stevedor postal scheme` — the ampersand deleted altogether, which is the
+ * case this deliberately does NOT fix. The full sweep was run and returned
+ * 111,494 / 256 / 5,283 against 111,495 / 256 / 5,282, exactly as that
+ * reasoning says it must.
+ *
+ * Leaving the joining word out entirely is therefore still broken on purpose:
+ * `Cove John` answers John and `Eliza Mary` reaches nothing. Catching those
+ * is what cost the 84.
+ */
 export function plain(s: string): string {
   return s
+    .replace(/&/g, ' and ')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
