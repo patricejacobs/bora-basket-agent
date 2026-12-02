@@ -7317,6 +7317,120 @@ least the ward the map recorded. If a passenger ever types either, the right
 fix is for that road to be held in its wards the way Rupert Craig Highway is,
 not for the rule to special-case a name.
 
+#### The wrong word for a road
+
+Reported: *"do the spring view one."*
+
+The fix above was right, and the map says so plainly. `Spring View Avenue` is
+a residential way at **6.78534, -58.12844**, 0.22 km from the Festival City
+marker, and the only Spring Garden on the map is the hamlet `No. 75 or Spring
+Garden` at **5.91435, -57.14796**, 145.5 km away down the Corentyne. $17,000
+against $500.
+
+**But it only worked for somebody who writes "avenue."** The book holds one
+row for that street, and most roads in Guyana are *streets* — so "Spring View
+Street" is the phrase that comes to hand. It reached nothing at all, the
+override never fired, and the whole $16,500 was lost to a one-word slip:
+
+```
+spring view avenue  ->  Festival City $500       correct
+spring view         ->  Festival City $500       correct
+spring view ave     ->  Festival City $500       correct
+spring view street  ->  Spring Garden $17,000    the fix bypassed
+```
+
+So a phrase ending in a road word now falls back to the name with that word
+taken off — **but only when the street book cannot place the phrase as
+written**, and that is the whole care of it. The book has a near matcher of
+its own, and where it finds something, reaching past it would be two matchers
+guessing at once:
+
+```
+victory street      the book finds `victor street`       left alone
+waterlily street    the book finds `watterlily street`   left alone
+hibuscus street     the book finds `hibiscus street`     left alone
+jasmaine street     the book finds `jasmine street`      left alone
+spring view street  the book finds NOTHING               the bare name
+```
+
+Those four matter because the naive rule — drop the word, use the bare name —
+gets every one of them wrong. `victory street` is Victor Street in Georgetown
+at $500; the bare `victory` is Victory Valley in Linden at **$10,800**.
+
+**And the bare name is read out of the street book alone, never off the
+tariff.** The obvious way to write it was to resolve the bare name through the
+whole resolver, and that hands it back to the tariff, which answers a bare
+*village* name. Measured, that turned **174 honest "I don't know"s into
+confident village fares** — `crabwood road` into Crabwood Creek $17,900 where
+the book says MacKenzie, `canal road` into Canal Number One $4,500 where the
+book says North Ruimveldt $500. Somebody who wrote a road word asked about a
+road.
+
+Measured over every bare name in the book against street, road, avenue, lane
+and drive — 3,878 phrases, of which **3,688** change:
+
+```
+                                                    BEFORE -> AFTER
+settled, and the fare moves                                     60
+settled -> asked which ward                                     20
+"never heard of it" -> settled                               2,962
+"never heard of it" -> asked which ward                        327
+"never heard of it" -> asked which street                      283
+"never heard of it" -> runs everywhere                          36
+-------------------------------------------------------------------
+settled on a place the street book does not name                 0
+went backwards to "never heard of it"                            0
+```
+
+The 60 are the families the rule above already corrects, reached through the
+other word — `spring view` $16,500, `john smith` $12,100, `south first`
+$11,700 *up* to Rose Hall, `high palm` $11,500, `canjie pheasant` $10,400,
+`d'andrade` $9,500, `de souza` $3,000. The 20 stop answering and start asking,
+which is the honest move.
+
+**The 3,608 that stop being unknown are the larger half, and the reason this
+was worth the risk.** The shop was telling somebody who named a real street,
+and chose the ordinary word for it, that it had never heard of the place —
+which is the complaint this whole module was opened on.
+
+#### One copy of the word list, which cost 29 streets
+
+Finding the above cost this, and it is the worse bug of the two.
+
+`streetKey` says which words mean a road. The street book's bare-name lookup
+needed the same test and **had its own copy of the list** — under a comment
+reading *"the same vocabulary streetKey tests for, because a rule about what
+names a street is not a rule to have two of."* It was the second copy, and it
+went six words out of date the moment *square, field, close, terrace, oval*
+and *court* were added.
+
+So **29 streets were in the book and unreachable by their bare name**:
+`belvoir court` was filed in New Haven and `belvoir` found nothing. Every
+street the six new words brought in was reachable only by typing its road word
+exactly right — which is the very thing the section above exists to stop
+mattering.
+
+One list now, exported as `isStreetTypeWord`. Across the 2,147 phrases the
+book can be asked for *correctly*:
+
+```
+                       BEFORE   AFTER
+settled                 1,795   1,806
+   asked which ward       220     216
+   asked which street      69      78
+   runs everywhere         35      33
+   never heard of          28      14
+```
+
+**Asking the book once, too.** `aStreetUnderAnotherWord` first asked
+`streetAsFiled` and `areasForStreet` itself, both of which run the near
+matcher over all 1,183 names, and both of which its callers had already
+asked — three times over on every street-shaped phrase that failed. The
+2,147-name sweep went from 28 seconds to **over ten minutes** before that was
+noticed. One of the two is also enough: `areasForStreet` resolves its key
+through the very same `nearestKnownStreet`, so a street the book can place at
+all has a filed name.
+
 #### And bare `ballfield` is a judgement, not a measurement
 
 In Guyana a ball field is a playing field, and the map holds plenty of them:

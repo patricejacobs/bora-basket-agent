@@ -6,7 +6,7 @@ import { searchCatalog, invalidateSearchIndex } from '../catalog/search.ts';
 import { parseOptionSpec, applySelection, summariseStored } from '../menu-options.ts';
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
 import { zoneFeeFor } from '../zones.ts';
-import { streetKey } from '../street-memory.ts';
+import { isStreetTypeWord, streetKey } from '../street-memory.ts';
 import { soundalike, distance, allowance } from '../zones.ts';
 import { inShoppingOrder } from '../categories.ts';
 import { pointsFor, rewardsIn, REWARD_POINTS, REWARD_VALUE } from '../rewards.ts';
@@ -4788,10 +4788,11 @@ export function streetsFromBareName(bare: string): string[] {
       const rest = r.street.slice(said.length).trim();
       // A single street-word and nothing else. The same vocabulary streetKey
       // tests for, because a rule about what names a street is not a rule to
-      // have two of.
-      return /^(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk)$/.test(
-        rest,
-      );
+      // have two of — and this line USED to be the second copy of it, saying
+      // so while being six words out of date. `isStreetTypeWord` is now the
+      // one list, and the 29 streets filed under square, field, close,
+      // terrace, oval and court became reachable by their bare names.
+      return rest !== '' && !rest.includes(' ') && isStreetTypeWord(rest);
     })
     .map((r) => r.street);
 }

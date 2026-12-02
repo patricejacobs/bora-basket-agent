@@ -32,7 +32,7 @@ import { findZone, slackEarned, soundalike } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
-import { streetKey } from './street-memory.ts';
+import { streetKey, withoutItsStreetWord } from './street-memory.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
 import {
   areasForStreet,
@@ -319,6 +319,9 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // knows about streets.
   if (looksLikeAStreet(words)) {
     const wards = areasForStreet(words);
+    // Asked once and kept. It runs the book's near matcher over every name
+    // it holds, and this branch used to ask it twice over.
+    const filed = streetAsFiled(words);
     if (wards.length === 1) {
       return { kind: 'settled', said: words, place: wards[0]!.place };
     }
@@ -347,7 +350,7 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
     // "I don't know Thirst Park, which area is it in?" against "Main Street
     // runs through a lot of the country — which one are you near?". The
     // second confirms the words were understood, which is the whole point.
-    if (streetAsFiled(words)) {
+    if (filed) {
       // Even here the choice may not matter. Hadfield Street stands in seven
       // Georgetown wards and every one of them is $500 — too many to OFFER,
       // and nothing to ask about. `everyWardForStreet` holds nothing back,
@@ -355,6 +358,24 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
       const same = onlyOneFare(everyWardForStreet(words));
       if (same) return { kind: 'settled', said: words, place: same };
       return { kind: 'everywhere', said: words };
+    }
+
+    // OR THE STREET-TYPE WORD IS THE WRONG ONE, which is most of a street
+    // name typed right. See `aStreetUnderAnotherWord`.
+    //
+    // OUT OF THE STREET BOOK ALONE, and that is the whole care of it. The
+    // obvious way to write this was to resolve the bare name through this
+    // same function — and that hands it back to the TARIFF, which answers a
+    // bare village name and undoes everything above. Measured: it turned 174
+    // honest "I don't know"s into confident village fares, `crabwood road`
+    // into Crabwood Creek $17,900 where the book says MacKenzie, `canal road`
+    // into Canal Number One $4,500 where the book says North Ruimveldt $500.
+    // Somebody who wrote a street-type word asked about a STREET.
+    // `filed` is null by here: the test above returned when it was not.
+    const another = aStreetUnderAnotherWord(words, filed);
+    if (another.length > 0) {
+      const under = outOfTheStreetBook(another, words, withoutItsStreetWord(words));
+      if (under) return under;
     }
 
     // A street-shaped phrase the book has never heard of is unknown. It must
@@ -380,58 +401,8 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // the one this module has already made once.
   const bareFits = streetsFromBareName(words);
   const bare = bareFits.length === 1 ? bareFits[0]! : null;
-  if (bare) {
-    const wards = areasForStreet(bare);
-    if (wards.length === 1) return { kind: 'settled', said: words, place: wards[0]!.place };
-    if (wards.length > 1) {
-      const same = onlyOneFare(wards.map((w) => w.place));
-      if (same) return { kind: 'settled', said: words, place: same };
-      return { kind: 'which', said: words, places: wards.slice(0, 3).map((w) => w.place) };
-    }
-    // Held in too many wards to offer — but if they all cost the same there
-    // is nothing to ask about.
-    const sameWide = onlyOneFare(everyWardForStreet(bare));
-    if (sameWide) return { kind: 'settled', said: words, place: sameWide };
-    return { kind: 'everywhere', said: words };
-  }
-
-  // THE SAME NAME ON TWO STREETS, which the base refused to answer at all.
-  //
-  // Reported: "regent, main, 10th reach nothing". The book holds `regent
-  // road` and `regent street`, so the bare-name rule above — which answers
-  // only when exactly one street fits — found two and gave up, and the shop
-  // told a passenger standing on a main Georgetown shopping street that it
-  // had never heard of it. 82 names out of 950.
-  //
-  // NOT the Brickdam rule, and the difference is the whole of it. Brickdam
-  // runs through Bourda and Werk-en-Rust: the chauffeur is told "Brickdam"
-  // either way, so the ward question buys nothing and is not asked. Regent
-  // Road and Regent Street are two different streets, and the chauffeur
-  // cannot be sent to "Regent". So this one IS asked, even when the fare is
-  // identical — the question is answerable in one tap and it is the only
-  // thing standing between the passenger and a car at the right kerb.
-  //
-  // When the fare does not move the price goes out WITH the question rather
-  // than after it, which is the exchange this module exists to save.
-  if (bareFits.length > 1) {
-    const answer: End & { kind: 'whichStreet' } = {
-      kind: 'whichStreet',
-      said: words,
-      streets: bareFits,
-    };
-    const kinds = buildingKind(words);
-    if (kinds.length >= BUILDINGS_TO_BE_A_KIND) {
-      // A fare is NOT quoted here even when every street costs the same. If
-      // they meant Bourda Market rather than Market Street the figure is
-      // wrong, and a figure given before the place is known is the fault
-      // this whole module exists to stop.
-      answer.buildings = kinds.slice(0, 3);
-      return answer;
-    }
-    const same = onlyOneFare(bareFits.flatMap((key) => everyWardForStreet(key)));
-    if (same) answer.place = same;
-    return answer;
-  }
+  const asABareName = outOfTheStreetBook(bareFits, words, words);
+  if (asABareName) return asABareName;
 
   const whole = settleOne(words);
   if (whole) return { kind: 'settled', said: words, place: whole };
@@ -675,9 +646,15 @@ function aStreetTheTariffMisread(words: string, answered: string): boolean {
   // First of all the tests, because it is the cheapest gate and because the
   // geography below needs the wards it finds.
   const typed = streetKey(words);
-  const exact = typed !== '' && streetAsFiled(words) === typed;
+  const filed = streetAsFiled(words);
+  const exact = typed !== '' && filed === typed;
   const keys = streetsFromBareName(words);
   if (keys.length === 0 && exact) keys.push(typed);
+  // Or the street-type word is the wrong one. `spring view street` is
+  // `spring view avenue` with the commonest road word in Guyana on the end of
+  // it, and without this line the whole rule above is lost to a one-word slip
+  // — $16,500 of it on that name alone.
+  if (keys.length === 0) keys.push(...aStreetUnderAnotherWord(words, filed));
   if (keys.length === 0) return false;
 
   const wards = [...new Set(keys.flatMap((key) => everyWardForStreet(key)))];
@@ -813,6 +790,167 @@ function onlyOneFare(places: string[]): string | null {
  */
 function looksLikeAStreet(words: string): boolean {
   return streetKey(words) !== '';
+}
+
+/**
+ * A bare street name, answered OUT OF THE STREET BOOK AND NOTHING ELSE.
+ *
+ * `fits` are the keys the book holds of that name, `said` is what the
+ * passenger wrote and is read straight back to them, and `named` is the bare
+ * name itself — the two differ when this is reached through the wrong-word
+ * rule, where `said` is "market avenue" and `named` is "market".
+ *
+ * ONE street of that name:
+ *
+ *   One ward, and that is the answer. More than one, and the question is
+ *   asked only if it can move the money — Brickdam runs through Bourda and
+ *   Werk-en-Rust, both $500, and the chauffeur is told "Brickdam" either way,
+ *   so that question buys nothing. Too many wards to offer at all, but one
+ *   fare among them, and there is still nothing to ask: Hadfield Street
+ *   stands in seven Georgetown wards and every one is $500.
+ *
+ * MORE THAN ONE street of that name — reported as "regent, main, 10th reach
+ * nothing", because the rule used to answer only when exactly one fitted, and
+ * the book holds `regent road` AND `regent street`. 82 names out of 950, and
+ * the shop was telling a passenger standing on a main Georgetown shopping
+ * street that it had never heard of it.
+ *
+ *   NOT the Brickdam rule, and the difference is the whole of it. Regent Road
+ *   and Regent Street are two DIFFERENT streets and the chauffeur cannot be
+ *   sent to "Regent", so this question IS asked even when the fare is
+ *   identical. And when the fare cannot move, the price goes out WITH the
+ *   question instead of in the message after it, which is the exchange this
+ *   module exists to save.
+ *
+ *   Unless the word names a kind of building, where NO fare is quoted even
+ *   though every street of that name costs the same: if they meant Bourda
+ *   Market rather than Market Street the figure is wrong, and a figure given
+ *   before the place is known is the fault this module was written to stop.
+ */
+function outOfTheStreetBook(fits: string[], said: string, named: string): End | null {
+  const only = fits.length === 1 ? fits[0]! : null;
+  if (only) {
+    const wards = areasForStreet(only);
+    if (wards.length === 1) return { kind: 'settled', said, place: wards[0]!.place };
+    if (wards.length > 1) {
+      const same = onlyOneFare(wards.map((w) => w.place));
+      if (same) return { kind: 'settled', said, place: same };
+      return { kind: 'which', said, places: wards.slice(0, 3).map((w) => w.place) };
+    }
+    const sameWide = onlyOneFare(everyWardForStreet(only));
+    if (sameWide) return { kind: 'settled', said, place: sameWide };
+    return { kind: 'everywhere', said };
+  }
+
+  if (fits.length > 1) {
+    const answer: End & { kind: 'whichStreet' } = { kind: 'whichStreet', said, streets: fits };
+    const kinds = buildingKind(named);
+    if (kinds.length >= BUILDINGS_TO_BE_A_KIND) {
+      answer.buildings = kinds.slice(0, 3);
+      return answer;
+    }
+    const same = onlyOneFare(fits.flatMap((key) => everyWardForStreet(key)));
+    if (same) answer.place = same;
+    return answer;
+  }
+
+  return null;
+}
+
+/**
+ * The street a passenger named with the WRONG street-type word.
+ *
+ * Reported: "do the spring view one". `spring view avenue` was priced as
+ * Spring Garden on the Corentyne, $17,000 against $500, and the rule above
+ * fixed it — but only for somebody who writes "avenue". The book holds one
+ * row, `spring view avenue,Festival City`, and MOST ROADS IN GUYANA ARE
+ * STREETS, so "Spring View Street" is the phrase that comes to hand. It
+ * reached nothing at all, the override never fired, and the whole $16,500 fix
+ * was lost to a one-word slip.
+ *
+ * ONLY WHEN THE BOOK CANNOT PLACE THE PHRASE AS WRITTEN. The street book has
+ * a near matcher of its own, and where that finds something, reaching past it
+ * would be two matchers guessing at once:
+ *
+ *     victory street     the book finds `victor street`       LEFT ALONE
+ *     waterlily street   the book finds `watterlily street`   LEFT ALONE
+ *     hibuscus street    the book finds `hibiscus street`     LEFT ALONE
+ *     jasmaine street    the book finds `jasmine street`      LEFT ALONE
+ *     spring view street the book finds NOTHING               the bare name
+ *
+ * Those four matter because the naive rule — drop the word, use the bare name
+ * — gets every one of them WRONG. `victory street` is Victor Street in
+ * Georgetown at $500; the bare `victory` is Victory Valley in Linden at
+ * $10,800.
+ *
+ * BUT THEY ARE NOT KEPT BY THE GUARD IN THIS FUNCTION, and saying they were
+ * would be taking credit for somebody else's line. The resolver returns on
+ * `filed` BEFORE it ever calls this, so all four are already answered by the
+ * time the wrong-word rule is reached. What the guard here covers is the
+ * OVERRIDE path, where the tariff answered and the book near-matched the
+ * phrase to a different key — and exactly 5 phrases reach it that way:
+ *
+ *     bel air court       tariff Bel Air     book `belvoir court`
+ *     diamond new dam     tariff Diamond     book `diamond sea dam`
+ *     diamond sea scheme  tariff Diamond     book `diamond new scheme`
+ *     meadow bank drive   tariff Meadow Bank book `meadow brook drive`
+ *     meadow brook road   tariff Meadow Bank book `meadow bank road`
+ *
+ * ALL FIVE ANSWER THE SAME WITH THE GUARD AND WITHOUT IT, because the
+ * geography test catches every one of them anyway: Bel Air and Lamaha
+ * Gardens, Diamond and Great Diamond, Meadow Bank and Meadow Brook are each
+ * a kilometre or two apart and well inside the gap. So the guard changes no
+ * answer with today's books and no test can be written that fails without it.
+ *
+ * It stays because that coincidence is about where those villages happen to
+ * be and not about this rule. The rule is that the street book's own opinion
+ * wins, and a line that states the rule is worth more than one more village
+ * moving house away from the gap.
+ *
+ * MEASURED over every bare name in the book against street, road, avenue,
+ * lane and drive — 3,878 phrases, of which 3,688 change:
+ *
+ *     settled -> settled, the fare moves                   60
+ *     settled -> asked which ward                          20
+ *     "never heard of it" -> settled                    2,962
+ *     "never heard of it" -> asked which ward              327
+ *     "never heard of it" -> asked which street           283
+ *     "never heard of it" -> runs everywhere                36
+ *     ---------------------------------------------------------
+ *     settled on a place the street book does not name       0
+ *     went backwards to "never heard of it"                  0
+ *
+ * The 60 are the families the rule above already corrects, reached through
+ * the other word: `spring view` $16,500, `john smith` $12,100, `south first`
+ * $11,700 up to Rose Hall, `high palm` $11,500, `canjie pheasant` $10,400,
+ * `d'andrade` $9,500, `de souza` $3,000. The 20 stop answering and start
+ * asking, which is the honest move — `fort ordinance`, `pattenson main`,
+ * `second bridge`, `south essequibo`, `train line`.
+ *
+ * The 3,608 that stop being unknown are the larger half and the reason this
+ * is worth doing. The shop was telling somebody who named a real street, and
+ * chose the ordinary word for it, that it had never heard of the place. That
+ * is the complaint this whole module was opened on.
+ */
+function aStreetUnderAnotherWord(words: string, filed: string | null): string[] {
+  // `filed` comes from the caller, which has already asked. Both callers
+  // reach here knowing it, and asking again cost real time: `streetAsFiled`
+  // and `areasForStreet` each run the book's near matcher over 1,183 names,
+  // and this function was running both of them a second and third time on
+  // every street-shaped phrase that failed. The 2,147-name sweep went from
+  // seconds to over ten minutes before that was noticed.
+  //
+  // ONE of them is also enough, which is why only `filed` is passed:
+  // `areasForStreet` resolves its key through the very same
+  // `nearestKnownStreet`, so a street the book can place at all has a filed
+  // name, and asking both was asking the same question twice.
+  //
+  // The book having an opinion AT ALL — including its own near match — is
+  // the whole test. Where it has one, this rule does not get to argue.
+  if (filed !== null) return [];
+  const bare = withoutItsStreetWord(words);
+  if (bare === '') return [];
+  return streetsFromBareName(bare);
 }
 
 /**

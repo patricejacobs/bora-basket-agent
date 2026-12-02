@@ -31,6 +31,63 @@ import { findZone, plain } from './zones.ts';
  * Returns '' when nothing useful is left — a bare lot number, a landmark
  * with no street in it — and nothing is remembered for those.
  */
+/**
+ * The words that say a name is a road rather than a building or a village.
+ *
+ * One copy, because two copies of a list like this drift and the drift is
+ * invisible: the resolver asks whether a phrase ends in one of these words,
+ * and a shorter list there would refuse to help with exactly the names this
+ * one lets in.
+ */
+const STREET_TYPE_WORDS = [
+  'street', 'road', 'avenue', 'lane', 'dam', 'scheme', 'highway', 'drive',
+  'place', 'way', 'circle', 'crescent', 'boulevard', 'alley', 'walk',
+  'square', 'field', 'close', 'terrace', 'oval', 'court',
+];
+
+const A_ROAD_SAYS_SO = new RegExp('\\b(' + STREET_TYPE_WORDS.join('|') + ')\\b');
+
+const IS_A_STREET_TYPE_WORD = new Set<string>(STREET_TYPE_WORDS);
+
+/**
+ * Whether a single word is one of them.
+ *
+ * Exported because the street book's bare-name lookup needs exactly this
+ * test, and had its own copy of the list. The comment there said "the same
+ * vocabulary streetKey tests for, because a rule about what names a street is
+ * not a rule to have two of" — and it WAS the second copy, six words out of
+ * date the moment square, field, close, terrace, oval and court were added.
+ * 29 streets were in the book and unreachable by their bare name because of
+ * it: `belvoir court` was filed and `belvoir` found nothing.
+ */
+export function isStreetTypeWord(word: string): boolean {
+  return IS_A_STREET_TYPE_WORD.has(word.trim().toLowerCase());
+}
+
+/**
+ * The same name with its street-type word taken off, or '' when the name does
+ * not end in one.
+ *
+ * For when somebody gives a street the WRONG one of those words. The book
+ * holds `spring view avenue`; a passenger writes "Spring View Street",
+ * because most roads in Guyana are streets and that is the word that comes to
+ * hand. With the word off the end, `spring view` is a name the book knows.
+ *
+ * Normalised through `streetKey` first, so `spring view ave` and
+ * `Spring View Avenue.` both arrive here as the same thing.
+ */
+export function withoutItsStreetWord(written: string): string {
+  const said = streetKey(written);
+  if (said === '') return '';
+  const words = said.split(' ');
+  const last = words[words.length - 1] ?? '';
+  if (!IS_A_STREET_TYPE_WORD.has(last)) return '';
+  const bare = words.slice(0, -1).join(' ');
+  // Four letters is the floor `streetKey` uses, for the same reason: a name
+  // shorter than that will never be written the same way twice.
+  return bare.length < 4 ? '' : bare;
+}
+
 export function streetKey(written: string, place = ''): string {
   let said = String(written ?? '')
     .toLowerCase()
@@ -100,11 +157,7 @@ export function streetKey(written: string, place = ''): string {
   // has its word and is still refused below, because the tariff prices a
   // village by that name and the village keeps it.
   if (said.length < 4) return '';
-  if (
-    !/\b(street|road|avenue|lane|dam|scheme|highway|drive|place|way|circle|crescent|boulevard|alley|walk|square|field|close|terrace|oval|court)\b/.test(
-      said,
-    )
-  ) {
+  if (!A_ROAD_SAYS_SO.test(said)) {
     return '';
   }
   // A village the tariff already knows is not a street worth remembering —

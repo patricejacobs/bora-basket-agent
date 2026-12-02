@@ -4945,6 +4945,13 @@ section('Reading both ends out of what a passenger wrote');
         '1st street grove,Craig,1.56',
         // A whole name typed on its own, 92 km from the street of that name.
         'linden drive,Enterprise,0.42',
+        // And these for the WRONG STREET-TYPE WORD below. The book files
+        // Spring View as an AVENUE and nothing else, so `spring view street`
+        // has to reach it through the bare name or not at all.
+        'victor street,Georgetown,0.35',
+        'victory drive,Lamaha Gardens,0.34',
+        'belvoir court,New Haven,0.05',
+        'crabwood street,MacKenzie,0.63',
       ].join(String.fromCharCode(10)) + String.fromCharCode(10),
       'utf8',
     );
@@ -5227,6 +5234,104 @@ section('Reading both ends out of what a passenger wrote');
     check('a whole name typed on its own is the place, not a street of that name',
       (resolveEnd('linden') as { place?: string })?.place === 'Linden',
       JSON.stringify(resolveEnd('linden')));
+
+    /* --- the wrong street-type word --------------------------------- */
+
+    // Reported: "do the spring view one". The fix above was real — Spring
+    // View Avenue is a residential way at 6.78534N 58.12844W, 0.22 km from
+    // the Festival City marker, and the only Spring Garden on the map is the
+    // hamlet `No. 75 or Spring Garden` at 5.91435N 57.14796W, 145.5 km away
+    // down the Corentyne. $17,000 against $500.
+    //
+    // BUT IT ONLY WORKED FOR SOMEBODY WHO WRITES "AVENUE". The book holds
+    // one row for that street and MOST ROADS IN GUYANA ARE STREETS, so
+    // "Spring View Street" is the phrase that comes to hand — and it reached
+    // nothing at all, the override never fired, and the whole $16,500 was
+    // lost to a one-word slip.
+    check('the street-type word the book filed still works',
+      (resolveEnd('spring view avenue') as { place?: string })?.place === 'Festival City',
+      JSON.stringify(resolveEnd('spring view avenue')));
+    check('and so does the wrong one, which is the word most people reach for',
+      (resolveEnd('spring view street') as { place?: string })?.place === 'Festival City',
+      JSON.stringify(resolveEnd('spring view street')));
+    check('whichever wrong one they reach for',
+      (resolveEnd('spring view road') as { place?: string })?.place === 'Festival City' &&
+        (resolveEnd('spring view lane') as { place?: string })?.place === 'Festival City',
+      JSON.stringify(resolveEnd('spring view road')));
+
+    // ONLY WHEN THE BOOK CANNOT PLACE THE PHRASE AS WRITTEN. The street book
+    // has a near matcher of its own: `victory street` is Victor Street in
+    // Georgetown at $500. The naive version of this rule — drop the word,
+    // use the bare name — would reach `victory drive` and answer Victory
+    // Valley in Linden at $10,800.
+    //
+    // What keeps it is the resolver returning on `filed` BEFORE the
+    // wrong-word rule is reached, not the guard inside that rule. The guard
+    // covers the override path instead, where 5 phrases reach it and all 5
+    // answer the same either way because the geography test catches them —
+    // so no check here can fail without it, and the comment on
+    // `aStreetUnderAnotherWord` says so rather than implying this one proves
+    // it. This check does prove the ORDER, which is what protects the four.
+    check('a word the street book can place itself is left to the street book',
+      (resolveEnd('victory street') as { place?: string })?.place === 'Georgetown',
+      JSON.stringify(resolveEnd('victory street')));
+
+    // OUT OF THE STREET BOOK ALONE, which is the other half of the care.
+    // Resolving the bare name through the whole resolver hands it back to
+    // the TARIFF, and the tariff answers a bare village name — measured, it
+    // turned 174 honest "I don't know"s into confident village fares.
+    // `crabwood street` is in MacKenzie; Crabwood Creek is a village at the
+    // far end of the Corentyne, $7,100 dearer. Somebody who wrote a
+    // street-type word asked about a STREET.
+    check('the bare name is read out of the street book, not off the tariff',
+      (resolveEnd('crabwood road') as { place?: string })?.place === 'MacKenzie',
+      JSON.stringify(resolveEnd('crabwood road')));
+
+    // And the bare name has to be a street THE BOOK HOLDS. Diamond is a
+    // village and `diamond street` is not in the book, so it stays an
+    // honest unknown rather than being priced as the village.
+    check('a street-shaped phrase with no street behind it is still unknown',
+      resolveEnd('diamond street')?.kind === 'unknown',
+      JSON.stringify(resolveEnd('diamond street')));
+
+    // The larger half: 3,486 phrases that said "never heard of it" for a
+    // street the book holds under another word. `belvoir court` is in New
+    // Haven, and until now "Belvoir Street" reached nothing.
+    check('a street the book holds under another word is no longer unknown',
+      (resolveEnd('belvoir street') as { place?: string })?.place === 'New Haven',
+      JSON.stringify(resolveEnd('belvoir street')));
+
+    // The camp street fault is deliberately NOT checked here. `camp street
+    // prison` is a LANDMARK and this block has replaced the landmark book
+    // with a fixture, so a check here would fail for the fixture's reason and
+    // not for the rule's. It is checked against the real books further down,
+    // where it belongs. What this rule could have broken is covered above by
+    // `diamond street`, which must stay unknown rather than be taken apart.
+
+    // ONE COPY OF THE WORD LIST, and finding this is what the check above
+    // cost. `belvoir court` was in the book and `belvoir` reached nothing,
+    // because the street book's bare-name lookup carried its OWN list of
+    // street-type words — under a comment saying "a rule about what names a
+    // street is not a rule to have two of" — and it was six words out of
+    // date from the moment square, field, close, terrace, oval and court
+    // were added. 29 streets were filed and unreachable by their bare name.
+    check('a street filed under one of the newer words is reachable bare',
+      repo.streetsFromBareName('belvoir').length === 1,
+      JSON.stringify(repo.streetsFromBareName('belvoir')));
+
+    const { withoutItsStreetWord: barely } = await import('./street-memory.ts');
+    check('the word comes off the end of a name',
+      barely('spring view street') === 'spring view', barely('spring view street'));
+    check('however the passenger shortened it',
+      barely('Spring View Ave.') === 'spring view', barely('Spring View Ave.'));
+    check('and a name with no street-type word keeps nothing back',
+      barely('kitty') === '' && barely('brickdam') === '',
+      barely('kitty') + '/' + barely('brickdam'));
+    // Four letters is the floor and `ross` is four, so it passes — the one
+    // that must not is shorter than that.
+    check('nor is a name left too short to be written twice the same way',
+      barely('rio street') === '' && barely('ross street') === 'ross',
+      barely('rio street') + '/' + barely('ross street'));
 
     // Bare `main` is deliberately NOT checked here. It would need a
     // `main street` row in the fixture, the real book holds that street in
