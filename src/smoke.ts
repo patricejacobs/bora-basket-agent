@@ -2292,6 +2292,68 @@ section('Location pins');
   const note = locationNote({ latitude: 6.80714, longitude: -58.15536, label: 'Stabroek Market' });
   check('the note says the pin is already saved', note.includes('saved as the delivery point'));
   check('the note forbids reading the numbers out', note.includes('never read the coordinates out'));
+
+  /* --- and it says WHERE the pin is ---------------------------------- */
+
+  // Reported, watching a real conversation: "is there any possibility that
+  // when a client select a location that agent gives a confirmation of the
+  // location?" It could not. The note told the model to "name the area or
+  // the label if you have one" and then handed it nothing but two numbers,
+  // and no model turns 6.802184, -58.153888 into Wortmanville. So it said
+  // "Got it, the chauffeur will have that" and named nothing — which is the
+  // one thing this shop is not supposed to do with something a customer has
+  // just told it.
+  //
+  // The base knew all along. `nearestPlace` puts that very pin 0.17 km from
+  // Wortmanville; it was simply never passed on.
+  const placedNote = locationNote(
+    { latitude: 6.802184, longitude: -58.153888, label: '' },
+    { state: 'unchecked' },
+    { place: 'Wortmanville', km: 0.17 },
+  );
+  check('the note names the area the base puts the pin in',
+    placedNote.includes('WORTMANVILLE'), placedNote);
+  check('and still forbids the numbers', placedNote.includes('never read the coordinates out'));
+
+  // AND REFUSES TO NAME ONE IT CANNOT PLACE. `nearestPlace` returns the
+  // nearest priced village however far away it is, so the caller holds it to
+  // the shop's own pin tolerance before the customer is told an area as a
+  // fact. A pin in the ocean must not be confirmed as anywhere.
+  const unplacedNote = locationNote(
+    { latitude: 7.4, longitude: -58.6, label: '' },
+    { state: 'unchecked' },
+    null,
+  );
+  check('a pin the base cannot place is not given an area',
+    unplacedNote.includes('do NOT name one'), unplacedNote);
+  check('and that note forbids the numbers too',
+    unplacedNote.includes('never read the coordinates out'));
+
+  // The half that proves the wiring: the base really can place that pin.
+  const { nearestPlace: whereIs } = await import('./place-coords.ts');
+  const found = whereIs({ latitude: 6.802184, longitude: -58.153888 });
+  check('and the base can place the pin from the transcript',
+    found?.place === 'Wortmanville' && found.km < 1, JSON.stringify(found));
+
+  // THROUGH THE REAL PATH, because the two checks above pass `placed` in by
+  // hand and would go on passing if nothing ever passed it. Reverting the one
+  // line in `recordLocationPin` left all of them green, which is exactly the
+  // way a test proves nothing.
+  const { recordLocationPin: pinArrives } = await import('./conversation.ts');
+  const wired = pinArrives('5920000777', {
+    latitude: 6.802184,
+    longitude: -58.153888,
+    label: '',
+  });
+  check('and a pin arriving really does carry its area into the note',
+    wired.includes('WORTMANVILLE'), wired);
+
+  // And a pin out at sea carries no area through the same path. It takes the
+  // OUT-OF-AREA branch, which is a different note and has never named an
+  // area — the point here is only that nothing invents one for it.
+  const atSea = pinArrives('5920000778', { latitude: 7.4, longitude: -58.6, label: '' });
+  check('while a pin far outside the area is given no area at all',
+    !/PLACES THIS PIN IN/.test(atSea) && atSea.includes('outside the'), atSea);
   check('the note asks for doorstep detail', note.includes('save_customer_details'));
 
   /* --- a pin arriving over the webhook --- */
@@ -5332,6 +5394,45 @@ section('Reading both ends out of what a passenger wrote');
     check('nor is a name left too short to be written twice the same way',
       barely('rio street') === '' && barely('ross street') === 'ross',
       barely('rio street') + '/' + barely('ross street'));
+
+    /* --- the words people use to change their mind ------------------ */
+
+    // Found by driving the simulator, not by any test: "actually pick me up
+    // at spring view street instead" was answered "I don't know Spring View
+    // Street, I'm afraid". The street rule above was right all along — the
+    // sentence never got pared down to the street, so the book was asked
+    // about the whole phrase.
+    //
+    // A VILLAGE SURVIVED ALL OF THESE AND A STREET DID NOT, which is why it
+    // went unnoticed: the tariff matcher tolerates leftover words, so
+    // `actually kitty` finds Kitty with `actually` still attached. The street
+    // book does not, so `actually spring view street` is a street-shaped
+    // phrase the book has never heard of. Across every street in the book
+    // against seven ways of saying it, 129 of 2,800 were read before this
+    // and 2,800 of 2,800 after.
+    for (const said of [
+      'actually spring view street',
+      'spring view street instead',
+      'make it spring view street',
+      'no wait spring view street',
+      'i meant spring view street',
+      'sorry spring view street',
+      'actually pick me up at spring view street instead',
+    ]) {
+      // Through `resolveEnds`, which is the path a real message takes: the
+      // paring lives there, and `resolveEnd` is handed a phrase already
+      // stripped. Testing the singular would have proved nothing at all.
+      const got = resolveEnds(said).from as { place?: string } | null;
+      check(`"${said}" still reaches the street`,
+        got?.place === 'Festival City', JSON.stringify(resolveEnds(said).from));
+    }
+
+    // And the correction words are not allowed to eat a place that happens
+    // to start or end with one. Measured against every name in all three
+    // books before they were added: no collisions at all.
+    check('a village is still itself when it is all that was typed',
+      (resolveEnds('kitty').from as { place?: string })?.place === 'Kitty',
+      JSON.stringify(resolveEnds('kitty').from));
 
     // Bare `main` is deliberately NOT checked here. It would need a
     // `main street` row in the fixture, the real book holds that street in

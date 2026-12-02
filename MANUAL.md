@@ -7539,6 +7539,88 @@ not this module's to guess** — so they are measured, costed and written down
 rather than quietly answered. Adding the `No. N or Name` forms as aliases of
 their Corentyne entries would close most of the list in one pass.
 
+#### Two things that only showed up when somebody drove it
+
+Both of these were found in one sitting at the simulator, after a run of
+commits that every test agreed with. Neither was visible from the suite,
+because the suite was asking the base questions in the base's own language.
+
+**The words people use to change their mind.** Typed into a real
+conversation: *"actually pick me up at spring view street instead"*. The
+answer came back *"I don't know Spring View Street, I'm afraid — it's not one
+the base has"* — about a street the commit before had just made reachable.
+
+The street rule was right. The sentence never got pared down to the street,
+so the book was asked about the whole phrase. `pare` knows a long list of
+things people write before a place — *i need a taxi from*, *pick me up at*,
+*im at* — and knew none of the words people use when they correct
+themselves.
+
+**A village survived all of them and a street did not**, which is why it had
+never been noticed. The tariff matcher tolerates leftover words, so
+`actually kitty` finds Kitty with *actually* still attached. The street book
+does not, so `actually spring view street` is a street-shaped phrase the book
+has never heard of. Making streets reachable is what made this matter:
+
+```
+                                  BEFORE            AFTER
+read as a street        129 of 2,800  (4.6%)   2,800 of 2,800  (100%)
+read as a village     2,994 of 3,003 (99.7%)   3,003 of 3,003  (100%)
+```
+
+Seven phrasings against every street in the book. The added words are
+*actually, make it, lets make it, no wait, wait no, scratch that, sorry, i
+meant, i mean* in front, and *instead, rather, for now* behind. Checked
+against all 429 priced places, 1,183 streets and 1,186 landmarks first:
+**no name in any book begins or ends with any of them**, so nothing can be
+eaten by the strip.
+
+`change it to spring view street` is left as it is, and it is not a bug: the
+connective rule reads ` to ` and makes it a destination, which is what the
+words say.
+
+#### A pin the shop could place, and would not say
+
+Reported, watching that same conversation: *"is there any possibility that
+when a client select a location that agent gives a confirmation of the
+location?"*
+
+It could not. The note the model receives for a location pin said:
+
+> Confirm it warmly in words — name the area or the label **if you have one**,
+> never read the coordinates out.
+
+— and then handed it nothing but two numbers. No model turns
+`6.802184, -58.153888` into Wortmanville. So it said *"Got it — the chauffeur
+will have that"* and named nothing, which is the one thing this shop is not
+supposed to do with something a customer has just told it.
+
+**The base knew all along.** `nearestPlace` puts that very pin 0.17 km from
+Wortmanville, and `conversation.ts` was already calling it a few hundred
+lines further down for the taxi path. It was simply never passed into the
+note. One argument, and the live answer becomes:
+
+> Thanks for the pin. I have that landing in **Wortmanville**; does that sound
+> right for where it should go?
+
+It is held to the shop's own `pinToleranceKm` — the same 8 km `priceableEnd`
+uses to decide a pin *is* somewhere — because `nearestPlace` returns the
+nearest priced village however far away it is, and a pin out at sea must not
+be confirmed as anywhere. When it cannot be placed the note now says so and
+tells the model **not** to name an area, rather than inviting it to invent
+one.
+
+`location.ts` imports nothing, and `config.ts` imports `location.ts`, so the
+place is passed in by the caller rather than looked up there — importing
+`place-coords` into it would close the loop
+`location -> place-coords -> zones -> config -> location`.
+
+**The test for this passed before the fix existed**, which is worth recording
+next to it. The first two checks called `locationNote` with the place passed
+in by hand, so they proved the note could render it and nothing more —
+reverting the one line that actually passes it left them green. The check
+that matters goes through `recordLocationPin`, the path a real pin takes.
+
 #### And bare `ballfield` is a judgement, not a measurement
 
 In Guyana a ball field is a playing field, and the map holds plenty of them:

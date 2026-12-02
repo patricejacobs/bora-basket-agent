@@ -118,6 +118,18 @@ import type { IncomingMessage, OutboundMessage } from './channels/types.ts';
  */
 const SAME_SPOT_KM = 0.15;
 
+/**
+ * How near a pin has to be to a priced place before the shop will NAME that
+ * place back to the customer.
+ *
+ * The shop's own pin tolerance, which is what `priceableEnd` already uses to
+ * decide a pin IS somewhere. Naming an area is a smaller claim than pricing
+ * from it, so a looser figure would be defensible — but two numbers for one
+ * question is how they drift apart, and the customer is about to be told the
+ * area as a fact.
+ */
+const NAME_THE_AREA_KM = config.store.pinToleranceKm;
+
 export function recordLocationPin(phone: string, pin: LocationPin): string {
   const saved = repo.saveLocationPin(phone, pin);
   // Saved either way, even when it falls outside the delivery area: it is still
@@ -129,7 +141,22 @@ export function recordLocationPin(phone: string, pin: LocationPin): string {
   console.log(
     `[location] ${phone} pinned ${formatCoordinates(saved)}${saved.label ? ` (${saved.label})` : ''}${how}`,
   );
-  return locationNote(saved, range);
+  // WHERE THE PIN IS, so the note can say it.
+  //
+  // Reported, watching a real conversation: "is there any possibility that
+  // when a client select a location that agent gives a confirmation of the
+  // location?" It could not. The note told the model to "name the area or
+  // the label if you have one" and then handed it nothing but two numbers —
+  // and a model cannot turn 6.802184, -58.153888 into Wortmanville. So it
+  // said "Got it, the chauffeur will have that" and named nothing, which is
+  // the one thing this shop is not supposed to do with something a customer
+  // has just told it.
+  //
+  // The base knew all along: `nearestPlace` puts that pin 0.17 km from
+  // Wortmanville. It was simply never passed on.
+  const near = nearestPlace({ latitude: saved.latitude, longitude: saved.longitude });
+  const placed = near && near.km <= NAME_THE_AREA_KM ? near : null;
+  return locationNote(saved, range, placed);
 }
 
 /**

@@ -133,6 +133,20 @@ const LEADING = [
   'a taxi', 'a car', 'a cab', 'taxi', 'car', 'cab', 'ride',
   'pick me up', 'pick me', 'collect me', 'come for me', 'come get me',
   'i am', "i'm", 'im', 'am',
+  // CHANGING THEIR MIND, which is when the base most needs to follow and is
+  // exactly where it was deafest. Found by driving the simulator rather than
+  // by any test: "actually pick me up at spring view street instead" was
+  // answered "I don't know Spring View Street, I'm afraid".
+  //
+  // A VILLAGE survived all of these already and a STREET did not, which is
+  // why nobody had noticed. The tariff matcher tolerates leftover words, so
+  // `actually kitty` finds Kitty with `actually` still attached; the street
+  // book does not, so `actually spring view street` is a street-shaped
+  // phrase the book has never heard of and the answer is "never heard of
+  // it". Making streets reachable over the last few commits is what made
+  // this worth fixing.
+  'actually', 'make it', 'lets make it', "let's make it", 'no wait', 'wait no',
+  'scratch that', 'sorry', 'i meant', 'i mean',
   'standing', 'waiting', 'located', 'currently',
   // `to` leads here because the connective split can leave one behind:
   // "i need to book a taxi to kitty" splits at the LAST ` to `, and what is
@@ -165,6 +179,8 @@ const NOT_A_PLACE = new Set([
 const TRAILING = [
   'please', 'pls', 'thanks', 'thank you', 'now', 'asap', 'right now',
   'to go', 'going', 'quick', 'quickly', 'urgent', 'urgently',
+  // The other half of changing their mind: "spring view street instead".
+  'instead', 'rather', 'for now',
 ];
 
 /**

@@ -239,6 +239,7 @@ export function describePin(pin: LocationPin, range: RangeCheck = { state: 'unch
 export function locationNote(
   pin: LocationPin,
   range: RangeCheck = { state: 'unchecked' },
+  placed: { place: string; km: number } | null = null,
 ): string {
   const where = pin.label ? ` WhatsApp labels it: ${pin.label}.` : '';
 
@@ -259,7 +260,13 @@ export function locationNote(
     range.state === 'inside'
       ? `It is ${formatDistance(range.distanceKm)} from the shop, inside the delivery area.`
       : '',
-    'Confirm it warmly in words — name the area or the label if you have one, never read the coordinates out.',
+    placed
+      ? `THE BASE PLACES THIS PIN IN ${placed.place.toUpperCase()}. Say that area back to them` +
+        ' in words — never read the coordinates out — so a pin dropped on the wrong side of' +
+        ' the road is caught now rather than by the delivery associate at the door.'
+      : 'Confirm it warmly in words. The base could not place it in any area it knows, so do' +
+        ' NOT name one — say the pin is saved, leave the area out, and never read the' +
+        ' coordinates out.',
     "Then ask for the detail a delivery associate still needs at the door: the house or gate, a flat or floor, and anything that makes it easier to spot. Save that with save_customer_details as the address.]",
   ]
     .filter(Boolean)
