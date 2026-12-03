@@ -185,3 +185,79 @@ export function streetKey(written: string, place = ''): string {
 
 /** Everything the base would need to say about a remembered street. */
 export type StreetGuess = { place: string; seen: number };
+
+/**
+ * The phrases inside a written address that might BE the street.
+ *
+ * Measured against the live message log and then against the whole book: the
+ * lookup handled a number in front and NOTHING AFTER THE STREET NAME, which
+ * is how everybody in Georgetown writes an address.
+ *
+ *     bare street name          1155 of 1183   98%
+ *     house number in front     1151           97%
+ *     lot number in front       1151           97%
+ *     ward after it                 0            0%
+ *     number and ward               0            0%
+ *     number, ward, Georgetown      0            0%
+ *     a name in front               0            0%
+ *     and a note after              0            0%
+ *
+ * `nearestKnownStreet` matches on the LAST word — it looks for streets ending
+ * in the same word, which is what keeps "Regent Road" from becoming "Regent
+ * Street". So "45 Sheriff Street, Campbellville" asks the book for streets
+ * ending in "campbellville" and is told no. Every address a customer has
+ * actually typed into this base has that shape: "45 Sheriff Street,
+ * Campbellville, Georgetown", "Ramesh Singh, 12 Lamaha Street, Queenstown,
+ * blue gate", "Lot 20 Garnet Street, Kitty".
+ *
+ * So the caller is given the phrases to try, longest first, and the book's own
+ * spelling always gets the first attempt:
+ *
+ *   THE WHOLE THING, because the book may hold it exactly — the map writes
+ *   some streets with the ward attached, `Durban Street Lodge` among them,
+ *   and trimming first would lose the better answer.
+ *
+ *   THEN EACH COMMA CLAUSE, in order. A clause with no street-type word in it
+ *   costs nothing: `streetKey` refuses it, so "Ramesh Singh" and "blue gate"
+ *   fall away by themselves and the name in front stops mattering.
+ *
+ *   THEN THE CLAUSE WITH ITS TAIL DROPPED, one word at a time, down to the
+ *   last street-type word in it: "garnet street kitty" becomes "garnet
+ *   street". Longest first, so a street whose name continues past the word —
+ *   "street north" — is tried before the shorter name it contains.
+ *
+ * Nothing is dropped from the FRONT. "Spring View Street" would become "View
+ * Street", which is a different street in a different ward, and a wrong street
+ * confidently given is worse than none at all.
+ */
+export function streetPhrasesIn(written: string): string[] {
+  const whole = String(written ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!whole) return [];
+
+  const out: string[] = [];
+  // Eight is plenty for an address and keeps a rambling message from spraying
+  // lookups: the book is asked once per phrase.
+  const MOST = 8;
+  const add = (phrase: string): void => {
+    const trimmed = phrase.trim().replace(/^[,;:\-\s]+|[,;:\-\s]+$/g, '').trim();
+    if (!trimmed || out.includes(trimmed) || out.length >= MOST) return;
+    out.push(trimmed);
+  };
+
+  add(whole);
+  for (const clause of whole.split(',')) {
+    add(clause);
+    const words = clause.trim().split(' ').filter(Boolean);
+    let lastType = -1;
+    for (let i = 0; i < words.length; i += 1) {
+      if (isStreetTypeWord(words[i] ?? '')) lastType = i;
+    }
+    if (lastType < 0) continue;
+    for (let end = words.length - 1; end > lastType; end -= 1) {
+      add(words.slice(0, end).join(' '));
+    }
+  }
+  return out;
+}

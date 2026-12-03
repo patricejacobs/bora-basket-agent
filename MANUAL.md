@@ -198,6 +198,85 @@ drove there. A street *from the map* is a reading, and gets a lighter word:
 Same rule as prices, stock and times: the agent does not invent facts about
 the world, it reads them from the base.
 
+#### A written address, not just a street name
+
+**Measured from your own message log.** Across every message customers have
+sent this base, not one street failed for lack of map data — but every address
+they *wrote* failed to find its street:
+
+```
+45 Sheriff Street, Campbellville, Georgetown
+Ramesh Singh, 12 Lamaha Street, Queenstown, blue gate
+ok. Marcia Grant, 8 Vlissengen Road, Georgetown
+Lot 20 Garnet Street, Kitty
+```
+
+The lookup took the whole phrase and asked the book once. That works for
+`garnet street` and for `45 garnet street`, because a leading house or lot
+number is stripped — and it fails for all four above, because the book's near
+matcher matches on the **last word**. That is deliberate and worth keeping: it
+is what stops `Regent Road` becoming `Regent Street`. But it means
+`45 Sheriff Street, Campbellville` asked the book for streets ending in
+*campbellville*, and was told no.
+
+Over all 1,183 street names in the index, every shape with anything after the
+street name scored **nothing at all**:
+
+| How it was written | Before | After |
+|---|---|---|
+| bare street name | 1155 (98%) | 1155 |
+| house number in front | 1151 (97%) | 1151 |
+| lot number in front | 1151 (97%) | 1151 |
+| **ward after it** | **0** | 1155 (98%) |
+| **number and ward** | **0** | 1151 (97%) |
+| **number, ward, Georgetown** | **0** | 1151 (97%) |
+| **a name in front** | **0** | 1151 (97%) |
+| **and a note after** | **0** | 1151 (97%) |
+
+The fare was never wrong, because the tariff reads the *ward* out of those
+words by itself — Campbellville is a priced place. What was lost is the
+**street**, on precisely the addresses that carry a house number, which is the
+half a chauffeur needs to find the gate.
+
+**The lookup now tries the phrases an address can be made of**, and takes the
+first the book knows:
+
+- **The whole thing first**, because the book may hold it exactly. The map
+  writes some street names with a ward attached — OpenStreetMap has ten
+  buildings on `Durban Street Lodge` — and trimming first would answer with
+  the wrong street.
+- **Then each comma clause.** A clause with no street-type word costs nothing:
+  `streetKey` refuses it, so `Ramesh Singh` and `blue gate` fall away by
+  themselves, and a name in front stops mattering.
+- **Then the clause with its tail dropped**, one word at a time, down to the
+  last street-type word: `garnet street kitty` becomes `garnet street`.
+  Longest first, so a street whose name continues past the word is tried
+  before the shorter name inside it.
+
+**Nothing is dropped from the front.** `Spring View Street` would become
+`View Street` — a different street in a different ward, and a wrong street
+given confidently is worse than none.
+
+Eight phrases at most, so a rambling message cannot spray lookups.
+
+**And chat is still not an address.** The lookup is asked about every message
+the resolver passes it, and `place` is a street-type word, so `place order`
+and `yes place it cash to the driver` are the shapes to beat. They are in the
+suite, taken from the live log, along with `thats everything` and
+`can I pay by card when the driver comes`.
+
+**Two things this does not fix**, both found while measuring and both left
+alone deliberately:
+
+- `Brickdam` reaches nothing. The index holds it as `brickdam street`, and the
+  real street has no such word in its name — so the customer's spelling is the
+  correct one and the book's is not. That is a row to add, not a rule to
+  change: letting a bare name match a street would let every village and noun
+  match one.
+- `spring view street` finds nothing *in the map's half* of the book, which
+  holds `spring view avenue`. The resolver already handles that one layer up,
+  through `withoutItsStreetWord`, and answers Festival City.
+
 ### The streets the base has never been to
 
 The memory below only knows streets the base has delivered to, which on the

@@ -19140,6 +19140,116 @@ section('The map knows the streets the shop has not been to');
   check('a missing map file is an ordinary state',
     repo.loadStreetsFromMap('./data/there-is-no-such-file.csv') === 0);
 
+  /* --- a written address, not just a street name ----------------------- */
+
+  // Measured against the live message log and then against the whole book.
+  // The lookup took the whole phrase, and `nearestKnownStreet` matches on the
+  // LAST word — so "45 Regent Street, Bourda" asked the book for streets
+  // ending in "bourda" and was told no. Every address a customer has typed
+  // into this base has that shape:
+  //
+  //     45 Sheriff Street, Campbellville, Georgetown
+  //     Ramesh Singh, 12 Lamaha Street, Queenstown, blue gate
+  //     ok. Marcia Grant, 8 Vlissengen Road, Georgetown
+  //     Lot 20 Garnet Street, Kitty
+  //
+  // Over all 1,183 street names in the map: 0 of 1,183 for every shape with
+  // anything after the street name, against 98% for the bare name. After:
+  // 97-98% on all of them, and the two shapes that already worked unchanged.
+  for (const written of [
+    'Regent Street, Lacytown',
+    '45 Regent Street, Lacytown',
+    '45 Regent Street, Lacytown, Georgetown',
+    'Ramesh Singh, 12 Regent Street, Lacytown',
+    '12 Regent Street, Lacytown, blue gate',
+    'Lot 20 Regent Street, Lacytown',
+    // No commas at all, which is how plenty of people write it.
+    '45 regent street lacytown',
+  ]) {
+    check(`"${written}" finds its street`,
+      repo.areasForStreet(written).length > 0,
+      JSON.stringify(repo.areasForStreet(written)));
+  }
+
+  // AND IT STILL TELLS THE TWO APART. Trimming the tail must not blunt the
+  // thing the book is for: Regent Road and Regent Street are different roads
+  // in different wards, and the last word is what separates them.
+  repo.rememberStreetArea('Regent Road', 'Newtown');
+  check('a road and a street of one name stay apart',
+    repo.areasForStreet('45 Regent Road, Newtown')[0]?.place === 'Newtown',
+    JSON.stringify(repo.areasForStreet('45 Regent Road, Newtown')));
+  check('and the street is still the street',
+    repo.areasForStreet('45 Regent Street, Lacytown').some((a) => a.place === 'Lacytown'),
+    JSON.stringify(repo.areasForStreet('45 Regent Street, Lacytown')));
+
+  // THE BOOK'S OWN SPELLING GETS THE FIRST ATTEMPT. The map writes some
+  // street names with a ward attached — OpenStreetMap has ten buildings on
+  // `Durban Street Lodge` — and trimming before trying the whole phrase would
+  // answer with the wrong street.
+  //
+  // Planted through the MAP, which stores a name verbatim. The delivery
+  // writer cannot be used for this: `rememberStreetArea` passes the ward to
+  // `streetKey`, which strips it on purpose — "a village in a street's name
+  // is not the street's village" — so both rows would collapse into one key.
+  // I wrote this test the wrong way round first and the suite said so.
+  const wardInName = scratch('streets-ward-in-name.csv');
+  fs.writeFileSync(
+    wardInName,
+    [
+      'street,place,km_from_marker',
+      'smoke durban street lodge,Lodge,0.20',
+      'smoke durban street,Albouystown,0.40',
+    ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+    'utf8',
+  );
+  repo.loadStreetsFromMap(wardInName);
+  check('a street whose name carries its ward answers to that name',
+    repo.areasForStreet('smoke durban street lodge')[0]?.place === 'Lodge',
+    JSON.stringify(repo.areasForStreet('smoke durban street lodge')));
+  check('and the shorter street of that name is still itself',
+    repo.areasForStreet('smoke durban street')[0]?.place === 'Albouystown',
+    JSON.stringify(repo.areasForStreet('smoke durban street')));
+  check('while an address on it still finds it past the ward and the number',
+    repo.areasForStreet('45 smoke durban street, Albouystown, Georgetown').length > 0,
+    JSON.stringify(repo.areasForStreet('45 smoke durban street, Albouystown, Georgetown')));
+  fs.rmSync(wardInName, { force: true });
+
+  // AND CHAT IS NOT AN ADDRESS. The loosened lookup is asked about every
+  // message the resolver passes it, and `place` is a street-type word, so
+  // "place order" and "yes place it cash" are the shapes to beat. All taken
+  // from the live log.
+  for (const said of [
+    'yes place it cash to the driver',
+    'place order',
+    'yes that is me, place it',
+    'thats everything',
+    'add a dozen eggs and a loaf of white bread',
+    'can I pay by card when the driver comes',
+    'Cancel thses jibs',
+    '4',
+  ]) {
+    check(`"${said}" is not a street`, repo.areasForStreet(said).length === 0,
+      JSON.stringify(repo.areasForStreet(said)));
+  }
+
+  // The phrases it tries, and their order, which is the whole of the rule.
+  {
+    const { streetPhrasesIn } = await import('./street-memory.ts');
+    const tried = streetPhrasesIn('Ramesh Singh, 12 Lamaha Street, Queenstown, blue gate');
+    check('the whole phrase is tried first', tried[0]?.includes('Ramesh Singh') === true, JSON.stringify(tried));
+    check('each clause is offered', tried.includes('12 Lamaha Street'), JSON.stringify(tried));
+    check('and nothing is dropped from the front',
+      !tried.some((p) => /^lamaha street/i.test(p)), JSON.stringify(tried));
+    const tail = streetPhrasesIn('garnet street kitty');
+    check('the tail past the street word comes off', tail.includes('garnet street'),
+      JSON.stringify(tail));
+    check('longest first, so a longer name is tried before the one inside it',
+      tail.indexOf('garnet street kitty') < tail.indexOf('garnet street'), JSON.stringify(tail));
+    check('a clause with no street word in it yields nothing to try',
+      streetPhrasesIn('blue gate').every((p) => p === 'blue gate'),
+      JSON.stringify(streetPhrasesIn('blue gate')));
+  }
+
   /* --- a renamed village leaves residue, and the residue is a dead end -- */
 
   // `loadStreetsFromMap` only ADDS, which is right for a refreshed CSV and

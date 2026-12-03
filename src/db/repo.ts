@@ -6,7 +6,7 @@ import { searchCatalog, invalidateSearchIndex } from '../catalog/search.ts';
 import { parseOptionSpec, applySelection, summariseStored } from '../menu-options.ts';
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
 import { zoneFeeFor } from '../zones.ts';
-import { isStreetTypeWord, streetKey } from '../street-memory.ts';
+import { isStreetTypeWord, streetKey, streetPhrasesIn } from '../street-memory.ts';
 import { soundalike, distance, allowance, findZone } from '../zones.ts';
 import { inShoppingOrder } from '../categories.ts';
 import { pointsFor, rewardsIn, REWARD_POINTS, REWARD_VALUE } from '../rewards.ts';
@@ -4702,6 +4702,25 @@ function streetNameOnly(key: string): string {
  */
 const SHORTEST_TO_GUESS_AT = 6;
 
+/**
+ * The book's key for a written address, or null when it holds none.
+ *
+ * `streetPhrasesIn` says which phrases to try and in what order; this asks
+ * the book for each in turn and stops at the first it knows. Separate from
+ * `nearestKnownStreet`, which answers about ONE phrase and is also the
+ * street-memory writer's matcher — that one must keep taking a key and
+ * nothing else.
+ */
+function findKnownStreet(written: string): string | null {
+  for (const phrase of streetPhrasesIn(written)) {
+    const typed = streetKey(phrase);
+    if (!typed) continue;
+    const key = nearestKnownStreet(typed);
+    if (key) return key;
+  }
+  return null;
+}
+
 function nearestKnownStreet(key: string): string | null {
   const exact = db
     .prepare(`SELECT 1 FROM street_areas WHERE street = ? LIMIT 1`)
@@ -4870,9 +4889,21 @@ export function everyWardForStreet(written: string): string[] {
 }
 
 export function areasForStreet(written: string): { place: string; seen: number }[] {
-  const typed = streetKey(written);
-  if (!typed) return [];
-  const key = nearestKnownStreet(typed);
+  // A WRITTEN ADDRESS, not just a street name.
+  //
+  // This took `streetKey` of the whole phrase and asked the book once. That
+  // works for "garnet street" and for "45 garnet street", because streetKey
+  // strips a leading number — and fails for every address anybody actually
+  // writes, because `nearestKnownStreet` matches on the LAST word and the last
+  // word is the ward: "45 Sheriff Street, Campbellville" asked the book for
+  // streets ending in "campbellville". Measured over the whole book, 0 of
+  // 1,183 for every shape with anything after the street name; the table is in
+  // `streetPhrasesIn`, which decides what to try and why.
+  //
+  // The first phrase that the book knows wins, and the whole string goes
+  // first, so a street the map spells with its ward attached still answers to
+  // its own spelling.
+  const key = findKnownStreet(written);
   if (!key) return [];
 
   // Delivered-to first, and among the map's own guesses the nearest one.
