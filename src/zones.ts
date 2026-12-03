@@ -1120,3 +1120,29 @@ export function fareBetween(fromText: string, toText: string): Fare | null {
     explanation: `${from.match.place} to ${to.match.place}`,
   };
 }
+
+/**
+ * The part of the country a priced place is in, for a question too long to
+ * ask in one screen.
+ *
+ * READ OFF THE TARIFF'S OWN BAND, never written by hand. The band is already
+ * a coarse geography — Georgetown, East Bank, Corentyne near, West Coast
+ * Berbice — because it is what the fare is set by, and a hand-written list of
+ * regions would be my guess at how Guyanese people group their own country
+ * against a column that already does it.
+ *
+ * The one thing stripped is `near` and `far`, which are about PRICE and not
+ * about place: "Corentyne near" and "Corentyne far" are one answer to "which
+ * part of the country", and asking somebody to choose between them would be
+ * asking them to know the tariff.
+ *
+ * Nothing for a place the tariff cannot price, which is the same answer
+ * `findZone` gives and for the same reason.
+ */
+export function regionOf(place: string): string {
+  const found = findZone(place);
+  if (found.kind !== 'found') return '';
+  const band = String(found.match.zone ?? '').trim();
+  if (band === '') return '';
+  return band.replace(/\s+(near|far)$/i, '').trim();
+}

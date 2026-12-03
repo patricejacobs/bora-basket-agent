@@ -25,7 +25,7 @@
 import * as repo from './db/repo.ts';
 import { money } from './config.ts';
 import { t, type Language } from './language.ts';
-import { fareBetween } from './zones.ts';
+import { fareBetween, regionOf } from './zones.ts';
 import type { PinVerdict } from './pin-check.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
@@ -85,6 +85,36 @@ export function areaTap(id: string): { side: 'from' | 'to'; place: string } | nu
   return null;
 }
 
+/**
+ * "Which part of the country?", for the one question too long to ask at once.
+ *
+ * A separate prefix from the area's rather than a flag inside it, for the
+ * reason `dest:area:` is separate from `pickup:area:`: an id is a promise to
+ * a button already sitting on somebody's phone, and a reader that has to
+ * guess which kind of answer it is holding is how the file got its first
+ * three faults.
+ */
+const REGION_PREFIX: Record<'from' | 'to', string> = {
+  from: 'pickup:region:',
+  to: 'dest:region:',
+};
+
+export function regionId(side: 'from' | 'to', region: string): string {
+  return REGION_PREFIX[side] + region;
+}
+
+/** Which end, and which part of the country, a tap on a region row means. */
+export function regionTap(id: string): { side: 'from' | 'to'; region: string } | null {
+  const said = String(id ?? '').trim();
+  for (const side of ['from', 'to'] as const) {
+    const prefix = REGION_PREFIX[side];
+    if (!said.startsWith(prefix)) continue;
+    const region = said.slice(prefix.length).trim();
+    if (region !== '') return { side, region };
+  }
+  return null;
+}
+
 export function pickupAreaId(place: string): string {
   return areaId('from', place);
 }
@@ -103,48 +133,177 @@ export function pickupAreaFrom(id: string): string | null {
  * ward, and guessing between them silently is how a car goes to the wrong
  * end of a street somebody has already named correctly.
  */
+/** WhatsApp's own limits, which decide the shape of every question below. */
+const BUTTONS_FIT = 3;
+const LIST_ROWS_FIT = 10;
+/** A list row's title. WhatsApp cuts it here whatever we send. */
+const ROW_TITLE = 24;
+
+/** The one copy of "the place, numbered", so the body and the rows agree. */
+const numbered = (names: string[]): string =>
+  names.map((name, i) => `${i + 1}. ${name}`).join(nl);
+
+/**
+ * A NUMBERED, TAPPABLE LIST of places, for four to ten of them.
+ *
+ * Three reply buttons is WhatsApp's limit, and a list sheet opens ten rows
+ * from a single button. The number is on the row AND in the body, so a
+ * passenger can tap a row, type the digit, or type the name — all three
+ * reach the same place, and nobody is stuck because they did not see the
+ * sheet.
+ *
+ * The last row is the escape, where there is room for it, because a list
+ * sheet has no "Somewhere else" of its own the way a button row does.
+ */
+function askAsAList(
+  said: string,
+  places: string[],
+  lang: Language,
+  side: 'from' | 'to',
+): OutboundMessage {
+  const room = places.length < LIST_ROWS_FIT;
+  return {
+    kind: 'list',
+    text: t('pickup_area_lots', lang, {
+      said,
+      count: String(places.length),
+      list: numbered(places),
+      button: t('pickup_area_pick', lang),
+    }),
+    button: t('pickup_area_pick', lang),
+    rows: [
+      ...places.map((place, i) => ({
+        id: areaId(side, place),
+        title: `${i + 1}. ${place}`.slice(0, ROW_TITLE),
+      })),
+      ...(room
+        ? [{
+            id: side === 'from' ? PICKUP_AGAIN : DEST_AGAIN,
+            title: t('pickup_area_no', lang).slice(0, ROW_TITLE),
+          }]
+        : []),
+    ],
+  };
+}
+
+/**
+ * WHICH PART OF THE COUNTRY, when there are more places than a list holds.
+ *
+ * Republic Bank stands in thirteen villages. Three buttons cannot carry that
+ * and neither can a ten-row sheet, and the screen it used to get named three
+ * of the thirteen on buttons with the other ten in prose — a shop that looks
+ * like it has only heard of Corriverton.
+ *
+ * So it is asked in two taps instead of one. The region comes from the
+ * tariff's own band rather than from a list of regions I would have had to
+ * invent; see `regionOf`. SIX OF THE EIGHT regions hold exactly one branch,
+ * so for most of the thirteen the second screen never appears at all — the
+ * first tap settles it.
+ *
+ * The full region name rides in the row's description, because
+ * "New Amsterdam and Canje" with a number on the front is 27 characters and
+ * WhatsApp allows a row title 24. It is the only row in the shop that does
+ * not fit, and the description is where it is read in full.
+ */
+function askWhichRegion(
+  said: string,
+  byRegion: Map<string, string[]>,
+  lang: Language,
+  side: 'from' | 'to',
+  total: number,
+): OutboundMessage {
+  const regions = [...byRegion.keys()];
+  return {
+    kind: 'list',
+    text: t('pickup_area_region', lang, {
+      said,
+      count: String(total),
+      list: numbered(regions),
+      button: t('pickup_area_pick_area', lang),
+    }),
+    button: t('pickup_area_pick_area', lang),
+    rows: regions.slice(0, LIST_ROWS_FIT).map((region, i) => ({
+      id: regionId(side, region),
+      title: `${i + 1}. ${region}`.slice(0, ROW_TITLE),
+      description: (byRegion.get(region) ?? []).join(', ').slice(0, 72),
+    })),
+  };
+}
+
+/**
+ * Groups places by the part of the country they are in, in the order the
+ * question will offer them.
+ *
+ * Exported because the handler has to rebuild exactly this grouping to read
+ * a tap on it, and two copies of the grouping is two chances for a row to
+ * mean a different region than the one it was sent as.
+ */
+export function placesByRegion(places: string[]): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const place of places) {
+    const region = regionOf(place) || t('pickup_area_elsewhere', 'en');
+    const held = by.get(region) ?? [];
+    held.push(place);
+    by.set(region, held);
+  }
+  return new Map([...by].sort((a, b) => a[0].localeCompare(b[0])));
+}
+
+/**
+ * Puts the areas this street has turned out to be in before.
+ *
+ * One candidate is a question with a yes in it — most people tap it and
+ * never think about wards at all. Two or more is the honest version of the
+ * same question: several Georgetown streets run through more than one
+ * ward, and guessing between them silently is how a car goes to the wrong
+ * end of a street somebody has already named correctly.
+ *
+ * THEY TAP, THEY DO NOT TYPE. Three shapes, decided by how many there are
+ * and by nothing else:
+ *
+ *   one to three   reply buttons, with "Somewhere else" where there is room
+ *   four to ten    a numbered, tappable list sheet
+ *   over ten       which part of the country first, then the places in it
+ *
+ * Typing still works at every one of them — the name, or the number off the
+ * body — because a passenger who answers in words must never be told they
+ * answered wrongly. What changed is that the shop stops ASKING them to.
+ */
 export function askWhichArea(
   said: string,
   guesses: { place: string; seen: number }[],
   lang: Language,
   side: 'from' | 'to' = 'from',
 ): OutboundMessage {
-  const top = guesses.slice(0, 3);
+  const places = guesses.map((g) => g.place);
 
-  // WHAT WAS CUT OFF, said out loud.
-  //
-  // WhatsApp allows three reply buttons and `top` has always been the first
-  // three, so a name standing in more places than that lost the rest in
-  // silence. For the landmark and street books that was nearly harmless —
-  // they answer with two or three villages — and for a FAMILY of names it
-  // is the whole question: Republic Bank is in thirteen villages, and three
-  // buttons with no word about the other ten is a shop that looks like it
-  // has only heard of Corriverton.
-  //
-  // So past three the text names every one of them and says that typing
-  // works. The buttons stay, because one of the three may be right and a
-  // tap is cheaper than a reply, but they are a shortcut now rather than
-  // the whole of the offer.
-  const spilled = guesses.length > 3;
+  // OVER TEN: the part of the country first. Only where the grouping
+  // actually helps — if every place fell in one region the second screen
+  // would be the first screen again, and the list is the better answer.
+  if (places.length > LIST_ROWS_FIT) {
+    const byRegion = placesByRegion(places);
+    if (byRegion.size > 1) return askWhichRegion(said, byRegion, lang, side, places.length);
+    return askAsAList(said, places.slice(0, LIST_ROWS_FIT), lang, side);
+  }
 
-  // The WORDING is otherwise side-neutral - "*Debbie's Bar* - the one in
-  // *Good Hope*?" reads the same whichever end it is about - so only the ids
-  // below change with the side.
+  // FOUR TO TEN: a numbered sheet, one tap.
+  if (places.length > BUTTONS_FIT) return askAsAList(said, places, lang, side);
+
+  // ONE TO THREE: buttons, as it always was.
+  const top = guesses.slice(0, BUTTONS_FIT);
+
+  // The WORDING is side-neutral - "*Debbie's Bar* - the one in *Good Hope*?"
+  // reads the same whichever end it is about - so only the ids below change
+  // with the side.
   return {
     kind: 'buttons',
     text:
       top.length === 1
         ? t('pickup_area_one', lang, { said, place: top[0]!.place })
-        : spilled
-          ? t('pickup_area_lots', lang, {
-              said,
-              count: String(guesses.length),
-              list: guesses.map((g) => g.place).join(', '),
-            })
-          : t('pickup_area_many', lang, { said }),
+        : t('pickup_area_many', lang, { said }),
     buttons: [
       ...top.map((g) => ({ id: areaId(side, g.place), title: g.place.slice(0, 20) })),
-      ...(top.length < 3
+      ...(top.length < BUTTONS_FIT
         ? [{ id: side === 'from' ? PICKUP_AGAIN : DEST_AGAIN, title: t('pickup_area_no', lang) }]
         : []),
     ],

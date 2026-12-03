@@ -695,6 +695,20 @@ addColumnIfMissing('customers', 'service_chosen_at', 'TEXT');
 // Place names from the tariff, not free text. Cleared when the car is booked
 // and when the service changes, so one trip's ends never start the next.
 addColumnIfMissing('customers', 'taxi_pick_from', "TEXT NOT NULL DEFAULT ''");
+// WHICH PART OF THE COUNTRY THEY TAPPED, while a two-step question is open.
+//
+// Republic Bank stands in thirteen villages, which is more than three reply
+// buttons and more than a ten-row list sheet, so it is asked as region first
+// and then the places in it. The first screen's numbers are regions and the
+// second screen's are places, and a typed "3" means a different thing on
+// each — so the shop has to remember which screen it is waiting on. Without
+// this, "3" on the second screen was read against the first screen's list
+// and chose East Coast when the passenger had picked Lacytown.
+//
+// Cleared the moment an area settles, so a number never indexes a list that
+// is no longer on the screen.
+addColumnIfMissing('customers', 'taxi_region_from', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('customers', 'taxi_region_to', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('customers', 'taxi_pick_to', "TEXT NOT NULL DEFAULT ''");
 
 // The fare the shop has actually PUT IN FRONT of this passenger, or -1.

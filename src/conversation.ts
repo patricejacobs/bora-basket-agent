@@ -1,4 +1,4 @@
-import { asksForACar, endsNote, readEnds, resolveEnds } from './taxi-ends.ts';
+import { asksForACar, endsNote, readEnds, resolveEnd, resolveEnds } from './taxi-ends.ts';
 import {
   runAgent,
   friendlyErrorMessage,
@@ -55,6 +55,9 @@ import {
   PICKUP_HERE,
   areaTap,
   askWhichArea,
+  regionTap,
+  placesByRegion,
+  areaId,
 } from './taxi-pickup.ts';
 import { areasForLandmark, placesOfTheFamily } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
@@ -739,36 +742,138 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         : null;
     const saidFor = (side: 'from' | 'to'): string =>
       side === 'from' ? picksNow.from : picksNow.to;
+    /**
+     * The options the shop offered for this end, in the order it offered
+     * them.
+     *
+     * ONE COPY, because four things now read it: a typed ward name, a typed
+     * NUMBER off the list, a tap on a list row, and a tap on a region. A
+     * second copy is a second chance for row 4 to mean a different place
+     * than the one that was sent as row 4.
+     *
+     * The family is in here as well as the two exact books, or a tap on
+     * "Republic Bank — Diamond" comes back to a list that never held
+     * Diamond and is read as a fresh pickup.
+     */
+    const allOptionsFor = (side: 'from' | 'to'): string[] => {
+      const books = [
+        ...areasForLandmark(saidFor(side)),
+        ...repo.areasForStreet(saidFor(side)),
+        ...placesOfTheFamily(saidFor(side)),
+      ].map((a) => a.place);
+      if (books.length > 0) return books;
+      // AND THE AMBIGUOUS VILLAGE NAME, which the asker falls back to and
+      // this did not. "Providence" is in none of the three books — the
+      // TARIFF holds both of them — so the options came back empty and a
+      // tap on Providence Canje was read as somebody naming a new pickup.
+      const named = resolveEnd(saidFor(side));
+      return named && named.kind === 'which' ? named.places : [];
+    };
+
+    /**
+     * The options actually on the screen, narrowed to the region they
+     * tapped if a two-step question is part-answered.
+     */
+    const regionsNow = repo.taxiRegions(msg.phone);
+    const optionsFor = (side: 'from' | 'to'): string[] => {
+      const all = allOptionsFor(side);
+      const narrowed = side === 'from' ? regionsNow.from : regionsNow.to;
+      if (!narrowed) return all;
+      return placesByRegion(all).get(narrowed) ?? all;
+    };
+
     const typedArea =
       askedAbout && text && text.trim().length <= 40
-        ? [
-            ...areasForLandmark(saidFor(askedAbout)),
-            ...repo.areasForStreet(saidFor(askedAbout)),
-            // The family too, or a tap on "Republic Bank — Diamond" comes
-            // back to a list that never held Diamond and is read as a fresh
-            // pickup. The question and the answer have to be asked of the
-            // same three books.
-            ...placesOfTheFamily(saidFor(askedAbout)),
-          ]
-            .map((a) => a.place)
-            .find((place) => plain(place) === plain(text.trim())) ?? null
+        ? optionsFor(askedAbout).find((place) => plain(place) === plain(text.trim())) ?? null
         : null;
+
+    // A TYPED NUMBER, off the numbered list the sheet was sent with.
+    //
+    // The numbers are in the body of that message precisely so this works:
+    // a passenger who cannot find the list sheet, or who is used to the
+    // service menu, answers "4" and must not be told that is wrong. Only
+    // where a question is actually open and only within the range offered,
+    // so a bare number in any other turn is left alone — it could be a
+    // house number, or how many are travelling.
+    const asNumber = askedAbout && /^\d{1,2}$/.test(text.trim()) ? Number(text.trim()) : 0;
+    const typedNumber =
+      asNumber >= 1 && askedAbout
+        ? (() => {
+            const offered = optionsFor(askedAbout);
+            // Over ten, the first screen offered REGIONS and not places, so
+            // the number means a region and the answer is the next screen
+            // rather than a place. Read below, with the taps.
+            if (offered.length > 10) return null;
+            return offered[asNumber - 1] ?? null;
+          })()
+        : null;
+
+    // A TAP ON A REGION, or a number standing for one: which part of the
+    // country, asked first when there are more places than a list holds.
+    //
+    // The grouping is rebuilt by `placesByRegion`, the same call that built
+    // the rows, so a row cannot mean a different region than it was sent as.
+    // A region holding ONE place settles there and the second screen never
+    // appears — which is what happens for six of Republic Bank's eight.
+    const region = ((): { side: 'from' | 'to'; region: string } | null => {
+      const tap = regionTap(text);
+      if (tap) return tap;
+      // A typed number is a REGION only while the first screen is the one
+      // on display: once a region is tapped, the same digits mean places.
+      if (!askedAbout || asNumber < 1) return null;
+      if ((askedAbout === 'from' ? regionsNow.from : regionsNow.to) !== '') return null;
+      const offered = allOptionsFor(askedAbout);
+      if (offered.length <= 10) return null;
+      const names = [...placesByRegion(offered).keys()];
+      const named = names[asNumber - 1];
+      return named ? { side: askedAbout, region: named } : null;
+    })();
+    if (region) {
+      const inThere = placesByRegion(allOptionsFor(region.side)).get(region.region) ?? [];
+      if (inThere.length > 1) {
+        const lang = languageFor(msg.phone);
+        // Written down, so the next message's digits are read against THIS
+        // screen and not against the regions.
+        repo.setTaxiRegion(msg.phone, region.side, region.region);
+        return shopAnswered(
+          msg,
+          [askWhichArea(saidFor(region.side), inThere.map((place) => ({ place, seen: 0 })), lang, region.side)],
+          text,
+        );
+      }
+      if (inThere.length === 1) text = areaId(region.side, inThere[0]!);
+    }
 
     const tapped = areaTap(text);
     // A TAP says which end itself; a typed ward does not, so it answers
     // whichever end is waiting. The tap is read first either way.
-    const chosenSide = tapped?.side ?? (typedArea !== null ? askedAbout : null);
-    const chosenArea = tapped?.place ?? typedArea;
+    const chosenSide =
+      tapped?.side ?? (typedArea !== null || typedNumber !== null ? askedAbout : null);
+    const chosenArea = tapped?.place ?? typedArea ?? typedNumber;
     if (chosenArea !== null && chosenSide !== null) {
       const picks = repo.taxiPicks(msg.phone);
       const already = chosenSide === 'from' ? picks.from : picks.to;
       // The street keeps its words; the AREA is what prices it, so the two
       // are written together — "Lot 20 Garnet Street, Kitty" is a place the
       // tariff can read.
-      const street = already && !already.toLowerCase().includes(chosenArea.toLowerCase())
-        ? `${already}, ${chosenArea}`
-        : chosenArea;
+      // AND A QUALIFIED VILLAGE REPLACES THE WORDS IT QUALIFIES.
+      //
+      // "Providence" answered with Providence Canje came out as "providence,
+      // Providence Canje", because the test only looked for the area inside
+      // the words and not for the words inside the area. The two name the
+      // same place and one of them is the full version of the other; a
+      // landmark like "republic bank" is a different case and still gets
+      // the area written beside it.
+      const encloses = chosenArea.toLowerCase().includes((already ?? '').toLowerCase());
+      const street =
+        already && !already.toLowerCase().includes(chosenArea.toLowerCase()) && !encloses
+          ? `${already}, ${chosenArea}`
+          : chosenArea;
       repo.setTaxiPick(msg.phone, chosenSide, street);
+      // The two-step question is answered; its numbers mean nothing now.
+      if ((chosenSide === 'from' ? regionsNow.from : regionsNow.to) !== '') {
+        repo.setTaxiRegion(msg.phone, chosenSide, '');
+      }
 
       // A DESTINATION settles and the booking carries on from there. It does
       // not go through `book_taxi`, which takes a pickup_address and would
@@ -1710,17 +1815,46 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           const ends = readEnds(said);
           const pared = (ends.from || ends.to || '').trim();
           const worthRetrying = asFamily.length === 0 && pared !== '' && pared !== said;
-          const known = worthRetrying
+          const retried = worthRetrying
             ? [
                 ...areasForLandmark(pared),
                 ...repo.areasForStreet(pared),
                 ...placesOfTheFamily(pared),
               ]
             : asFamily;
+
+          // A VILLAGE NAME THAT MEANS TWO VILLAGES, which the base used to
+          // hand to the model.
+          //
+          // There is a Providence on the East Bank and a Providence in
+          // Canje, a Golden Grove on the East Bank and another on the East
+          // Coast, two Queenstowns, two Hopes, three Friendships — 45 names
+          // in the tariff come back `ambiguous`, every one of them with two
+          // or three answers. The tariff has always known both, and the
+          // question went to the model, which asked it in a sentence with
+          // nothing to tap: the passenger had to type the whole qualified
+          // name back, and "Providence East Bank" is not how anybody says
+          // where they are standing.
+          //
+          // `resolveEnd` already settles this - it is the one copy of the
+          // rule, and it answers `which` with the places - so the base asks
+          // it with taps the way it asks every other version of the same
+          // question. LAST of the four, because the three books above are
+          // more particular than a village name: a landmark or a street
+          // that happens to share a village's name is that landmark, and
+          // this only fires where none of them answered.
+          const named = retried.length === 0 ? resolveEnd(pared || said) : null;
+          const known =
+            named && named.kind === 'which'
+              ? named.places.map((place) => ({ place, seen: 0 }))
+              : retried;
           // And the words written down are the pared ones when they are what
           // answered, so the pickup reads "republic bank, Diamond" rather
           // than "pick me up at republic bank, Diamond".
-          const wording = worthRetrying && known.length > 0 ? pared : said;
+          const wording =
+            (worthRetrying || (named && named.kind === 'which')) && known.length > 0 && pared !== ''
+              ? pared
+              : said;
           if (known.length > 0) {
             const lang = languageFor(msg.phone);
             repo.setTaxiPick(msg.phone, side, wording);

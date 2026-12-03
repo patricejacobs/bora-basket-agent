@@ -3879,6 +3879,130 @@ nobody can send one to. That was always the reason for the rule; announcing
 the gap was never the reason, and it was the only part a customer ever saw.
 
 
+### A location question is tapped, never typed
+
+Asked for directly: where the shop needs to know **which** location is meant,
+the customer taps. Buttons where they fit; past that, a numbered list to
+select from.
+
+Three shapes, decided by how many options there are and nothing else:
+
+| Options | Shape | Why that one |
+| --- | --- | --- |
+| 1–3 | reply buttons | three is WhatsApp's cap |
+| 4–10 | a numbered, tappable list sheet | ten rows is WhatsApp's cap |
+| over 10 | which part of the country first, then the places in it | neither of the above holds it |
+
+**Typing still works at every one of them** — the place name, or the number
+off the body. A passenger who answers in words must never be told they
+answered wrongly. What changed is that the shop stops *asking* them to.
+
+Measured across the shop before building it: of the **90** location questions
+it can ask, **80** have two or three answers, **9** have four to six, and
+exactly **one** has more than ten.
+
+#### Four to ten: a numbered sheet
+
+```
+◂ There is more than one *Guyana Revenue* — 4 of them:
+
+  1. Charlestown
+  2. Cummingsburg
+  3. Kingston Corentyne
+  4. West Canje
+
+  Tap *Choose a place* below to pick one, or just type the number.
+  [ Choose a place ▾ ]   →  1. Charlestown
+                            2. Cummingsburg
+                            3. Kingston Corentyne
+                            4. West Canje
+                            Somewhere else
+```
+
+The number is on the row **and** in the body, so a tap, a typed digit and a
+typed name all reach the same place — nobody is stuck because they never
+found the sheet. The last row is the escape, where there is room for it,
+because a list sheet has no *Somewhere else* of its own the way a button row
+does.
+
+#### Over ten: the region first
+
+Republic Bank stands in thirteen villages. The screen it had named three of
+them on buttons and the other ten in prose — a shop that looks like it has
+only heard of Corriverton.
+
+```
+◂ *Republic Bank* is in 13 places around the country. Which part are you in?
+
+  1. Corentyne                2. East Bank      3. East Coast
+  4. Georgetown               5. Linden         6. New Amsterdam and Canje
+  7. West Bank                8. West Coast Berbice
+
+  [ Choose an area ▾ ]  →  1. Corentyne   {Corriverton, Rose Hall}
+                           4. Georgetown  {Cummingsburg, East La Penitence,
+                                           Lacytown, Robbstown}
+```
+
+**The region is read off the tariff's own band**, with `near` and `far`
+stripped — those are about price, not place, and asking somebody to choose
+between *Corentyne near* and *Corentyne far* would be asking them to know the
+tariff. No list of regions had to be invented; every priced place already has
+one.
+
+**Five of the eight regions hold exactly one branch, so the second screen
+never appears for them** — one tap settles it. Only Georgetown (4), Corentyne
+(2) and West Coast Berbice (2) go to a second screen.
+
+Nothing is hidden: all thirteen villages are on that first screen, in the
+description under the region each is in.
+
+#### The Providence case, which prompted all of this
+
+There is a Providence on the East Bank and a Providence in Canje; a Golden
+Grove on the East Bank and another on the East Coast; two Queenstowns, two
+Hopes, three Friendships. **45 tariff names** come back ambiguous, every one
+with two or three answers — so every one fits on buttons.
+
+They used to go to the **model**, which asked in a sentence with nothing to
+tap, and the passenger had to type `Providence East Bank` back. That is not
+how anybody says where they are standing.
+
+```
+◂ There is more than one *providence*. Which one do you mean?
+  [ Providence East Bank ] [ Providence Canje ] [ Somewhere else ]
+```
+
+The base asks it now, out of `resolveEnd` — the one copy of that rule — and it
+is asked **last** of the four sources, because the three books are more
+particular than a village name: a landmark or a street that happens to share a
+village's name is that landmark.
+
+#### Four faults found while building it, each by its own test
+
+- **A typed number meant two different things.** `3` on the region screen is
+  East Coast and `3` on the screen after it is Lacytown. The second was being
+  read against the first screen's list, so a passenger who picked Lacytown got
+  Triumph. The region they tapped is now **written down** — `taxi_region_from`
+  — and cleared the moment a place settles, so a number never indexes a list
+  that is no longer on screen.
+- **The options were rebuilt from the wrong sources.** `Providence` is in none
+  of the three books — the *tariff* holds both — so the options came back empty
+  and a tap on Providence Canje was read as somebody naming a fresh pickup. The
+  handler now mirrors the asker exactly.
+- **A qualified village was written twice.** `providence` answered with
+  Providence Canje came out `providence, Providence Canje`, because the join
+  test looked for the area inside the words and not for the words inside the
+  area. A qualified village now replaces what it qualifies; a landmark like
+  `republic bank` still gets its area written beside it.
+- **The test crashed instead of failing.** The first proof of this change read
+  "2 failures" — it had actually *aborted* at an unguarded `.rows.map` on a
+  message of the wrong shape, hiding every check after it. Both sections now
+  read defensively, and the real figure is **48**.
+
+A bare number anywhere else is left alone: it could be a house number, or how
+many are travelling.
+
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181

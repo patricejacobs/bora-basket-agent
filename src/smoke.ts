@@ -22222,32 +22222,49 @@ section('A name fifteen buildings share is a question, not a refusal');
   check('sixteen of the forty-six stand in a single village', oneVillage.length === 16,
     String(oneVillage.length));
 
-  // WHAT WAS CUT OFF IS SAID OUT LOUD. Three reply buttons is WhatsApp's
-  // limit and `askWhichArea` has always taken the first three; for thirteen
-  // villages that was ten disappearing in silence, and a shop that looks
-  // like it has only heard of Corriverton.
+  // NOTHING IS HIDDEN, which is what this always checked — but the screen
+  // that shows it has changed since, and the check follows the screen.
+  //
+  // Three reply buttons is WhatsApp's limit and `askWhichArea` took the
+  // first three, so ten of the thirteen vanished in silence. The answer was
+  // first to name them all in the body text; it is now to ask which part of
+  // the country first, because a passenger should TAP and not type. The
+  // thirteen villages are still all on the screen — they ride in the row
+  // descriptions, under the region each is in. See the section below.
   const screen = askWhichArea('Republic Bank', placesOfTheFamily('Republic Bank'), 'en');
   const wording = (screen as { text: string }).text;
-  check('the screen gives the count', wording.includes('13 places'), wording);
+  check('the screen still gives the count', wording.includes('13 places'), wording);
+  check('and it is a tappable list now, not three buttons',
+    (screen as { kind: string }).kind === 'list', (screen as { kind: string }).kind);
+  // `?? []` because a wrong shape must FAIL these checks, not crash and hide
+  // the hundred after them. That is how the first proof of this change read
+  // "2 failures" when the suite had actually aborted.
+  const shown =
+    wording +
+    ' ' +
+    ((screen as { rows?: { title: string; description?: string }[] }).rows ?? [])
+      .map((r) => `${r.title} ${r.description ?? ''}`)
+      .join(' ');
   for (const where of ['Robbstown', 'MacKenzie', 'Corriverton', 'Rosignol']) {
-    check(`and names ${where} in the text, button or no button`, wording.includes(where), wording);
+    check(`and ${where} is still on the screen somewhere`, shown.includes(where), shown.slice(0, 300));
   }
-  check('and says typing works', /type/i.test(wording), wording);
-  check('three buttons and no more, which is all WhatsApp allows',
-    (screen as { buttons: unknown[] }).buttons.length === 3,
-    String((screen as { buttons: unknown[] }).buttons.length));
+  check('and it still says typing works', /type/i.test(wording), wording);
 
-  // Two or three places is the ordinary answer and reads as it always did.
+  // Two or three places is the ordinary answer and stays buttons.
   const few = askWhichArea('Guyana Police', placesOfTheFamily('Guyana Police'), 'en');
-  check('a short list is not padded with a count it does not need',
-    !(few as { text: string }).text.includes('places:'), (few as { text: string }).text);
+  check('two places are still asked with buttons', (few as { kind: string }).kind === 'buttons',
+    (few as { kind: string }).kind);
+  check('and not padded with a count they do not need',
+    !(few as { text: string }).text.includes(' of them'), (few as { text: string }).text);
 
   // All four languages carry the new line, because a Portuguese passenger
   // asking for Republic Bank must not fall back to English.
   const { t: say } = await import('./language.ts');
   for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
-    const line = say('pickup_area_lots', lang, { said: 'X', count: '13', list: 'A, B' });
-    check(`${lang} has its own wording`, line.includes('13') && line.includes('A, B') && !line.includes('{'), line);
+    const line = say('pickup_area_lots', lang, {
+      said: 'X', count: '13', list: '1. A', button: 'B',
+    });
+    check(`${lang} has its own wording`, line.includes('13') && line.includes('1. A') && !line.includes('{'), line);
   }
 
   // The question and the answer must be asked of the same books, or a tap on
@@ -22459,6 +22476,212 @@ section('Ask for what is needed; never tell them the shop does not know');
   // And no copy of the confession anywhere else in the module.
   check('nothing else in the module tells the model to confess',
     (ends.match(/SAY YOU DO NOT KNOW IT/g) ?? []).length === 1, 'one mention, in the comment explaining it');
+}
+
+section('A location question is tapped, never typed');
+{
+  const { askWhichArea: ask, placesByRegion, regionId, regionTap, areaId: idFor } =
+    await import('./taxi-pickup.ts');
+  const { placesOfTheFamily, areasForLandmark, landmarkNames } = await import('./landmark-memory.ts');
+  const { regionOf, findZone: priced, tariff: priceList } = await import('./zones.ts');
+  const { resolveEnd: oneEnd } = await import('./taxi-ends.ts');
+  const { handleIncoming: incoming } = await import('./conversation.ts');
+
+  // ASKED FOR: where clarity is needed on a location, the customer taps.
+  // Buttons where they fit; past that a numbered list to select from. Three
+  // shapes, decided by how many options there are and nothing else.
+  //
+  //   1 to 3    reply buttons           (WhatsApp's own cap)
+  //   4 to 10   a numbered list sheet   (ten rows is WhatsApp's cap)
+  //   over 10   which part of the country first, then the places in it
+  //
+  // MEASURED across the shop first: of the 90 location questions it can ask,
+  // 80 have two or three answers, 9 have four to six, and exactly one -
+  // Republic Bank, thirteen villages - has more than ten.
+  const shapeOf = (places: string[]): string => {
+    const got = ask('x', places.map((place) => ({ place, seen: 0 })), 'en');
+    return (got as { kind: string }).kind;
+  };
+  check('two options are buttons', shapeOf(['Kitty', 'Albouystown']) === 'buttons');
+  check('three options are buttons', shapeOf(['Kitty', 'Albouystown', 'Diamond']) === 'buttons');
+  check('four options are a list', shapeOf(['Kitty', 'Albouystown', 'Diamond', 'Triumph']) === 'list');
+  const ten = priceList().slice(0, 10).map((z: { place: string }) => z.place);
+  check('ten options are a list', shapeOf(ten) === 'list');
+
+  // THE NUMBERS ARE ON THE ROWS AND IN THE BODY, which is what lets a
+  // passenger tap a row, type the digit, or type the name.
+  // READ DEFENSIVELY, every one of these. The first draft of this section
+  // indexed `.rows` directly, so switching the change off made the suite
+  // CRASH at this line instead of failing - which hid the 160 checks after
+  // it and made the proof read "2 failures" when it was really an abort.
+  const rowsOf = (m: unknown): { id: string; title: string; description?: string }[] =>
+    (m as { rows?: { id: string; title: string; description?: string }[] }).rows ?? [];
+  const textOf = (m: unknown): string => (m as { text?: string }).text ?? '';
+
+  const four = ask('Guyana Revenue', placesOfTheFamily('Guyana Revenue'), 'en');
+  const fourRows = rowsOf(four);
+  check('the sheet has a word on the button to open it',
+    ((four as { button?: string }).button ?? '').length > 0, JSON.stringify(four).slice(0, 120));
+  check('and the body numbers them', /1\. Charlestown/.test(textOf(four)), textOf(four));
+  check('and so do the rows', fourRows[0]?.title === '1. Charlestown', String(fourRows[0]?.title));
+  check('each row carries the place in its id', fourRows[0]?.id === idFor('from', 'Charlestown'),
+    String(fourRows[0]?.id));
+  check('and the last row is the escape, where there is room',
+    fourRows[fourRows.length - 1]?.id === 'pickup:again', String(fourRows[fourRows.length - 1]?.id));
+  check('the body says a number can be typed', /type the number/i.test(textOf(four)), textOf(four));
+
+  // OVER TEN: the region first. The region is read off the TARIFF'S OWN BAND
+  // with `near` and `far` stripped - those are about price, not place - so
+  // no list of regions had to be invented.
+  check('the band is where a region comes from', regionOf('Robbstown') === 'Georgetown',
+    regionOf('Robbstown'));
+  check('and near and far are the same part of the country',
+    regionOf('Corriverton') === regionOf('Rose Hall') && regionOf('Corriverton') === 'Corentyne',
+    `${regionOf('Corriverton')} / ${regionOf('Rose Hall')}`);
+  check('every priced place has one', priceList().every((z: { place: string }) => regionOf(z.place) !== ''));
+
+  const thirteen = placesOfTheFamily('Republic Bank').map((g) => g.place);
+  check('Republic Bank is still thirteen villages', thirteen.length === 13, String(thirteen.length));
+  const grouped = placesByRegion(thirteen);
+  check('in eight parts of the country', grouped.size === 8, String(grouped.size));
+  const alone = [...grouped.values()].filter((p) => p.length === 1);
+  check('five of which hold exactly one branch, so one tap settles them',
+    alone.length === 5, String(alone.length));
+
+  const regionScreen = ask('Republic Bank', placesOfTheFamily('Republic Bank'), 'en');
+  const regionRows = rowsOf(regionScreen);
+  check('thirteen options ask the region first',
+    (regionScreen as { kind: string }).kind === 'list', (regionScreen as { kind: string }).kind);
+  check('and say how many there are altogether',
+    textOf(regionScreen).includes('13 places'), textOf(regionScreen));
+  check('eight rows, one per region', regionRows.length === 8, String(regionRows.length));
+  check('each carrying a region id', regionTap(regionRows[0]?.id ?? '')?.region === 'Corentyne',
+    String(regionRows[0]?.id));
+  // NOTHING HIDDEN: every one of the thirteen is readable on that screen,
+  // in the description under its region.
+  const onScreen = regionRows.map((r) => `${r.title} ${r.description ?? ''}`).join(' ');
+  for (const where of thirteen) {
+    check(`${where} is named on the region screen`, onScreen.includes(where), onScreen.slice(0, 200));
+  }
+
+  // WHATSAPP'S LIMITS, OBEYED. Rows cap at ten and a row title at 24
+  // characters, and exactly one row in the whole shop needs truncating -
+  // "10. New Amsterdam and Canje" is 27 - so its full name rides in the
+  // description beside it.
+  check('the region screen sent rows at all', regionRows.length > 0, String(regionRows.length));
+  for (const row of regionRows) {
+    check(`the row "${row.title}" is within WhatsApp's 24 characters`, row.title.length <= 24,
+      `${row.title.length}`);
+  }
+  const longRow = regionRows.find((r) => r.title.startsWith('6.'));
+  check('the one row that does not fit is read in full in its description',
+    (longRow?.description ?? '').includes('New Amsterdam'), JSON.stringify(longRow));
+  check('a list never sends more than ten rows',
+    rowsOf(ask('x', priceList().slice(0, 40).map((z: { place: string }) => ({ place: z.place, seen: 0 })), 'en'))
+      .length <= 10);
+
+  // AND THE ANSWERS. Every way of answering each shape reaches the same
+  // place, because a passenger who types must never be told they were wrong.
+  const answered = async (lines: string[]): Promise<string> => {
+    const phone = '59299' + Math.floor(Math.random() * 1000000);
+    for (const line of ['hi', 'lang:en', 'taxi']) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    for (const line of lines) await incoming({ phone, text: line, channel: 'probe' } as never);
+    return repo.taxiPicks(phone).from;
+  };
+
+  for (const [label, lines, want] of [
+    ['a one-branch region settles on the first tap',
+      ['republic bank', regionId('from', 'West Bank')], 'republic bank, Vreed-en-Hoop'],
+    ['a region then a row',
+      ['republic bank', regionId('from', 'Georgetown'), idFor('from', 'Lacytown')], 'republic bank, Lacytown'],
+    ['a region then a typed number',
+      ['republic bank', regionId('from', 'Georgetown'), '3'], 'republic bank, Lacytown'],
+    ['both steps by number', ['republic bank', '4', '1'], 'republic bank, Cummingsburg'],
+    ['or the village named outright, skipping both screens',
+      ['republic bank', 'Rosignol'], 'republic bank, Rosignol'],
+    ['a four-option sheet by number', ['guyana revenue', '3'], 'guyana revenue, Kingston Corentyne'],
+    ['a four-option sheet by row', ['guyana revenue', idFor('from', 'West Canje')], 'guyana revenue, West Canje'],
+    ['a four-option sheet by name', ['guyana revenue', 'charlestown'], 'guyana revenue, Charlestown'],
+  ] as [string, string[], string][]) {
+    const got = await answered(lines);
+    check(label, got === want, `got "${got}" wanted "${want}"`);
+  }
+
+  // THE SAME DIGITS MEAN DIFFERENT THINGS ON THE TWO SCREENS, which is the
+  // whole reason the region is written down. "3" on the region screen is
+  // East Coast and "3" after it is Lacytown; without the note, the second
+  // was read against the first list and chose Triumph.
+  check('a number on the first screen is a region',
+    (await answered(['republic bank', '3'])) === 'republic bank, Triumph',
+    await answered(['republic bank', '3']));
+
+  // THE PROVIDENCE CASE, which is what prompted all of this: 45 village
+  // names the tariff calls ambiguous. Every one has two or three answers, so
+  // every one fits on buttons - and they used to go to the model, which
+  // asked in a sentence with nothing to tap.
+  const ambiguous = ['providence', 'golden grove', 'queenstown', 'hope', 'bush lot', 'friendship'];
+  for (const said of ambiguous) {
+    const end = oneEnd(said);
+    check(`"${said}" means more than one village`, end?.kind === 'which', String(end?.kind));
+  }
+  const prov = await (async () => {
+    const phone = '59298' + Math.floor(Math.random() * 1000000);
+    for (const line of ['hi', 'lang:en', 'taxi']) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    const out = await incoming({ phone, text: 'providence', channel: 'probe' } as never);
+    return out[0] as { kind?: string; text?: string; buttons?: { id: string; title: string }[] };
+  })();
+  check('the base asks it itself now, with taps', prov.kind === 'buttons', String(prov.kind));
+  check('and offers both Providences',
+    (prov.buttons ?? []).some((b) => b.title.includes('East Bank')) &&
+      (prov.buttons ?? []).some((b) => b.title.includes('Canje')),
+    JSON.stringify(prov.buttons));
+  check('with an escape beside them',
+    (prov.buttons ?? []).some((b) => b.id === 'pickup:again'), JSON.stringify(prov.buttons));
+
+  // A QUALIFIED VILLAGE REPLACES THE WORDS IT QUALIFIES. "Providence"
+  // answered with Providence Canje came out "providence, Providence Canje"
+  // — the join test looked for the area inside the words and not the other
+  // way about.
+  check('a qualified village is not written twice',
+    (await answered(['providence', idFor('from', 'Providence Canje')])) === 'Providence Canje',
+    await answered(['providence', idFor('from', 'Providence Canje')]));
+  check('and by number too',
+    (await answered(['providence', '2'])) === 'Providence Canje',
+    await answered(['providence', '2']));
+  // While a LANDMARK still gets its area written beside it, which is the
+  // case that rule was built for.
+  check('a landmark still keeps its own words',
+    (await answered(['guyana revenue', '1'])) === 'guyana revenue, Charlestown');
+
+  // A bare number anywhere else is left alone: it could be a house number,
+  // or how many are travelling.
+  const plainNumber = await answered(['3']);
+  check('a number with no question open is not read as a choice',
+    !plainNumber.includes(','), plainNumber);
+
+  // All four languages carry all five new wordings.
+  const { t: say } = await import('./language.ts');
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    for (const key of ['pickup_area_many', 'pickup_area_lots', 'pickup_area_region',
+      'pickup_area_pick', 'pickup_area_pick_area', 'pickup_area_elsewhere'] as const) {
+      const line = say(key, lang, { said: 'X', count: '9', list: '1. A', button: 'B', place: 'P' });
+      check(`${lang} has ${key}`, line !== '' && !line.includes('{'), `${key}: ${line}`);
+    }
+  }
+
+  // And the region is forgotten once the place is settled, or the next bare
+  // number in the conversation would index a list nobody can see.
+  const done = '59297' + Math.floor(Math.random() * 1000000);
+  for (const line of ['hi', 'lang:en', 'taxi', 'republic bank', regionId('from', 'Georgetown'),
+    idFor('from', 'Lacytown')]) {
+    await incoming({ phone: done, text: line, channel: 'probe' } as never);
+  }
+  check('the half-answered question is forgotten once it is answered',
+    repo.taxiRegions(done).from === '', repo.taxiRegions(done).from);
 }
 
 db.close();

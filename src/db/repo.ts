@@ -416,6 +416,37 @@ export function setTaxiPick(phone: string, side: 'from' | 'to', place: string): 
 }
 
 /**
+ * Remembers which part of the country they tapped, while a two-step location
+ * question is open.
+ *
+ * Set when a region row is tapped and cleared the moment a place settles.
+ * It is what tells the handler whether a typed number means a region off the
+ * first screen or a place off the second: the two screens have different
+ * lists and the same digits.
+ */
+export function setTaxiRegion(phone: string, side: 'from' | 'to', region: string): void {
+  db.prepare(
+    `INSERT INTO customers (phone, created_at, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(phone) DO NOTHING`,
+  ).run(phone, nowIso(), nowIso());
+  const column = side === 'from' ? 'taxi_region_from' : 'taxi_region_to';
+  db.prepare(`UPDATE customers SET ${column} = ?, updated_at = ? WHERE phone = ?`).run(
+    region,
+    nowIso(),
+    phone,
+  );
+}
+
+export function taxiRegions(phone: string): { from: string; to: string } {
+  const row = db
+    .prepare(
+      `SELECT taxi_region_from AS f, taxi_region_to AS t FROM customers WHERE phone = ?`,
+    )
+    .get(phone) as { f: string; t: string } | undefined;
+  return { from: row?.f ?? '', to: row?.t ?? '' };
+}
+
+/**
  * Which end they are typing, if the shop just asked them to type one.
  *
  * A one-shot: set when "Type the name" is tapped, read and cleared by the
@@ -788,7 +819,8 @@ export function liveTaxi(phone: string): OrderRecord | null {
 export function clearTaxiPicks(phone: string): void {
   db.prepare(
     `UPDATE customers SET taxi_pick_from = '', taxi_pick_to = '', taxi_fare_shown = -1,
-       taxi_typing_end = '', updated_at = ? WHERE phone = ?`,
+       taxi_typing_end = '', taxi_region_from = '', taxi_region_to = '',
+       updated_at = ? WHERE phone = ?`,
   ).run(nowIso(), phone);
 }
 
