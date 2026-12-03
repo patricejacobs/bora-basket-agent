@@ -383,3 +383,29 @@ No. 44 or Good Hope,6.10153,-57.19466,Good Hope Corentyne,"numbered village, fro
 No. 6 or Prospect,6.28221,-57.49076,Prospect Canje,"numbered village, from the map"
 No. 16 or Belladrum,6.27485,-57.46406,Belladrum Canje,"numbered village, from the map"
 No. 13 or Hermitage,6.28841,-57.47176,Hermitage Canje,"numbered village, from the map"
+#
+# BRICKDAM, which the base could not read at all.
+#
+# Reported after a measurement of its own: of 1,554 road names in the Overpass
+# cache, 319 are refused by streetKey for carrying no street-type word, and
+# Brickdam is the one of them that matters — the others are Suriname's
+# -weg and -straat names across the Corentyne, bridges, and roundabouts, all
+# refused on purpose.
+#
+# It is refused because `dam` IS in the street-word list and `\bdam\b` does
+# not match inside one word. The map calls the road "Brickdam Street" on all
+# 20 of its segments, so the street book faithfully holds `brickdam street`
+# in Bourda and Werk-en-Rust — and the name everybody in Georgetown actually
+# uses reached nothing.
+#
+# A ROW AND NOT A RULE, and this file's own header says why: a street-type
+# word glued onto a name would have to be read as a suffix, and that buys
+# four names in the whole cache ("Alleyway", two "Trackway"s) while risking
+# Amsterdam, Springfield and Palace.
+#
+# Werk-en-Rust of the two wards, because it is 0.32 km from the road's
+# midpoint against Bourda's 1.12 km — and because the choice costs nothing:
+# both are $500, so no fare turns on it. The street book keeps both for the
+# question "whereabouts on Brickdam", which is the question that has an
+# answer.
+Brickdam,6.80853,-58.16447,Werk-en-Rust,"the road's local name; the map calls it Brickdam Street"

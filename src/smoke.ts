@@ -5673,6 +5673,75 @@ section('Reading both ends out of what a passenger wrote');
         (ends.from as { place: string }).place === viaBooking.match.place,
       JSON.stringify(ends));
   }
+
+  /* --- Brickdam, which carries its street word inside one word --------- */
+
+  // The street everybody in Georgetown names, and the base could not read it.
+  //
+  // `dam` IS in the street-word list, and `\bdam\b` does not match inside one
+  // word, so `streetKey('brickdam')` refuses it and the lookup never reaches
+  // the book. The map names the road "Brickdam Street" on all 20 of its
+  // segments, so the street book faithfully holds `brickdam street` in Bourda
+  // and Werk-en-Rust — and the name a passenger types reached nothing at all.
+  //
+  // MEASURED BEFORE IT WAS FIXED: of 1,554 road names in the Overpass cache,
+  // 319 carry no street-type word, and 4 of those end in one glued to the
+  // name — "Alleyway" and two "Trackway"s. So a suffix rule would buy nothing
+  // and would put Amsterdam, Springfield and Palace at risk. A row, not a
+  // rule, which is what this file's header says about Thirst Park too:
+  // streetKey demands a street-type word and "park" is not one either.
+  {
+    const { areasForLandmark: book } = await import('./landmark-memory.ts');
+    const { priceableEnd: priced } = await import('./taxi.ts');
+    const { fareBetween: fare } = await import('./zones.ts');
+
+    check('the book places Brickdam', book('brickdam')[0]?.place === 'Werk-en-Rust',
+      JSON.stringify(book('brickdam')));
+    for (const said of ['brickdam', 'Brickdam', 'BRICKDAM', '41 Brickdam']) {
+      const end = resolveEnds(said).from as { kind: string; place?: string } | null;
+      check(`"${said}" settles`, end?.kind === 'settled' && end.place === 'Werk-en-Rust',
+        JSON.stringify(end));
+    }
+    // The village is what prices it, and the booking chokepoint has to agree
+    // or the fare and the note part company.
+    check('and it prices through the same call a booking uses',
+      priced('brickdam', null).place === 'Werk-en-Rust', JSON.stringify(priced('brickdam', null)));
+    check('so a trip from it has a fare', fare('Werk-en-Rust', 'Diamond')?.fee === 1800,
+      JSON.stringify(fare('Werk-en-Rust', 'Diamond')));
+
+    // WERK-EN-RUST OF THE TWO, and the choice is free: 0.32 km from the road's
+    // midpoint against Bourda's 1.12 km, and both wards are $500, so no fare
+    // turns on it.
+    check('the two wards it runs through cost the same',
+      fare('Georgetown', 'Werk-en-Rust')?.fee === fare('Georgetown', 'Bourda')?.fee,
+      String(fare('Georgetown', 'Werk-en-Rust')?.fee) + ' vs ' + String(fare('Georgetown', 'Bourda')?.fee));
+
+    // AND THE STREET BOOK IS UNTOUCHED. "Brickdam Street" is the map's own
+    // name for it and still answers from the street index, which keeps both
+    // wards for the question "whereabouts on Brickdam" — the question that
+    // has an answer.
+    // Planted, because the suite's street index is a fixture and not
+    // data/streets.csv — these are the two rows the real map writes.
+    const brickdamCsv = scratch('streets-brickdam.csv');
+    fs.writeFileSync(
+      brickdamCsv,
+      [
+        'street,place,km_from_marker',
+        'brickdam street,Bourda,0.28',
+        'brickdam street,Werk-en-Rust,0.34',
+      ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+      'utf8',
+    );
+    repo.loadStreetsFromMap(brickdamCsv);
+    const asStreet = repo.areasForStreet('brickdam street').map((a) => a.place);
+    check('the map’s own spelling still goes through the street book',
+      asStreet.includes('Bourda') && asStreet.includes('Werk-en-Rust'),
+      JSON.stringify(asStreet));
+    check('and a written address on it finds the street too',
+      repo.areasForStreet('41 Brickdam Street, Bourda, Georgetown').length > 0,
+      JSON.stringify(repo.areasForStreet('41 Brickdam Street, Bourda, Georgetown')));
+    fs.rmSync(brickdamCsv, { force: true });
+  }
 }
 
 /* ------------------------------------------------- the taxi place picker */

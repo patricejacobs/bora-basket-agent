@@ -268,14 +268,60 @@ suite, taken from the live log, along with `thats everything` and
 **Two things this does not fix**, both found while measuring and both left
 alone deliberately:
 
-- `Brickdam` reaches nothing. The index holds it as `brickdam street`, and the
-  real street has no such word in its name — so the customer's spelling is the
-  correct one and the book's is not. That is a row to add, not a rule to
-  change: letting a bare name match a street would let every village and noun
-  match one.
+- `Brickdam` reached nothing, and now does. **It took a row, not a rule** —
+  see *Brickdam carries its street word inside one word* below.
 - `spring view street` finds nothing *in the map's half* of the book, which
   holds `spring view avenue`. The resolver already handles that one layer up,
   through `withoutItsStreetWord`, and answers Festival City.
+
+#### Brickdam carries its street word inside one word
+
+The street everybody in Georgetown names, and the base could not read it at
+all. `dam` **is** in the street-word list — it is how Guyana names half its
+roads — but `\bdam\b` does not match inside one word, so `streetKey('brickdam')`
+refused the name and the lookup never reached the index.
+
+The index was not at fault either. OpenStreetMap calls the road **Brickdam
+Street** on all 20 of its segments, so `npm run streets` faithfully wrote
+`brickdam street` in Bourda and Werk-en-Rust. The map's spelling works; the
+one a passenger types did not.
+
+**Measured before changing anything**, because the fix depended on the size of
+the class. Of **1,554** road names in the Overpass cache, **319** carry no
+street-type word — and only **four** of those end in one glued to the name:
+`Alleyway`, and two `Trackway`s. The other 315 are Suriname's `-weg` and
+`-straat` names across the Corentyne, bridges, and roundabouts, every one of
+them refused on purpose.
+
+So a suffix rule would have bought four tracks and alleys while putting
+**Amsterdam**, **Springfield** and **Palace** at risk of being read as roads.
+A row, not a rule. This file's own header says the same about Thirst Park:
+*streetKey demands a street-type word and "park" is not one*, so the landmark
+book is where a name like this belongs.
+
+```
+Brickdam,6.80853,-58.16447,Werk-en-Rust,"the road's local name"
+```
+
+**Werk-en-Rust of the two wards, and the choice is free.** It is 0.32 km from
+the road's midpoint against Bourda's 1.12 km — and both wards are **$500**, so
+no fare turns on which one is named. The street index keeps both for the
+question *whereabouts on Brickdam*, which is the question that has an answer.
+
+What the base does now:
+
+```
+brickdam                  ->  Werk-en-Rust, priced
+Brickdam / BRICKDAM       ->  the same
+41 Brickdam               ->  the same
+brickdam street           ->  Bourda, from the street index, unchanged
+brickdam police station   ->  Werk-en-Rust  (it was reaching nothing before)
+```
+
+The village is what prices the trip, and it prices through `priceableEnd` —
+the same call a booking goes through — so the note and the fare cannot part
+company. A trip from Brickdam to Diamond is $1,800, and there is a check on
+each of those lines.
 
 ### The streets the base has never been to
 
