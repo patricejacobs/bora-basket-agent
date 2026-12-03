@@ -111,15 +111,37 @@ export function askWhichArea(
 ): OutboundMessage {
   const top = guesses.slice(0, 3);
 
-  // The WORDING is already side-neutral - "*Debbie's Bar* - the one in *Good
-  // Hope*?" reads the same whichever end it is about - so only the ids below
-  // change with the side. The four translations are untouched.
+  // WHAT WAS CUT OFF, said out loud.
+  //
+  // WhatsApp allows three reply buttons and `top` has always been the first
+  // three, so a name standing in more places than that lost the rest in
+  // silence. For the landmark and street books that was nearly harmless —
+  // they answer with two or three villages — and for a FAMILY of names it
+  // is the whole question: Republic Bank is in thirteen villages, and three
+  // buttons with no word about the other ten is a shop that looks like it
+  // has only heard of Corriverton.
+  //
+  // So past three the text names every one of them and says that typing
+  // works. The buttons stay, because one of the three may be right and a
+  // tap is cheaper than a reply, but they are a shortcut now rather than
+  // the whole of the offer.
+  const spilled = guesses.length > 3;
+
+  // The WORDING is otherwise side-neutral - "*Debbie's Bar* - the one in
+  // *Good Hope*?" reads the same whichever end it is about - so only the ids
+  // below change with the side.
   return {
     kind: 'buttons',
     text:
       top.length === 1
         ? t('pickup_area_one', lang, { said, place: top[0]!.place })
-        : t('pickup_area_many', lang, { said }),
+        : spilled
+          ? t('pickup_area_lots', lang, {
+              said,
+              count: String(guesses.length),
+              list: guesses.map((g) => g.place).join(', '),
+            })
+          : t('pickup_area_many', lang, { said }),
     buttons: [
       ...top.map((g) => ({ id: areaId(side, g.place), title: g.place.slice(0, 20) })),
       ...(top.length < 3

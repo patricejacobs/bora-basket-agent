@@ -3587,6 +3587,121 @@ words, the book has to hold the branch, and the destination side has to be
 allowed to look. Remove any one of the three and the bar, or the bank, is lost
 again.
 
+### A name fifteen buildings share is a question, not a refusal
+
+Reported from the live base, the same bank as the passage above and the other
+half of its fault:
+
+```
+Customer ▸ Republic Bank
+◂ I don't know Republic Bank.
+```
+
+Thirteen villages in Guyana hold one. The landmark book held **fifteen names
+beginning with those two words** — Republic Bank Robb Street, Republic Bank
+Diamond, Republic Bank MacKenzie — and **not one name that was them**. So the
+exact read found nothing, the street book has never driven to a bank, and the
+family was unreachable through the only words anybody actually says. Nobody
+types the full name off the sign.
+
+The base now asks:
+
+```
+Customer ▸ Republic Bank
+◂ *Republic Bank* — which one? It is in 13 places:
+
+  Corriverton, Cummingsburg, D'Edward, Diamond, East La Penitence,
+  Lacytown, MacKenzie, New Amsterdam, Robbstown, Rose Hall, Rosignol,
+  Triumph, Vreed-en-Hoop
+
+  Tap one below, or type the one you want.
+  [ Corriverton ] [ Cummingsburg ] [ D'Edward ]
+Customer ▸ Diamond
+◂ Republic Bank, Diamond — …
+```
+
+#### The third book, asked last
+
+`placesOfTheFamily` in `src/landmark-memory.ts` files every landmark name
+under each run of words it **begins** with, so the words a passenger says can
+find the full names that extend them. The taxi path asks three books in order
+— the tariff, then the exact landmark and street reads, then the family — and
+the family is last because it is the widest. It only ever runs where both
+exact books have already said nothing.
+
+The answer is a list of **villages**, not of building names, because the
+village is what the tariff prices and what the existing tap and typed reply
+already resolve. The thirteen are deduplicated: three Republic Banks stand in
+Cummingsburg and that is one village's worth of question.
+
+#### Four guards, and each of them a measurement
+
+Of the **264** runs of words that two or more landmark names share, these keep
+**46**:
+
+| Guard | Refuses | Why |
+| --- | --- | --- |
+| Two words at least | 180 | One word is where the junk is. `guyana` begins 40 names, `saint` 39, `national` 11, `police` 6. "Which Guyana?" is not a question. |
+| A whole phrase | 17 | A head ending in a joining word is half a name. `ministry of`, `our lady of`, `vreed en` are not offered as though somebody had finished saying them. |
+| Not a kind of thing | 0 | The same `namesOnlyItsKind` rule the loader uses. Nothing is caught by it today; the day somebody adds Post Office Bartica and Post Office Charity, `post office` must not become a family. |
+| Not a village | 41 | Anything the **tariff** has an opinion about belongs to the tariff. |
+
+The last guard reads `!== 'unknown'`, not `=== 'found'`, and that is a
+correction the test caught rather than a decision. The tariff has three
+answers and the third is `ambiguous`: it prices **Golden Grove East Coast**
+and **Golden Grove East Bank**, so a bare "Golden Grove" is a question the
+tariff already knows how to ask, with the two right villages in it. The family
+rule fired on it anyway and offered Golden Grove East Coast, Great Diamond,
+Haslington and Nabaclis — three of them villages that merely hold a school
+with Golden Grove in its name.
+
+#### It cannot make an existing answer worse
+
+That is the whole claim, and it is swept rather than asserted. Across all
+**440 priced places** and all **1,208 landmark names**, not one is turned into
+a family question; and of the 46 runs of words the rule does fire on, **not
+one was answered by either book before**. A run of words that reaches a real
+name is served by the exact read and never arrives here. The whole of what
+this changes is a refusal becoming a question.
+
+#### Sixteen families stand in one village
+
+For those the reply is an answer rather than a list — "*High Commission* — the
+one in *Kingston*?" — with **Somewhere else** beside it. Every high commission
+in the country is in Kingston; both Saint Rose's are in Alberttown; Dr Balwant
+Singh's is in Alberttown and nowhere else.
+
+**Two of the sixteen are wrong, and are left in deliberately.** `north east`
+and `belle west` are not names at all but the front half of a compound village
+— North East La Penitence, the Belle West schools — and each now reads back one
+village nobody meant. Both answered *nothing* before, both carry the escape
+button, and no car moves until somebody taps. A question with an escape is a
+smaller fault than a dead end. When one of these is reported, it was known.
+
+#### What was cut off is now said out loud
+
+`askWhichArea` has always shown the first three guesses, because three reply
+buttons is WhatsApp's limit. For the landmark and street books that was nearly
+harmless — they answer with two or three villages, and **no landmark name in
+the book stands in more than three places**. For a family of thirteen it was
+ten villages disappearing in silence, and a shop that looks like it has only
+heard of Corriverton.
+
+Past three, the text now names **every** village, gives the count, and says
+that typing works. The buttons stay — one of the three may be right and a tap
+is cheaper than a reply — but they are a shortcut now rather than the whole of
+the offer. `pickup_area_lots`, in all four languages.
+
+#### What already worked, and still does
+
+**Republic Bank Linden** was never broken. The tariff reads a priced place
+straight out of a name, so it answered *Linden* before this change and answers
+it now — and the same for Republic Bank Diamond, Republic Bank Rose Hall,
+Republic Bank Corriverton. Note that the Linden branch is filed in the book
+under **MacKenzie**, Linden's town centre, which is the name the question
+offers.
+
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181

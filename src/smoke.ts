@@ -22087,6 +22087,177 @@ section('Two people can run the tests at once');
   fs.rmSync(young, { recursive: true, force: true });
 }
 
+section('A name fifteen buildings share is a question, not a refusal');
+{
+  const { placesOfTheFamily, areasForLandmark, landmarkNames } = await import('./landmark-memory.ts');
+  const { findZone: priced, tariff: priceList } = await import('./zones.ts');
+  const { askWhichArea } = await import('./taxi-pickup.ts');
+
+  // REPORTED FROM THE LIVE BASE, the same bank twice over:
+  //
+  //     "Republic Bank"  ->  I do not know Republic Bank
+  //
+  // Thirteen villages hold one. The book had fifteen names BEGINNING with
+  // those two words - Republic Bank Robb Street, Republic Bank Diamond,
+  // Republic Bank MacKenzie - and not one name that WAS them, so the exact
+  // read found nothing and the street book has never driven to a bank. The
+  // family was unreachable through the only words anybody says.
+  //
+  // Nobody types the full name off the sign. They type the name of the
+  // business and expect to be asked which branch, and the shop already owns
+  // the screen that asks.
+
+  const places = (said: string): string[] => placesOfTheFamily(said).map((g) => g.place);
+
+  check('the bank that was a refusal is now a question', places('Republic Bank').length === 13,
+    places('Republic Bank').join(', '));
+  // The thirteen, by name, so a re-import that quietly drops one is caught
+  // here rather than by a passenger.
+  for (const where of ['Robbstown', 'Cummingsburg', 'Lacytown', 'East La Penitence', 'Vreed-en-Hoop',
+    'Diamond', 'Triumph', 'MacKenzie', 'New Amsterdam', "D'Edward", 'Rose Hall', 'Corriverton', 'Rosignol']) {
+    check(`and ${where} is among them`, places('Republic Bank').includes(where));
+  }
+  // Villages, deduplicated: three Republic Banks stand in Cummingsburg and
+  // that is one village's worth of question.
+  check('three branches in one village ask about it once',
+    places('Republic Bank').filter((p) => p === 'Cummingsburg').length === 1);
+
+  // THE FOUR GUARDS, each of which is the reason a measurement came out the
+  // way it did. 264 runs of words are shared by two or more names; these
+  // keep 48.
+  check('one word is never a family — "guyana" begins forty names', places('Guyana').length === 0,
+    places('Guyana').join(', '));
+  check('nor "saint", which begins thirty-nine', places('Saint').length === 0, places('Saint').join(', '));
+  check('half a name is not offered as a whole one', places('Ministry of').length === 0,
+    places('Ministry of').join(', '));
+  check('nor "our lady of"', places('Our Lady of').length === 0, places('Our Lady of').join(', '));
+  check('nor "vreed en"', places('Vreed en').length === 0, places('Vreed en').join(', '));
+  // A village with a fare is a village, whatever stands in it. Nine names
+  // begin with Diamond and the tariff prices Diamond.
+  for (const village of ['Diamond', 'Rosignol', 'Parika', 'Enmore', 'New Amsterdam']) {
+    const still = priced(village) as { kind: string; match?: { place: string } };
+    check(`"${village}" stays a village the tariff prices`, still.kind === 'found');
+    check(`and the family rule keeps its hands off ${village}`, places(village).length === 0,
+      places(village).join(', '));
+  }
+
+  // AND A VILLAGE THE TARIFF IS UNSURE OF IS STILL THE TARIFF'S. This check
+  // is why the guard reads `!== 'unknown'` and not `=== 'found'`, which is
+  // what I wrote first: the tariff prices Golden Grove East Coast and Golden
+  // Grove East Bank, so a bare "Golden Grove" is `ambiguous` - a question it
+  // already knows how to ask, with the two right villages in it. The family
+  // rule fired on it anyway and offered Golden Grove East Coast, Great
+  // Diamond, Haslington and Nabaclis, three of them villages that merely
+  // hold a school with Golden Grove in its name.
+  const twoGroves = priced('Golden Grove') as { kind: string };
+  check('the tariff still calls a bare Golden Grove ambiguous', twoGroves.kind === 'ambiguous',
+    twoGroves.kind);
+  check('and the family rule does not take it off the tariff',
+    places('Golden Grove').length === 0, places('Golden Grove').join(', '));
+  check('nor Rosignol Shieldstown, which is ambiguous the same way',
+    places('Rosignol Shieldstown').length === 0, places('Rosignol Shieldstown').join(', '));
+
+  // IT CANNOT MAKE AN EXISTING ANSWER WORSE, which is the whole claim and
+  // the only one worth a sweep. Everything the rule fires on answers nothing
+  // in either book today, and nothing either book already answers is turned
+  // into a question.
+  let hijackedPlace = 0;
+  for (const z of priceList()) if (places(z.place).length > 0) hijackedPlace += 1;
+  check('no priced place becomes a question', hijackedPlace === 0, String(hijackedPlace));
+
+  const names = landmarkNames();
+  check('the book is big enough for the sweep to mean something', names.length > 1000, String(names.length));
+  let hijackedName = 0;
+  for (const n of names) if (places(n).length > 0) hijackedName += 1;
+  check('no name the book already answers becomes a question', hijackedName === 0, String(hijackedName));
+
+  // And the 48 it does fire on: every one of them silent before.
+  const heads = new Set<string>();
+  for (const n of names) {
+    const w = n.split(' ');
+    for (let i = 1; i < w.length; i += 1) heads.add(w.slice(0, i).join(' '));
+  }
+  const firing = [...heads].filter((h) => places(h).length > 0);
+  check('the rule fires on forty-six runs of words', firing.length === 46, String(firing.length));
+  const alreadyAnswered = firing.filter(
+    (h) => areasForLandmark(h).length > 0 || (priced(h) as { kind: string }).kind === 'found',
+  );
+  check('and not one of them was answered by anything before',
+    alreadyAnswered.length === 0, alreadyAnswered.join(', '));
+
+  // The families worth having, named rather than counted.
+  for (const [said, least] of [['Guyana Police', 2], ['Guyana Post Office', 2], ['Guyana Revenue', 4],
+    ['Regional Democratic Council', 5], ['Our Lady', 6], ['Seventh Day Adventist', 4],
+    ['Ministry of Public', 4], ['Saint Joseph', 4]] as [string, number][]) {
+    check(`"${said}" reaches its family`, places(said).length >= least, places(said).join(', '));
+  }
+
+  // A FAMILY THAT STANDS IN ONE VILLAGE IS AN ANSWER, not a question, and
+  // sixteen of the forty-six are like that. Every high commission in the
+  // country is in Kingston; both Saint Rose's are in Alberttown; Dr Balwant
+  // Singh's is in Alberttown and nowhere else. Those read back as "*High
+  // Commission* - the one in *Kingston*?" with an escape button beside it,
+  // which is the right shape for a name the base is sure of.
+  for (const [said, where] of [['High Commission', 'Kingston'], ['Saint Joseph Mercy', 'Kingston'],
+    ['Saint Roses High', 'Alberttown'], ["Dr Balwant Singhs", 'Alberttown'],
+    ['Dr Cheddi Jagan Dental', 'Cummingsburg'], ['Saint Georges', 'Lacytown'],
+    ['Canal 2', 'Canal Number Two']] as [string, string][]) {
+    check(`"${said}" names ${where} and only ${where}`,
+      places(said).length === 1 && places(said)[0] === where, places(said).join(', '));
+  }
+
+  // AND THE COST, WRITTEN DOWN RATHER THAN ENGINEERED AROUND. Two of those
+  // sixteen are not names at all but the front half of a compound village -
+  // "north east" out of North East La Penitence, "belle west" out of the
+  // Belle West schools - and each now reads back one village that is not
+  // what anybody meant. Both answered NOTHING before, both come with
+  // "Somewhere else" beside them, and no car moves until somebody taps. A
+  // question with an escape is a smaller fault than a dead end, and when
+  // one of these is reported it is this comment that says it was known.
+  for (const said of ['North East', 'Belle West']) {
+    check(`"${said}" is one of the two that reads back a village nobody meant`,
+      places(said).length === 1, places(said).join(', '));
+  }
+  const oneVillage = firing.filter((h) => places(h).length === 1);
+  check('sixteen of the forty-six stand in a single village', oneVillage.length === 16,
+    String(oneVillage.length));
+
+  // WHAT WAS CUT OFF IS SAID OUT LOUD. Three reply buttons is WhatsApp's
+  // limit and `askWhichArea` has always taken the first three; for thirteen
+  // villages that was ten disappearing in silence, and a shop that looks
+  // like it has only heard of Corriverton.
+  const screen = askWhichArea('Republic Bank', placesOfTheFamily('Republic Bank'), 'en');
+  const wording = (screen as { text: string }).text;
+  check('the screen gives the count', wording.includes('13 places'), wording);
+  for (const where of ['Robbstown', 'MacKenzie', 'Corriverton', 'Rosignol']) {
+    check(`and names ${where} in the text, button or no button`, wording.includes(where), wording);
+  }
+  check('and says typing works', /type/i.test(wording), wording);
+  check('three buttons and no more, which is all WhatsApp allows',
+    (screen as { buttons: unknown[] }).buttons.length === 3,
+    String((screen as { buttons: unknown[] }).buttons.length));
+
+  // Two or three places is the ordinary answer and reads as it always did.
+  const few = askWhichArea('Guyana Police', placesOfTheFamily('Guyana Police'), 'en');
+  check('a short list is not padded with a count it does not need',
+    !(few as { text: string }).text.includes('places:'), (few as { text: string }).text);
+
+  // All four languages carry the new line, because a Portuguese passenger
+  // asking for Republic Bank must not fall back to English.
+  const { t: say } = await import('./language.ts');
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const line = say('pickup_area_lots', lang, { said: 'X', count: '13', list: 'A, B' });
+    check(`${lang} has its own wording`, line.includes('13') && line.includes('A, B') && !line.includes('{'), line);
+  }
+
+  // The question and the answer must be asked of the same books, or a tap on
+  // a village the family named comes back to a list that never held it and
+  // is read as somebody naming a new pickup.
+  const asksTheFamily = fs.readFileSync('./src/conversation.ts', 'utf8');
+  check('the tap handler reads the family book too',
+    (asksTheFamily.match(/placesOfTheFamily/g) ?? []).length >= 3, 'conversation.ts');
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to

@@ -271,6 +271,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pickup_again: 'Send it again',
     pickup_area_one: '*{said}* — the one in *{place}*?',
     pickup_area_many: '*{said}* — which one?',
+    pickup_area_lots:
+      '*{said}* — which one? It is in {count} places:\n\n{list}\n\nTap one below, or type the one you want.',
     pickup_area_no: 'Somewhere else',
     pickup_unplaced: 'Tap below to send your exact pickup point, so the chauffeur comes straight to you — or tell me where to look for you and which area it is in (Kitty, Diamond, Parika): opposite which place, or how far from which corner, and which way. The area is what lets me price it.',
     pick_button: 'Choose a place',
@@ -539,6 +541,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pickup_again: 'Enviar de nuevo',
     pickup_area_one: '*{said}* — ¿el de *{place}*?',
     pickup_area_many: '*{said}* — ¿cuál de ellos?',
+    pickup_area_lots:
+      '*{said}* — ¿cuál de ellos? Está en {count} sitios:\n\n{list}\n\nToca uno abajo o escribe el que quieras.',
     pickup_area_no: 'Otro sitio',
     pickup_unplaced: 'Toque abajo para enviar su punto exacto de recogida, así el chófer llega directo a usted — o dígame dónde buscarlo y en qué zona está (Kitty, Diamond, Parika): frente a qué lugar, o a cuántas casas de qué esquina, y hacia qué lado. La zona es lo que me permite calcular el precio.',
     pick_button: 'Elegir lugar',
@@ -791,6 +795,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pickup_again: 'Enviar outra vez',
     pickup_area_one: '*{said}* — o de *{place}*?',
     pickup_area_many: '*{said}* — qual deles?',
+    pickup_area_lots:
+      '*{said}* — qual deles? Fica em {count} lugares:\n\n{list}\n\nToque num abaixo ou escreva o que quiser.',
     pickup_area_no: 'Outro sítio',
     pickup_unplaced: 'Toque abaixo para enviar o seu ponto exato de recolha, para o chofer ir direito a si — ou diga-me onde o procurar e em que zona fica (Kitty, Diamond, Parika): em frente a que lugar, ou a quantas casas de que esquina, e para que lado. A zona é o que me deixa calcular o preço.',
     pick_button: 'Escolher local',
@@ -1039,6 +1045,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pickup_again: '重新发送',
     pickup_area_one: '*{said}* — 是 *{place}* 那条吗？',
     pickup_area_many: '*{said}* — 是哪一条？',
+    pickup_area_lots:
+      '*{said}* — 是哪一个？它在 {count} 个地方：\n\n{list}\n\n点击下面的按钮，或直接输入你要的地方。',
     pickup_area_no: '其他地方',
     pickup_unplaced: '请点击下方发送您的准确上车地点，专车司机就能直接到您那里 — 或告诉我在哪里接您以及属于哪个地区（Kitty、Diamond、Parika）：在哪个地方对面，或离哪个路口几间房，朝哪个方向。有了地区我才能报价。',
     pick_button: '选择地点',

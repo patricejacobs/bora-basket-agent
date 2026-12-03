@@ -56,7 +56,7 @@ import {
   areaTap,
   askWhichArea,
 } from './taxi-pickup.ts';
-import { areasForLandmark } from './landmark-memory.ts';
+import { areasForLandmark, placesOfTheFamily } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -744,6 +744,11 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         ? [
             ...areasForLandmark(saidFor(askedAbout)),
             ...repo.areasForStreet(saidFor(askedAbout)),
+            // The family too, or a tap on "Republic Bank — Diamond" comes
+            // back to a list that never held Diamond and is read as a fresh
+            // pickup. The question and the answer have to be asked of the
+            // same three books.
+            ...placesOfTheFamily(saidFor(askedAbout)),
           ]
             .map((a) => a.place)
             .find((place) => plain(place) === plain(text.trim())) ?? null
@@ -1656,8 +1661,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // Where it earns everything is the 585 names with no village in
           // them at all: St Stanislaus College, Bourda Market, the Kingdom
           // Hall. The tariff is silent on those and was before.
+          //
+          // AND THIRD, THE FAMILY. A passenger says "Republic Bank", not
+          // "Republic Bank Robb Street", and a name that fifteen buildings
+          // begin with is in neither of the two books above — the exact read
+          // wants the whole name and the street book has never driven to a
+          // bank. `placesOfTheFamily` answers the words that were actually
+          // said with the villages they could mean, and the screen below
+          // asks which. Last of the three because it is the widest: it only
+          // runs where both exact books have already said nothing.
           const asLandmark = areasForLandmark(said);
-          const known = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(said);
+          const asStreet = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(said);
+          const known = asStreet.length > 0 ? asStreet : placesOfTheFamily(said);
           if (known.length > 0) {
             const lang = languageFor(msg.phone);
             repo.setTaxiPick(msg.phone, side, said);

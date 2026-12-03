@@ -37,6 +37,8 @@ type Entry = {
 let book: Entry[] = [];
 let byName = new Map<string, Entry[]>();
 let bySound = new Map<string, Entry[]>();
+/** Every name in the book, filed under each run of words it begins with. */
+let byHead = new Map<string, Entry[]>();
 let read = false;
 
 /**
@@ -223,10 +225,25 @@ export function loadLandmarks(text: string): number {
   book = rows;
   byName = new Map();
   bySound = new Map();
+  byHead = new Map();
   for (const r of rows) {
     const named = byName.get(r.landmark) ?? [];
     named.push(r);
     byName.set(r.landmark, named);
+
+    // Filed under every run of words the name BEGINS with, so that the
+    // words a passenger actually says can find the full names that extend
+    // them. "republic bank robb street" goes in under "republic" and under
+    // "republic bank"; the guards in `placesOfTheFamily` throw the first of
+    // those away and keep the second.
+    const words = r.landmark.split(' ');
+    for (let n = 1; n < words.length; n++) {
+      const head = words.slice(0, n).join(' ');
+      const under = byHead.get(head) ?? [];
+      under.push(r);
+      byHead.set(head, under);
+    }
+
     const sound = soundalike(r.landmark);
     if (!sound) continue;
     const alike = bySound.get(sound) ?? [];
@@ -334,6 +351,95 @@ export function areasForLandmark(written: string): LandmarkGuess[] {
   if (!alike || alike.length === 0) return [];
   if (new Set(alike.map((r) => r.landmark)).size > 1) return [];
   return [...alike].sort((a, b) => a.km - b.km).map((r) => ({ place: r.place, seen: 0 }));
+}
+
+/**
+ * Words that join a name together and never end one.
+ *
+ * "ministry of" is a run of words 26 names begin with and is not anything a
+ * passenger says. The test is on the LAST word only: "Bank of Guyana" ends
+ * in a word that is on this list nowhere.
+ */
+const HALF_A_NAME = new Set([
+  'of', 'and', 'the', 'en', 'la', 'de', 'des', 'du', 'a', 'to', 'for', 'in', 'on', 'at',
+]);
+
+/**
+ * The villages holding every landmark whose name STARTS with these words.
+ *
+ * The third thing to try, after the exact name and the street book, and the
+ * one that answers what a passenger says rather than what a sign says.
+ * Nobody types "Republic Bank Robb Street". They type "Republic Bank", and
+ * the book held fifteen names beginning with those two words and not one
+ * name that WAS them, so the whole family was unreachable — the base said
+ * it did not know Republic Bank while holding thirteen villages it stands
+ * in. A question is the honest answer to a name that belongs to more than
+ * one building, and the shop already has the screen that asks it.
+ *
+ * FOUR GUARDS, and each of them is a measurement. Of the 264 runs of words
+ * two or more names share, these keep 48:
+ *
+ *   two words at least  — 180 refused. One word is where the junk is:
+ *     "guyana" begins 40 names, "saint" 39, "national" 11, "police" 6. None
+ *     of them names a thing, and asking "which Guyana?" is not a question.
+ *
+ *   a whole phrase      — 17 refused for ending in a joining word, so
+ *     "ministry of" and "our lady of" and "vreed en" are not offered as
+ *     though somebody had finished saying them.
+ *
+ *   not a kind of thing — `namesOnlyItsKind`, the same rule the loader
+ *     uses. Nothing is caught by it today and it belongs here anyway: the
+ *     day somebody adds "Post Office Bartica" and "Post Office Charity",
+ *     "post office" must not become a family.
+ *
+ *   not a village       — 41 refused because the TARIFF knows them.
+ *     "Diamond" begins nine names and is a village with a fare; so are
+ *     Rosignol, Parika, Enmore, New Amsterdam. The caller in
+ *     `conversation.ts` asks the tariff before it gets here, so those never
+ *     reach this function from there — the test is here so the function is
+ *     not a trap for the next caller, which will not know the order.
+ *
+ *     NOT `found`, which is the version I wrote first and the test caught.
+ *     The tariff has three answers and the third is `ambiguous`: it prices
+ *     Golden Grove East Coast and Golden Grove East Bank, so a bare "Golden
+ *     Grove" is a question it already knows how to ask, with the two right
+ *     villages in it. This rule fired on it anyway and offered Golden Grove
+ *     East Coast, Great Diamond, Haslington and Nabaclis — three of them
+ *     villages that merely hold a school with Golden Grove in its name.
+ *     Anything the tariff has an opinion about belongs to the tariff.
+ *
+ * It cannot make an existing answer worse. Every one of the 48 answers
+ * NOTHING in either book today: a run of words that reaches a name is
+ * served by the exact read above and never arrives here. The whole of what
+ * this changes is a refusal becoming a question.
+ *
+ * Villages, not building names, because the village is what the tariff
+ * prices and what the tap and the typed reply already resolve. Sorted by
+ * name, which is as honest as the order can be — nothing here says one
+ * branch is likelier than another, and the screen that asks names all of
+ * them rather than leaving the sort to decide.
+ */
+export function placesOfTheFamily(written: string): LandmarkGuess[] {
+  ensureBook();
+  const head = landmarkKey(written);
+  if (!head) return [];
+
+  const words = head.split(' ');
+  if (words.length < 2) return [];
+  if (HALF_A_NAME.has(words[words.length - 1]!)) return [];
+  if (namesOnlyItsKind(head)) return [];
+  if (byName.has(head)) return [];
+  if (findZone(head).kind !== 'unknown') return [];
+
+  const family = byHead.get(head);
+  if (!family) return [];
+  // Two NAMES, not two rows. Three Republic Banks in Cummingsburg is one
+  // branch's worth of question, and a name in two villages is already a
+  // question the exact read above knows how to ask.
+  if (new Set(family.map((r) => r.landmark)).size < 2) return [];
+
+  const places = [...new Set(family.map((r) => r.place))].sort((a, b) => a.localeCompare(b));
+  return places.map((place) => ({ place, seen: 0 }));
 }
 
 /**
