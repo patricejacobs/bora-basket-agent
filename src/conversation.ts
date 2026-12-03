@@ -220,15 +220,72 @@ function shopAnswered(
  * callers want it now, so it is one function rather than three copies of a
  * sequence that has error handling in it.
  */
+/**
+ * What the model says, said the way this shop says things.
+ *
+ * TWO ROADS REACH THE MODEL and only one of them used to come through here.
+ * Reported from the live base with a screenshot: six messages into a taxi
+ * booking, after the menu, the pickup, the destination and two read-backs,
+ * the shop opened with *"Good evening — Farm to Beterverwagting, noted."*
+ *
+ * The model had been told plainly not to. `context.ts` puts "This
+ * conversation is already under way: do NOT greet them, do not say good
+ * morning or good evening" in front of it whenever the history is not empty,
+ * and the history was two turns deep. It greeted anyway.
+ *
+ * That is why the guard exists, and the guard was fine. It simply was not on
+ * this road. `handleIncoming` ran it; `thenTheAgent` — the path taken the
+ * moment the BASE settles the last end and hands the agent the note — called
+ * `runAgent` and returned what came back untouched. The same road also
+ * skipped `calmShouting`, so a reply could arrive in capitals as well.
+ *
+ * A prompt is a request, not a guard. This file already says so about the
+ * fare. The lesson it had not finished learning is that a guard only guards
+ * the road it is standing on.
+ */
+function asTheShopSpeaks(
+  phone: string,
+  out: OutboundMessage[],
+  stripGreeting: boolean,
+): OutboundMessage[] {
+  const known = repo.getCustomer(phone);
+  return out.map((m) =>
+    m.kind === 'text'
+      ? {
+          ...m,
+          // And it is not to shout at them. Capitals on WhatsApp are not
+          // emphasis, they are a raised voice — and the instructions this
+          // agent reads are full of SHOUTED words, because that is how this
+          // codebase emphasises things to a model. It writes in the register
+          // it is spoken to. The customer's own name is spared, so somebody
+          // called MOHAMED is not answered as mohamed.
+          text: calmShouting(sanitizeGreeting(m.text, stripGreeting), [known.name ?? '']),
+        }
+      : m,
+  );
+}
+
 async function thenTheAgent(
   msg: IncomingMessage,
   before: OutboundMessage[],
   note: string,
 ): Promise<OutboundMessage[]> {
+  // Read BEFORE the agent runs, because running it writes the turn and would
+  // make every conversation look as though it were already going. The same
+  // line, for the same reason, as the one in `handleIncoming`.
+  const underway = repo.loadHistory(msg.phone).history.length > 0;
   for (const out of before) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
   const rest = await (async () => {
     try {
-      return (await runAgent(msg.phone, note, msg.image)).outbound;
+      // `msg.text` and not the note: the note is the BASE's words, written by
+      // this file, and whether a greeting is welcome depends on whether the
+      // CUSTOMER offered one. Somebody who writes "good evening, Farm to BV"
+      // is greeted back on the first turn, note or no note.
+      return asTheShopSpeaks(
+        msg.phone,
+        (await runAgent(msg.phone, note, msg.image)).outbound,
+        underway && !greetedFirst(msg.text ?? ''),
+      );
     } catch (err) {
       return [{ kind: 'text', text: friendlyErrorMessage(err) } as OutboundMessage];
     }
@@ -1839,28 +1896,16 @@ ${text}`;
 
   let outbound: OutboundMessage[];
   try {
-    const result = await runAgent(msg.phone, text, msg.image);
     // The agent is asked not to greet a conversation already under way. This
     // is the guard behind the asking: it greeted anyway, six taps into a
     // booking, and good evening is not a thing you say to somebody you have
-    // been talking to for five minutes.
-    // And it is not to shout at them. Capitals on WhatsApp are not emphasis,
-    // they are a raised voice — and the instructions this agent reads are
-    // full of SHOUTED words, because that is how this codebase emphasises
-    // things to a model. It writes in the register it is spoken to. The
-    // customer's own name is spared, so somebody called MOHAMED is not
-    // answered as mohamed.
-    const known = repo.getCustomer(msg.phone);
-    outbound = result.outbound.map((out) =>
-      out.kind === 'text'
-        ? {
-            ...out,
-            text: calmShouting(
-              sanitizeGreeting(out.text, underway && !greetedFirst(text)),
-              [known.name ?? ''],
-            ),
-          }
-        : out,
+    // been talking to for five minutes. `asTheShopSpeaks` holds it, and the
+    // other road to the model takes the same one — written the same way
+    // round on purpose, so the suite can read this file and see that it does.
+    outbound = asTheShopSpeaks(
+      msg.phone,
+      (await runAgent(msg.phone, text, msg.image)).outbound,
+      underway && !greetedFirst(text),
     );
   } catch (err) {
     outbound = [{ kind: 'text', text: friendlyErrorMessage(err) }];

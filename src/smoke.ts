@@ -18677,6 +18677,47 @@ section('A greeting is answered, not swallowed');
   check('and the first message of all keeps its greeting',
     trim(reply, false) === reply, trim(reply, false));
 }
+section('Every road to the model is guarded, not just the one that was');
+{
+  // Reported from the live base with a screenshot. Six messages into a taxi
+  // booking - the menu, "A car it is", the pickup, "*Farm* - got it", the
+  // destination, "*Beterverwagting* - got it" - the shop said:
+  //
+  //     Good evening - Farm to Beterverwagting, noted.
+  //
+  // The model had been told not to. `context.ts` puts "This conversation is
+  // already under way: do NOT greet them" in front of it whenever the
+  // history is not empty, and the history was two turns deep by then. It
+  // greeted anyway, which is what the guard in `run.ts` is FOR.
+  //
+  // The guard was fine. It was not on that road. `handleIncoming` ran it;
+  // `thenTheAgent` - taken the moment the BASE settles the last end and
+  // hands the agent its note - called `runAgent` and returned the answer
+  // untouched, skipping `calmShouting` with it.
+  //
+  // So this reads the file rather than the behaviour. A third road to the
+  // model will be added one day by somebody who does not know this happened,
+  // and a unit test of `sanitizeGreeting` would pass for them exactly as it
+  // passed all the way through the bug.
+  const roads = fs.readFileSync(path.resolve('./src/conversation.ts'), 'utf8');
+  const calls = [...roads.matchAll(/runAgent\(/g)];
+  check('the file still reaches the model', calls.length >= 2, String(calls.length));
+  const unguarded = calls
+    .map((m) => m.index ?? 0)
+    .filter((at) => !roads.slice(Math.max(0, at - 220), at).includes('asTheShopSpeaks('));
+  check('and every call to it goes through asTheShopSpeaks',
+    unguarded.length === 0,
+    unguarded.map((at) => roads.slice(Math.max(0, at - 90), at + 20)).join(' // '));
+
+  // And the line itself, as it was sent.
+  const { sanitizeGreeting: cut, greetedFirst: opened } = await import('./agent/run.ts');
+  const asSent = 'Good evening \u2014 Farm to Beterverwagting, noted.';
+  check('the screenshot line loses its greeting',
+    cut(asSent, true) === 'Farm to Beterverwagting, noted.', cut(asSent, true));
+  // "Bv" is a village, not a hello, so nothing the passenger said invites it.
+  check('and nothing the passenger typed invited one', !opened('Bv'));
+}
+
 section('The shop never goes quiet');
 {
   const { handleIncoming: anySay } = await import('./conversation.ts');

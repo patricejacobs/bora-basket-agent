@@ -9233,6 +9233,64 @@ lone `A` left standing in a flattened sentence is dealt with too.
 This is the third guard of its kind, beside the greeting and the plumbing,
 and for the same reason each time: **a prompt is a request, not a guard.**
 
+#### And a guard only guards the road it stands on
+
+Reported from the live base with a screenshot, after the pin ask was
+removed, so the booking ran on words from end to end:
+
+```
+◂ Welcome back to Next Minute Delivery, Shawn! 👋  …1. Taxi …
+Customer ▸ 1
+◂ A car it is. 🚕 I will tell you the fare before anything is booked.
+◂ Where are we collecting you from?
+Customer ▸ From Farm East Bank Demerara
+◂ *Farm* — got it.
+◂ And where are you going?
+Customer ▸ Bv
+◂ *Beterverwagting* — got it.
+◂ Good evening — Farm to Beterverwagting, noted.          ← 20:49
+```
+
+Six messages in. The model had been told plainly not to: by then the
+history was **two turns deep**, so `context.ts` had put *"This conversation
+is already under way: do NOT greet them, do not say good morning or good
+evening"* in front of it. It greeted anyway — which is the whole reason the
+guard above exists.
+
+**The guard was fine. It was not on that road.**
+
+There are two ways to the model, and only one of them came through the
+sanitiser:
+
+| road | when | guarded |
+|---|---|---|
+| `handleIncoming` | the customer says something the base cannot settle | yes |
+| `thenTheAgent` | the **base** settles the last end and hands over a note | **no** |
+
+`thenTheAgent` called `runAgent` and returned what came back untouched —
+skipping `calmShouting` with it, so a reply could have arrived in capitals
+too. Everything before that message in the screenshot is the base speaking;
+the model's first words in the whole conversation are the ones with *Good
+evening* on them, and nothing stood between them and the passenger.
+
+Both roads now go through one function, `asTheShopSpeaks`, which does the
+greeting and the shouting together. `thenTheAgent` reads `underway` **before**
+`runAgent` runs, for the same reason `handleIncoming` always did: running it
+writes the turn, which would make every conversation look as though it were
+already going.
+
+It tests whether the **customer** opened with a greeting — `msg.text`, not
+the note — because the note is the base's own words, written by this
+codebase. Somebody who writes *"good evening, Farm to BV"* is still greeted
+back on the first turn.
+
+**The test for it reads the file, not the behaviour.** A unit test of
+`sanitizeGreeting` passed all the way through this bug, because the function
+was never wrong. So the suite counts every `runAgent(` in `conversation.ts`
+and requires each one to sit inside an `asTheShopSpeaks(` call, and it names
+the offending line when it does not. A third road will be added one day by
+somebody who does not know this happened.
+
 **The turns the base answered are written into the agent's account.** A tap
 is recorded as the words the passenger saw — `Zeelugt`, not
 `pick:to:place:Zeelugt` — with the base's reply beside it, in the same shape
