@@ -143,7 +143,28 @@ export function streetKey(written: string, place = ''): string {
     // The common short forms, so "st" and "street" are one street. Read from
     // `SHORT_FOR` rather than written out again, because the copy that WAS
     // written out again is the fault that map exists to close.
-    .replace(/\b(st|rd|ave?)\b/g, (word) => SHORT_FOR[word] ?? word)
+    //
+    // EXCEPT A LEADING `ST`, WHICH IS SAINT. "St John Street" came out as
+    // "street john street" and answered SMYTHSTOWN — a ward that street has
+    // nothing to do with, given confidently, while the book holds no street
+    // of that name at all. Found while measuring the abbreviations above, and
+    // it is the older of the two faults: the expansion has read Saint as
+    // Street for as long as it has existed, and the address work only widened
+    // which phrasings reach it.
+    //
+    // The 39 names in the landmark book that begin with `St` or `Saint` are
+    // what makes this worth a rule rather than a shrug — St Stanislaus
+    // College, St Rose's High School, St Joseph Mercy Hospital. None of them
+    // is a street, every one of them keyed as "street …", and that they all
+    // happen to match nothing today is luck rather than design.
+    //
+    // Only where it LEADS, because that is where Saint goes and a street-type
+    // word never does. "Main St" is still a street, and no name in either
+    // book begins with a street-type word. Nothing else in `SHORT_FOR` is
+    // ambiguous: nobody writes Saint as `rd` or `ave`.
+    .replace(/\b(st|rd|ave?)\b/g, (word, _short: string, at: number, whole: string) =>
+      word === 'st' && whole.slice(0, at).trim() === '' ? word : (SHORT_FOR[word] ?? word),
+    )
     .replace(/\s+/g, ' ')
     .trim();
 

@@ -307,6 +307,52 @@ and `yes place it cash to the driver` are the shapes to beat. They are in the
 suite, taken from the live log, along with `thats everything` and
 `can I pay by card when the driver comes`.
 
+#### A leading St is Saint
+
+Re-measuring the abbreviations above turned up the older fault underneath
+them. `st` was expanded to `street` **wherever it appeared**, including where
+it means Saint:
+
+```
+asked "St John Street"    key "street john street"   ->  Smythstown
+asked "john street"                                  ->  Newburg, Stabroek, Georgetown
+```
+
+A ward that street has nothing to do with, given confidently, for a name the
+index holds under no spelling at all. The address work did not cause it — the
+expansion has read Saint as Street for as long as it has existed — but it did
+widen the fault, because a phrase written `St John Street, Kitty` is now
+trimmed down to the same mangled key, where before it simply found nothing.
+
+**Measured, which is what decided the shape of the rule:** no street name in
+the map begins with `st ` or `saint ` — **zero of 1,183** — and **39** names
+in the landmark book do. So refusing the expansion where `st` leads a name
+costs nothing on streets and protects the whole Saint shelf:
+
+```
+St Rose's High School      ->  Alberttown     (landmark book)
+St Stanislaus College      ->  Werk-en-Rust   (landmark book)
+St Joseph Mercy Hospital   ->  Kingston       (landmark book)
+```
+
+Those three key as **nothing** in the street index now, which is exactly what
+sends them to the book that knows them. Before, they keyed as *"street
+stanislaus college"* and the like — matching nothing by luck rather than by
+design, and one near-match away from naming a ward.
+
+**Only where it leads**, because that is where Saint goes and where a
+street-type word never does. `King St`, `45 King St`, `Camp St, Kitty`,
+`Main St`, `Sheriff Rd` and `Anira Ave` all key exactly as they did. Nothing
+else in `SHORT_FOR` is ambiguous: nobody writes Saint as `rd` or `ave`.
+
+The abbreviation measurement is unchanged by it — 98% bare, 97% with a number,
+a ward and Georgetown around it, the same figures as the spelled-out shapes.
+
+And a reminder of what an empty answer means here: `Main St` finds nothing not
+because the index lacks it but because **Main Street runs through 11 wards**
+and `Church Street` through 14, which is the *known, but everywhere* rule. The
+resolver says so in those words rather than guessing one.
+
 **Two things this does not fix**, both found while measuring and both left
 alone deliberately:
 

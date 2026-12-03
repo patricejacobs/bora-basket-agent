@@ -20341,6 +20341,63 @@ section('St is Street, wherever the file asks the question');
 
   fs.rmSync(short, { force: true });
 }
+section('A leading St is Saint, not Street');
+{
+  const { streetKey } = await import('./street-memory.ts');
+  const { areasForLandmark: book } = await import('./landmark-memory.ts');
+
+  // Found while measuring the abbreviations the section above fixed, and it is
+  // the older of the two faults: `st` has been expanded to `street` wherever
+  // it appeared for as long as the expansion has existed.
+  //
+  //     asked "St John Street"   key "street john street"  ->  SMYTHSTOWN
+  //     asked "john street"                                ->  Newburg, Stabroek
+  //
+  // A ward that street has nothing to do with, given confidently, for a name
+  // the book holds under no spelling at all. The address work did not cause it
+  // — it only widened which phrasings reach it, because the ward-suffixed form
+  // now gets trimmed down to the same mangled key.
+  //
+  // MEASURED: no street name in the map begins with `st ` or `saint ` — zero
+  // of 1,183 — and THIRTY-NINE names in the landmark book do. So the rule
+  // costs nothing on streets and protects the whole Saint shelf: St Stanislaus
+  // College, St Rose's High School, St Joseph Mercy Hospital.
+  check('a leading St is left alone', streetKey('St John Street') === 'st john street',
+    streetKey('St John Street'));
+  check('and so it is with the ward written after it',
+    streetKey('St John Street, Kitty') === 'st john street kitty',
+    streetKey('St John Street, Kitty'));
+
+  // A Saint landmark is not a street and must not key as one. These are
+  // refused outright, which is what sends them to the book that knows them.
+  for (const saint of [
+    'St Rose’s High School',
+    'St Stanislaus College',
+    'st joseph mercy hospital',
+  ]) {
+    check(`"${saint}" is not a street key`, streetKey(saint) === '', streetKey(saint));
+    check(`and the landmark book places it`, book(saint).length > 0, JSON.stringify(book(saint)));
+  }
+
+  // AND `ST` STILL MEANS STREET EVERYWHERE ELSE, which is the whole of the
+  // section above. Only the leading one changes, because that is where Saint
+  // goes and where no street-type word ever does.
+  for (const [brief, full] of [
+    ['King St', 'king street'],
+    ['45 King St', 'king street'],
+    ['Camp St, Kitty', 'camp street kitty'],
+    ['Main St', 'main street'],
+    ['Sheriff Rd', 'sheriff road'],
+    ['Anira Ave', 'anira avenue'],
+  ] as const) {
+    check(`"${brief}" still keys as "${full}"`, streetKey(brief) === full, streetKey(brief));
+  }
+
+  // Nothing else in the table is ambiguous: nobody writes Saint as `rd` or
+  // `ave`, so a leading one of those is still the road word.
+  check('a leading Rd is still Road', streetKey('Rd 5 Scheme') !== '', streetKey('Rd 5 Scheme'));
+}
+
 section('One street is one set of rows, whoever spelled it');
 {
   const nl11 = String.fromCharCode(10);
