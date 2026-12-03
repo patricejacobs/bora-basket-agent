@@ -22363,6 +22363,104 @@ section('What the opening screen was sent back to is counted, not guessed at');
     /menuResentPeople30d: menuMissPeople\(30\)/.test(healthSrc), 'server.ts');
 }
 
+section('Ask for what is needed; never tell them the shop does not know');
+{
+  const { endsNote: note, resolveEnd: oneEnd } = await import('./taxi-ends.ts');
+  const { handleIncoming } = await import('./conversation.ts');
+  const { placesOfTheFamily } = await import('./landmark-memory.ts');
+
+  // REPORTED FROM THE LIVE BASE. A passenger asked to be collected from
+  // Republic Bank and got:
+  //
+  //     "There are a few Republic Banks about, and I don't have that one on
+  //      file — which area is it in? And where are we taking you?"
+  //
+  // The shop holds THIRTEEN. Two separate faults put that sentence on a
+  // phone, and the second one is the worse of the two.
+
+  // FAULT ONE: the base's own question only fired when the message was
+  // NOTHING BUT the name. Every natural phrasing went to the model.
+  const base = async (said: string): Promise<string> => {
+    const phone = '59259' + Math.floor(Math.random() * 1000000);
+    for (const line of ['hi', 'lang:en', 'taxi']) {
+      await handleIncoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    const out = await handleIncoming({ phone, text: said, channel: 'probe' } as never);
+    return (out[0] as { text?: string })?.text ?? '';
+  };
+
+  for (const said of ['republic bank', 'pick me up at republic bank', 'from republic bank',
+    'the republic bank', 'im at republic bank', 'outside republic bank', 'republic bank please',
+    'pick me up from republic bank', 'by republic bank', 'at republic bank']) {
+    const reply = await base(said);
+    check(`"${said}" reaches the base's own question`, reply.includes('13 places'), reply.slice(0, 120));
+    // And the words written down are the PLACE, not the sentence: the pickup
+    // must read "republic bank, Diamond" rather than "pick me up at
+    // republic bank, Diamond".
+    check(`and it is read back as the place alone, not the sentence`,
+      /\*republic bank\*/i.test(reply), reply.slice(0, 120));
+  }
+
+  // The retry is SECOND, never instead, so no phrasing that worked before
+  // can lose its answer to the paring.
+  const handler = fs.readFileSync('./src/conversation.ts', 'utf8');
+  check('the raw words are still tried first',
+    /const asLandmark = areasForLandmark\(said\)/.test(handler), 'conversation.ts');
+  check('and the pared words only where they found nothing',
+    /worthRetrying = asFamily\.length === 0/.test(handler), 'conversation.ts');
+
+  // FAULT TWO, AND THE ONE THAT PUT THE FALSEHOOD ON THE PHONE. When the
+  // model does get the turn - a message naming BOTH ends skips the base's
+  // question entirely - it was told the words were "NOT in the tariff, not
+  // in the landmark book, and not a street the base knows", and it relayed
+  // that. `resolveEnd` now reads the family too, and reports it as `which`,
+  // the kind already built for a landmark standing in two villages.
+  const shared = oneEnd('republic bank');
+  check('an end that is a shared name is not an unknown', shared?.kind === 'which', String(shared?.kind));
+  check('and it carries all thirteen villages',
+    shared?.kind === 'which' && shared.places.length === 13,
+    shared?.kind === 'which' ? shared.places.join(', ') : '');
+
+  // A family in ONE village is an answer, not a question.
+  const one = oneEnd('high commission');
+  check('a family standing in one village settles there',
+    one?.kind === 'settled' && one.place === 'Kingston', JSON.stringify(one));
+  check('which is what the book says it is',
+    placesOfTheFamily('high commission').length === 1);
+
+  // THE NOTE THE MODEL READS, which is where the sentence came from.
+  const twoEnds = note('I need a car from Republic Bank to Diamond') ?? '';
+  check('the note tells the model there are more than one', twoEnds.includes('MORE THAN ONE'), twoEnds.slice(0, 200));
+  check('and names the villages for it to offer', twoEnds.includes('Robbstown') && twoEnds.includes('MacKenzie'),
+    twoEnds.slice(0, 200));
+  check('and it is told to ASK which', /ASK WHICH/.test(twoEnds), twoEnds.slice(0, 300));
+  // The whole point: nothing in the note can be read back as a shortcoming.
+  for (const forbidden of ['not in the landmark book', 'not a street the base knows',
+    'NOT in the tariff']) {
+    check(`the note no longer says "${forbidden}"`, !twoEnds.includes(forbidden), twoEnds.slice(0, 200));
+  }
+
+  // AND A GENUINE UNKNOWN - words nothing in the shop can place - is still
+  // refused a fare and still may not be confirmed. What changed is that the
+  // model is told to ASK rather than to announce the gap.
+  const nowhere = note('from zzqq nowhere to diamond') ?? '';
+  check('a real unknown still gets no fare', nowhere.includes('NO fare'), nowhere.slice(0, 200));
+  check('and still may not be confirmed', nowhere.includes('YOU MAY NOT CONFIRM'), nowhere.slice(0, 200));
+  check('and the model is told to ask which area',
+    /ASK WHICH AREA OR VILLAGE/.test(nowhere), nowhere.slice(0, 400));
+  check('and told in as many words not to report the gap',
+    /Do NOT say the shop does not know it/.test(nowhere), nowhere.slice(0, 400));
+  check('the old order to announce it is gone',
+    !/SAY YOU DO NOT KNOW IT/.test(nowhere), nowhere.slice(0, 400));
+
+  // No double full stop, which the first draft of the new sentence had.
+  const ends = fs.readFileSync('./src/taxi-ends.ts', 'utf8');
+  check('the note reads as prose, with no doubled stop', !nowhere.includes('..'), nowhere.slice(0, 400));
+  // And no copy of the confession anywhere else in the module.
+  check('nothing else in the module tells the model to confess',
+    (ends.match(/SAY YOU DO NOT KNOW IT/g) ?? []).length === 1, 'one mention, in the comment explaining it');
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to

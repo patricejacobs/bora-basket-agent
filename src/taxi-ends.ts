@@ -34,7 +34,12 @@ import { priceableEnd } from './taxi.ts';
 // also asks whether a sentence names an end AT ALL. which-end.ts imports
 // nothing, so there is no loop to worry about.
 import { endMeant } from './which-end.ts';
-import { areasForLandmark, landmarkNames, landmarkAsAName } from './landmark-memory.ts';
+import {
+  areasForLandmark,
+  landmarkNames,
+  landmarkAsAName,
+  placesOfTheFamily,
+} from './landmark-memory.ts';
 import { familyFor } from './marker-name.ts';
 import { streetKey, withoutItsStreetWord } from './street-memory.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
@@ -564,6 +569,41 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   // agent off asking which area it is in — check that it is the kind of
   // thing somebody would type as a place at all. "ok thanks" is not.
   if (NOT_A_PLACE.has(words.toLowerCase())) return null;
+
+  // A NAME MANY BUILDINGS SHARE, which is not an unknown at all.
+  //
+  // REPORTED FROM THE LIVE BASE. A passenger asked to be collected from
+  // Republic Bank and was answered:
+  //
+  //     "There are a few Republic Banks about, and I don't have that one on
+  //      file — which area is it in?"
+  //
+  // The shop holds THIRTEEN. This function had told the model the words were
+  // "NOT in the tariff, not in the landmark book, and not a street the base
+  // knows", because the book is read by whole name and no building is called
+  // just "Republic Bank" — and the model repeated it, politely and falsely.
+  //
+  // `placesOfTheFamily` is the book read by the words a person actually
+  // says, and its answer belongs in the note the model gets as much as in
+  // the base's own question. Reported as `which`, which is the kind already
+  // built for a landmark standing in two villages: the model knows how to
+  // word it, it carries the villages, and it asks instead of apologising.
+  //
+  // Below the street tests, never above, for the reason the comment two
+  // hundred lines up gives: a street-shaped phrase the book has never heard
+  // of must not fall through to a landmark prefix.
+  const shared = placesOfTheFamily(words);
+  if (shared.length > 1) {
+    const places = shared.map((a) => a.place);
+    const same = onlyOneFare(places);
+    if (same) return { kind: 'settled', said: words, place: same };
+    return { kind: 'which', said: words, places };
+  }
+  // One village holding the whole family is an answer, not a question —
+  // every high commission in the country is in Kingston.
+  if (shared.length === 1) {
+    return { kind: 'settled', said: words, place: shared[0]!.place };
+  }
 
   return { kind: 'unknown', said: words };
 }
@@ -1235,7 +1275,23 @@ const describe = (end: End): string => {
     return `"${end.said}" — a street the shop KNOWS, but it runs through too many` +
       ' wards for any of them to be the answer';
   }
-  return `"${end.said}" — NOT in the tariff, not in the landmark book, and not a street the base knows`;
+  // A GENUINE UNKNOWN, WORDED AS A QUESTION AND NOT AS A SHORTCOMING.
+  //
+  // This used to read "NOT in the tariff, not in the landmark book, and not
+  // a street the base knows" — three facts about the shop's records, which
+  // the model dutifully relayed as "I don't have that one on file". That is
+  // the shop telling a customer about its own filing while their car does
+  // not get booked.
+  //
+  // The facts are still here, because the model must not invent a fare for
+  // words nothing placed. What changed is what it is told to DO with them:
+  // ask for the one thing that would settle it. Never tell them the shop
+  // does not know the place.
+  return `"${end.said}" — the base could not place this, so there is NO fare for it yet.` +
+    ' Ask which area or village it is in, as the one thing you need to get them moving —' +
+    ' a nearby village, a road, or a landmark will do.' +
+    ' Do NOT tell them the shop does not know it, does not have it on file,' +
+    ' or cannot find it: say what you need, not what is missing';
 };
 
 /**
@@ -1416,15 +1472,26 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
     (e): e is End & { kind: 'unknown' } => e !== null && e.kind === 'unknown',
   );
   if (unknown.length > 0) {
+    // THE PROHIBITION STANDS; THE CONFESSION DOES NOT.
+    //
+    // This said "SAY YOU DO NOT KNOW IT, by name, and ask which area it is
+    // in", and the first half of that is what came back to a passenger as
+    // "I don't have that one on file". The reason behind the rule was never
+    // about telling them: it is that confirming words nothing can place
+    // promises a car to a place nobody can send one to. So the ban on
+    // confirming is kept word for word and the instruction to announce the
+    // gap is replaced by the question that actually moves the booking on.
     lines.push(
       'YOU MAY NOT CONFIRM ' +
         unknown.map((u) => `"${u.said}"`).join(' or ') +
-        '. Nothing in the shop knows where that is, so saying it back as though it' +
-        ' were understood — or asking them to confirm it — promises a car to a' +
-        ' place nobody can send one to, and the question has to be asked again' +
-        ' afterwards. SAY YOU DO NOT KNOW IT, by name, and ask which area it is' +
-        ' in. The area is what prices the trip; their own words are kept for the' +
-        ' chauffeur to look for.',
+        '. Saying it back as though it were understood — or asking them to' +
+        ' confirm it — promises a car to a place nobody can send one to, and the' +
+        ' question has to be asked again afterwards. ASK WHICH AREA OR VILLAGE IT' +
+        ' IS IN, using their own words for the spot, as the one thing you need to' +
+        ' get them moving. Do NOT say the shop does not know it, does not have it' +
+        ' on file, or cannot find it — ask for what you need rather than reporting' +
+        ' what is missing. The area is what prices the trip; their own words are' +
+        ' kept for the chauffeur to look for.',
     );
   }
 

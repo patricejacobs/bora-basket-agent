@@ -1683,17 +1683,52 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // said with the villages they could mean, and the screen below
           // asks which. Last of the three because it is the widest: it only
           // runs where both exact books have already said nothing.
+          //
+          // AND ASKED OF THE PLACE WORDS, not of the whole sentence.
+          //
+          // REPORTED FROM THE LIVE BASE. "Republic Bank" on its own reached
+          // the question below; "pick me up at republic bank" did not, nor
+          // "from republic bank", nor "the republic bank". All three books
+          // were being asked with every word the passenger typed, and no
+          // book holds a name with "pick me up at" on the front — so the
+          // turn went to the model, which improvised a reply telling them
+          // the shop did not have that one on file.
+          //
+          // `readEnds` already pares a sentence down to the place in it, and
+          // already handled all three phrasings; it simply was not being
+          // used here. At most one end is named by the time this runs — the
+          // guard above returns when a message names both — so whichever
+          // slot it lands in is the end this message is about.
+          //
+          // SECOND, never instead: the raw words are tried first and the
+          // pared words only where they found nothing. Paring cannot then
+          // take an answer away from any phrasing that works today.
           const asLandmark = areasForLandmark(said);
           const asStreet = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(said);
-          const known = asStreet.length > 0 ? asStreet : placesOfTheFamily(said);
+          const asFamily = asStreet.length > 0 ? asStreet : placesOfTheFamily(said);
+
+          const ends = readEnds(said);
+          const pared = (ends.from || ends.to || '').trim();
+          const worthRetrying = asFamily.length === 0 && pared !== '' && pared !== said;
+          const known = worthRetrying
+            ? [
+                ...areasForLandmark(pared),
+                ...repo.areasForStreet(pared),
+                ...placesOfTheFamily(pared),
+              ]
+            : asFamily;
+          // And the words written down are the pared ones when they are what
+          // answered, so the pickup reads "republic bank, Diamond" rather
+          // than "pick me up at republic bank, Diamond".
+          const wording = worthRetrying && known.length > 0 ? pared : said;
           if (known.length > 0) {
             const lang = languageFor(msg.phone);
-            repo.setTaxiPick(msg.phone, side, said);
+            repo.setTaxiPick(msg.phone, side, wording);
             // The pickup's flag, and only the pickup's: it is what tells the
             // handler below that a typed ward is an ANSWER rather than a new
             // pickup, and the destination has its own test for that.
             if (side === 'from') repo.notePickupAsked(msg.phone);
-            return shopAnswered(msg, [askWhichArea(said, known, lang, side)], said);
+            return shopAnswered(msg, [askWhichArea(wording, known, lang, side)], said);
           }
         }
 

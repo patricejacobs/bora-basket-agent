@@ -3785,6 +3785,100 @@ of how customers got stuck, taken against customers who are about to not
 exist, is not a measurement worth keeping.
 
 
+### Ask for what is needed; never tell them the shop does not know
+
+Reported from the live base. A passenger asked to be collected from Republic
+Bank:
+
+```
+Customer ▸ pick me up at republic bank
+◂ There are a few Republic Banks about, and I don't have that one on
+  file — which area is it in? And where are we taking you?
+```
+
+The shop holds **thirteen**. Two faults put that sentence on a phone, and the
+second is the worse of the two.
+
+#### Fault one: the question only fired for the bare name
+
+The three books were being asked with **every word the passenger typed**, and
+no book holds a name with *"pick me up at"* on the front. So the base's own
+13-village question fired for `republic bank` and for nothing else:
+
+| What they typed | Before | Now |
+| --- | --- | --- |
+| `republic bank` | the base | the base |
+| `pick me up at republic bank` | the model | the base |
+| `from republic bank` | the model | the base |
+| `the republic bank` | the model | the base |
+| `outside republic bank` | the model | the base |
+| `republic bank please` | the model | the base |
+
+`readEnds` already pares a sentence down to the place in it, and already
+handled every one of those phrasings — it simply was not being used here. At
+most one end is named by the time that code runs, because the guard above it
+returns when a message names both, so whichever slot the pared words land in
+is the end the message is about.
+
+The retry is **second, never instead**: the raw words are tried first and the
+pared words only where they found nothing, so paring cannot take an answer
+away from a phrasing that works today. What is written down is the pared form,
+so the pickup reads `republic bank, Diamond` rather than `pick me up at
+republic bank, Diamond`.
+
+#### Fault two: the model was told something false
+
+A message naming **both** ends skips the base's question entirely and goes to
+the model with a note about what the base settled. For a shared name that note
+read, verbatim:
+
+```
+"republic bank" — NOT in the tariff, not in the landmark book, and not
+a street the base knows
+```
+
+All three clauses were false, and the model relayed them politely. The
+landmark book is read by whole name and no building is called just *Republic
+Bank*, so the end came back `unknown` while the book held thirteen villages
+for it.
+
+`resolveEnd` now reads the family too and reports it as **`which`** — the kind
+already built for a landmark standing in two villages. The model needs no new
+instruction: it already knows to name the places and let the customer choose.
+
+```
+PICKUP: "Republic Bank" — this means MORE THAN ONE place: Corriverton,
+Cummingsburg, D'Edward, Diamond, East La Penitence, Lacytown, MacKenzie,
+New Amsterdam, Robbstown, Rose Hall, Rosignol, Triumph, Vreed-en-Hoop.
+ASK WHICH "Republic Bank" they mean, offering … Do not choose for them
+— they are priced differently.
+```
+
+It sits **below** the street tests, never above, for the reason given two
+hundred lines earlier in that file: a street-shaped phrase the book has never
+heard of must not fall through to a landmark prefix. And a family standing in
+one village settles rather than asks — every high commission in the country is
+in Kingston.
+
+#### And a genuine unknown asks, rather than reporting a gap
+
+Two instructions told the model to announce the shop's own shortcoming. Both
+are gone, and the rule is now general: **the agent never tells a customer it
+does not know something — it asks for the one thing it needs.** A dead end
+loses the fare; a question keeps it.
+
+| Was | Is |
+| --- | --- |
+| `"X" — NOT in the tariff, not in the landmark book, and not a street the base knows` | `"X" — the base could not place this, so there is NO fare for it yet. Ask which area or village it is in … Do NOT tell them the shop does not know it, does not have it on file, or cannot find it: say what you need, not what is missing` |
+| `SAY YOU DO NOT KNOW IT, by name, and ask which area it is in` | `ASK WHICH AREA OR VILLAGE IT IS IN, using their own words for the spot … Do NOT say the shop does not know it` |
+
+**What did not change is the prohibition.** The model still may not confirm
+words nothing can place, and still gets no fare for them — because saying an
+unplaceable name back as though it were understood promises a car to a place
+nobody can send one to. That was always the reason for the rule; announcing
+the gap was never the reason, and it was the only part a customer ever saw.
+
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181
