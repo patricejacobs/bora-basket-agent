@@ -328,10 +328,12 @@ async function afterSettling(
   // Only where there IS a next question. When both ends are settled the turn
   // goes to the model, which writes its own message and cannot be prefixed,
   // so the read-back is sent ahead of it as it always was.
-  const heardLine = t('end_noted', lang, { place });
-  const step = nextStep(msg.phone, lang, heardLine);
+  const step = nextStep(msg.phone, lang, t('end_noted', lang, { place }));
   if (step.kind === 'reply') return shopAnswered(msg, step.outbound, said);
-  return thenTheAgent(msg, [{ kind: 'text', text: heardLine }], step.note);
+  // And where there is no next question - both ends settled - the lead is in
+  // the NOTE, as the line the model is told to open with. Nothing is sent
+  // ahead of it, so this is one message too.
+  return thenTheAgent(msg, [], step.note);
 }
 
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
@@ -2049,15 +2051,14 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // The same merge as the one above: the acknowledgement rides in the
       // next question rather than arriving as a bubble before it.
       const saved = t(slot === 'pickup' ? 'spot_saved_from' : 'spot_saved_to', lang);
-      const onward: OutboundMessage[] = [{ kind: 'text', text: saved }];
       const step = nextStep(msg.phone, lang, saved);
       if (step.kind === 'reply') {
         return shopAnswered(msg, step.outbound, '(sent their location)');
       }
-      // Both ends settled and priced: the acknowledgement goes now, and the
-      // agent takes the note from here. The sequence lives in `thenTheAgent`,
-      // which this used to be the only copy of.
-      return thenTheAgent(msg, onward, step.note);
+      // Both ends settled and priced. The acknowledgement used to go now, as
+      // its own message, with the agent's reply behind it; it rides in the
+      // note instead, as the line the model opens with.
+      return thenTheAgent(msg, [], step.note);
     }
 
     const note =
@@ -2107,6 +2108,13 @@ ${text}` : note;
     const held = repo.getParcelDraft(msg.phone);
     const pinAge = held.updatedAt ? Date.now() - new Date(held.updatedAt).getTime() : Infinity;
     const stillTrue = pinAge <= config.associateLocationTtlMinutes * 60 * 1000;
+    // WHICH END THE BASE IS WAITING ON, handed to the reader with the words.
+    //
+    // Without it a one-place message is always read as a PICKUP, because
+    // that is `readEnds`' documented fallback and nothing was telling it
+    // better. So "Bloomfield", typed in answer to "Where are we taking
+    // you?", was reported to the model as a pickup. See `resolveEnds`.
+    const wanted = endStillMissing(msg.phone) ?? '';
     const ends = endsNote(text, {
       from:
         stillTrue && held.pickup && typeof held.pickup.latitude === 'number'
@@ -2116,7 +2124,7 @@ ${text}` : note;
         stillTrue && held.destination && typeof held.destination.latitude === 'number'
           ? { latitude: held.destination.latitude, longitude: held.destination.longitude }
           : null,
-    });
+    }, wanted);
     // Resolved from WHAT THEY WROTE, before the note is put in front of it —
     // parsing the note back would read the shop's own capitals as a place.
     const said = text;
@@ -2159,22 +2167,49 @@ ${text}`;
     // taken as the PICKUP of a booking that did not exist, and they were
     // asked where they were going — which they had just said. They were
     // changing it, and that belongs to change_destination.
-    // AND A THIRD GUARD. Only a message that named BOTH ends is written
-    // down, which is how "from Brickdam to Mahaica" is told apart from
-    // "make it Grove".
+    // AND A THIRD GUARD, WHICH USED TO BE `bothNamed` AND WAS TOO BLUNT.
     //
-    // `readEnds` only fills `to` when it found a connective, and a
-    // connective is what says WHICH end is which. Without one it puts the
-    // whole phrase in `from` as its documented fallback — so "make it
-    // Grove" would file Grove as a pickup nobody named. The suite already
-    // held that line: "a correction naming neither end is a question for the
-    // agent, which can ask which they meant. Filling the empty one is a
-    // guess with a car on the end of it."
-    const bothNamed = readEnds(said).to !== '';
+    // The rule was: only a message naming BOTH ends is written down, which
+    // is how "from Brickdam to Mahaica" is told apart from "make it Grove".
+    // The reasoning was sound and the net was far too wide — it caught
+    // every single-place answer as well, and a single place is what people
+    // actually type when they are asked where they are.
+    //
+    // WHAT THAT COST, reported from the live base and measured afterwards.
+    // The note above told the model "PICKUP: pearl — the base places this in
+    // Sarah Johanna" and this block wrote down NOTHING, because "pearl"
+    // names one end. The model said so, correctly. The passenger then
+    // answered the destination question with "Bloomfield" — and the base,
+    // whose slate still read `{from:"", to:""}`, filed Bloomfield as the
+    // PICKUP and asked where they were going all over again, over the
+    // answer to that very question.
+    //
+    // Measured across every short name in the landmark book: 2,542 tried,
+    // and 993 of them were placed by the base, announced to the model, and
+    // never written down. Nearly all 993 were placed CORRECTLY — "aagman"
+    // is the restaurant in Campbellville, "ac hotel" is in Georgetown. The
+    // resolution was never the fault. The fault was that the slate did not
+    // hear about it, so the next thing the passenger said landed in the
+    // wrong slot and the question came round twice.
+    //
+    // So the test is no longer "did they name both ends" but "did the base
+    // PLACE an end" — the same finding, from the same call, that the note
+    // in front of the model is built from. The note and the slate now come
+    // from one decision instead of two, which is the only way they cannot
+    // disagree.
+    //
+    // THE GROVE LINE STILL STANDS, and it is `changingTheirMind` that holds
+    // it rather than `bothNamed`: "make it Grove" is a correction to
+    // something already said, and filling the empty blank with it is "a
+    // guess with a car on the end of it". `theEndTheyWereAskedFor` refuses
+    // it for the note too, so neither half acts on it.
     const inProgress = repo.liveTaxi(msg.phone);
-    if (bothNamed && !inProgress) {
+    if (!inProgress && !changingTheirMind(said)) {
       const already = repo.taxiPicks(msg.phone);
-      const settledEnds = resolveEnds(said, {});
+      // THE SAME `wanted` THE NOTE WAS BUILT WITH. Reading it afresh here
+      // would be a second decision about which end a bare word belongs to,
+      // and two decisions is exactly the bug above.
+      const settledEnds = resolveEnds(said, {}, wanted);
       for (const side of ['from', 'to'] as const) {
         if (already[side]) continue;
         const end = settledEnds[side];

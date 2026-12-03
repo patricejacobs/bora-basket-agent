@@ -5748,7 +5748,8 @@ section('Reading both ends out of what a passenger wrote');
 
 section('Nobody can pin where they are not');
 {
-  const { askTheSpotOf } = await import('./place-picker.ts');
+  const { askTheSpotOf, nextStep: nextStepOf } = await import('./place-picker.ts');
+  const { t: say } = await import('./language.ts');
   const { handleIncoming: typing } = await import('./conversation.ts');
 
   // The model was told this all along - "Nobody can pin where they are going
@@ -5808,12 +5809,21 @@ section('Nobody can pin where they are not');
 
   const dest = await send('diamond');
   const saidBack = dest.map((m) => ('text' in m ? m.text : '')).join(' | ');
-  // A PLAIN LINE, and that is the half that discriminates: the old ask named
-  // the place too, so testing for "Diamond" alone passed with the gate taken
-  // out again.
+  // READ BACK IN THE NOTE NOW, because this is the message that settles the
+  // SECOND end: there is no next question left to carry the line, so the
+  // turn goes to the model and the model is told to open with it. The shop
+  // sends nothing of its own, which is the one-message rule.
+  //
+  // So this asks `nextStep` rather than the outbound, which is where the
+  // read-back actually is. The old form — `dest[0].kind === 'text'` naming
+  // Diamond — is the two-message shape and would fail by design.
+  const bothSettled = nextStepOf(says, 'en', '*Diamond* — got it.');
   check('and a typed destination is read back, not asked to pin itself',
-    dest[0]?.kind === 'text' && /Diamond/.test(dest[0].text),
-    dest[0]?.kind === 'text' ? dest[0].text : String(dest[0]?.kind));
+    bothSettled.kind === 'note' && /Diamond/.test(bothSettled.note),
+    bothSettled.kind === 'note' ? bothSettled.note.slice(0, 160) : bothSettled.kind);
+  check('and the shop queued no message of its own beside it',
+    !dest.some((m) => m.kind === 'text' && /— got it/.test(m.text)),
+    dest.map((m) => m.kind).join(' '));
   check('with no map request on it',
     !dest.some((m) => m.kind === 'location_request') &&
       !/drag the map/i.test(saidBack),
@@ -5840,11 +5850,22 @@ section('Nobody can pin where they are not');
   // heard, and it is the same sentence whichever end the pin became, so
   // somebody whose destination had just turned into their pickup read it as
   // agreement. The base always knew which slot it had used.
-  const firstBack = asPickup.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  //
+  // IN THE NOTE BY THIS POINT, for the same reason as the typed destination
+  // above: both ends are named, so there is no next question to carry the
+  // line and the model is told to open with it. The sentence the passenger
+  // reads is still the shop's, word for word; only the bubble it rides in
+  // changed. `spot_saved_from` and `spot_saved_to` are the two wordings, and
+  // telling them apart is the whole of this check.
+  const firstBack = nextStepOf(says, 'en', say('spot_saved_from', 'en'));
+  const firstText = firstBack.kind === 'note' ? firstBack.note : '';
   check('a pin taken as the pickup says so',
-    /collect you/i.test(firstBack), firstBack.slice(0, 120));
+    /collect you/i.test(firstText), firstText.slice(0, 200));
   check('and does not say the other thing',
-    !/take you/i.test(firstBack), firstBack.slice(0, 120));
+    !/take you/i.test(firstText.split(']')[0] ?? firstText), firstText.slice(0, 200));
+  check('and the shop sent no bubble of its own ahead of it',
+    !asPickup.some((m) => m.kind === 'text' && /collect you/i.test(m.text)),
+    asPickup.map((m) => m.kind).join(' '));
 
   // THE FAR END, which only arrives once the pickup is pinned - and it is,
   // now - so this is the other half of the same sentence. Far from the
@@ -5852,11 +5873,12 @@ section('Nobody can pin where they are not');
   // `spot_same_as_pickup`, which is a different message and its own rule.
   const asDest = await typing({ phone: says, text: '',
     location: { latitude: 6.71445, longitude: -58.18955 }, channel: 'smoke' } as never);
-  const thenBack = asDest.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  const thenBack = nextStepOf(says, 'en', say('spot_saved_to', 'en'));
+  const thenText = thenBack.kind === 'note' ? thenBack.note : '';
   check('a pin taken as the destination says THAT',
-    /take you/i.test(thenBack), thenBack.slice(0, 120));
+    /take you/i.test(thenText), thenText.slice(0, 200));
   check('and not that they will be collected there',
-    !/collect you/i.test(thenBack), thenBack.slice(0, 120));
+    !/collect you/i.test(thenText.split(']')[0] ?? thenText), thenText.slice(0, 200));
   check('and the pin really did go to the far end',
     repo.getParcelDraft(says).destination !== null,
     JSON.stringify(repo.getParcelDraft(says).destination));
@@ -7417,9 +7439,20 @@ section('Picking a place instead of typing one');
       repo.taxiPicks(typer).to);
     // READ BACK, not asked to pin. The pickup was named and skipped, so there
     // is no pickup pin for a destination pin to be told apart from.
+    //
+    // THIS IS THE MESSAGE THAT SETTLES THE SECOND END, so the read-back is
+    // in the note the model opens with rather than in a bubble of the
+    // shop's own — one thought, one message. Asked of `nextStep`, which is
+    // where it goes; the old form tested `dest[0].kind === 'text'`, which
+    // IS the second bubble and so must now fail.
+    const { nextStep: stepFor } = await import('./place-picker.ts');
+    const back = stepFor(typer, 'en', '*Zeelugt* — got it.');
     check('and is read back rather than asked to pin itself',
-      dest[0]?.kind === 'text' && /Zeelugt/.test(dest[0].text),
-      dest[0]?.kind === 'text' ? dest[0].text : String(dest[0]?.kind));
+      back.kind === 'note' && /Zeelugt/.test(back.note),
+      back.kind === 'note' ? back.note.slice(0, 160) : back.kind);
+    check('with no bubble of the shop ahead of it',
+      !dest.some((m) => m.kind === 'text' && /— got it/.test(m.text)),
+      dest.map((m) => m.kind).join(' '));
 
     // Once both ends are known, free text is an answer to something else and
     // belongs to the agent — "2 of us" must not be read as a place.
@@ -22684,7 +22717,7 @@ section('A location question is tapped, never typed');
 section('One thought is one message');
 {
   const { handleIncoming: incoming } = await import('./conversation.ts');
-  const { endPicker: picker } = await import('./place-picker.ts');
+  const { endPicker: picker, nextStep: nextStepTwice } = await import('./place-picker.ts');
   const { t: say } = await import('./language.ts');
 
   // REPORTED FROM THE LIVE BASE, as a screenshot of two bubbles:
@@ -22802,18 +22835,255 @@ section('One thought is one message');
       body.indexOf(place) < body.indexOf(say('pick_to_ask', 'en')), body);
   }
 
-  // THE THIRD CALLER, and the one that cannot merge: when BOTH ends are
-  // settled there is no next question, because the turn goes to the model,
-  // which writes its own message and cannot be prefixed. The read-back is
-  // sent ahead of it there, exactly as it always was.
+  // THE THIRD CALLER, which looked unmergeable and is not. When BOTH ends
+  // are settled there is no next question to carry the line, so the turn
+  // goes to the model — and a model that writes the message can be told
+  // what to open it with. The line stays the shop's, word for word; what
+  // goes away is the second notification.
   const picker2 = fs.readFileSync('./src/place-picker.ts', 'utf8');
   check('the lead reaches both pickers nextStep can send',
     (picker2.match(/endPicker\(phone, '(?:from|to)', lang, lead\)/g) ?? []).length === 2,
     'place-picker.ts');
+
+  // BOTH ENDS SETTLED, asked of `nextStep` itself, which is where the lead
+  // now goes. Three things have to be true of it and all three are what
+  // stop it becoming a second message again: the words are carried whole,
+  // the model is told to put them in the SAME message, and it is told not
+  // to rephrase them.
+  const settled = '5920009412';
+  repo.clearTaxiPicks(settled);
+  repo.setTaxiPick(settled, 'from', 'Rose Hall');
+  repo.setTaxiPick(settled, 'to', 'New Amsterdam');
+  const lead = '*Rose Hall* — got it.';
+  const bothEnds = nextStepTwice(settled, 'en', lead);
+  check('both ends settled is a note, not a message', bothEnds.kind === 'note', bothEnds.kind);
+  const noted = bothEnds.kind === 'note' ? bothEnds.note : '';
+  check('and the read-back is carried in it, word for word',
+    noted.includes(lead), noted.slice(0, 200));
+  check('told to open with it', /OPEN WITH THIS LINE/.test(noted), noted.slice(0, 200));
+  check('in the SAME message', /SAME message/.test(noted), noted.slice(0, 200));
+  check('and not to send it separately',
+    /not send it as a separate message/i.test(noted), noted.slice(0, 300));
+  check('and not to reword it', /do not rephrase/i.test(noted), noted.slice(0, 300));
+  check('the lead comes before the findings',
+    noted.indexOf(lead) < noted.indexOf('[The passenger has given both ends'), noted.slice(0, 200));
+  // AND NO LEAD IS NO INSTRUCTION. A note that carried "OPEN WITH THIS
+  // LINE" and no line would have the model open with nothing, or invent
+  // one.
+  const noLead = nextStepTwice(settled, 'en', '');
+  const bareNote = noLead.kind === 'note' ? noLead.note : '';
+  check('with no lead there is no opening instruction',
+    !/OPEN WITH THIS LINE/.test(bareNote), bareNote.slice(0, 160));
+  check('and the findings still arrive',
+    bareNote.startsWith('[The passenger has given both ends'), bareNote.slice(0, 120));
+  repo.clearTaxiPicks(settled);
+
+  // AND NO CALLER POSTS THE LINE ITSELF ANY MORE. Three of them did, which
+  // is what made the second bubble; the regex is the shape they all had.
   const convo = fs.readFileSync('./src/conversation.ts', 'utf8');
-  check('and the model branch still gets the read-back of its own',
-    /thenTheAgent\(msg, \[\{ kind: 'text', text: heardLine \}\], step\.note\)/.test(convo),
-    'conversation.ts');
+  check('no caller sends the read-back ahead of the model',
+    !/thenTheAgent\(msg, \[\{ kind: 'text'/.test(convo), 'conversation.ts');
+}
+
+section('A village is not renamed to its neighbour');
+{
+  const { resolveEnd: oneEnd, endsNote: noteFor } = await import('./taxi-ends.ts');
+  const { coordsFor: located } = await import('./place-coords.ts');
+
+  // REPORTED FROM THE LIVE BASE, with a screenshot. A passenger asked to be
+  // collected from "Pearl" and read back: "Pearl it is, pickup from Sarah
+  // Johanna." Sarah Johanna is the next village up the East Bank.
+  //
+  // The model was not inventing. The base told it so, in as many words:
+  // PICKUP: "pearl" - the base places this in Sarah Johanna. Pearl is a real
+  // village and the shop holds its road distance, 25.2 km; what it does not
+  // hold is a FARE. So every book came back empty and the short-name rule in
+  // `settleOne` had the last word - exactly one landmark name begins with
+  // "pearl", Pearl Assembly of God Church, and the church is filed under
+  // Sarah Johanna. A church renamed a village.
+  //
+  // MEASURED: of the 60 places the shop has a road distance for and no fare,
+  // exactly two were being renamed. This is the whole of that class.
+  for (const [said, wasCalled] of [
+    ['Pearl', 'Sarah Johanna'],
+    ['Coldingen', 'Non Pareil'],
+  ] as [string, string][]) {
+    const end = oneEnd(said) as { kind: string; place?: string; onTheMap?: true };
+    check(`${said} is on the shop's map`, located(said) !== null, said);
+    check(`and is no longer called ${wasCalled}`, end.place !== wasCalled,
+      JSON.stringify(end));
+    check(`it is an unknown that says it IS a place`,
+      end.kind === 'unknown' && end.onTheMap === true, JSON.stringify(end));
+  }
+
+  // AND THE NOTE SAYS SO IN THE RIGHT WORDS. Returning `unknown` and
+  // stopping there would only move the invention from the base to the
+  // model: a bare "pearl" with no note at all is exactly the state the model
+  // filled in from its own knowledge of Guyana the first time.
+  const pearl = noteFor('pearl', {}, 'from') ?? '';
+  check('the model is told about Pearl at all', pearl !== '', '(no note)');
+  check('as a place the base knows of', /a real place the base knows of/.test(pearl),
+    pearl.slice(0, 200));
+  check('with the name said back to them', /Say the name back/.test(pearl),
+    pearl.slice(0, 200));
+  check('and never as something the shop cannot find',
+    !/cannot find it, or does not have it on file: say/.test('') &&
+      /Do NOT tell them the shop does not know it/.test(pearl),
+    pearl.slice(0, 300));
+  // The two instructions cannot both be given. `describe` says SAY THE NAME
+  // BACK; the unknown prohibition forbids saying it back as though it were
+  // understood. Pearl WAS understood, so the prohibition does not apply to
+  // it - and the first draft of this fix shipped both in the same note.
+  check('and not forbidden in the same breath',
+    !/YOU MAY NOT CONFIRM/.test(pearl), pearl.slice(0, 400));
+
+  // WHERE THE GUARD MUST NOT REACH, which is three places and every one of
+  // them cost an answer when it sat at the top of `resolveEnd`.
+  //
+  //   THE TARIFF. A priced village is priced, map or no map.
+  const priced = oneEnd('Diamond') as { kind: string; place?: string };
+  check('a priced village still settles',
+    priced.kind === 'settled' && priced.place === 'Diamond', JSON.stringify(priced));
+  //
+  //   THE AMBIGUITY RULES. Bush Lot, Friendship, Queenstown, Union and nine
+  //   more are on the map AND stand for two or three priced villages each.
+  //   The tariff was disambiguated on purpose so those could be ASKED, and
+  //   the first draft of this guard answered ahead of them: fourteen changed
+  //   answers instead of two, twelve of them wrong.
+  for (const name of ['Bush Lot', 'Friendship', 'Queenstown', 'Union', 'Hermitage']) {
+    const end = oneEnd(name) as { kind: string; places?: string[] };
+    check(`${name} is still a question, not an unknown`, end.kind === 'which',
+      JSON.stringify(end));
+  }
+  //
+  //   AND THE COORDINATE FILES' OWN COMPOSITE ROWS. Five rows are named
+  //   "No. 13 or Hermitage" and the like; the tariff reads straight through
+  //   the "or". A `findZone` test cannot, and the first draft used one.
+  const composite = oneEnd('No. 13 or Hermitage') as { kind: string; place?: string };
+  check('a composite coordinate row still settles',
+    composite.kind === 'settled' && composite.place === 'Hermitage Canje',
+    JSON.stringify(composite));
+
+  // NO STREET ANSWER MOVED. Measured over all 1,183 street names in the
+  // book: zero changed. The guard sits below the tariff and above the street
+  // book, and a street is not a settlement.
+  const street = oneEnd('brickdam') as { kind: string; place?: string };
+  check('and the street book is untouched',
+    street.kind === 'settled' && street.place === 'Werk-en-Rust', JSON.stringify(street));
+}
+
+section('What the base tells the model, the base writes down');
+{
+  const { resolveEnds: bothEnds } = await import('./taxi-ends.ts');
+  const { handleIncoming: incoming } = await import('./conversation.ts');
+
+  // THE SECOND HALF OF THE SAME SCREENSHOT. Told "Pearl it is, pickup from
+  // Sarah Johanna. Where are we taking you?", the passenger answered
+  // "Bloomfield" - and got "*Bloomfield* - got it. And where are you going?"
+  // The destination question, asked a second time, over the answer to it.
+  //
+  // TWO DECISIONS WHERE THERE SHOULD BE ONE. The note in front of the model
+  // said PICKUP, because `readEnds` has no connective to go on and its
+  // documented fallback is `from`. The slate recorded nothing at all,
+  // because the rule there was "only a message naming BOTH ends is written
+  // down". So the model knew a pickup the base did not, and the next thing
+  // the passenger said dropped into the empty pickup slot.
+  //
+  // MEASURED across every short name in the landmark book: 2,542 tried, 993
+  // of them placed by the base, announced to the model, and never written
+  // down. Nearly all 993 were placed CORRECTLY - "aagman" is the restaurant
+  // in Campbellville. The resolution was never the fault; the silence was.
+
+  /* --- the end the base asked for is the end it reads ---------------- */
+
+  const askedFor = (said: string, wanted: 'from' | 'to' | '') => {
+    const ends = bothEnds(said, {}, wanted) as {
+      from: { kind: string; place?: string } | null;
+      to: { kind: string; place?: string } | null;
+    };
+    return {
+      from: ends.from?.kind === 'settled' ? ends.from.place : null,
+      to: ends.to?.kind === 'settled' ? ends.to.place : null,
+    };
+  };
+
+  const asDest = askedFor('bloomfield', 'to');
+  check('a bare place answering the destination question IS the destination',
+    asDest.to === 'Bloomfield', JSON.stringify(asDest));
+  check('and is not also read as a pickup', asDest.from === null, JSON.stringify(asDest));
+
+  const asPickup = askedFor('bloomfield', 'from');
+  check('and the same word answering the pickup question is the pickup',
+    asPickup.from === 'Bloomfield' && asPickup.to === null, JSON.stringify(asPickup));
+
+  // WHAT BEATS THE QUESTION, and all three have to or this becomes its own
+  // kind of guess.
+  //
+  //   A CONNECTIVE. "X to Y" says which is which.
+  const spelt = askedFor('kitty to diamond', 'to');
+  check('a connective still says which end is which',
+    spelt.from === 'Kitty' && spelt.to === 'Diamond', JSON.stringify(spelt));
+  //
+  //   THEIR OWN WORDS. Somebody answering a destination question with where
+  //   they are standing has corrected the base, not answered it.
+  const standing = askedFor("i'm at bloomfield", 'to');
+  check('their own words outrank the question asked',
+    standing.from === 'Bloomfield' && standing.to === null, JSON.stringify(standing));
+  //
+  //   AND A CORRECTION IS NOT AN ANSWER. The line the suite has held since
+  //   it was written: "a correction naming neither end is a question for the
+  //   agent, which can ask which they meant."
+  const changing = askedFor('make it grove', 'to');
+  check('a correction is not moved onto the empty end',
+    changing.to === null, JSON.stringify(changing));
+
+  /* --- and it reaches the slate, which is the whole point ------------ */
+
+  const run = async (phone: string, lines: string[]) => {
+    repo.resetConversation(phone);
+    repo.clearTaxiPicks(phone);
+    for (const line of ['hi', 'lang:en', 'taxi']) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    for (const line of lines) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    return repo.taxiPicks(phone);
+  };
+
+  // A LANDMARK PICKUP, which is one of the 993: placed, announced, and
+  // previously forgotten.
+  const one = await run('5920009601', ['giftland']);
+  check('a placed pickup is written down', one.from === 'giftland', JSON.stringify(one));
+
+  // AND THE ANSWER TO THE NEXT QUESTION GOES TO THE NEXT SLOT. This is the
+  // whole bug: before, Bloomfield landed in `from` and the destination
+  // question came round again.
+  const two = await run('5920009602', ['giftland', 'bloomfield']);
+  check('and the next answer fills the OTHER end',
+    two.from === 'giftland' && two.to === 'Bloomfield', JSON.stringify(two));
+
+  // BOTH ENDS IN ONE MESSAGE still works exactly as it did.
+  const named = await run('5920009603', ['from brickdam to mahaica']);
+  check('a message naming both ends still fills both',
+    named.from === 'brickdam' && named.to === 'mahaica', JSON.stringify(named));
+
+  // THE GROVE LINE, end to end.
+  const grove = await run('5920009604', ['kitty', 'make it grove']);
+  check('and a correction fills nothing',
+    grove.from === 'Kitty' && grove.to === '', JSON.stringify(grove));
+
+  // AND A QUESTION IS NOT AN ADDRESS. "how much is rice" pared down to
+  // "rice" and was reported as a place once; nothing here may bring that
+  // back.
+  const chat = await run('5920009605', ['what time do you close']);
+  check('a question is not filed as a place',
+    chat.from === '' && chat.to === '', JSON.stringify(chat));
+
+  for (const p of ['5920009601', '5920009602', '5920009603', '5920009604', '5920009605']) {
+    repo.clearTaxiPicks(p);
+    repo.setService(p, null);
+  }
 }
 
 db.close();

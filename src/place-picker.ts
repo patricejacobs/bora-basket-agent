@@ -773,9 +773,33 @@ export function nextStep(
   const picksNow = { from, to };
 
   const fare = fareBetween(picksNow.from, picksNow.to);
+
+  // BOTH ENDS SETTLED, SO THERE IS NO NEXT QUESTION TO CARRY THE LEAD.
+  //
+  // The other two branches put the acknowledgement in the body of the
+  // picker they send. This branch sends nothing itself — the turn goes to
+  // the model — and the callers used to post the acknowledgement as a
+  // message of its own first, which is the two-message fault again: "*Rose
+  // Hall* — got it." and then, separately, whatever the model writes.
+  //
+  // So the model is told to open with it, word for word, in its own
+  // message. The words stay the shop's and the customer still gets their
+  // place read back, which is the rule this must not break — it is said as
+  // a requirement rather than a suggestion for that reason.
+  //
+  // It also closes a hole: `handlePick` dropped the acknowledgement
+  // altogether on this branch, so somebody who TAPPED the end that settled
+  // the pair had their choice read back by nobody.
+  const opening = lead.trim() === ''
+    ? ''
+    : `OPEN WITH THIS LINE, word for word, then carry straight on in the SAME message: "${lead.trim()}" ` +
+      'Nothing has been sent to them this turn, so if you leave it out their place is never read back at all. ' +
+      'Do not send it as a separate message and do not rephrase it.';
+
   return {
     kind: 'note',
     note: [
+      ...(opening ? [opening] : []),
       `[The passenger has given both ends of the trip: pickup *${picksNow.from}*, destination *${picksNow.to}*.`,
       fare
         ? `The tariff prices that at ${money(fare.fee)}.`

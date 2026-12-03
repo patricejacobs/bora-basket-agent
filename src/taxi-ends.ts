@@ -33,7 +33,7 @@ import { priceableEnd } from './taxi.ts';
 // The one copy of "which end does this sentence mean", which this module now
 // also asks whether a sentence names an end AT ALL. which-end.ts imports
 // nothing, so there is no loop to worry about.
-import { endMeant } from './which-end.ts';
+import { changingTheirMind, endMeant } from './which-end.ts';
 import {
   areasForLandmark,
   landmarkNames,
@@ -90,7 +90,19 @@ export type End =
       buildings?: string[];
     }
   /** Nothing in any of the three books. */
-  | { kind: 'unknown'; said: string };
+  | {
+      kind: 'unknown';
+      said: string;
+      /**
+       * A REAL PLACE THE SHOP HAS NO FARE FOR, which is not the same
+       * unknown as a name nobody recognises and must not be worded like
+       * one. Pearl is a village on the East Bank; the shop holds its road
+       * distance, 25.2 km, and prices nothing from it. "Which area is that
+       * in?" is still the question, but it is asked of a place that was
+       * understood rather than of words that were not.
+       */
+      onTheMap?: true;
+    };
 
 /** A pin the shop is already holding for one end, if any. */
 export type Pin = { latitude: number; longitude: number } | null;
@@ -449,6 +461,45 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
   if (direct && !aStreetTheTariffMisread(words, direct)) {
     return { kind: 'settled', said: words, place: direct };
   }
+
+  // A VILLAGE THE SHOP HAS ON THE MAP BUT DOES NOT PRICE.
+  //
+  // REPORTED FROM THE LIVE BASE. A passenger asked to be collected from
+  // "Pearl" and was told "Pearl it is, pickup from Sarah Johanna" - a
+  // different village, a kilometre up the East Bank. Pearl is a real place
+  // and the shop holds its road distance, 25.2 km; what it does not hold is
+  // a FARE for it. So every book came back empty and the short-name rule in
+  // `settleOne` had the last word: exactly one landmark name begins with
+  // "pearl", Pearl Assembly of God Church, and that church is filed under
+  // Sarah Johanna. The village was renamed to its neighbour by a church.
+  //
+  // A NAME THE SHOP HAS PLACED ON THE MAP IS THAT PLACE. It is not the
+  // first word of a building that happens to stand near it, and it is not a
+  // near-spelling of the next village along. Where the tariff cannot price
+  // it the honest answer is that no fare is set yet - which sends the model
+  // to ask which area it is in, the same question the other fifty-eight
+  // unpriced places on the map already get. Renaming it is worse than
+  // asking: it quotes a fare from the wrong village and sends a car there.
+  //
+  // MEASURED: of the 60 places the shop has a road distance for and no fare,
+  // exactly two were being renamed - Pearl to Sarah Johanna and Coldingen to
+  // Non Pareil. This is the whole of that class.
+  //
+  // Only the WHOLE phrase, and only when the tariff is silent. "Lot 20
+  // Coldingen" still goes through every book below, and a village the
+  // tariff prices is priced.
+  // BELOW THE TARIFF AND BELOW BOTH AMBIGUITY RULES, which is the whole
+  // care of where it sits. Written at the top of this function it answered
+  // ahead of them and cost fourteen answers instead of two: Bush Lot,
+  // Friendship, Queenstown, Union and nine more are on the map AND stand for
+  // two or three priced villages each, and those are questions the tariff
+  // was disambiguated on purpose to ask. A coordinate does not outrank a
+  // fare, and it does not outrank a question either. It outranks a GUESS,
+  // which is everything below this line.
+  if (!direct && coordsFor(words)) {
+    return { kind: 'unknown', said: words, onTheMap: true };
+  }
+
 
   // THE STREET BOOK, which this module was not reading at all — so the note
   // said "not a street the base knows" about 1,832 streets it does know,
@@ -1196,12 +1247,68 @@ export function asksForACar(text: string): boolean {
 }
 
 /** Both ends of what they wrote, each settled, ambiguous, or unknown. */
-export function resolveEnds(text: string, pins: { from?: Pin; to?: Pin } = {}): Ends {
-  const { from, to } = readEnds(text);
+export function resolveEnds(
+  text: string,
+  pins: { from?: Pin; to?: Pin } = {},
+  /**
+   * The end the base is WAITING ON, where it is waiting on one.
+   *
+   * `readEnds` says plainly that a message with no connective names one
+   * place and that "which end it belongs to is the caller's business and
+   * not this function's guess" — and then every caller took its fallback,
+   * which is `from`, and called it a finding. So a passenger answering
+   * "Where are we taking you?" with a bare "Bloomfield" was reported to the
+   * model as a PICKUP.
+   *
+   * REPORTED FROM THE LIVE BASE, and it is the second half of the Pearl
+   * screenshot: pickup read back wrong, then "*Bloomfield* — got it. And
+   * where are you going?" — the destination question asked a second time,
+   * over the answer to it.
+   *
+   * The base is not guessing here. It asked the question; it knows which
+   * one. Passing it in is what turns the fallback from a guess into the
+   * answer to the question that was actually asked.
+   */
+  wanted: 'from' | 'to' | '' = '',
+): Ends {
+  const read = readEnds(text);
+  const { from, to } = theEndTheyWereAskedFor(text, read, wanted);
   return {
     from: resolveEnd(from, pins.from ?? null),
     to: resolveEnd(to, pins.to ?? null),
   };
+}
+
+/**
+ * Moves a one-place message onto the end the base asked about.
+ *
+ * ONLY WHERE THERE IS NOTHING BETTER TO GO ON, which is three conditions
+ * and every one of them earns its place:
+ *
+ *   A CONNECTIVE BEATS IT. "Kitty to Diamond" says which is which; the
+ *   question being asked cannot improve on that.
+ *
+ *   THEIR OWN WORDS BEAT IT. "I'm at Giftland" names a pickup however the
+ *   question was phrased, and `endMeant` is the one copy of that rule.
+ *   Somebody answering a destination question with where they are standing
+ *   has corrected the base, not answered it.
+ *
+ *   AND A CORRECTION IS NOT AN ANSWER. "make it Grove" while the
+ *   destination is outstanding is a change to something already said, and
+ *   filling a blank with it is the guess the suite has held the line on
+ *   since it was written: "a correction naming neither end is a question
+ *   for the agent, which can ask which they meant."
+ */
+function theEndTheyWereAskedFor(
+  text: string,
+  read: { from: string; to: string },
+  wanted: 'from' | 'to' | '',
+): { from: string; to: string } {
+  if (wanted !== 'to') return read;
+  if (read.to !== '' || read.from === '') return read;
+  if (endMeant(text) !== null) return read;
+  if (changingTheirMind(text)) return read;
+  return { from: '', to: read.from };
 }
 
 /**
@@ -1287,6 +1394,19 @@ const describe = (end: End): string => {
   // words nothing placed. What changed is what it is told to DO with them:
   // ask for the one thing that would settle it. Never tell them the shop
   // does not know the place.
+  // A PLACE THE SHOP KNOWS AND HAS NO FARE FOR gets its own wording, for the
+  // same reason `everywhere` does: the passenger's words WERE understood,
+  // and an answer that reads like "never heard of it" about a village on the
+  // East Bank is both false and the kind of thing that loses a fare. Saying
+  // the name back is what proves it was understood.
+  if (end.onTheMap) {
+    return `"${end.said}" — a real place the base knows of, with NO fare set for it yet.` +
+      ' Say the name back so they can see it was understood, then ask which' +
+      ' larger area or nearby village it is by, as the one thing you need to' +
+      ' price the trip. Do NOT tell them the shop does not know it, cannot' +
+      ' find it, or does not have it on file: say what you need, not what is' +
+      ' missing';
+  }
   return `"${end.said}" — the base could not place this, so there is NO fare for it yet.` +
     ' Ask which area or village it is in, as the one thing you need to get them moving —' +
     ' a nearby village, a road, or a landmark will do.' +
@@ -1305,8 +1425,13 @@ const describe = (end: End): string => {
  * Nothing is returned when the base read no place at all, because a note
  * saying nothing would only crowd the turn.
  */
-export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): string | null {
-  const ends = resolveEnds(text, pins);
+export function endsNote(
+  text: string,
+  pins: { from?: Pin; to?: Pin } = {},
+  /** The end the base is waiting on. See `resolveEnds`. */
+  wanted: 'from' | 'to' | '' = '',
+): string | null {
+  const ends = resolveEnds(text, pins, wanted);
 
   /** An end the base actually PLACED, as against one it merely read words at. */
   const read = (end: End | null): boolean => end !== null && end.kind !== 'unknown';
@@ -1368,9 +1493,27 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
    */
   const unplaceable = (end: End | null): boolean => end !== null && end.kind === 'unknown';
 
+  /**
+   * A place the base RECOGNISED and cannot price.
+   *
+   * Worth saying on its own, without `announcedAPlace`, because the word
+   * itself is the evidence that a place was named — the shop has it on the
+   * map. That guard exists to stop "how much is rice" being read as an
+   * address, and a name in the shop's own gazetteer is nothing like that.
+   *
+   * Without this the Pearl fix would only have moved the invention: the
+   * base would stop renaming the village and then hand the model a bare
+   * "pearl" with no note at all, which is precisely the state the model
+   * filled in from its own knowledge of Guyana the first time.
+   */
+  const onMap = (end: End | null): boolean =>
+    end !== null && end.kind === 'unknown' && end.onTheMap === true;
+
   const worthSaying =
     read(ends.from) ||
     read(ends.to) ||
+    onMap(ends.from) ||
+    onMap(ends.to) ||
     ((unplaceable(ends.from) || unplaceable(ends.to)) && announcedAPlace);
 
   if (!worthSaying) {
@@ -1468,8 +1611,17 @@ export function endsNote(text: string, pins: { from?: Pin; to?: Pin } = {}): str
     }
   }
 
+  // NOT THE ONES THE SHOP HAS ON THE MAP, whose own line already says what
+  // to do with them. The two instructions cannot both be given: `describe`
+  // tells the model to SAY THE NAME BACK so Pearl can be seen to have been
+  // understood, and this block forbids "saying it back as though it were
+  // understood". Pearl was understood — a village with a road distance on
+  // file is not words nothing could place, and the prohibition below is
+  // written for words nothing could place. What neither may do is quote a
+  // fare, and neither does: there is no fare in the note to quote.
   const unknown = [ends.from, ends.to].filter(
-    (e): e is End & { kind: 'unknown' } => e !== null && e.kind === 'unknown',
+    (e): e is End & { kind: 'unknown' } =>
+      e !== null && e.kind === 'unknown' && e.onTheMap !== true,
   );
   if (unknown.length > 0) {
     // THE PROHIBITION STANDS; THE CONFESSION DOES NOT.

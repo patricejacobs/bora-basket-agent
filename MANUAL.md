@@ -4063,10 +4063,16 @@ sends, so all three settle in one message:
   [ Choose a place ▾ ]
 ```
 
-**One case cannot merge, and does not.** When both ends are settled there is
-no next question: the turn goes to the model, which writes its own message and
-cannot be prefixed. The read-back is sent ahead of it there, exactly as it was
-before — which is also what the code did before this change.
+**The third case looked unmergeable and was not.** When both ends are settled
+there is no next question to carry the line: the turn goes to the model. But a
+model that writes the message can be told what to open it with, so `nextStep`
+puts the read-back at the head of its note — *open with this line, word for
+word, in the SAME message; do not send it separately and do not rephrase it.*
+The words stay the shop's. What goes away is the second notification.
+
+It also closed a hole. `handlePick` dropped the acknowledgement altogether on
+that branch, so somebody who **tapped** the end that settled the pair had their
+choice read back by nobody.
 
 #### Eight tests had pinned the old shape
 
@@ -4084,6 +4090,126 @@ itself, that the lines come in the right order, that the places are still
 tappable, and that the merged body fits WhatsApp's 1024-character limit in all
 four languages. 22 checks fail if the taxi opening is split back in two, and
 12 if the read-back is.
+
+
+### A village is not renamed to its neighbour
+
+Reported from the live base, with a screenshot. A passenger asked to be
+collected from **Pearl** and read back:
+
+```
+▸ Pearl
+◂ Pearl it is, pickup from Sarah Johanna. Where are we taking you?
+```
+
+Sarah Johanna is the next village up the East Bank. The model was not
+inventing — the base told it so, in as many words: *PICKUP: "pearl" — the base
+places this in Sarah Johanna.*
+
+Pearl is a real village and the shop holds its road distance, 25.2 km. What it
+does not hold is a **fare**. So the tariff, the landmark book, the street book
+and the family rule all came back empty, and the short-name rule in `settleOne`
+had the last word: exactly one landmark name begins with "pearl" — Pearl
+Assembly of God Church — and the church is filed under Sarah Johanna. A church
+renamed a village.
+
+**A name the shop has placed on the map is that place.** It is not the first
+word of a building standing near it, and not a near-spelling of the next
+village along. Where the tariff cannot price it, the honest answer is that no
+fare is set yet, which sends the model to ask which area it is by — the same
+question the other fifty-eight unpriced places on the map already get.
+
+Of the **60** places the shop has a road distance for and no fare, exactly
+**two** were being renamed: Pearl → Sarah Johanna and Coldingen → Non Pareil.
+That is the whole of the class.
+
+#### Where the guard sits is the whole of it
+
+Written at the top of `resolveEnd` it answered ahead of the tariff and ahead of
+both ambiguity rules, and cost **fourteen** answers instead of two. Bush Lot,
+Friendship, Queenstown, Union, Hermitage and nine more are on the map *and*
+stand for two or three priced villages each — and those are questions the
+tariff was disambiguated on purpose to ask. A coordinate does not outrank a
+fare, and it does not outrank a question either. It outranks a **guess**.
+
+A first draft also tested `findZone` rather than `throughTheTariff`, which
+cannot read through the five coordinate rows named like `No. 13 or Hermitage`,
+and turned all five into unknowns.
+
+Measured across the tariff, the landmark book and all three coordinate files —
+1,861 names — **four** answers change, and all four are improvements: Pearl,
+Coldingen, `Mary` (was Springlands) and `Village` (was Dead Tree). Across all
+1,183 street names, **zero**.
+
+#### An unknown that says it is a place
+
+Returning `unknown` and stopping there would only have moved the invention from
+the base to the model: a bare "pearl" with no note at all is exactly the state
+the model filled in from its own knowledge of Guyana the first time. So the end
+carries `onTheMap`, and the note reads
+
+> PICKUP: "pearl" — a real place the base knows of, with NO fare set for it
+> yet. Say the name back so they can see it was understood, then ask which
+> larger area or nearby village it is by…
+
+and the `YOU MAY NOT CONFIRM` prohibition is **not** added for it. The two
+cannot both be given: that prohibition forbids saying the words back as though
+they were understood, and Pearl was understood. The first draft shipped both in
+the same note.
+
+6 checks fail if the guard is removed.
+
+
+### What the base tells the model, the base writes down
+
+The second half of the same screenshot. Told *"Pearl it is, pickup from Sarah
+Johanna. Where are we taking you?"*, the passenger answered **Bloomfield** — and
+got:
+
+```
+◂ *Bloomfield* — got it.
+
+  And where are you going?
+```
+
+The destination question, asked a second time, over the answer to it.
+
+**Two decisions where there should have been one.** The note in front of the
+model said PICKUP, because `readEnds` had no connective to go on and its
+documented fallback is `from`. The slate recorded nothing at all, because the
+rule there was *only a message naming both ends is written down*. So the model
+knew a pickup the base did not, and the next thing the passenger said dropped
+into the empty pickup slot.
+
+Measured across every short name in the landmark book: **2,542** tried, **993**
+of them placed by the base, announced to the model, and never written down.
+Nearly all 993 were placed *correctly* — `aagman` is the restaurant in
+Campbellville, `ac hotel` is in Georgetown. The resolution was never the fault.
+The silence was.
+
+#### The base knows which question it asked
+
+`endStillMissing` already says which end is outstanding; it is what `nextStep`
+asks before it sends a picker. That answer is now handed to `resolveEnds` as
+**`wanted`**, so a one-place message is read as the answer to the question that
+was actually asked rather than as `readEnds`' fallback. The same value builds
+the note and files the pick — one decision, used twice, which is the only way
+the two cannot disagree.
+
+Three things still beat the question, and each earns its place:
+
+| | |
+|---|---|
+| **a connective** | "Kitty to Diamond" says which is which |
+| **their own words** | "I'm at Giftland" names a pickup however the question was phrased — `endMeant` |
+| **a correction** | "make it Grove" is a change to something already said — `changingTheirMind` |
+
+That last one is what now holds the line `bothNamed` used to hold: *a
+correction naming neither end is a question for the agent, which can ask which
+they meant. Filling the empty one is a guess with a car on the end of it.*
+
+4 checks fail if the fix is reverted, and one of them reports the screenshot
+back verbatim: `{"from":"Bloomfield","to":""}`.
 
 
 ### Adding a name is not only adding a name
