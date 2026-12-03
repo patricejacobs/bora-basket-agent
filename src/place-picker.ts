@@ -736,6 +736,21 @@ export function endStillMissing(phone: string): 'from' | 'to' | null {
 export function nextStep(
   phone: string,
   lang: Language = 'en',
+  /**
+   * What to say above the next question, IN THE SAME MESSAGE.
+   *
+   * Every caller that settles an end has the same two things to say — the
+   * place read back, and the next question — and all three sent them as two
+   * messages: "*Rose Hall* — got it." and then, a second bubble later, "And
+   * where are you going?". One thought, two notifications, and the first of
+   * them cannot be answered.
+   *
+   * It goes here rather than at the callers because this is where the
+   * picker is built, and because all three callers want it. Only the
+   * `reply` branch can carry it: when both ends are settled this returns a
+   * note for the model, which writes its own message and cannot be prefixed.
+   */
+  lead = '',
 ): Extract<PickResult, { kind: 'reply' } | { kind: 'note' }> {
   // An end used to be settled only by a NAME: a pin is a position, the
   // tariff is place names with no coordinates in it, and a pin could say
@@ -753,8 +768,8 @@ export function nextStep(
   // which may be the kerb outside or a point slid across a map.
   const { from, to } = endsKnown(phone);
 
-  if (!from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang)] };
-  if (!to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang)] };
+  if (!from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang, lead)] };
+  if (!to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang, lead)] };
   const picksNow = { from, to };
 
   const fare = fareBetween(picksNow.from, picksNow.to);
@@ -911,10 +926,11 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   // The place prices the trip; now the exact spot, which is the driver's
   // half of the answer and no part of the fare - if it is worth asking for.
   if (!askTheSpotOf(phone, side!)) {
-    const step = nextStep(phone, lang);
-    const heard: OutboundMessage = { kind: 'text', text: t('end_noted', lang, { place: pick.place }) };
-    if (step.kind === 'reply') return { kind: 'reply', outbound: [heard, ...step.outbound] };
-    return step;
+    // The read-back rides in the next question's body rather than in a
+    // message of its own. Where there is no next question - both ends
+    // settled - `nextStep` returns a note and the read-back is the model's
+    // to make, which is what this did before as well.
+    return nextStep(phone, lang, t('end_noted', lang, { place: pick.place }));
   }
   return { kind: 'reply', outbound: [spotAsk(pick.side, pick.place, lang)] };
 }

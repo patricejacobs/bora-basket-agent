@@ -5794,9 +5794,11 @@ section('Nobody can pin where they are not');
 
   const pickup = await send('kitty');
   const pickupSaid = pickup.map((m) => ('text' in m ? m.text : '')).join(' | ');
-  check('a typed pickup is read back in words',
-    pickup[0]?.kind === 'text' && /Kitty/.test(pickup[0].text),
-    pickup[0]?.kind === 'text' ? pickup[0].text : String(pickup[0]?.kind));
+  // WHICHEVER MESSAGE CARRIES IT. The read-back used to be a bubble of its
+  // own above the next question and now rides in that question's body; what
+  // matters to a passenger is that their words came back, not which bubble
+  // they came back in.
+  check('a typed pickup is read back in words', /Kitty/.test(pickupSaid), pickupSaid);
   check('with no map asked for',
     !/send your exact location/i.test(pickupSaid) &&
       !pickup.some((m) => m.kind === 'location_request'),
@@ -6741,9 +6743,8 @@ section('Picking a place instead of typing one');
     await sendBare({ text: 'pick:from:corr:0:Georgetown' });
 
     const asked = await sendBare({ text: 'pick:from:place:Kitty' });
-    check('choosing a place says which place it took',
-      asked[0]?.kind === 'text' && /Kitty/.test(asked[0].text),
-      asked[0]?.kind === 'text' ? asked[0].text : String(asked[0]?.kind));
+    const askedSaid = asked.map((m) => ('text' in m ? m.text : '')).join(' | ');
+    check('choosing a place says which place it took', /Kitty/.test(askedSaid), askedSaid);
     check('and does not stop to ask for the exact spot',
       !asked.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
       asked.map((m) => m.kind).join(' '));
@@ -6758,18 +6759,17 @@ section('Picking a place instead of typing one');
       prompt[0]?.kind === 'location_request', prompt[0]?.kind);
 
     const saved = await sendBare({ location: { latitude: 6.81, longitude: -58.15 } });
+    const savedSaid = saved.map((m) => ('text' in m ? m.text : '')).join(' | ');
     check('the pin is acknowledged as the PICKUP, in as many words',
-      saved[0]?.kind === 'text' && /collect you/i.test(saved[0].text),
-      saved[0]?.kind === 'text' ? saved[0].text : String(saved[0]?.kind));
-    check('and not as the destination',
-      saved[0]?.kind === 'text' && !/take you/i.test(saved[0].text),
-      saved[0]?.kind === 'text' ? saved[0].text : String(saved[0]?.kind));
+      /collect you/i.test(savedSaid), savedSaid);
+    check('and not as the destination', !/take you/i.test(savedSaid), savedSaid);
     check('and kept against the pickup', Boolean(repo.getParcelDraft(bare).pickup));
     check('it did not change the place', repo.taxiPicks(bare).from === 'Kitty',
       repo.taxiPicks(bare).from);
     check('nor the saved address', !repo.getIdentity(bare).address);
     check('and the destination is asked next',
-      saved[1]?.kind === 'list' && /where are you going/i.test(saved[1].text), saved[1]?.kind);
+      saved.some((m) => m.kind === 'list' && 'text' in m && /where are you going/i.test(m.text)),
+      saved.map((m) => m.kind).join(' '));
 
     // Declining is a real answer: somebody booking for later has nothing to
     // send.
@@ -7405,10 +7405,9 @@ section('Picking a place instead of typing one');
     const pickup = await send('meadow bank');
     check('a typed pickup settles the end', repo.taxiPicks(typer).from === 'Meadow Bank',
       repo.taxiPicks(typer).from);
+    const backFrom = pickup.map((m) => ('text' in m ? m.text : '')).join(' | ');
     check('and is read back without a map being asked for',
-      pickup[0]?.kind === 'text' && /Meadow Bank/.test(pickup[0].text) &&
-        !pickup.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
-      pickup[0]?.kind === 'text' ? pickup[0].text : String(pickup[0]?.kind));
+      /Meadow Bank/.test(backFrom) && !/send your exact location/i.test(backFrom), backFrom);
 
     // A stale Skip, for the same reason as the stale spot button above.
     await send('pick:from:skip');
@@ -7482,9 +7481,9 @@ section('Picking a place instead of typing one');
       repo.taxiPicks(says).to === 'Campbellville', JSON.stringify(repo.taxiPicks(says)));
     check('and the pickup is left where it was: unanswered',
       !repo.taxiPicks(says).from, String(repo.taxiPicks(says).from));
+    const wordsBack = out.map((m) => ('text' in m ? m.text : '')).join(' | ');
     check('so the base reads back the end the WORDS name',
-      out[0]?.kind === 'text' && /Campbellville/.test(out[0].text),
-      out[0]?.kind === 'text' ? out[0].text : String(out[0]?.kind));
+      /Campbellville/.test(wordsBack), wordsBack);
     check('and then asks for the one they have not given',
       out.some((m) => 'text' in m && /collecting you from/i.test(m.text)),
       out.map((m) => ('text' in m ? m.text : '')).join(' | ').slice(0, 140));
@@ -7543,11 +7542,9 @@ section('Picking a place instead of typing one');
     check('an unmatched address still settles the end',
       repo.taxiPicks(odd).from === 'Lot 5 Public Road, behind the market',
       repo.taxiPicks(odd).from);
+    const oddBack = taken.map((m) => ('text' in m ? m.text : '')).join(' | ');
     check('and is read back without a map being asked for',
-      taken[0]?.kind === 'text' &&
-        /Lot 5 Public Road/.test(taken[0].text) &&
-        !taken.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
-      taken[0]?.kind === 'text' ? taken[0].text : String(taken[0]?.kind));
+      /Lot 5 Public Road/.test(oddBack) && !/send your exact location/i.test(oddBack), oddBack);
 
     await send('', { latitude: 6.79, longitude: -58.16 });
     check('the pin is kept for the driver', Boolean(repo.getParcelDraft(odd).pickup));
@@ -22766,6 +22763,57 @@ section('One thought is one message');
   const handler = fs.readFileSync('./src/conversation.ts', 'utf8');
   check('no stray text message is still queued beside the picker',
     !/kind: 'text', text: t\('opening_taxi_picked'/.test(handler), 'conversation.ts');
+
+  // THE SAME FAULT ONE QUESTION LATER, reported the same way:
+  //
+  //   17:31  *Rose Hall* — got it.
+  //   17:31  And where are you going?
+  //          Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+  //
+  // I had said nothing else in the shop sent a line and then a picker. That
+  // was wrong: it was true of the places that CALL the picker directly, and
+  // THREE callers of `nextStep` assembled the pair themselves - a typed
+  // place, a tapped place, and a saved pin. All three now hand their
+  // acknowledgement to `nextStep` as the lead.
+  const settles = async (how: string[]): Promise<{ kind?: string; text?: string }[]> => {
+    const phone = '59295' + Math.floor(Math.random() * 1000000);
+    for (const line of ['hi', 'lang:en', 'taxi']) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    let out: { kind?: string; text?: string }[] = [];
+    for (const line of how) {
+      out = (await incoming({ phone, text: line, channel: 'probe' } as never)) as never;
+    }
+    return out.filter((m) => !/went wrong on our side/.test(m.text ?? ''));
+  };
+
+  for (const [label, how, place] of [
+    ['a typed pickup', ['rose hall'], 'Rose Hall'],
+    ['a tapped pickup', ['pick:from:corr:0:Georgetown', 'pick:from:place:Alberttown'], 'Alberttown'],
+  ] as [string, string[], string][]) {
+    const out = await settles(how);
+    check(`${label} settles in ONE message`, out.length === 1, String(out.length));
+    const only = out[0] ?? {};
+    check(`and it is the destination question`, only.kind === 'list', String(only.kind));
+    const body = only.text ?? '';
+    check(`reading ${place} back`, body.includes(place), body);
+    check(`above the question`, body.includes(say('pick_to_ask', 'en')), body);
+    check(`in that order`,
+      body.indexOf(place) < body.indexOf(say('pick_to_ask', 'en')), body);
+  }
+
+  // THE THIRD CALLER, and the one that cannot merge: when BOTH ends are
+  // settled there is no next question, because the turn goes to the model,
+  // which writes its own message and cannot be prefixed. The read-back is
+  // sent ahead of it there, exactly as it always was.
+  const picker2 = fs.readFileSync('./src/place-picker.ts', 'utf8');
+  check('the lead reaches both pickers nextStep can send',
+    (picker2.match(/endPicker\(phone, '(?:from|to)', lang, lead\)/g) ?? []).length === 2,
+    'place-picker.ts');
+  const convo = fs.readFileSync('./src/conversation.ts', 'utf8');
+  check('and the model branch still gets the read-back of its own',
+    /thenTheAgent\(msg, \[\{ kind: 'text', text: heardLine \}\], step\.note\)/.test(convo),
+    'conversation.ts');
 }
 
 db.close();

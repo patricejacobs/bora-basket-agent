@@ -4031,20 +4031,59 @@ question, in the same message. It is assembled there rather than at the caller
 because the body text is already assembled there, and a second place that
 joins those strings is a second place for them to drift apart. A blank line
 goes under it, so the question still reads as the question rather than as the
-tail of a sentence about fares.
+tail of a sentence about fares. Whitespace is not a lead, so an empty string
+cannot put a blank line at the top of every other picker.
 
-**One caller passes one.** Nothing else in the shop sends a line and then a
-picker: the destination screen and the delivery screen have nothing to
-preface, and whitespace is not treated as a lead, so an empty string cannot
-put a blank line at the top of every other picker.
+#### The same fault one question later
+
+```
+17:31  *Rose Hall* — got it.
+17:31  And where are you going?
+       Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+```
+
+It was first written here that nothing else in the shop sent a line and then
+a picker. **That was wrong.** It was true of the places that call `endPicker`
+directly, and three callers of **`nextStep`** assembled the pair themselves:
+
+| Where | What it said first |
+| --- | --- |
+| a typed place settles an end | *Rose Hall — got it.* |
+| a tapped place settles an end | *Alberttown — got it.* |
+| a pin is saved | *We will collect you there.* |
+
+`nextStep` now takes the same **lead** and hands it to whichever picker it
+sends, so all three settle in one message:
+
+```
+◂ *Rose Hall* — got it.
+
+  And where are you going?
+  Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+  [ Choose a place ▾ ]
+```
+
+**One case cannot merge, and does not.** When both ends are settled there is
+no next question: the turn goes to the model, which writes its own message and
+cannot be prefixed. The read-back is sent ahead of it there, exactly as it was
+before — which is also what the code did before this change.
+
+#### Eight tests had pinned the old shape
+
+They asserted the read-back was message **zero** and of kind `text`. The
+read-back still happens; it rides in the body of the question that follows it.
+Each now reads the whole reply rather than one bubble of it, because what
+matters to a passenger is that their words came back, not which bubble they
+came back in.
 
 #### Nothing was asserting either shape
 
 That is why it could be two messages for as long as it was. The suite now
-checks the opening is **one** message, that it is the picker itself, that it
-carries all three lines in the right order, that the places are still
+checks every one of these settles in **one** message, that it is the picker
+itself, that the lines come in the right order, that the places are still
 tappable, and that the merged body fits WhatsApp's 1024-character limit in all
-four languages — 22 checks fail if it is ever split back in two.
+four languages. 22 checks fail if the taxi opening is split back in two, and
+12 if the read-back is.
 
 
 ### Adding a name is not only adding a name

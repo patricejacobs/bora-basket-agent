@@ -321,10 +321,17 @@ async function afterSettling(
   if (askTheSpotOf(msg.phone, side)) {
     return shopAnswered(msg, [spotAsk(side, place, lang)], said);
   }
-  const heard: OutboundMessage = { kind: 'text', text: t('end_noted', lang, { place }) };
-  const step = nextStep(msg.phone, lang);
-  if (step.kind === 'reply') return shopAnswered(msg, [heard, ...step.outbound], said);
-  return thenTheAgent(msg, [heard], step.note);
+  // THE READ-BACK GOES IN THE NEXT QUESTION, not above it in a bubble of
+  // its own. "*Rose Hall* — got it." and "And where are you going?" are one
+  // thought and were two messages, and the first of them cannot be answered.
+  //
+  // Only where there IS a next question. When both ends are settled the turn
+  // goes to the model, which writes its own message and cannot be prefixed,
+  // so the read-back is sent ahead of it as it always was.
+  const heardLine = t('end_noted', lang, { place });
+  const step = nextStep(msg.phone, lang, heardLine);
+  if (step.kind === 'reply') return shopAnswered(msg, step.outbound, said);
+  return thenTheAgent(msg, [{ kind: 'text', text: heardLine }], step.note);
 }
 
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
@@ -2039,13 +2046,13 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // would be a fresh confusion of exactly the kind this is for. A pin far
       // enough from the chosen place to be a real mistake is `checkPin`'s
       // business, above, and it says so in its own words.
-      const onward: OutboundMessage[] = [
-        { kind: 'text', text: t(slot === 'pickup' ? 'spot_saved_from' : 'spot_saved_to', lang) },
-      ];
-      const step = nextStep(msg.phone, lang);
+      // The same merge as the one above: the acknowledgement rides in the
+      // next question rather than arriving as a bubble before it.
+      const saved = t(slot === 'pickup' ? 'spot_saved_from' : 'spot_saved_to', lang);
+      const onward: OutboundMessage[] = [{ kind: 'text', text: saved }];
+      const step = nextStep(msg.phone, lang, saved);
       if (step.kind === 'reply') {
-        onward.push(...step.outbound);
-        return shopAnswered(msg, onward, '(sent their location)');
+        return shopAnswered(msg, step.outbound, '(sent their location)');
       }
       // Both ends settled and priced: the acknowledgement goes now, and the
       // agent takes the note from here. The sequence lives in `thenTheAgent`,
