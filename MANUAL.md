@@ -3414,6 +3414,179 @@ had to be taught, each of which it got wrong first:
   south-west up the river — so Moleson Creek is *west* of Crabwood Creek
   while being further along.
 
+### A village is not named after the kind of thing standing in it
+
+Reported from the live base as a question about a bank:
+
+```
+Customer ▸ Republic Bank
+◂ *Republic Park* — got it.
+```
+
+Republic Park is a real priced Georgetown village. This was not a refusal with
+a fare missing; it was a **confident wrong answer with a fare on it and a car
+going to it.**
+
+Here is exactly why, with nothing hidden:
+
+```
+typed    "republic bank"   -> soundalike  "republik bank"
+village  "Republic Park"   -> soundalike  "republik park"
+
+allowance for "Republic Park" : 2 letters   (one per word, floored)
+edit distance between them    : 2           (b->p, n->r)
+                                2 <= 2, so it matched
+```
+
+`republic` and `Republic` fold to the same letters and cost **nothing**. The
+entire budget of two was spent turning `bank` into `park` — so the one word
+that differed was also the one word that should have disqualified it.
+
+**This is the third time that shape has appeared**, and the file already
+records the other two. `allowance` was made per-word because *"Meadow Bank"*
+got three letters over the whole string and answered to *"Diamond, East Bank"*,
+all three spent turning `east` into `meadow` with `bank` doing the work. And
+the near-match branch already refuses a match when what is **left over** could
+name somewhere, which is what stopped *Canvas City* being booked to Kitty.
+
+Neither could catch this one. Per-word slack still allows two, and there was
+nothing left over to inspect: the matched window **was** the whole message.
+
+**So the rule now reads the window as well as the leftover.** A village does
+not need `bank`, `market`, `school` or `post office` in its name to be
+recognised, so a near match that had to swallow one of those words to reach
+the village is not a misspelling — it is a different thing with a similar
+sound. The two guards are a pair:
+
+| guard | reads | catches |
+|---|---|---|
+| `rest.some(namesSomething)` | what was **left over** | *Canvas City* → Kitty |
+| the kind-word test | what was **consumed** | *Republic Bank* → Republic Park |
+
+Sixteen of the 440 priced places hold one of those words in their own name —
+New Amsterdam, Meadow Bank, Hermitage East Bank, Eccles New Scheme, New Hope
+and the rest — so the test compares against **the matched village's own
+words**, not against the list outright. None of them moves.
+
+#### The obvious version of this rule is ruinous, and it was measured first
+
+Testing the kind-word anywhere in the **message** rather than inside the
+matched window looks like the same idea and is not. Over 8,800 typed addresses
+— all 440 places, correctly spelled and with one letter changed, across ten
+address shapes:
+
+| | |
+|---|---|
+| refused by that rule | 1,294 |
+| the tariff was wrong, so it helped | **13** |
+| the tariff was right and no book put it back | **1,281** |
+
+One letter wrong in a village with the word `market` beside it, and the match
+dies:
+
+```
+Alexandel Village market    was Alexander Village  -> nothing
+New Alexandel Village       was Alexander Village  -> nothing
+Atlantie Ville gas station  was Atlantic Ville     -> nothing
+```
+
+A hundred-to-one bad trade, and the thing that separates the 13 from the 1,281
+is **where the kind-word sits**. In every gain it was inside the match; in
+every loss it was leftover context. That is the measurement that produced the
+rule above rather than this one.
+
+**The window version, same 8,800 addresses:**
+
+| | before | after |
+|---|---|---|
+| the 440 places found by their own name | 440 | 440 |
+| addresses answered **correctly** | 6,772 | **6,781** |
+| addresses answered a **wrong** village | 142 | **133** |
+| addresses answered nothing | 1,886 | **1,882** |
+| landmark names the book disputes | 232 | **229** |
+
+Not one count worse. The nothings **fall**, which looks wrong for a rule that
+refuses things: declining a bad candidate lets a correct one win the sort
+instead, so *"Bel Air market"* stops answering Bel Air **Park** and starts
+answering Bel Air.
+
+**Four misreads survive it**, and deliberately: `aum sai ram` → Rome,
+`jos el` → Ross, `rose ann fun park` → Rose Hall, `rosignal bus park` →
+Rosignol. The words that would catch them — `park`, `bus`, `city`, `national`,
+`primary` — were tried and rejected, because they also catch eleven real
+institutions: Bank of Guyana, University of Guyana, Guyana National Stadium,
+the East Bank and West Bank bus parks. The list is in `kind-words.ts` with
+that reasoning beside it.
+
+**One copy of the list.** It lived in `landmark-memory.ts`, where
+`namesOnlyItsKind` asks whether a name is *nothing but* these words; `zones.ts`
+needs the same list to ask whether one sits *inside a window*, and cannot
+import from it — `landmark-memory` imports `findZone` and the two would turn in
+a circle. So it moved to `kind-words.ts` and both read it. A second copy is
+what `SHORT_FOR` exists to prevent: `streetKey` expanded `st` while
+`isStreetTypeWord` had never heard of it, and 839 of 903 streets went
+unfindable.
+
+#### And twelve branches that now have names of their own
+
+The bank is also why the map holds **16 features called nothing but "Republic
+Bank"**, all refused together by the rule that drops a name meaning more than
+three places. That refusal is right: a passenger who types two words the shop
+can read fourteen ways has not named a place, and three reply buttons cannot
+ask between fourteen.
+
+What was wrong is that each branch *is* a particular place and none of them had
+a particular name. `data/landmarks-by-hand.csv` now gives twelve of them one,
+each with its village written out:
+
+```
+Republic Bank Robb Street            Robbstown
+Republic Bank Cummingsburg           Cummingsburg
+Republic Bank Lacytown               Lacytown
+Republic Bank ATM East La Penitence  East La Penitence
+Republic Bank Vreed-en-Hoop          Vreed-en-Hoop
+Republic Bank Diamond                Diamond
+Republic Bank Triumph                Triumph
+Republic Bank MacKenzie              MacKenzie
+Republic Bank Strand Road            New Amsterdam
+Republic Bank D'Edward               D'Edward
+Republic Bank Rose Hall              Rose Hall
+Republic Bank Corriverton            Corriverton
+```
+
+Twelve and not sixteen, and each absence has a reason on its own line in that
+file: **two are in Suriname** (`addr:country=SR`, 79 Gouverneurstraat, Nieuw
+Nickerie — a node and a building for one branch, 16.8 km from anywhere priced
+in Guyana, which is why they measured as Dukestown); **one is already in the
+book** (`republic bank old building` → Rosignol, whose name was particular and
+so was never refused); **two are one branch mapped twice**, 187 m apart on the
+East Coast, one carrying `addr:city=Triumph` and the other carrying nothing, so
+only the addressed one is written down.
+
+One of the twelve does not take the nearest marker. Strand Road's nearest is
+**Smythstown at 0.32 km** and New Amsterdam is **0.55 km**, but the address
+says New Amsterdam and so does anybody speaking. **No fare moves** — the two
+are the same figure to Georgetown ($11,100), Rose Hall ($1,600), Corriverton
+($6,700) and Canje ($700), and that was checked rather than assumed.
+
+End to end, the three changes of this week together:
+
+```
+Customer ▸ Republic Bank
+◂ 🚕 I don't know *Republic Bank*. Did you mean one of these?
+
+Customer ▸ Republic Bank Robb Street
+◂ *Republic Bank Robb Street* — the one in *Robbstown*?
+     [Robbstown] [Somewhere else]
+```
+
+The bare name says it does not know, which is the honest answer. The named
+branch resolves — and it can only be asked as a **destination** because the
+landmark book is opened for both ends now. The tariff has to stop claiming the
+words, the book has to hold the branch, and the destination side has to be
+allowed to look. Remove any one of the three and the bar, or the bank, is lost
+again.
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181

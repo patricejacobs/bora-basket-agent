@@ -409,3 +409,63 @@ No. 13 or Hermitage,6.28841,-57.47176,Hermitage Canje,"numbered village, from th
 # question "whereabouts on Brickdam", which is the question that has an
 # answer.
 Brickdam,6.80853,-58.16447,Werk-en-Rust,"the road's local name; the map calls it Brickdam Street"
+# ---------------------------------------------------------------------------
+# REPUBLIC BANK, one branch at a time.
+#
+# The map holds 16 features named plainly "Republic Bank". The importer drops
+# a name that means more than three places as a kind of building rather than a
+# landmark - the rule that killed "kingdom hall" in seventeen places - so all
+# sixteen were refused together, and "Republic Bank" reached nothing.
+#
+# That refusal is RIGHT for the bare name. A passenger who types two words the
+# shop can read fourteen ways has not named a place, and guessing puts a car in
+# Corriverton for somebody standing in Robbstown. WhatsApp allows three reply
+# buttons, so it cannot even be asked as a question.
+#
+# What was wrong is that each branch IS a particular place, and none of them
+# had a particular name. These give them one. Each name now means exactly one
+# spot, so the three-place rule never fires on it, and "Republic Bank Diamond"
+# answers while "Republic Bank" still correctly does not.
+#
+# THE VILLAGE IS NAMED OUTRIGHT on every line, as Thirst Park's is, so the
+# coordinate's village is a thing somebody can read and disagree with rather
+# than a thing derived in silence. Eleven of the twelve are the nearest priced
+# marker anyway; the twelfth is noted on its own line.
+#
+# FOUR OF THE SIXTEEN GET NO LINE, and each for its own reason:
+#
+#   node/364868234   6.27583,-57.54026   "Republic Bank  - Old building"
+#       Already in the book, and already placed in Rosignol. Its name is
+#       particular, which is exactly why it was never refused.
+#
+#   node/5231085186  6.80714,-58.05379   no address tags
+#       187 m from the Triumph branch below, both tagged amenity=bank, one of
+#       them carrying addr:city=Triumph and the other carrying nothing. That
+#       is one branch mapped twice far more likely than two banks a hundred
+#       and eighty-seven metres apart, so only the one with the address is
+#       written down. If they are genuinely two, this file is where the second
+#       goes - and the fare does not move either way, Mon Repos and Triumph
+#       being neighbouring East Coast rows.
+#
+#   node/3746116169  5.94450,-56.99211   79 Gouverneurstraat, Nieuw Nickerie
+#   way/732445034    5.94461,-56.99209   the same address, as a building
+#       SURINAME. addr:country=SR, phone +597, and 16.8 km from the nearest
+#       priced place in Guyana - which is why they showed as Dukestown when
+#       measured. The importer refuses them as abroad in any case. A node and
+#       a building for one branch, across the Corentyne.
+#
+# So: 16 features, 14 of them in Guyana, 13 distinct branches once the double
+# mapping is allowed for, 1 of those already in the book - twelve lines.
+# ---------------------------------------------------------------------------
+Republic Bank Robb Street,6.81240,-58.16648,Robbstown,"OSM way/404435999, addr:street=Robb Street, addr:city=Georgetown, operator=Republic Bank. Robbstown at 0.09 km is the nearest priced marker."
+Republic Bank Cummingsburg,6.81781,-58.16111,Cummingsburg,"OSM way/337447336, tagged branch=Ltd (RBL) - the company, not a branch name, so the ward names it. Cummingsburg at 0.23 km is the nearest priced marker."
+Republic Bank Lacytown,6.81091,-58.16091,Lacytown,"OSM way/176131590, KG Ground Survey 2016, no street tag - so the ward names it rather than a street invented for the line. Lacytown at 0.29 km is the nearest priced marker."
+Republic Bank ATM East La Penitence,6.79258,-58.14313,East La Penitence,"OSM node/4121528846, and it is amenity=ATM, not a branch - said in the name so nobody is sent to a counter that is not there. East La Penitence at 0.35 km is the nearest priced marker."
+Republic Bank Vreed-en-Hoop,6.80781,-58.18172,Vreed-en-Hoop,"OSM node/712202803, West Bank Demerara. Vreed-en-Hoop at 0.37 km is the nearest priced marker."
+Republic Bank Diamond,6.71249,-58.19024,Diamond,"OSM node/3779779890, addr:street=Public Road, addr:city=Diamond East Bank Demerara, operator=Republic Bank Guyana Limited. Diamond at 0.23 km is the nearest priced marker."
+Republic Bank Triumph,6.80777,-58.05536,Triumph,"OSM node/5231082942, addr:city=Triumph. The unaddressed node 187 m west is read as the same branch mapped twice and is not written down - see the note above. Triumph at 0.19 km is the nearest priced marker."
+Republic Bank MacKenzie,6.00832,-58.30433,MacKenzie,"OSM node/344736911, Linden. MacKenzie at 0.22 km is the nearest priced marker."
+Republic Bank Strand Road,6.24539,-57.52101,New Amsterdam,"OSM way/861113994, 16 Strand Road, addr:city=New Amsterdam. THE ONLY LINE WHERE THE VILLAGE IS NOT THE NEAREST MARKER: Smythstown is 0.32 km and New Amsterdam 0.55 km, and the address says New Amsterdam, which is also what people say for a bank on Strand Road. No fare moves - New Amsterdam and Smythstown are the same figure to Georgetown ($11,100), Rose Hall ($1,600), Corriverton ($6,700) and Canje ($700), checked."
+Republic Bank D'Edward,6.28118,-57.53847,D'Edward,"OSM node/4824049022, operator=Republic Bank Ltd., Mo-Sa 08:00-18:00. D'Edward at 0.15 km is the nearest priced marker."
+Republic Bank Rose Hall,6.25473,-57.35648,Rose Hall,"OSM node/679558344, Corentyne. Rose Hall at 0.09 km is the nearest priced marker."
+Republic Bank Corriverton,5.89583,-57.13702,Corriverton,"OSM node/365201925, whose own description reads 'The Corriverton Republic Bank Branch'. Corriverton at 0.19 km is the nearest priced marker."

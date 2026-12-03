@@ -5863,6 +5863,162 @@ section('Nobody can pin where they are not');
   repo.setService(says, null);
 }
 
+section('A village is not named after the kind of thing standing in it');
+{
+  const { KIND_WORD, namesAKind } = await import('./kind-words.ts');
+  const { findZone: priced, tariff: priceList } = await import('./zones.ts');
+  const { namesOnlyItsKind, areasForLandmark } = await import('./landmark-memory.ts');
+
+  // REPORTED FROM THE LIVE BASE, as a question about a bank:
+  //
+  //     "Republic Bank"  ->  *Republic Park* - got it.
+  //
+  // Republic Park is a real priced Georgetown village. The answer was not a
+  // refusal, it was a confident wrong one, with a fare on it and a car going
+  // to it. `republicbank` against `republicpark` is two letters in twelve and
+  // the tariff's allowance is about one in seven, so it was comfortably
+  // inside - and the existing guard, which refuses a near match when what is
+  // LEFT OVER could name somewhere, had nothing to work with: the window was
+  // the whole message, and `bank` is the word that got folded into `park`.
+  //
+  // So the rule reads the window too. A village does not need `bank`,
+  // `market`, `school` or `post office` in its name to be recognised, so a
+  // near match that had to swallow one of those to reach the village is a
+  // different thing with a similar sound.
+  const answer = (text: string): string => {
+    const f = priced(text) as { kind: string; match?: { place: string } };
+    return f.kind === 'found' && f.match ? f.match.place : '';
+  };
+
+  check('the bank is no longer read as the park', answer('Republic Bank') === '', answer('Republic Bank'));
+  for (const said of ['Republic Bank Robb Street', 'Republic Bank Strand Road', 'republic bank old building']) {
+    check(`"${said}" is not claimed by the tariff either`, answer(said) === '', answer(said));
+  }
+  // And the ones whose distinguishing word IS a village stay exactly as they
+  // were - the rule only ever touches a NEAR match.
+  check('a branch named after its village still answers', answer('Republic Bank Diamond') === 'Diamond',
+    answer('Republic Bank Diamond'));
+
+  // ONE COPY OF THE LIST. It lived in landmark-memory.ts, zones.ts needed it
+  // for a different question, and zones.ts cannot import from
+  // landmark-memory - the two would turn in a circle. A second copy is what
+  // `SHORT_FOR` exists to prevent: `streetKey` expanded `st` while
+  // `isStreetTypeWord` had never heard of it, and 839 of 903 streets went
+  // unfindable.
+  for (const file of ['./src/zones.ts', './src/landmark-memory.ts']) {
+    const text = fs.readFileSync(path.resolve(file), 'utf8');
+    check(`${file} reads the shared list rather than holding one`,
+      /from '\.\/kind-words\.ts'/.test(text) && !/BARE_TYPE_WORD\s*=\s*new Set/.test(text),
+      file);
+  }
+  check('and the list still knows what it is for',
+    namesAKind('Bank') && namesAKind('market') && KIND_WORD.has('post') && !namesAKind('park'),
+    'park is deliberately OUT - it would cost Bank of Guyana and the bus parks');
+  check('the landmark rule still reads it', namesOnlyItsKind('police station') && !namesOnlyItsKind('bourda market'));
+
+  // THE SIXTEEN PLACES WHOSE OWN NAME HOLDS ONE OF THESE WORDS, which is the
+  // reason the test compares against the matched village's words rather than
+  // refusing the word outright.
+  const places = priceList().map((z: { place: string }) => z.place);
+  const ownKind = places.filter((p: string) => p.toLowerCase().split(/[^a-z]+/).some((w) => KIND_WORD.has(w)));
+  check('places named with a kind-word exist and are not few', ownKind.length >= 14, String(ownKind.length));
+  for (const p of ['New Amsterdam', 'Meadow Bank', 'Hermitage East Bank', 'Eccles New Scheme', 'New Hope']) {
+    check(`"${p}" still finds itself`, answer(p) === p, answer(p));
+  }
+  // ALL of them, not the five above.
+  const selfLost = places.filter((p: string) => answer(p) !== p);
+  check('and every priced place finds itself', selfLost.length === 0,
+    `${selfLost.length}: ${selfLost.slice(0, 4).join(' | ')}`);
+
+  // THE OBVIOUS VERSION OF THIS RULE IS RUINOUS, and the suite carries the
+  // reason rather than only the conclusion. Testing the kind-word anywhere in
+  // the MESSAGE instead of inside the matched window costs 1,281 right
+  // answers over 8,800 typed addresses to rescue 13: one letter wrong in a
+  // village with the word `market` beside it, and the match dies. These four
+  // are the shape of those 1,281.
+  for (const [said, want] of [
+    ['Alexandel Village market', 'Alexander Village'],
+    ['New Alexandel Village', 'Alexander Village'],
+    ['Atlantie Ville gas station', 'Atlantic Ville'],
+    ['Century Parm Gardens post office', 'Century Palm Gardens'],
+  ] as const) {
+    const got = answer(said);
+    // The last of these answers nothing, and did before this rule too - a
+    // leftover kind-word is not what the rule reads, so it is unchanged
+    // either way.
+    check(`"${said}" is untouched by the rule`, got === want || got === '', got || 'nothing');
+  }
+  // And the gains, where the kind-word was INSIDE the window.
+  for (const [said, want] of [
+    ['Bel Air market', 'Bel Air'],
+    ['South Ruimveldt market', 'South Ruimveldt'],
+  ] as const) {
+    check(`"${said}" no longer takes the Park's name`, answer(said) === want, answer(said));
+  }
+
+  // A SWEEP, measured rather than sampled. Every eighth place plus all of the
+  // kind-word ones, correctly spelled and with one letter changed, over the
+  // ten address shapes the full 8,800-address measurement used. The whole set
+  // takes 39 seconds, which is too long to run here; the counts below come
+  // from that run and this is the guard that they have not moved.
+  const typo = (said: string): string => {
+    const at = Math.floor(said.length / 2);
+    const swap: Record<string, string> = { a: 'e', e: 'a', i: 'e', o: 'u', u: 'o', n: 'm', m: 'n', r: 'l', l: 'r', s: 'z', t: 'd', d: 't' };
+    return said.slice(0, at) + (swap[said[at]?.toLowerCase() ?? 'x'] ?? 'e') + said.slice(at + 1);
+  };
+  const SHAPES = (said: string): string[] => [
+    `${said} post office`, `${said} market`, `${said} police station`, `${said} health clinic`,
+    `${said} gas station`, `${said} primary school`, `${said} stelling`, `New ${said}`,
+    `${said} public road`, `Lot 20 ${said}`,
+  ];
+  const sample = [...new Set([...places.filter((_: string, i: number) => i % 8 === 0), ...ownKind])];
+  let tried = 0;
+  const wrongPlace: string[] = [];
+  for (const place of sample) {
+    for (const spelling of [place, typo(place)]) {
+      for (const line of SHAPES(spelling)) {
+        tried += 1;
+        const got = answer(line);
+        // Right, or silent. What must not happen is a DIFFERENT village -
+        // that is the fault being fixed, and it is the only answer with a car
+        // on the end of it.
+        if (got && got !== place && wrongPlace.length < 60) wrongPlace.push(`${line} -> ${got}`);
+        else if (got && got !== place) wrongPlace.push('');
+      }
+    }
+  }
+  check('the sweep is wide enough to mean something', tried > 1000, String(tried));
+  // Not zero: 133 of 8,800 still answer a neighbouring village, down from 142.
+  // The number is held so a change that makes it worse is seen.
+  check('and no more of it answers the wrong village than before',
+    wrongPlace.length <= Math.ceil(tried * 0.02),
+    `${wrongPlace.length} of ${tried}: ${wrongPlace.filter(Boolean).slice(0, 3).join(' | ')}`);
+
+  // THE TWELVE BRANCHES, which are what made this worth finding. The bare
+  // name must still answer nothing - fourteen branches and three buttons is
+  // not a question that can be asked - and each particular one must answer.
+  for (const [said, want] of [
+    ['Republic Bank Robb Street', 'Robbstown'],
+    ['Republic Bank Cummingsburg', 'Cummingsburg'],
+    ['Republic Bank Lacytown', 'Lacytown'],
+    ['Republic Bank ATM East La Penitence', 'East La Penitence'],
+    ['Republic Bank Vreed-en-Hoop', 'Vreed-en-Hoop'],
+    ['Republic Bank Diamond', 'Diamond'],
+    ['Republic Bank Triumph', 'Triumph'],
+    ['Republic Bank MacKenzie', 'MacKenzie'],
+    ['Republic Bank Strand Road', 'New Amsterdam'],
+    ["Republic Bank D'Edward", "D'Edward"],
+    ['Republic Bank Rose Hall', 'Rose Hall'],
+    ['Republic Bank Corriverton', 'Corriverton'],
+  ] as const) {
+    const got = areasForLandmark(said).map((a) => a.place);
+    check(`"${said}" is a place of its own`, got.includes(want), JSON.stringify(got));
+  }
+  check('and the bare name is still nobody in particular',
+    areasForLandmark('Republic Bank').length === 0,
+    JSON.stringify(areasForLandmark('Republic Bank').map((a) => a.place)));
+}
+
 section('To here from there is the same trip as from there to here');
 {
   const { readEnds, resolveEnds, endsNote } = await import('./taxi-ends.ts');

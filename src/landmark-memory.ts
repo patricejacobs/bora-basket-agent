@@ -22,6 +22,7 @@
  * `npm run streets` writes the CSV.
  */
 import { readFileSync } from 'node:fs';
+import { KIND_WORD } from './kind-words.ts';
 import { findZone, plain, soundalike } from './zones.ts';
 
 type Entry = {
@@ -142,49 +143,15 @@ export function landmarkKey(written: string): string {
 /**
  * A name that is only the kind of thing it is.
  *
- * The map holds a mandir called "Mindir", a church called "Lutheran", and
- * buildings called "Temple", "Masjid", "Nursery", "Pharmacy" and "Library".
- * Each is a real entry and none of them is a name: there is one in every
- * village, the word does not say which, and the tariff's spelling allowance
- * will happily read "temple" as Tempie and "falls" as Wales.
+ * The words themselves are in `kind-words.ts`, with the reasoning for each
+ * of them, because `lookupZone` needs the same list for a different question
+ * and a rule about what names a kind of thing is not a rule to have two of.
  *
- * The wider junk is caught by counting - a name in more than three places
- * is a kind of building, which dropped "kingdom hall" in seventeen places
- * and "primary school" in ten. These slipped under that because the map
- * only holds two or three of each. So they are named here, which is
- * hand-picking, but it is hand-picking the right small thing.
- *
- * Only as a WHOLE name. "Bourda Market" and "Albion Police" are exactly
+ * Only as a WHOLE name here. "Bourda Market" and "Albion Police" are exactly
  * what somebody says, and the word that makes them useful is the other one.
  */
-const BARE_TYPE_WORD = new Set([
-  'school', 'nursery', 'kindergarten', 'college', 'university', 'library',
-  'hospital', 'clinic', 'pharmacy', 'dispensary', 'surgery',
-  'police', 'station', 'court', 'courthouse', 'prison',
-  'church', 'chapel', 'cathedral', 'mosque', 'masjid', 'mandir', 'mindir',
-  'temple', 'ashram', 'lutheran', 'christadelphian',
-  'market', 'mall', 'bank', 'stadium', 'airport', 'aerodrome', 'airstrip',
-  'stelling', 'wharf', 'terminal', 'falls',
-  // Six more, chosen against the list they had to catch rather than by
-  // sweeping up every word that names a kind of thing.
-  //
-  // That sweep was the obvious move and it was wrong. A wider vocabulary -
-  // adding `national`, `city`, `primary`, `bus`, `park`, `of`, `guyana` -
-  // caught 21 names, and eleven of them are real particular institutions:
-  // Bank of Guyana, University of Guyana, Guyana National Stadium, Central
-  // High School, National Library, the East Bank and West Bank bus parks,
-  // Ministry of Public Health. Killing those to reach `post office` would
-  // have been the same trade as reading this book before the tariff - a
-  // hundred and eighty-one right answers spent on nine.
-  //
-  // These six catch `post office`, `medical clinic`, `gas station`, `ferry
-  // terminal`, `new mosque` and `medical pharmacy`, and cost nothing: every
-  // one of the eleven keeps a word outside this set.
-  'post', 'office', 'medical', 'gas', 'ferry', 'new',
-]);
-
 export const namesOnlyItsKind = (key: string): boolean =>
-  key.split(' ').every((w) => BARE_TYPE_WORD.has(w));
+  key.split(' ').every((w) => KIND_WORD.has(w));
 
 /**
  * A landmark may not take a village's name.

@@ -12,6 +12,7 @@
  * customer, never the figure - a price changed in the file must reprice the
  * next order rather than leaving a number nobody charges any more.
  */
+import { KIND_WORD } from './kind-words.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config, money } from './config.ts';
@@ -939,6 +940,53 @@ function lookupZone(raw: string): ZoneLookup {
       // not have, and the honest answer is to ask rather than to pick
       // whichever word happened to rhyme.
       const rest = [...saidWords.slice(0, at), ...saidWords.slice(at + words)];
+
+      // AND THE OTHER HALF OF IT: a word INSIDE the window that names a kind
+      // of thing rather than a place.
+      //
+      // The guard above reads what is LEFT OVER. This reads what was
+      // CONSUMED, and the pair of them is the whole rule.
+      //
+      // Reported from the live base as a question about a bank. "Republic
+      // Bank" was answered *Republic Park* - a real priced Georgetown
+      // village - and settled silently, with a fare on it and a car going to
+      // it. `republicbank` against `republicpark` is two letters in twelve
+      // and the allowance is about one in seven, so it was comfortably
+      // inside. Nothing was left over to catch it: the window WAS the whole
+      // message, and `bank` is the very word that got folded into `park`.
+      //
+      // A village's name does not need `bank`, `market`, `school` or `post
+      // office` in it to be recognised, so a near match that had to swallow
+      // one of those words to reach the village is not a near match - it is a
+      // different thing with a similar sound. Unless the village itself holds
+      // that word, which sixteen of the 440 do: New Amsterdam, Meadow Bank,
+      // Eccles New Scheme, Hermitage East Bank and the rest. Those compare
+      // against their own words and are untouched.
+      //
+      // MEASURED BOTH WAYS before it was written, because the obvious version
+      // of this rule is ruinous. Testing the kind-word anywhere in the
+      // MESSAGE rather than inside the window costs 1,281 right answers to
+      // rescue 13 - one letter wrong in a village plus the word `market`
+      // sitting beside it and the match dies, so "Alexandel Village market"
+      // reaches nothing. Over 8,800 typed addresses - all 440 places,
+      // correctly spelled and with one letter changed, across ten address
+      // shapes - the window version moves every count the right way and not
+      // one the wrong way:
+      //
+      //          |                            | before | after |
+      //          | places found by their name |    440 |   440 |
+      //          | addresses answered right    |  6,772 | 6,781 |
+      //          | addresses answered WRONG    |    142 |   133 |
+      //          | addresses answered nothing  |  1,886 | 1,882 |
+      //          | landmarks the book disputes |    232 |   229 |
+      //
+      // The nothings FALL, which looks wrong for a rule that refuses things:
+      // declining a bad candidate lets a correct one win the sort instead.
+      const swallowed = saidWords
+        .slice(at, at + words)
+        .some((w) => KIND_WORD.has(w) && !written.split(' ').includes(w));
+      if (best > 0 && swallowed) continue;
+
       if (!rest.some(namesSomething)) keep(z, false, best, words);
     }
   }

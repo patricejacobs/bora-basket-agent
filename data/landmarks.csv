@@ -116,6 +116,7 @@ brahma kumaris raja yoga centre,leisure=sports_centre,Kingston,0.22,6.82124,-58.
 brandon gas station,amenity=fuel,Vryman's Erven,0.43,6.24820,-57.51847
 brandsville,by-hand,Prashad Nagar,0.00,6.81830,-58.13299
 bravos auto sale,by-hand,Greenwich Park,0.00,6.87099,-58.38001
+brickdam,by-hand,Werk-en-Rust,0.00,6.80853,-58.16447
 brickdam police station,amenity=police,Werk-en-Rust,0.29,6.80807,-58.16408
 brickdam secondary school,amenity=school,East La Penitence,0.20,6.79318,-58.14799
 bright smile,amenity=dentist,East Canje,0.19,6.26231,-57.50344
@@ -932,9 +933,21 @@ regional democratic council region 6,amenity=townhall,New Amsterdam,0.20,6.24447
 regma primary school,amenity=school,Retrieve Linden,0.23,6.01380,-58.30109
 renaissance gallery,by-hand,South Ruimveldt Park,0.00,6.78259,-58.13452
 renta hassan,by-hand,Tucville,0.00,6.78779,-58.13620
+republic bank atm east la penitence,by-hand,East La Penitence,0.00,6.79258,-58.14313
+republic bank corriverton,by-hand,Corriverton,0.00,5.89583,-57.13702
+republic bank cummingsburg,by-hand,Cummingsburg,0.00,6.81781,-58.16111
+republic bank dedward,by-hand,D'Edward,0.00,6.28118,-57.53847
+republic bank diamond,by-hand,Diamond,0.00,6.71249,-58.19024
+republic bank lacytown,by-hand,Lacytown,0.00,6.81091,-58.16091
+republic bank mackenzie,by-hand,MacKenzie,0.00,6.00832,-58.30433
 republic bank old building,amenity=bank,Rosignol,0.21,6.27583,-57.54026
+republic bank robb street,by-hand,Robbstown,0.00,6.81240,-58.16648
+republic bank rose hall,by-hand,Rose Hall,0.00,6.25473,-57.35648
 republic bank sports club,by-hand,Cummingsburg,0.00,6.81802,-58.16063
 republic bank staff sports club,by-hand,Cummingsburg,0.00,6.81727,-58.16073
+republic bank strand road,by-hand,New Amsterdam,0.00,6.24539,-57.52101
+republic bank triumph,by-hand,Triumph,0.00,6.80777,-58.05536
+republic bank vreed en hoop,by-hand,Vreed-en-Hoop,0.00,6.80781,-58.18172
 revival baptist church,amenity=place_of_worship,Cummings Lodge,0.14,6.80657,-58.11359
 revival baptist church guyana,by-hand,Sophia,0.00,6.79835,-58.12276
 richard ishmael secondary school,amenity=school,Thomas Lands,0.51,6.81867,-58.15546
@@ -1241,4 +1254,3 @@ world apolistic church,amenity=place_of_worship,Strathspey,0.37,6.78454,-58.0131
 wrights temple a m e church,amenity=place_of_worship,Ruimveldt,0.32,6.79096,-58.15138
 youth health centre,amenity=hospital,Williamsburg,0.15,6.25832,-57.36140
 zions house of prayer,amenity=place_of_worship,Tucville,0.31,6.78536,-58.13513
-brickdam,by-hand,Werk-en-Rust,0.32,6.80853,-58.16447
