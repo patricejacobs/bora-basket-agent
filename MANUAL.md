@@ -936,7 +936,7 @@ in each place:
 | ~~**Providence**~~ | **done** — both rows named, bare name asks | 8 | **61** |
 | **Belle Vue** | West Bank $3,500 | **0** | 35 |
 | **Bel Air** | Georgetown $500 | 5 | 27 |
-| Hope | East Coast $2,800 | 44 | 26 |
+| ~~Hope~~ | **done** — bare row qualified, no price needed | 44 | 26 |
 | **Free and Easy** | West Bank $4,000 | **0** | 9 |
 | Paradise | East Coast $2,800 | 16 | 5 |
 | Kitty | Georgetown $500 | **22** | 1 |
@@ -1061,6 +1061,63 @@ Providence is in Providence. The fix is **one coordinate, not four rows**:
 give `Providence East Bank` the village centre rather than the boundary
 centroid and all four come home at once. That moves which fares apply, so it
 is the shop's call and is not done here.
+
+#### Hope, and the cheapest split there is
+
+Providence needed a figure from the shop before it could be fixed. **Hope
+needed nothing.** `Hope West Coast Berbice` has existed at **$7,100** all
+along — the counterpart Providence lacked, and the reason its first attempt
+failed. Everything wrong was at the other end:
+
+```
+Hope,East Coast far,2800              ->  Hope East Coast,East Coast far,2800
+```
+
+One row renamed. A passenger at the Berbice Hope typed `Hope`, matched the
+East Coast village **exactly**, and was quoted **$2,800 for a 62 km trip**. 26
+named streets stand at that node.
+
+`two-places.ts` had argued this case long before it was done — that the
+mispricing was *"at the other end"*, that the cure was to qualify the
+hand-written row *"so that no bare name exists and the matcher ASKS, which is
+exactly how Golden Grove and Java already behave"*, and that protecting those
+26 streets *"may well be the right one"*. It was.
+
+##### Eight rows carry the word, and only four can be shown
+
+```
+🚕 *Hope* is more than one place. Which one?
+   • Hope West Coast Berbice — *$7,100*
+   • Mary's Hope Corentyne — *$15,200*
+   • Good Hope Corentyne — *$14,800*
+   • Hope East Coast — *$2,800*
+```
+
+Better Hope, Good Hope, New Hope, Hope Lowlands, Hope West Coast Berbice,
+Good Hope Corentyne and Mary's Hope Corentyne all hold `hope` as a word, so
+`wider` gathers **eight** and `zones.ts` shows **four**. Two of the four are
+noise — different villages that merely contain the word — and the four it
+drops cost nothing, because each answers exactly when named in full, which is
+checked.
+
+**WHICH four is not something to trust.** It is not file order, alphabetical,
+length or fee; it is whatever the matcher ranks. The Berbice row happens to
+come first, and the entire change is worthless if it ever stops doing so —
+which is precisely what killed Bel Air, where the cap dropped `Bel Air
+Zeelugt`, the village that change existed to price. So two checks pin both
+real answers into the candidate list rather than hoping for them.
+
+##### This one re-filed cleanly
+
+Four landmarks and **42 streets** were filed under `Hope`, more than three
+times Providence's twelve. All of them moved to `Hope East Coast` at the
+**identical distances** — 0.29, 0.28, 0.58 and 0.73 km — because the
+coordinate followed the name and no nearer village existed to claim them.
+Nothing drifted the way four of Providence's nine drifted to Herstelling. The
+book held at **1242**.
+
+All 42 stale street rows are `seen = 0`, so the sweep below clears them at
+boot.
 
 ##### And the street book had to be swept, which is new code
 

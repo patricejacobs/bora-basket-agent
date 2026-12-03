@@ -317,10 +317,10 @@ embassy of the united states,by-hand,Kingston,0.00,6.82318,-58.16119
 emerald apartments,by-hand,Campbellville,0.00,6.81229,-58.13764
 endeavour and the commons secondary,amenity=school,Resource West Bank,2.03,6.72959,-58.26017
 enet,by-hand,Cummingsburg,0.00,6.81796,-58.15838
-enmore hope nursery school,amenity=school,Hope,0.29,6.75938,-57.99427
-enmore hope primary school,amenity=school,Hope,0.28,6.75926,-57.99384
+enmore hope nursery school,amenity=school,Hope East Coast,0.29,6.75938,-57.99427
+enmore hope primary school,amenity=school,Hope East Coast,0.28,6.75926,-57.99384
 enmore pharmacy,amenity=pharmacy,Foulis,0.68,6.76360,-57.98980
-enmore police station,amenity=police,Hope,0.58,6.76126,-57.99158
+enmore police station,amenity=police,Hope East Coast,0.58,6.76126,-57.99158
 enmore primary school,amenity=school,Enmore,0.55,6.75103,-57.99042
 enmore regional hospital,amenity=hospital,Enmore,0.42,6.75235,-57.99012
 enterprise community centre ground,amenity=school,Paradise,1.04,6.76518,-58.00606
@@ -406,8 +406,8 @@ germans,by-hand,Cummingsburg,0.00,6.81860,-58.16512
 ggmc mining school,amenity=school,Bourda,0.24,6.80812,-58.15651
 gibraltar cortland primary school,amenity=school,Courtland,0.40,6.27092,-57.39780
 giftland mall,by-hand,Pattensen,0.00,6.81833,-58.11809
-glasgow methodist church,amenity=place_of_worship,Overwinning,2.00,6.20569,-57.52429
-glasgow nursery school,amenity=kindergarten,Overwinning,1.41,6.21103,-57.52529
+glasgow methodist church,amenity=place_of_worship,Providence Canje,0.78,6.20569,-57.52429
+glasgow nursery school,amenity=kindergarten,Providence Canje,0.22,6.21103,-57.52529
 glda farm,office=government,Mon Repos,2.80,6.76355,-58.06582
 global technology academic centre,amenity=school,Alberttown,0.52,6.81776,-58.15795
 gm patent drugs,amenity=pharmacy,Grant 1806,0.10,5.85141,-57.15037
@@ -1022,7 +1022,7 @@ seawall band stand,by-hand,Eve Leary,0.00,6.82516,-58.15886
 secret villa and harmony inn apartments,by-hand,North Ruimveldt,0.00,6.78396,-58.12505
 seranthino,by-hand,Bel Air Park,0.00,6.81040,-58.14229
 seven day adventist church,amenity=place_of_worship,Ruimveldt,0.14,6.79255,-58.15885
-seventh adventist church hebron,amenity=place_of_worship,Hope,0.73,6.76090,-57.99941
+seventh adventist church hebron,amenity=place_of_worship,Hope East Coast,0.73,6.76090,-57.99941
 seventh day adventist church,amenity=place_of_worship,Klien Pouderoyen,0.07,6.80012,-58.18396
 seventh day adventist church,amenity=place_of_worship,Kuru Kururu,0.65,6.53700,-58.20003
 seventh day adventist church ebenezer,amenity=place_of_worship,East La Penitence,0.09,6.79279,-58.14582

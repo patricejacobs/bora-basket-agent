@@ -99,6 +99,20 @@ export const TWO_PLACES: ReadonlySet<string> = new Set([
   // 61 named streets at the Canje node, more than any other unfinished
   // split, quoted $1,200 for a 95 km trip.
   'providence',
+  // HOPE, and this file already argued the case for it.
+  //
+  // "The mispricing is at the other end. The hand-written section still
+  // holds a BARE `Hope` for the East Coast village, so a passenger at the
+  // Berbice one who types `Hope` matches that row exactly and is quoted
+  // $2,800 for a 62 km trip." That is done: the row is `Hope East Coast`
+  // now, no bare name exists, and the matcher asks.
+  //
+  // Cheaper than every other split so far, because nothing had to be
+  // priced. `Hope West Coast Berbice` has existed at $7,100 all along - the
+  // counterpart Providence lacked and the reason its first attempt failed.
+  // 26 named streets at the Berbice node, and this file called protecting
+  // them the call that "may well be the right one".
+  'hope',
   // AND THE REST OF THE SPLITS ARE NOT FIXED BY THIS LIST. I added twelve
   // more here — Queenstown, Hope, Paradise, Supply, Unity, Enterprise and
   // the others — measured it, and every one was a no-op. The reason is worth

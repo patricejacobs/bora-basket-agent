@@ -9511,7 +9511,10 @@ section('What a delivery costs, by where it goes');
     for (const [name, at, want] of [
       // The same word, two places, told apart by where the node sits.
       ['Hope', { lat: 6.489, lon: -57.6843 }, 'Hope West Coast Berbice'],
-      ['Hope', { lat: 6.7568, lon: -57.9943 }, 'Hope'],
+      // `Hope East Coast` rather than `Hope`: the bare row was qualified when
+      // the Berbice Hope was split off it, so the node at the East Coast
+      // village now answers with the long name - which is the point.
+      ['Hope', { lat: 6.7568, lon: -57.9943 }, 'Hope East Coast'],
       ['Bush Lot', { lat: 6.4086, lon: -57.6141 }, 'Bush Lot West Coast Berbice'],
       ['Bush Lot', { lat: 6.1996, lon: -57.263 }, 'Bush Lot Corentyne'],
       ['Friendship', { lat: 6.7899, lon: -58.024 }, 'Friendship East Coast'],
@@ -16829,9 +16832,12 @@ section('A priced village is a place the shop serves');
   const { dropLines: lines } = await import('./dispatch.ts');
 
   // The two rules disagreed: 45 of the 185 priced villages sit beyond the
-  // 15 km radius. Hope is priced at $2,800 and is 17 km out, so a customer
+  // 15 km radius. `Hope East Coast` - the bare `Hope` was qualified when the
+  // Berbice Hope was split off it, and `coordsFor('Hope')` reads null now,
+  // which spread null into saveLocationPin and took the whole run down.
+  // It is priced at $2,800 and is 17 km out, so a customer
   // there was quoted a figure and then refused at the last tap.
-  const hope = coordsFor('Hope');
+  const hope = coordsFor('Hope East Coast');
   const mahaicony = coordsFor('Mahaicony');
   check('the tariff prices places beyond the radius', hope !== null && mahaicony !== null);
   check('and a pin in one of them is served',
@@ -16853,11 +16859,12 @@ section('A priced village is a place the shop serves');
   const hopeCall = (name: string, input: unknown = {}): any =>
     JSON.parse(executeTool(name, input, hopeCtx));
 
-  repo.saveLocationPin(hopePhone, { ...hope!, label: 'Hope' });
-  repo.saveCustomer(hopePhone, { name: 'Hope Customer', address: 'Hope', contactPhone: hopePhone });
-  repo.setAddressZone(hopePhone, 'Hope');
-  repo.setPinZone(hopePhone, 'Hope');
-  repo.setDeliveryZone(hopePhone, 'Hope');
+  repo.saveLocationPin(hopePhone, { ...hope!, label: 'Hope East Coast' });
+  repo.saveCustomer(hopePhone,
+    { name: 'Hope Customer', address: 'Hope East Coast', contactPhone: hopePhone });
+  repo.setAddressZone(hopePhone, 'Hope East Coast');
+  repo.setPinZone(hopePhone, 'Hope East Coast');
+  repo.setDeliveryZone(hopePhone, 'Hope East Coast');
   repo.logMessage(hopePhone, 'in', 'smoke', 'rice please');
   hopeCall('add_to_cart', { sku: 'RIC-001', quantity: 1 });
   repo.confirmIdentity(hopePhone);
@@ -19748,6 +19755,72 @@ section('Two Providences, and the shop asks which');
   check('and no landmark is left filed under the name that no longer exists',
     whereIs('Amazonia Mall')[0]?.place === 'Providence East Bank',
     JSON.stringify(whereIs('Amazonia Mall')));
+}
+
+section('Hope is more than one place, and the cheap one stopped answering');
+{
+  const { findZone: zoneOf } = await import('./zones.ts');
+  const { meansTwoPlaces } = await import('./two-places.ts');
+  const { areasForLandmark: whereIs } = await import('./landmark-memory.ts');
+  const look = (text: string) => zoneOf(text);
+  const say = (text: string): string => {
+    const f = look(text);
+    return f.kind === 'found' ? `$${f.match.fee} ${f.match.place}` : f.kind;
+  };
+
+  // THE CHEAPEST SPLIT TO CLOSE, because nothing had to be priced.
+  //
+  // `Hope West Coast Berbice` has existed at $7,100 all along, which is the
+  // counterpart Providence lacked and the reason its first attempt failed.
+  // All that was wrong was the BARE row at the other end: a passenger at the
+  // Berbice Hope typed `Hope`, matched the East Coast village exactly, and
+  // was quoted $2,800 for a 62 km trip. 26 named streets stand there.
+  //
+  // two-places.ts argued this case long before it was done, and called
+  // protecting those 26 the call that "may well be the right one".
+  check('each Hope keeps its own fare',
+    say('Hope East Coast') === '$2800 Hope East Coast' &&
+      say('Hope West Coast Berbice') === '$7100 Hope West Coast Berbice',
+    [say('Hope East Coast'), say('Hope West Coast Berbice')].join(' | '));
+  check('and the bare name is a question rather than the cheap half',
+    say('Hope') === 'ambiguous', say('Hope'));
+  check('the generator cannot claim the bare name the rename freed',
+    meansTwoPlaces('hope'), 'hope');
+
+  // THE CANDIDATE LIST IS CAPPED AT FOUR AND EIGHT ROWS CARRY THE WORD.
+  //
+  // Better Hope, Good Hope, New Hope, Hope Lowlands, Hope West Coast
+  // Berbice, Good Hope Corentyne and Mary's Hope Corentyne all hold `hope`
+  // as a word, so `wider` gathers eight and shows four. Which four is NOT
+  // file order, alphabetical, length or fee - it is whatever the matcher
+  // ranks - and the whole change is worthless if the Berbice row is the one
+  // that falls off. That is exactly what killed Bel Air, where the cap
+  // dropped `Bel Air Zeelugt`, the village the change existed to price.
+  //
+  // So it is pinned here rather than trusted.
+  const hope = look('Hope');
+  check('the Berbice Hope survives the cap, which is the whole point',
+    hope.kind === 'ambiguous' &&
+      hope.candidates.some((c) => c.place === 'Hope West Coast Berbice'),
+    JSON.stringify(hope.kind === 'ambiguous' ? hope.candidates.map((c) => c.place) : hope.kind));
+  check('and so does the East Coast one, so the question has both real answers',
+    hope.kind === 'ambiguous' &&
+      hope.candidates.some((c) => c.place === 'Hope East Coast'),
+    JSON.stringify(hope.kind === 'ambiguous' ? hope.candidates.map((c) => c.place) : hope.kind));
+
+  // The four the cap drops cost nothing: each is a different village with a
+  // name of its own, and each answers exactly when it is named in full.
+  check('the villages the cap drops are reachable by their own names',
+    say('Better Hope') === '$1000 Better Hope' &&
+      say('Good Hope') === '$1800 Good Hope' &&
+      say('New Hope') === '$2600 New Hope' &&
+      say('Hope Lowlands') === '$2800 Hope Lowlands',
+    [say('Better Hope'), say('Good Hope'), say('New Hope'), say('Hope Lowlands')].join(' | '));
+
+  // And the landmark book did not shrink. Four were filed under `Hope`.
+  check('a landmark filed under the old name was re-filed, not dropped',
+    whereIs('Enmore Police Station')[0]?.place === 'Hope East Coast',
+    JSON.stringify(whereIs('Enmore Police Station')));
 }
 
 section('A village split in two is still that village');

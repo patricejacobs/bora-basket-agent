@@ -1,24 +1,24 @@
 street,place,km_from_marker
 10th avenue,Great Diamond,0.87
-10th street,Hope,0.35
+10th street,Hope East Coast,0.35
 11th avenue,Great Diamond,0.88
-11th street,Hope,0.32
+11th street,Hope East Coast,0.32
 12th avenue,Great Diamond,1.00
-12th street,Hope,0.37
+12th street,Hope East Coast,0.37
 13th avenue,Great Diamond,1.06
-13th street,Hope,0.48
+13th street,Hope East Coast,0.48
 14th avenue,Great Diamond,1.09
-14th street,Hope,0.55
+14th street,Hope East Coast,0.55
 15th avenue,Great Diamond,1.20
-15th street,Hope,0.62
+15th street,Hope East Coast,0.62
 16th avenue,Great Diamond,1.26
-16th street,Hope,0.68
+16th street,Hope East Coast,0.68
 17th avenue,Great Diamond,1.29
-17th street,Hope,0.76
+17th street,Hope East Coast,0.76
 18th avenue,Great Diamond,1.36
-18th street,Hope,0.86
+18th street,Hope East Coast,0.86
 19th avenue,Great Diamond,1.48
-19th street,Hope,0.93
+19th street,Hope East Coast,0.93
 1st alley,Wismar,0.28
 1st avenue,Great Diamond,0.54
 1st cross street,Stanleytown Canje,2.27
@@ -38,7 +38,7 @@ street,place,km_from_marker
 2nd street,Success,0.13
 2nd street,Triumph,0.48
 2nd street,Wismar Hill,0.49
-2nd street,Hope,0.64
+2nd street,Hope East Coast,0.64
 2nd street,Enmore,0.73
 2nd street,Mon Repos,0.74
 2nd street,Great Diamond,0.96
@@ -49,7 +49,7 @@ street,place,km_from_marker
 3rd street,Prospect,0.21
 3rd street,Wismar Hill,0.49
 3rd street,Triumph,0.50
-3rd street,Hope,0.58
+3rd street,Hope East Coast,0.58
 3rd street,Enmore,0.66
 3rd street,Mon Repos,0.68
 3rd street,Better Hope,0.71
@@ -60,7 +60,7 @@ street,place,km_from_marker
 4th street,Success,0.05
 4th street,Little Diamond,0.21
 4th street,Nigg,0.25
-4th street,Hope,0.51
+4th street,Hope East Coast,0.51
 4th street,Triumph,0.53
 4th street,Good Hope,0.68
 4th street,Mon Repos,0.74
@@ -69,7 +69,7 @@ street,place,km_from_marker
 5th avenue,Great Diamond,0.13
 5th street,Success,0.11
 5th street,Nigg,0.33
-5th street,Hope,0.45
+5th street,Hope East Coast,0.45
 5th street,Triumph,0.56
 5th street,Good Hope,0.64
 5th street,Mon Repos,0.80
@@ -77,19 +77,19 @@ street,place,km_from_marker
 6th avenue,Great Diamond,0.50
 6th street,Success,0.17
 6th street,Nigg,0.37
-6th street,Hope,0.40
+6th street,Hope East Coast,0.40
 6th street,Belvedere,0.58
 6th street,Triumph,0.60
 7th avenue,Great Diamond,0.58
 7th street,Success,0.23
-7th street,Hope,0.37
+7th street,Hope East Coast,0.37
 7th street,Nigg,0.60
 7th street,Belvedere,0.66
 8th avenue,Great Diamond,0.68
 8th street,Success,0.29
-8th street,Hope,0.34
+8th street,Hope East Coast,0.34
 9th avenue,Great Diamond,0.81
-9th street,Hope,0.34
+9th street,Hope East Coast,0.34
 a-line dam,Versailles,0.29
 a-line dam,Goed Fortuin,0.52
 a-line dam,Malgre Tout,0.69
@@ -642,6 +642,7 @@ east bank road,Timehri,2.00
 east berbice highway,Prospect Canje,1.21
 east berbice highway,Voorburg Canje,2.36
 east berbice road,Sisters Canje,1.38
+east berbice road,Providence Canje,2.73
 east dam road north,Bloomfield,0.20
 east street,Alberttown,0.06
 east street path,Alberttown,0.11
@@ -657,17 +658,17 @@ edun street,Tucville,0.27
 edward street,Rosignol,0.10
 eight street,La Grange,1.00
 eighteenth street,La Grange,1.00
-eighteenth street,Hope,1.07
+eighteenth street,Hope East Coast,1.07
 eighth field,Cummings Lodge,0.06
 eighth street,Eccleston Gardens,0.19
 eighth street,Bush Lot West Coast Berbice,0.34
 eighth street,Topoo,0.59
 eighth street,Industry,0.72
-eighth street,Hope,0.76
+eighth street,Hope East Coast,0.76
 eighth street,Non Pareil,1.01
 eldorado avenue,South Ruimveldt Gardens,0.13
 eleazar street,Lodge Housing Scheme,0.04
-eleventh street,Hope,0.77
+eleventh street,Hope East Coast,0.77
 eleventh street,La Grange,0.90
 eleventh street,Industry,0.94
 ellis road,Sophia,0.47
@@ -708,7 +709,7 @@ fernandes street,Paradise,1.43
 ferouz street,Providence East Bank,0.80
 ferry street,Smythfield,0.16
 ferry street,West Canje,0.65
-fifteenth street,Hope,0.92
+fifteenth street,Hope East Coast,0.92
 fifteenth street,La Grange,1.01
 fifth avenue,Subryanville,0.19
 fifth avenue,Java West Coast,1.38
@@ -728,7 +729,7 @@ fifth street,Campbellville,0.36
 fifth street,La Bonne Intention,0.48
 fifth street,Industry,0.55
 fifth street,Belvedere,0.57
-fifth street,Hope,0.87
+fifth street,Hope East Coast,0.87
 fifth street,La Grange,1.10
 fifth street swamp,Williamsburg,0.50
 fifty-eighth street,Java West Coast,1.39
@@ -801,7 +802,7 @@ fort street,Kingston,0.24
 forth street,Clifton,0.15
 forth street,Belvedere,0.48
 forty-fifth street,Schoonord,1.55
-fourteenth street,Hope,0.88
+fourteenth street,Hope East Coast,0.88
 fourteenth street,La Grange,0.95
 fourth avenue,Subryanville,0.13
 fourth avenue,La Grange,1.49
@@ -1137,7 +1138,8 @@ main street,Cummingsburg,0.15
 main street,Windsor Forest,0.18
 main street,Smythstown,0.19
 main street,Hopetown,0.20
-main street,Hope,0.20
+main street,Hope East Coast,0.20
+main street,Providence Canje,0.34
 main street,Stanleytown Canje,0.39
 main street,Canje,0.40
 main street,Vryman's Erven,0.49
@@ -1177,7 +1179,7 @@ marigold street,Great Diamond,1.17
 marjorie street,Overwinning,2.19
 market road,Stewartville,0.63
 market street,Enmore,0.14
-market street,Hope,0.14
+market street,Hope East Coast,0.14
 market street,Experiment,0.18
 market street,Beterverwagting,0.21
 market street,Queenstown Corentyne,0.22
@@ -1225,7 +1227,7 @@ middle street,Rose Hall,0.20
 middle street,Princetown,0.21
 middle street,Klien Pouderoyen,0.31
 middle street,Windsor Forest,0.35
-middle street,Hope,0.37
+middle street,Hope East Coast,0.37
 middle street,Better Hope,0.44
 middle street,Bush Lot West Coast Berbice,0.68
 middle street,Sparendaam,0.74
@@ -1281,12 +1283,12 @@ new street,New Amsterdam,0.25
 new street,Smythstown,0.26
 nile street,Patentia,1.43
 niles street,Great Diamond,1.44
-nineteenth street,Hope,1.14
+nineteenth street,Hope East Coast,1.14
 nineth street,Guava Bush,0.55
 nineth street,Industry,0.77
 ninth field,Cummings Lodge,0.06
 ninth street,Bush Lot West Coast Berbice,0.37
-ninth street,Hope,0.77
+ninth street,Hope East Coast,0.77
 ninth street,La Grange,1.00
 ninth street,Non Pareil,1.09
 noitgedacht road,Noitgedacht Linden Highway,0.21
@@ -1377,7 +1379,7 @@ peter street,Buxton,0.43
 peter street,Rosignol,0.57
 peters street,Parika,0.35
 peters street,Stanleytown Canje,2.20
-petticome street,Hope,0.37
+petticome street,Hope East Coast,0.37
 phulwarie street,Better Hope,0.09
 pierai street,Stevedor & Postal Scheme,0.33
 pigeon place,South Ruimveldt Park,0.10
@@ -1484,7 +1486,7 @@ railway embankment road,Non Pareil,0.52
 railway embankment road,Bladen Hall,0.52
 railway embankment road,Enmore,0.53
 railway embankment road,Industry,0.56
-railway embankment road,Hope,0.65
+railway embankment road,Hope East Coast,0.65
 railway embankment road,La Bonne Intention,0.68
 railway road,Haslington,0.28
 railway road,Nabaclis,0.30
@@ -1620,7 +1622,7 @@ school street,Shieldstown,0.19
 school street,Goed Fortuin,0.24
 school street,West Canje,0.26
 school street,Bush Lot West Coast Berbice,0.28
-school street,Hope,0.32
+school street,Hope East Coast,0.32
 school street,Enmore,0.34
 school street,Great Diamond,0.46
 school street,Mon Repos,0.48
@@ -1691,7 +1693,7 @@ semple street,Hopetown,0.19
 sendall place,Werk-en-Rust,0.30
 sendall place,Lacytown,0.31
 seventeenth street,La Grange,0.98
-seventeenth street,Hope,1.02
+seventeenth street,Hope East Coast,1.02
 seventh field,Cummings Lodge,0.16
 seventh field,Industry,0.67
 seventh street,Eccleston Gardens,0.19
@@ -1701,7 +1703,7 @@ seventh street,Windsor Forest,0.31
 seventh street,Clifton,0.33
 seventh street,La Bonne Intention,0.62
 seventh street,Guava Bush,0.68
-seventh street,Hope,0.79
+seventh street,Hope East Coast,0.79
 seventh street,La Grange,1.03
 seventh street reef,Williamsburg,0.63
 shafeek street,Rosignol,0.13
@@ -1728,7 +1730,7 @@ simpson street,Beterverwagting,0.23
 singh street,Floyd Ward,0.07
 sir david rose avenue,MacKenzie,0.57
 sixteenth street,La Grange,0.97
-sixteenth street,Hope,0.97
+sixteenth street,Hope East Coast,0.97
 sixth field,Cummings Lodge,0.26
 sixth street,Non Pareil,0.14
 sixth street,Windsor Forest,0.22
@@ -1743,7 +1745,7 @@ sixth street,Campbellville,0.44
 sixth street,Industry,0.54
 sixth street,La Bonne Intention,0.56
 sixth street,Hampshire,0.65
-sixth street,Hope,0.82
+sixth street,Hope East Coast,0.82
 sixth street,La Grange,1.09
 sixth street reef,Williamsburg,0.56
 sixth street reef,Rose Hall,0.85
@@ -1778,7 +1780,7 @@ south road,Wismar Hill,0.76
 south second street,Rose Hall,0.26
 south street,Stanleytown Canje,2.44
 spencer street,Overwinning,2.20
-spoily street,Hope,0.12
+spoily street,Hope East Coast,0.12
 spoily street,Enmore,0.13
 spring view avenue,Festival City,0.22
 spurwing drive,South Ruimveldt Park,0.18
@@ -1840,7 +1842,7 @@ taxi street,Woodley Park,0.09
 temple street,Goed Fortuin,0.25
 temple street,Crane,0.46
 tenth field,Cummings Lodge,0.16
-tenth street,Hope,0.76
+tenth street,Hope East Coast,0.76
 tenth street,Industry,0.87
 tenth street,La Grange,0.95
 theatre alley,Vryman's Erven,0.31
@@ -1883,7 +1885,7 @@ third street,East Canje,0.78
 third street,La Grange,1.14
 third street swamp,Williamsburg,0.53
 third street swamp,Rose Hall,0.59
-thirteenth street,Hope,0.84
+thirteenth street,Hope East Coast,0.84
 thirteenth street,La Grange,0.96
 thirtieth street,La Grange,1.35
 thirty-fifth street,La Grange,1.48
@@ -1919,12 +1921,12 @@ trotman road,Wismar,0.22
 tukeit street,Stevedor & Postal Scheme,0.42
 tulsi street,Williamsburg,0.11
 tulsie street,Lamaha Springs,0.35
-twelfth street,Hope,0.80
+twelfth street,Hope East Coast,0.80
 twelfth street,La Grange,1.01
-twentieth street,Hope,1.19
+twentieth street,Hope East Coast,1.19
 twenty-eighth street,La Grange,1.37
 twenty-fifth street,La Grange,1.37
-twenty-first street,Hope,1.25
+twenty-first street,Hope East Coast,1.25
 twenty-first street,La Grange,1.42
 twenty-fourth street,La Grange,1.37
 twenty-ninth street,La Grange,1.34
