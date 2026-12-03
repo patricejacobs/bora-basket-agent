@@ -94,6 +94,7 @@ import {
   handlePick,
   isPickerId,
   askTheSpotOf,
+  endStillMissing,
   nextStep,
   pickerAvailable,
   spotAsk,
@@ -1448,8 +1449,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   // is what an answer looks like. And only an unambiguous match, so a place
   // the tariff is unsure of is argued out in words rather than assumed.
   if (chosen === 'taxi' && !onTheRoad && pickerAvailable() && text && !msg.location) {
-    const picks = repo.taxiPicks(msg.phone);
-    const missing: 'from' | 'to' | null = !picks.from ? 'from' : !picks.to ? 'to' : null;
+    // NOT `repo.taxiPicks` by itself. A pin settles an end too, and reading
+    // only the names here is what turned a typed destination into a pickup
+    // and left the booking circling - `endsKnown` carries the screenshots.
+    const missing = endStillMissing(msg.phone);
     const said = text.trim();
 
     if (missing && said.length <= 40) {

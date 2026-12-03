@@ -596,11 +596,30 @@ export function spotAsk(
 /**
  * Whether the exact spot of this end is worth asking for.
  *
- * THE PICKUP, ALWAYS. Somebody waiting for a car can drop a pin on where
- * they are standing, it is the one thing WhatsApp sends without being
- * dragged anywhere, and it is what a chauffeur's maps app opens.
+ * THE PICKUP, NEVER. Reported from the live base with screenshots, and the
+ * complaint was not about any one question: "whenever I am being asked to
+ * send my location for a taxi pick up it is causing a lot of confusion. I
+ * therefore want to just send in words than coordinates."
  *
- * THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED, and that is the change.
+ * The argument FOR asking was sound on its own terms - a passenger waiting
+ * for a car can drop a pin on where they are standing, and it is what a
+ * chauffeur's maps app opens. What it left out is what the ask costs. It is
+ * a two-button screen that stops the booking dead: naming your pickup got
+ * you a map request and NOTHING ELSE - no fare, no next question - until
+ * you answered it. A passenger who cannot pin, standing in the road with
+ * location switched off or an older handset, has to find Skip to get on.
+ *
+ * A pin is still read, still priced and still passed to the driver whenever
+ * one is sent. It is simply no longer demanded. `spot_late` already takes
+ * one sent after the booking and tells the chauffeur, so somebody who wants
+ * the driver to have their exact gate still has a way, and it is the way
+ * that does not block anybody else.
+ *
+ * THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED - unchanged, and now it
+ * means only what it says: somebody who VOLUNTEERED a pickup pin is
+ * somebody who pins, and the far end is worth offering them. Nobody is sent
+ * there by a question the shop asked.
+ *
  * Three things had to line up for a destination pin to be filed as a pickup:
  * a pickup NAMED and not pinned, the destination's spot asked for, and the
  * passenger answering. The first is how most people book. The third is
@@ -629,7 +648,7 @@ export function spotAsk(
  * The base was the half that disagreed.
  */
 export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
-  if (side === 'from') return true;
+  if (side === 'from') return false;
   return repo.getParcelDraft(phone).pickup !== null;
 }
 
@@ -651,6 +670,46 @@ export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
  * The gate is unchanged: nothing is quoted or booked while an end has no
  * price. The question only moved to where it belongs.
  */
+/**
+ * The two ends as the shop actually knows them - NAMED OR PINNED.
+ *
+ * This used to live inside `nextStep` alone, and that was the bug behind a
+ * loop nobody could get out of. Reported with screenshots: a passenger sent
+ * their pickup on the map, was told "that is where the chauffeur will
+ * collect you", was asked where they were going, typed *Mahaica* - and was
+ * answered "*Mahaica* - got it. If you are there now, send your exact
+ * location". Mahaica had become the PICKUP. Tapping Skip asked where they
+ * were going again, and again, forever.
+ *
+ * `nextStep` knew the pin settled the pickup. The free-text interceptor in
+ * `conversation.ts` did not: it read `repo.taxiPicks` by itself, found
+ * `from` empty, and filled the empty blank. Two places answering the same
+ * question two different ways, and the one that was wrong is the one a
+ * passenger's typing goes through.
+ *
+ * So it is one function now, and every caller gets the same answer.
+ *
+ * Named ends still win over pinned ones: a name is better evidence than a
+ * dropped pin, which may be the kerb outside or a point slid across a map.
+ */
+export function endsKnown(phone: string): { from: string; to: string } {
+  const picks = repo.taxiPicks(phone);
+  const pinned = repo.getParcelDraft(phone);
+  const fromPin = (side: 'pickup' | 'destination'): string => {
+    const at = pinned[side];
+    if (!at || typeof at.latitude !== 'number') return '';
+    const end = priceableEnd('', { latitude: at.latitude, longitude: at.longitude });
+    return end.fromPin ? end.place : '';
+  };
+  return { from: picks.from || fromPin('pickup'), to: picks.to || fromPin('destination') };
+}
+
+/** Which end the shop still cannot name, counting a pin as an answer. */
+export function endStillMissing(phone: string): 'from' | 'to' | null {
+  const ends = endsKnown(phone);
+  return !ends.from ? 'from' : !ends.to ? 'to' : null;
+}
+
 export function nextStep(
   phone: string,
   lang: Language = 'en',
@@ -669,17 +728,7 @@ export function nextStep(
   //
   // Named ends still win: a name is better evidence than a dropped pin,
   // which may be the kerb outside or a point slid across a map.
-  const picks = repo.taxiPicks(phone);
-  const pinned = repo.getParcelDraft(phone);
-  const fromPin = (side: 'pickup' | 'destination'): string => {
-    const at = pinned[side];
-    if (!at || typeof at.latitude !== 'number') return '';
-    const end = priceableEnd('', { latitude: at.latitude, longitude: at.longitude });
-    return end.fromPin ? end.place : '';
-  };
-
-  const from = picks.from || fromPin('pickup');
-  const to = picks.to || fromPin('destination');
+  const { from, to } = endsKnown(phone);
 
   if (!from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang)] };
   if (!to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang)] };
@@ -739,14 +788,14 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
 
   // Both ends, from one tap.
   //
-  // Then the same question a tapped pickup gets: whereabouts, for the
-  // driver. The fare is not quoted here - `nextStep` reaches it once the
-  // spot is answered, by the one road every booking takes, so a trip
-  // booked this way is quoted and agreed exactly like any other.
+  // Straight on to `nextStep`, which is the one road every booking takes, so
+  // a trip booked this way is quoted and agreed exactly like any other. It
+  // used to stop here and ask for the pickup pin first; `askTheSpotOf` says
+  // why that question is gone.
   if (pick.kind === 'trip') {
     repo.setTaxiPick(phone, 'from', pick.from);
     repo.setTaxiPick(phone, 'to', pick.to);
-    return { kind: 'reply', outbound: [spotAsk('from', pick.from, lang)] };
+    return nextStep(phone, lang);
   }
 
   if (pick.kind === 'fare') {

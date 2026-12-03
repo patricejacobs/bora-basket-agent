@@ -2208,10 +2208,12 @@ Three rules on it, each for a reason:
 - **Only pairs the tariff can price.** The figure is half of why the row works.
   A row reading *"Georgetown — from Beterverwagting"* with no money on it is a
   shortcut asking to be trusted.
-- **The fare is not quoted by the row.** Tapping it asks *whereabouts*, exactly
-  as tapping a pickup does, and `nextStep` reaches the quote by the one road
-  every booking takes. A trip booked this way is quoted and agreed like any
-  other.
+- **The fare is not quoted by the row itself.** Tapping it goes straight to
+  `nextStep`, the one road every booking takes, which quotes it. A trip booked
+  this way is quoted and agreed like any other. It used to stop first and ask
+  for the pickup pin; that question is gone, so one tap now reaches one fare —
+  which is what a row with the money printed on it promised in the first
+  place.
 
 The delivery list refuses these ids. A trip is both ends of a taxi journey and
 has no side at all, so `handleDropPick` turns it away for the same reason it
@@ -8832,17 +8834,24 @@ settled and nothing else — it does not change the place, the fare, or the
 customer's saved address, since where somebody is standing today is not where
 they live.
 
-**The pickup is always asked about. The destination only once the pickup is
-pinned.** `askTheSpotOf` holds the rule:
+**Neither end is asked to pin itself. The destination only if the pickup was
+pinned unprompted.** `askTheSpotOf` holds the rule:
 
 ```ts
-if (side === 'from') return true;
+if (side === 'from') return false;
 return repo.getParcelDraft(phone).pickup !== null;
 ```
 
-The pickup, because a passenger standing in a road can give the driver a gate
-instead of a village and Diamond is a large place — and because it is the one
-thing a phone sends without being dragged anywhere.
+The pickup ask is gone, and **Every pin, and what it cost** below says why.
+The argument for it was sound on its own terms — a passenger standing in a
+road can give the driver a gate instead of a village, Diamond is a large
+place, and a pin is the one thing a phone sends without being dragged
+anywhere. What that argument left out is the price: it is a screen that stops
+the booking until it is answered.
+
+What is left is the second line, and it now means only what it says. Somebody
+who sent a pickup pin **without being asked** is somebody who pins, so the far
+end is worth offering them. Nobody is sent there by a question the shop asked.
 
 The destination used to be asked about too, for a good reason: somebody who
 knows the exact spot can save the driver hunting for it at the far end. It
@@ -8866,9 +8875,103 @@ answer to the only spot question anybody was asked, so the slot rule is
 right. Where the pickup IS pinned the far-end ask stays, because then that
 same line answers correctly and the pinned gate earns its keep.
 
-The model was told this all along, in `system-prompt.ts`: *"Nobody can pin
-where they are going until they get there, so **words are enough for the far
-end**."* The base was the half that disagreed.
+The model used to be told to ask for the pickup pin first, in
+`system-prompt.ts`. It is now told the opposite, in as many words: **never
+call `request_location` for a taxi, for either end.** A pin that arrives
+anyway is read, priced and passed to the chauffeur, so nothing is lost by not
+asking.
+
+### Every pin, and what it cost
+
+Reported from the live base with four screenshots, and the complaint was not
+about any one question:
+
+> whenever i am being asked to send my location for a taxi pick up it is
+> causing a lot of confustion. I therefore want to just send in words than
+> coordinates
+
+What the screenshots showed was worse than confusing. It was a loop with no
+way out:
+
+```
+Customer ▸ I need a taxi
+◂ Which area are you in, and where are you heading?
+Customer ▸ (sends their location — Industrial Estate, near Thirst Park)
+◂ Got it — that is where the chauffeur will collect you. 📍
+◂ And where are you going?
+  Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+Customer ▸ Mahaica
+◂ *Mahaica* — got it. If you are there now, send your exact location
+  and the chauffeur will come straight to you.             [📍] [Skip]
+Customer ▸ (Skip)
+◂ And where are you going?
+  Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+```
+
+**Mahaica had become the pickup.** And nothing the passenger could type was
+ever going to be the destination, because every typed place filled the same
+empty blank and the blank was never going to fill.
+
+#### Two halves of the base, answering one question two ways
+
+`nextStep` knew a pin settles an end. That is the only reason it asked for
+the destination at all:
+
+```ts
+const from = picks.from || fromPin('pickup');
+```
+
+The free-text interceptor in `conversation.ts` — the path **everything typed
+goes through** — did not:
+
+```ts
+const picks = repo.taxiPicks(msg.phone);
+const missing = !picks.from ? 'from' : !picks.to ? 'to' : null;
+```
+
+A pin writes the parcel draft, not `taxi_picks`. So `picks.from` was empty,
+`missing` said `from`, and the destination the shop had just asked for was
+filed as the pickup. Tapping Skip ran `nextStep`, which now found a pickup
+(*Mahaica*) and no destination, and asked the same question again.
+
+It is **one function now**, `endsKnown`, and `endStillMissing` on top of it.
+Every caller gets the same answer, and named ends still beat pinned ones —
+a name is better evidence than a dropped pin, which may be the kerb outside
+or a point slid across a map.
+
+#### And the ask itself is gone
+
+Fixing the loop would have left the question that caused it. It is gone for
+both ends of a taxi, in the base and in the model's instructions both.
+
+What it cost, which the argument for it never counted:
+
+- **It stopped the booking dead.** Naming your pickup got you a map request
+  and *nothing else* — no fare, no next question — until you answered it.
+- **Somebody who cannot pin had to find Skip.** Standing in the road, location
+  switched off, an older handset. The way past was a button, and a button is
+  only obvious to somebody who already knows what it is for.
+- **It is what produced the loop.** The ask is the screen that read *Mahaica*
+  back as a pickup. Without it the passenger would have seen the destination
+  taken as a destination.
+
+What it did not cost, which is why this is safe:
+
+- **A pin still works.** Sent at any point it is read, priced from the nearest
+  village inside the pin tolerance, and passed to the chauffeur.
+- **A pin sent after booking still works.** `spot_late` puts it on the live
+  trip and tells the chauffeur holding it.
+- **The buttons already sent still work.** A passenger holding a message from
+  before the deploy can still tap 📍 or *Skip*, and both are read exactly as
+  they were. Removing a question is not the same as removing the answer to it.
+
+What it costs the driver, stated plainly: **a chauffeur now gets a village and
+whatever words the passenger gave, rather than a pin, unless the passenger
+volunteers one.** The card has said *"⚠️ No pin for the pickup — ring them"*
+for that case all along, and the landmark book fills a good deal of it. If the
+drivers say that is not enough, the ask can come back at the end of the
+booking rather than in the middle of it — after the fare is agreed, where it
+blocks nothing.
 
 **Never in silence.** A place typed or tapped is read back either way —
 `*Diamond* — got it.` — and then the booking carries straight on to the

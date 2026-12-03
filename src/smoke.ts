@@ -5696,14 +5696,22 @@ section('Nobody can pin where they are not');
   const they = '5920007701';
   repo.chooseLanguage(they, 'en');
   repo.setService(they, 'taxi');
-  check('the pickup is always worth asking about', askTheSpotOf(they, 'from'));
-  check('the destination is not, while the pickup has no pin',
+  // NEITHER END IS ASKED TO PIN ITSELF ANY MORE. Reported with screenshots:
+  // "whenever I am being asked to send my location for a taxi pick up it is
+  // causing a lot of confusion. I therefore want to just send in words than
+  // coordinates." The ask stopped the booking until it was answered, and a
+  // passenger who cannot pin had to find Skip to get past it.
+  check('the pickup is never asked to pin itself', !askTheSpotOf(they, 'from'));
+  check('nor is the destination, while the pickup has no pin',
     !askTheSpotOf(they, 'to'));
+  // A pin somebody VOLUNTEERED still earns the far-end offer: they have shown
+  // they can pin, and a pinned gate does save a driver hunting at the far end.
   repo.addParcelPin(they, { latitude: 6.81, longitude: -58.15, label: '' }, 'pickup');
-  check('and is once the pickup is pinned', askTheSpotOf(they, 'to'));
+  check('a volunteered pickup pin still earns the far-end offer',
+    askTheSpotOf(they, 'to'));
   repo.forgetThePositions(they);
-  check('the pickup stays askable whatever the draft holds',
-    askTheSpotOf(they, 'from'));
+  check('and the pickup stays unasked whatever the draft holds',
+    !askTheSpotOf(they, 'from'));
 
   /* --- through the real path, which is where it was asked ----------- */
 
@@ -5716,9 +5724,16 @@ section('Nobody can pin where they are not');
   await send('1');
 
   const pickup = await send('kitty');
-  check('a typed pickup is still offered the map',
-    pickup[0]?.kind === 'buttons' && /send your exact location/i.test(pickup[0].text),
-    pickup[0]?.kind);
+  const pickupSaid = pickup.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  check('a typed pickup is read back in words',
+    pickup[0]?.kind === 'text' && /Kitty/.test(pickup[0].text),
+    pickup[0]?.kind === 'text' ? pickup[0].text : String(pickup[0]?.kind));
+  check('with no map asked for',
+    !/send your exact location/i.test(pickupSaid) &&
+      !pickup.some((m) => m.kind === 'location_request'),
+    pickup.map((m) => m.kind).join(' '));
+  check('and the booking moves straight on to the destination',
+    pickup.some((m) => m.kind === 'list'), pickup.map((m) => m.kind).join(' '));
 
   const dest = await send('diamond');
   const saidBack = dest.map((m) => ('text' in m ? m.text : '')).join(' | ');
@@ -5777,6 +5792,79 @@ section('Nobody can pin where they are not');
 
   repo.forgetThePositions(says);
   repo.setService(says, null);
+}
+
+section('A pin settles an end everywhere, or it settles it nowhere');
+{
+  const { handleIncoming: typing } = await import('./conversation.ts');
+  const { endStillMissing, endsKnown, nextStep } =
+    await import('./place-picker.ts');
+
+  // THE LOOP, AS IT WAS REPORTED, WITH SCREENSHOTS.
+  //
+  //   "I need a taxi"
+  //   "Which area are you in, and where are you heading?"
+  //   [the passenger sends their location]
+  //   "Got it - that is where the chauffeur will collect you."
+  //   "And where are you going?"
+  //   "Mahaica"
+  //   "*Mahaica* - got it. If you are there now, send your exact location
+  //    and the chauffeur will come straight to you."   <- the pickup ask
+  //   [Skip]
+  //   "And where are you going?"                       <- and round again
+  //
+  // Mahaica had become the PICKUP, and nothing the passenger could type was
+  // ever going to be the destination, because every typed place filled the
+  // same empty blank.
+  //
+  // `nextStep` knew the pin settled the pickup - that is why it asked the
+  // destination at all. The free-text interceptor in `conversation.ts` read
+  // `repo.taxiPicks` by itself, saw `from` empty, and called the destination
+  // a pickup. One question, two answers, and the wrong one sat on the path
+  // everything typed goes through.
+
+  const pinner = '5920007731';
+  repo.chooseLanguage(pinner, 'en');
+  repo.forgetThePositions(pinner);
+  repo.clearTaxiPicks(pinner);
+  repo.resetConversation(pinner);
+  const send = (text: string, location?: unknown) =>
+    typing({ phone: pinner, text, channel: 'smoke', location } as never);
+
+  await send('hello');
+  await send('1');
+
+  // Thirst Park, which is where the screenshot's pin sat.
+  const afterPin = await send('', { latitude: 6.7929, longitude: -58.1689 });
+  const pinSaid = afterPin.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  check('the pin is taken as the pickup, in as many words',
+    /collect you/i.test(pinSaid), pinSaid.slice(0, 120));
+  check('and the shop asks where they are going',
+    afterPin.some((m) => m.kind === 'list'), afterPin.map((m) => m.kind).join(' '));
+
+  // THE LINE THAT WAS WRONG. Both halves of the base must agree that the
+  // pickup is answered, not just the half that asked the question.
+  check('the base knows the pickup from the pin alone',
+    endsKnown(pinner).from !== '', JSON.stringify(endsKnown(pinner)));
+  check('so the end still missing is the DESTINATION',
+    endStillMissing(pinner) === 'to', String(endStillMissing(pinner)));
+
+  const after = await send('Mahaica');
+  const saidBack = after.map((m) => ('text' in m ? m.text : '')).join(' | ');
+  check('and Mahaica is filed as the destination, not the pickup',
+    repo.taxiPicks(pinner).to === 'Mahaica', JSON.stringify(repo.taxiPicks(pinner)));
+  check('nobody is asked to pin where they are standing again',
+    !/send your exact location/i.test(saidBack) &&
+      !/collect you/i.test(saidBack),
+    saidBack.slice(0, 160));
+  check('and the shop does not ask where they are going a second time',
+    !after.some((m) => m.kind === 'list'), after.map((m) => m.kind).join(' '));
+  check('both ends are in, so the next step is the fare',
+    nextStep(pinner, 'en').kind === 'note', nextStep(pinner, 'en').kind);
+
+  repo.forgetThePositions(pinner);
+  repo.clearTaxiPicks(pinner);
+  repo.setService(pinner, null);
 }
 
 section('What they were doing before does not furnish what they are doing now');
@@ -6143,17 +6231,20 @@ section('Picking a place instead of typing one');
     await sendBare({ text: 'pick:from:corr:0:Georgetown' });
 
     const asked = await sendBare({ text: 'pick:from:place:Kitty' });
-    check('choosing a place asks for the exact spot',
-      asked[0]?.kind === 'buttons' && /send your exact location/i.test(asked[0].text),
-      asked[0]?.kind);
-    check('and says which place it took',
-      asked[0]?.kind === 'buttons' && /Kitty/.test(asked[0].text));
-    check('offering to send it, or not', asked[0]?.kind === 'buttons' &&
-      asked[0].buttons.map((b) => b.id).join(' ') === 'pick:from:spot pick:from:skip',
-      asked[0]?.kind === 'buttons' ? JSON.stringify(asked[0].buttons.map((b) => b.id)) : '');
+    check('choosing a place says which place it took',
+      asked[0]?.kind === 'text' && /Kitty/.test(asked[0].text),
+      asked[0]?.kind === 'text' ? asked[0].text : String(asked[0]?.kind));
+    check('and does not stop to ask for the exact spot',
+      !asked.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
+      asked.map((m) => m.kind).join(' '));
+    check('it asks where they are going instead',
+      asked.some((m) => m.kind === 'list'), asked.map((m) => m.kind).join(' '));
 
+    // THE BUTTON IS GONE, THE ID IS NOT. A passenger holding a message sent
+    // before the deploy can still tap it, and it must still work rather than
+    // fall through to "I did not understand that".
     const prompt = await sendBare({ text: 'pick:from:spot' });
-    check('tapping it asks WhatsApp for the pin',
+    check('a spot button from before the change still asks WhatsApp for the pin',
       prompt[0]?.kind === 'location_request', prompt[0]?.kind);
 
     const saved = await sendBare({ location: { latitude: 6.81, longitude: -58.15 } });
@@ -6804,10 +6895,12 @@ section('Picking a place instead of typing one');
     const pickup = await send('meadow bank');
     check('a typed pickup settles the end', repo.taxiPicks(typer).from === 'Meadow Bank',
       repo.taxiPicks(typer).from);
-    check('and is offered the exact spot',
-      pickup[0]?.kind === 'buttons' && /send your exact location/i.test(pickup[0].text),
-      pickup[0]?.kind);
+    check('and is read back without a map being asked for',
+      pickup[0]?.kind === 'text' && /Meadow Bank/.test(pickup[0].text) &&
+        !pickup.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
+      pickup[0]?.kind === 'text' ? pickup[0].text : String(pickup[0]?.kind));
 
+    // A stale Skip, for the same reason as the stale spot button above.
     await send('pick:from:skip');
     // Misspelt, because the matcher forgives one and the row says so.
     const dest = await send('zeelught');
@@ -6940,9 +7033,11 @@ section('Picking a place instead of typing one');
     check('an unmatched address still settles the end',
       repo.taxiPicks(odd).from === 'Lot 5 Public Road, behind the market',
       repo.taxiPicks(odd).from);
-    check('and is offered the exact spot',
-      taken[0]?.kind === 'buttons' && /send your exact location/i.test(taken[0].text),
-      taken[0]?.kind);
+    check('and is read back without a map being asked for',
+      taken[0]?.kind === 'text' &&
+        /Lot 5 Public Road/.test(taken[0].text) &&
+        !taken.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
+      taken[0]?.kind === 'text' ? taken[0].text : String(taken[0]?.kind));
 
     await send('', { latitude: 6.79, longitude: -58.16 });
     check('the pin is kept for the driver', Boolean(repo.getParcelDraft(odd).pickup));
@@ -10125,12 +10220,13 @@ section('What a delivery costs, by where it goes');
       repo.taxiPicks(rider).from === 'Beterverwagting' &&
         repo.taxiPicks(rider).to === 'Georgetown',
       JSON.stringify(repo.taxiPicks(rider)));
-    // Then the same question a tapped pickup gets. The fare is NOT quoted
-    // here: nextStep reaches it once the spot is answered, by the one road
-    // every booking takes, so a trip booked this way is quoted and agreed
-    // exactly like any other.
-    check('then asks whereabouts, as any pickup does',
-      acted?.kind === 'reply', JSON.stringify(acted?.kind));
+    // Straight on to the fare. It used to stop and ask for the pickup pin
+    // first; with that question gone, both ends are known the moment the row
+    // is tapped and `nextStep` hands the agent the note it quotes from. One
+    // tap, one fare - which is what a row with the money printed on it
+    // promised in the first place.
+    check('then goes straight to the fare, with no map asked for',
+      acted?.kind === 'note', JSON.stringify(acted?.kind));
 
     // A trip row is a taxi's two ends and has no side at all, so the
     // DELIVERY handler must refuse it — the two keep different state, and a
