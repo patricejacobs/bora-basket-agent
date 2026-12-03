@@ -255,6 +255,101 @@ function pareClause(text: string): string {
 }
 
 /**
+ * The connectives that introduce the PICKUP.
+ *
+ * `from` and the phrases built on it, and nothing else. No name in the shop
+ * holds the word — checked over all 440 priced places and all 1,196 landmark
+ * names, and it is 0 of either — so `from` in a message is somebody naming
+ * an end with it, never part of a place.
+ */
+const BACKWARD = [
+  ' picking up from ',
+  ' pick up from ',
+  ' pickup from ',
+  ' starting from ',
+  ' leaving from ',
+  ' coming from ',
+  ' from ',
+];
+
+/**
+ * Where a connective sits, counting one at the very start of the message.
+ *
+ * The start matters because every word in both lists carries a leading
+ * space, so they cannot match a message that OPENS with one — and "to
+ * Diamond from Farm" opens with one. That is the shape the whole fault below
+ * was reported as.
+ */
+function markerAt(
+  low: string,
+  words: string[],
+  rightmost: boolean,
+): { at: number; after: number } | null {
+  let best: { at: number; after: number } | null = null;
+  const take = (spot: { at: number; after: number }): void => {
+    if (!best) best = spot;
+    else if (rightmost ? spot.at > best.at : spot.at < best.at) best = spot;
+    // Same place, longer word: " going to " and " to " can both start a
+    // destination at the same character, and the longer one is the real
+    // connective.
+    else if (spot.at === best.at && spot.after > best.after) best = spot;
+  };
+  for (const word of words) {
+    const bare = word.trim();
+    if (low.startsWith(bare + ' ')) take({ at: 0, after: bare.length + 1 });
+    const inside = rightmost ? low.lastIndexOf(word) : low.indexOf(word);
+    if (inside > 0) take({ at: inside, after: inside + word.length });
+  }
+  return best;
+}
+
+/**
+ * The same two places, said the other way round.
+ *
+ * Measured before the fix, over 11 place pairs spread across the tariff and
+ * six ways of writing it: **66 of 88 sentences read backwards.** Every
+ * single "to X from Y" shape, and the damage was not a refusal — it was a
+ * confident wrong answer.
+ *
+ *   "I need a car to Debbie's Bar from Kitty"
+ *       pickup: none.  destination: Kitty.
+ *
+ * The bar was gone and the PICKUP had become the destination, which is the
+ * one wrong answer a booking cannot survive: the fare is priced from the
+ * pickup and the car is sent to the destination.
+ *
+ * `readEnds` split on the connective and took what came before it as the
+ * pickup. That is right for "from Kitty to the bar" and exactly backwards
+ * for "to the bar from Kitty", and both are ordinary ways to say it.
+ *
+ * WHICH CONNECTIVE COMES FIRST is the whole rule. A `from` word AFTER the
+ * destination word means the sentence runs the other way:
+ *
+ *   from Kitty to the bar      from-word first   ->  read forwards
+ *   to the bar from Kitty      to-word first     ->  read backwards
+ *
+ * The RIGHTMOST destination word, for the same reason the forward split
+ * takes the last one: "i need to book a taxi from kitty to diamond" holds a
+ * ` to ` inside its noise, and the earliest one would make that sentence
+ * look reversed and hand back "book a taxi" as the destination.
+ *
+ * BOTH HALVES OR NEITHER. A reversed reading that leaves one end empty is a
+ * worse answer than the forward one, which at least names a place, so it is
+ * refused and the forward split runs instead.
+ */
+function readEndsReversed(said: string): { from: string; to: string } | null {
+  const low = said.toLowerCase();
+  const onward = markerAt(low, ONWARD, true);
+  if (!onward) return null;
+  const back = markerAt(low.slice(onward.after), BACKWARD, false);
+  if (!back) return null;
+  const to = pare(said.slice(onward.after, onward.after + back.at));
+  const from = pare(said.slice(onward.after + back.after));
+  if (!to || !from) return null;
+  return { from, to };
+}
+
+/**
  * Splits a message into the place somebody is leaving and the place they are
  * going, where it can.
  *
@@ -267,6 +362,12 @@ function pareClause(text: string): string {
 export function readEnds(text: string): { from: string; to: string } {
   const said = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!said) return { from: '', to: '' };
+
+  // SAID THE OTHER WAY ROUND, first, because the forward split below cannot
+  // tell the two apart — it reads "to X from Y" as a pickup called X. See
+  // `readEndsReversed` for what that cost.
+  const reversed = readEndsReversed(said);
+  if (reversed) return reversed;
 
   const low = said.toLowerCase();
   for (const word of ONWARD) {

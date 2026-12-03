@@ -1565,7 +1565,28 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const missing = endStillMissing(msg.phone);
     const said = text.trim();
 
-    if (missing && said.length <= 40) {
+    // A SENTENCE THAT NAMES BOTH ENDS IS NOT AN ANSWER TO ONE QUESTION.
+    //
+    // This block settles ONE end out of a short message, and it ran on the
+    // whole string. "I need a car to Debbie's Bar from Kitty" is 39
+    // characters, so it came in here, `findZone` read Kitty out of the words,
+    // the PICKUP was settled and the bar was thrown away - and the passenger
+    // was then asked where they were going, which they had just said in the
+    // same breath.
+    //
+    // The block below at `bothNamed` is where a two-ended message belongs: it
+    // writes both ends and lets the fare come out. It never ran, because this
+    // one returns.
+    //
+    // BOTH halves non-empty, not just a connective. "i want to go to
+    // campellville instead" holds a connective and names one end - `readEnds`
+    // gives it an empty `from` - and that message is the screenshot this
+    // block exists for. Testing the connective alone would have handed it
+    // back to the agent and undone that fix.
+    const named = readEnds(said);
+    const bothEnds = named.from !== '' && named.to !== '';
+
+    if (missing && !bothEnds && said.length <= 40) {
       // The sentence outranks the empty blank.
       //
       // Reported from the live base, with a screenshot. A passenger wrote

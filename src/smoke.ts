@@ -5863,6 +5863,141 @@ section('Nobody can pin where they are not');
   repo.setService(says, null);
 }
 
+section('To here from there is the same trip as from there to here');
+{
+  const { readEnds, resolveEnds, endsNote } = await import('./taxi-ends.ts');
+  const { handleIncoming: booking } = await import('./conversation.ts');
+  const { tariff: priced } = await import('./zones.ts');
+
+  // REPORTED FROM THE LIVE BASE, and the damage was not a refusal:
+  //
+  //   "I need a car to Debbie's Bar from Kitty"
+  //       pickup: none.   destination: Kitty.
+  //
+  // The bar was gone and the PICKUP had become the destination. That is the
+  // one wrong answer a booking cannot survive - the fare is priced from the
+  // pickup and the car is sent to the destination, so both were wrong at
+  // once and both looked settled.
+  //
+  // `readEnds` split on the connective and took what came BEFORE it as the
+  // pickup. Right for "from Kitty to the bar", exactly backwards for "to the
+  // bar from Kitty", and both are ordinary ways to say it.
+  //
+  // MEASURED before the fix over 11 place pairs spread across the tariff and
+  // eight ways of writing it: 66 of 88 read the wrong way round. Every
+  // single "to X from Y" shape failed and every "from Y to X" shape passed.
+  const BACKWARDS = (to: string, from: string): string[] => [
+    `to ${to} from ${from}`,
+    `taxi to ${to} from ${from}`,
+    `car to ${to} from ${from}`,
+    `I need a car to ${to} from ${from}`,
+    `going to ${to} from ${from}`,
+    `heading to ${to} from ${from}`,
+    `how much to ${to} from ${from}`,
+  ];
+  // And the shapes that ALREADY worked, which a fix for the above could
+  // easily have broken - the connective is the same word in both.
+  const FORWARDS = (to: string, from: string): string[] => [
+    `from ${from} to ${to}`,
+    `taxi from ${from} to ${to}`,
+    `pick me up from ${from} to ${to}`,
+    `${from} to ${to}`,
+    // The spurious ` to ` inside the noise, which is why the rule reads the
+    // RIGHTMOST destination word. The earliest would make this look reversed
+    // and hand back "book a taxi" as the destination.
+    `i need to book a taxi from ${from} to ${to}`,
+  ];
+
+  // THE WHOLE TARIFF, not the pair that was reported. Every priced place
+  // against the one 101 along, so all 440 appear at both ends.
+  const places = priced().map((z: { place: string }) => z.place);
+  let said = 0;
+  const backwards: string[] = [];
+  for (let i = 0; i < places.length; i += 1) {
+    const from = places[i]!;
+    const to = places[(i + 101) % places.length]!;
+    // One place loses a leading "The" to the noise-stripper, in BOTH
+    // directions alike, and still resolves to itself - so the test asks
+    // whether the two ends are the right way round, not whether the words
+    // came back untouched.
+    if (/^the /i.test(from) || /^the /i.test(to)) continue;
+    for (const line of [...BACKWARDS(to, from), ...FORWARDS(to, from)]) {
+      said += 1;
+      const ends = readEnds(line);
+      const right =
+        ends.from.toLowerCase().includes(from.toLowerCase()) &&
+        ends.to.toLowerCase().includes(to.toLowerCase());
+      if (!right && backwards.length < 4) backwards.push(`${line} -> ${JSON.stringify(ends)}`);
+      if (!right) backwards.push('');
+    }
+  }
+  check('the sweep covers the whole tariff both ways round', said > 4000, String(said));
+  check('and not one sentence reads the wrong way round',
+    backwards.filter(Boolean).length === 0 && backwards.length === 0,
+    backwards.filter(Boolean).slice(0, 3).join(' | '));
+
+  // THE LINE AS IT WAS REPORTED, resolved rather than merely split.
+  const asReported = resolveEnds("I need a car to Debbie's Bar from Kitty") as {
+    from: { place?: string } | null;
+    to: { place?: string } | null;
+  };
+  check('the reported line puts Kitty at the pickup',
+    asReported.from?.place === 'Kitty', JSON.stringify(asReported.from));
+  check('and the bar at the destination',
+    asReported.to?.place === 'Good Hope', JSON.stringify(asReported.to));
+  // The note is what the fare rides on, so it is worth reading rather than
+  // trusting the split.
+  const note = endsNote("I need a car to Debbie's Bar from Kitty") ?? '';
+  check('the note the agent gets names them that way round',
+    /PICKUP: "Kitty"/.test(note) && /DESTINATION: "Debbie's Bar"/.test(note),
+    note.slice(0, 120));
+
+  // AND NOT AN ANSWER TO ONE QUESTION. The free-text interceptor settles ONE
+  // end out of a short message and ran on the whole string: the reported
+  // line is 39 characters, so `findZone` read Kitty out of it, settled the
+  // PICKUP and threw the bar away - then asked where they were going, which
+  // they had just said in the same breath.
+  const rider = '5920007756';
+  repo.chooseLanguage(rider, 'en');
+  const bookFor = async (lines: string[]): Promise<string[]> => {
+    repo.clearTaxiPicks(rider);
+    await booking({ phone: rider, text: 'menu', channel: 'smoke' } as never);
+    await booking({ phone: rider, text: '1', channel: 'smoke' } as never);
+    const out: string[] = [];
+    for (const line of lines) {
+      const said2 = await booking({ phone: rider, text: line, channel: 'smoke' } as never);
+      out.push(...said2.map((m: { text?: string }) => m.text ?? ''));
+    }
+    return out;
+  };
+
+  const spoken = await bookFor(["I need a car to Debbie's Bar from Kitty"]);
+  check('a two-ended message settles both ends, not one',
+    repo.taxiPicks(rider).from === 'Kitty' && repo.taxiPicks(rider).to === "Debbie's Bar",
+    JSON.stringify(repo.taxiPicks(rider)));
+  check('and it is not asked where they are going',
+    !spoken.some((m) => /where are you going/i.test(m)), JSON.stringify(spoken).slice(0, 140));
+
+  await bookFor(['taxi to Kitty from Diamond']);
+  check('villages the other way round settle the same way',
+    repo.taxiPicks(rider).from === 'Diamond' && repo.taxiPicks(rider).to === 'Kitty',
+    JSON.stringify(repo.taxiPicks(rider)));
+
+  await bookFor(['from Farm to Diamond']);
+  check('and the forward order is untouched',
+    repo.taxiPicks(rider).from === 'Farm' && repo.taxiPicks(rider).to === 'Diamond',
+    JSON.stringify(repo.taxiPicks(rider)));
+
+  // THE TWO MESSAGES THE NEW GUARD MUST NOT CATCH. Both hold a connective
+  // and name ONE end, and both have a shipped fix of their own.
+  await bookFor(['Kitty', 'i want to go to campellville instead']);
+  check('a change of destination is still read as a destination',
+    repo.taxiPicks(rider).from === 'Kitty' && repo.taxiPicks(rider).to === 'Campbellville',
+    JSON.stringify(repo.taxiPicks(rider)));
+  check('and a correction naming neither end still names no end',
+    readEnds('make it Grove').to === '', JSON.stringify(readEnds('make it Grove')));
+}
+
 section('The destination is asked out of the same books as the pickup');
 {
   const { handleIncoming: asking } = await import('./conversation.ts');

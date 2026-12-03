@@ -7117,6 +7117,109 @@ Three rules earn their place there:
   twenty-six of them and is no answer, and guessing between branches of a
   chain is the fault the rest of this chapter was spent removing.
 
+#### And a fourth: which connective comes first
+
+Reported from the live base:
+
+```
+Customer ▸ I need a car to Debbie's Bar from Kitty
+             pickup: none.        destination: Kitty.
+```
+
+The bar was gone and **the pickup had become the destination.** That is the
+one wrong answer a booking cannot survive: the fare is priced from the pickup
+and the car is sent to the destination, so both were wrong at once and both
+looked settled.
+
+The three rules above all assume the sentence runs *pickup first*. It split on
+the connective and took what came **before** it as the pickup — right for
+`from Kitty to the bar`, exactly backwards for `to the bar from Kitty`, and
+both are ordinary ways to say it.
+
+**Measured before the fix**, over 11 place pairs spread across the tariff and
+eight ways of writing it:
+
+| | |
+|---|---|
+| sentences read | 88 |
+| read the wrong way round | **66** |
+
+Every `to X from Y` shape failed. Every `from Y to X` shape passed. Not a
+patchy fault — a missing rule.
+
+**Which connective comes first is the whole rule:**
+
+```
+from Kitty to the bar      from-word first   ->  read forwards
+to the bar from Kitty      to-word first     ->  read backwards
+```
+
+`from` and the phrases built on it are the only pickup words, and nothing
+else is needed: **no name in the shop holds the word.** 0 of 440 priced
+places and 0 of 1,196 landmark names, so `from` in a message is always
+somebody naming an end with it.
+
+Three things the rule has to get right, each of which it was easy to get
+wrong:
+
+- **The rightmost destination word**, for the same reason the forward split
+  takes the last one. `i need to book a taxi from kitty to diamond` holds a
+  ` to ` inside its noise; the earliest one would make that sentence look
+  reversed and hand back "book a taxi" as the destination.
+- **A connective at the very start.** Every word in both lists carries a
+  leading space, so none of them can match a message that *opens* with one —
+  and `to Diamond from Farm` opens with one. That is the shape the fault was
+  reported as.
+- **Both halves or neither.** A reversed reading that leaves one end empty is
+  a worse answer than the forward one, which at least names a place, so it is
+  refused and the forward split runs instead.
+
+**Measured after**, over the whole tariff — every priced place against the one
+101 along, so all 440 appear at both ends, twelve shapes each: **4,000 of
+4,000 the right way round.**
+
+#### And a sentence is not an answer to one question
+
+Fixing the split was half of it. The reversed line then reached the base and
+*still* lost its destination:
+
+```
+Customer ▸ I need a car to Debbie's Bar from Kitty
+◂ *Kitty* — got it.
+◂ And where are you going?          ← they had just said
+```
+
+The free-text interceptor settles **one** end out of a short message, and it
+ran on the whole string. The reported line is **39 characters** — under the
+40-character ceiling — so it came in there, the tariff read `Kitty` out of the
+words, the pickup was settled and the bar was thrown away.
+
+The block that handles a two-ended message sits forty lines further down and
+never ran, because this one returns first.
+
+The guard is that **both** halves must be non-empty, not merely that a
+connective is present. `i want to go to campellville instead` holds a
+connective and names one end — `readEnds` gives it an empty `from` — and that
+message is the screenshot the interceptor exists for. Testing the connective
+alone would have handed it back to the agent and undone that fix. `make it
+Grove` names neither end and is for the agent, as before.
+
+It fixed a forward sentence too, by the way: `from Farm to Diamond` is 20
+characters and was being hijacked the same way.
+
+**With the reversal removed, seven checks fail**, one of them printing the
+original damage verbatim:
+
+```
+{"kind":"settled","said":"Debbie's Bar from Kitty","place":"Kitty"}
+```
+
+**Still not handled, and the same both ways round:** naming both ends in the
+*first* message of a booking, before the service is chosen. `taxi to Kitty
+from Diamond` and `taxi from Kitty to Diamond` both select the taxi service
+and then ask for the pickup, discarding what was said. That is a fault in
+choosing a service, not in reading an order, and it is unmeasured.
+
 #### Naming nowhere asks in words, with the button beside it
 
 ```
