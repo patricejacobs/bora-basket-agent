@@ -22684,6 +22684,90 @@ section('A location question is tapped, never typed');
     repo.taxiRegions(done).from === '', repo.taxiRegions(done).from);
 }
 
+section('One thought is one message');
+{
+  const { handleIncoming: incoming } = await import('./conversation.ts');
+  const { endPicker: picker } = await import('./place-picker.ts');
+  const { t: say } = await import('./language.ts');
+
+  // REPORTED FROM THE LIVE BASE, as a screenshot of two bubbles:
+  //
+  //   17:18  A car it is. 🚕 I will tell you the fare before anything is booked.
+  //   17:18  Where are we collecting you from?
+  //          Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+  //
+  // Two notifications, two bubbles and two timestamps for one thought, and
+  // the first of them asks nothing and cannot be answered. A list message
+  // has a body, so the line goes in it.
+  //
+  // Nothing asserted the old shape, which is why it could be two for as long
+  // as it was. This asserts the new one, so it cannot quietly become two
+  // again.
+  const opens = async (how: string) => {
+    const phone = '59296' + Math.floor(Math.random() * 1000000);
+    for (const line of ['hi', 'lang:en']) {
+      await incoming({ phone, text: line, channel: 'probe' } as never);
+    }
+    return (await incoming({ phone, text: how, channel: 'probe' } as never)) as {
+      kind?: string; text?: string; rows?: unknown[];
+    }[];
+  };
+
+  // Both ways in: the menu number, and naming the service in passing.
+  for (const how of ['1', 'taxi', 'i need a car']) {
+    const out = await opens(how);
+    check(`"${how}" opens a taxi in ONE message`, out.length === 1, String(out.length));
+    const only = out[0] ?? {};
+    check(`and it is the picker itself`, only.kind === 'list', String(only.kind));
+    const body = only.text ?? '';
+    check(`carrying the fare promise`, body.includes(say('opening_taxi_picked', 'en')), body);
+    check(`and the question`, body.includes(say('pick_from_ask', 'en')), body);
+    check(`and the line that says typing works`, body.includes(say('pick_or_type', 'en')), body);
+    check(`with the places still tappable`, (only.rows ?? []).length > 0,
+      String((only.rows ?? []).length));
+    // The order matters: the promise reads as a preamble, the question as
+    // the question.
+    check(`the promise comes first`,
+      body.indexOf(say('opening_taxi_picked', 'en')) < body.indexOf(say('pick_from_ask', 'en')), body);
+    check(`with a blank line under it`,
+      body.includes(say('opening_taxi_picked', 'en') + '\n\n'), JSON.stringify(body).slice(0, 160));
+  }
+
+  // The lead is OPTIONAL, and every other caller of the picker passes none —
+  // a destination screen and a delivery screen have nothing to preface.
+  const bare = picker('59296000001', 'from', 'en') as { text: string };
+  check('a picker with no lead has none', !bare.text.includes(say('opening_taxi_picked', 'en')),
+    bare.text);
+  check('and still opens with its question', bare.text.startsWith(say('pick_from_ask', 'en')),
+    bare.text);
+
+  // Whitespace is not a lead, or an empty string would add a blank line to
+  // the top of every other picker in the shop.
+  const blank = picker('59296000002', 'to', 'en', '   ') as { text: string };
+  check('whitespace is not a lead', blank.text.startsWith(say('pick_to_ask', 'en')), blank.text);
+
+  // WhatsApp allows a list body 1024 characters, and the merged one must sit
+  // well inside it in every language.
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const merged = picker('59296000003', 'from', lang, say('opening_taxi_picked', lang)) as {
+      text: string;
+    };
+    check(`${lang} fits WhatsApp's 1024-character body`, merged.text.length <= 1024,
+      String(merged.text.length));
+    check(`and ${lang} says all three things`,
+      merged.text.includes(say('opening_taxi_picked', lang)) &&
+        merged.text.includes(say('pick_from_ask', lang)) &&
+        merged.text.includes(say('pick_or_type', lang)),
+      merged.text.slice(0, 200));
+  }
+
+  // And the handler sends exactly one message, not a picker plus a leftover
+  // text somebody forgot to delete.
+  const handler = fs.readFileSync('./src/conversation.ts', 'utf8');
+  check('no stray text message is still queued beside the picker',
+    !/kind: 'text', text: t\('opening_taxi_picked'/.test(handler), 'conversation.ts');
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to

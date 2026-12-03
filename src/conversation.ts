@@ -1163,15 +1163,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // the time at once, which reads as a demand when the next message is a
       // list answering the first half of it.
       //
+      // IN ONE MESSAGE, not two. It was a text saying a car was on the way
+      // and the fare would come first, and then a second message asking
+      // where to collect from — two notifications, two bubbles and two
+      // timestamps for one thought, where the first of them asks nothing and
+      // cannot be answered. The picker's body holds both.
+      //
       // Only when there is a tariff to pick from. A base running on the flat
       // fee has no places to list, and an empty picker is worse than the
       // question it replaced.
       const reply: OutboundMessage[] =
         picked === 'taxi' && pickerAvailable()
-          ? [
-              { kind: 'text', text: t('opening_taxi_picked', lang) },
-              endPicker(msg.phone, 'from', lang),
-            ]
+          ? [endPicker(msg.phone, 'from', lang, t('opening_taxi_picked', lang))]
           : picked === 'grocery'
             ? // A shop's answer to "what do you sell?" is its aisles. The
               // sentence that used to open this - "tell me what you need" -

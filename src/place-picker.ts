@@ -276,7 +276,25 @@ const corridorRow = (side: PickSide, corridor: string, page = 0) => ({
  * address the shop already holds, then places this passenger has used before,
  * and only then the five corridors. Most pickups never open a second list.
  */
-export function endPicker(phone: string, side: PickSide, lang: Language = 'en'): OutboundMessage {
+export function endPicker(
+  phone: string,
+  side: PickSide,
+  lang: Language = 'en',
+  /**
+   * A line to open with, above the question, in the SAME message.
+   *
+   * The taxi opening used to be two messages — "A car it is. I will tell you
+   * the fare before anything is booked." and then, separately, the picker
+   * asking where to collect from. Two notifications, two bubbles and two
+   * timestamps for one thought, and the first of them answers nothing.
+   *
+   * A list message has a body, so the line simply goes in it. Nothing else
+   * in the shop sends a line and then a picker, so this parameter has one
+   * caller and is here rather than at that caller because the body text is
+   * assembled in this function and should stay assembled in one place.
+   */
+  lead = '',
+): OutboundMessage {
   const rows: { id: string; title: string; description?: string }[] = [];
 
   // The whole trip, above everything, for the passenger who takes the same
@@ -358,9 +376,14 @@ export function endPicker(phone: string, side: PickSide, lang: Language = 'en'):
         ? t('pick_from_ask', lang)
         : t('pick_to_ask', lang);
 
+  const nl = String.fromCharCode(10);
+  // A blank line under the opening, so the question still reads as the
+  // question rather than as the tail of a sentence about fares.
+  const opening = lead.trim() === '' ? '' : `${lead.trim()}${nl}${nl}`;
+
   return {
     kind: 'list',
-    text: `${ask}${String.fromCharCode(10)}${t('pick_or_type', lang)}`,
+    text: `${opening}${ask}${nl}${t('pick_or_type', lang)}`,
     button: t('pick_button', lang),
     rows: rows.slice(0, MAX_ROWS),
   };

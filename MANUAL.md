@@ -4003,6 +4003,50 @@ A bare number anywhere else is left alone: it could be a house number, or how
 many are travelling.
 
 
+### One thought is one message
+
+Reported from the live base, as a screenshot of two bubbles a second apart:
+
+```
+17:18  A car it is. 🚕 I will tell you the fare before anything is booked.
+17:18  Where are we collecting you from?
+       Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+```
+
+Two notifications, two bubbles and two timestamps for one thought — and the
+first of them asks nothing and cannot be answered.
+
+A list message has a body, so the line goes in it:
+
+```
+◂ A car it is. 🚕 I will tell you the fare before anything is booked.
+
+  Where are we collecting you from?
+  Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+  [ Choose a place ▾ ]
+```
+
+`endPicker` takes an optional **lead** — a line to open with, above the
+question, in the same message. It is assembled there rather than at the caller
+because the body text is already assembled there, and a second place that
+joins those strings is a second place for them to drift apart. A blank line
+goes under it, so the question still reads as the question rather than as the
+tail of a sentence about fares.
+
+**One caller passes one.** Nothing else in the shop sends a line and then a
+picker: the destination screen and the delivery screen have nothing to
+preface, and whitespace is not treated as a lead, so an empty string cannot
+put a blank line at the top of every other picker.
+
+#### Nothing was asserting either shape
+
+That is why it could be two messages for as long as it was. The suite now
+checks the opening is **one** message, that it is the picker itself, that it
+carries all three lines in the right order, that the places are still
+tappable, and that the merged body fits WhatsApp's 1024-character limit in all
+four languages — 22 checks fail if it is ever split back in two.
+
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181
