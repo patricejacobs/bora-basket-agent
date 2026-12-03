@@ -33,7 +33,7 @@ import { isCheckoutId } from './delivery-checkout.ts';
 import { isAisleId } from './aisles.ts';
 import { dutyCommandFor } from './duty-buttons.ts';
 import { isWaitingId } from './waiting-list.ts';
-import { isPickupId } from './taxi-pickup.ts';
+import { isPickupId, isDestinationId } from './taxi-pickup.ts';
 
 /** Every id whose MEANING is in the id rather than in what it said. */
 const PASSED_THROUGH: ((id: string) => boolean)[] = [
@@ -57,6 +57,10 @@ const PASSED_THROUGH: ((id: string) => boolean)[] = [
   isWaitingId,
   // "Which one are you at?", when the pin and the words disagree.
   isPickupId,
+  // The same "which area?" question asked about the DESTINATION. Its titles
+  // are ward names, which a passenger could also type - and does, which is
+  // why the handler reads the word as well. The id is read first.
+  isDestinationId,
 ];
 
 export function readButtonId(id: string): string | null {

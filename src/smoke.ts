@@ -5863,6 +5863,156 @@ section('Nobody can pin where they are not');
   repo.setService(says, null);
 }
 
+section('The destination is asked out of the same books as the pickup');
+{
+  const { handleIncoming: asking } = await import('./conversation.ts');
+  const { areaTap, areaId, isPickupId, isDestinationId, DEST_AGAIN } =
+    await import('./taxi-pickup.ts');
+  const { readButtonId } = await import('./button-ids.ts');
+  const { landmarkNames, areasForLandmark } = await import('./landmark-memory.ts');
+  const { findZone: priced } = await import('./zones.ts');
+
+  // REPORTED FROM THE LIVE BASE, as two runs of the same four words.
+  //
+  //   "Where are we collecting you from?"
+  //   "Debbie's Bar"
+  //   "*Debbie's Bar* - the one in *Good Hope*?"        <- knows it
+  //
+  //   "And where are you going?"
+  //   "Debbie's Bar"
+  //   "I don't know *Debbie's Bar*. Did you mean one of these?"  <- does not
+  //
+  // Same book. Same message. The difference was `&& side === 'from'` on the
+  // branch that opens the book, so a destination was only ever asked of the
+  // tariff - and the tariff has never heard of a bar.
+  //
+  // MEASURED over both books before the fix: 791 of 1,196 landmark names and
+  // 1,071 of 1,183 street names are placed by their own book and not by the
+  // tariff. 1,862 names that answered as a pickup and could not be a
+  // destination.
+  const roads = fs.readFileSync(path.resolve('./src/conversation.ts'), 'utf8');
+  check('the branch that opens the books is not a pickup\u2019s alone',
+    !/found\.kind !== 'found' && side === 'from'/.test(roads),
+    'conversation.ts still gates the landmark and street books on side === \'from\'');
+
+  // THE IDS. Two prefixes rather than one carrying the side, because the
+  // pickup's spelling is already sitting in buttons on people's phones.
+  check('a pickup area id still reads as a pickup',
+    areaTap('pickup:area:Kitty')?.side === 'from' && areaTap('pickup:area:Kitty')?.place === 'Kitty',
+    JSON.stringify(areaTap('pickup:area:Kitty')));
+  check('a destination area id reads as a destination',
+    areaTap('dest:area:Good Hope')?.side === 'to' && areaTap('dest:area:Good Hope')?.place === 'Good Hope',
+    JSON.stringify(areaTap('dest:area:Good Hope')));
+  check('a ward whose name holds a colon survives the round trip',
+    areaTap(areaId('to', "Vryman's Erven"))?.place === "Vryman's Erven",
+    JSON.stringify(areaTap(areaId('to', "Vryman's Erven"))));
+  // The two tests must not answer for each other: `isPickupId` saying yes to
+  // a destination is how a name that lies gets into button-ids.ts.
+  check('and the two tests do not overlap',
+    !isPickupId('dest:area:Good Hope') && !isDestinationId('pickup:area:Kitty') &&
+      isDestinationId(DEST_AGAIN) && !isPickupId(DEST_AGAIN),
+    `${isPickupId('dest:area:Good Hope')} ${isDestinationId('pickup:area:Kitty')}`);
+  // A button whose id nothing reads sends its TITLE instead - a ward name in
+  // the passenger's own language - and that is the fault button-ids.ts was
+  // written for. Three of those have shipped.
+  for (const id of ['dest:area:Good Hope', DEST_AGAIN, 'pickup:area:Kitty']) {
+    check(`"${id}" is read as an id, not as its title`, readButtonId(id) === id, String(readButtonId(id)));
+  }
+
+  // AND THE WHOLE WAY THROUGH, as the screenshots ran it.
+  const rider = '5920007744';
+  repo.chooseLanguage(rider, 'en');
+  repo.clearTaxiPicks(rider);
+  const ride = async (text: string): Promise<string[]> =>
+    (await asking({ phone: rider, text, channel: 'smoke' } as never)).map(
+      (m: { text?: string }) => m.text ?? '',
+    );
+  const buttonsOf = async (text: string): Promise<string[]> => {
+    const out = (await asking({ phone: rider, text, channel: 'smoke' } as never)) as unknown as {
+      buttons?: { id: string }[];
+    }[];
+    return out.flatMap((m) => (m.buttons ?? []).map((b) => b.id));
+  };
+
+  await ride('menu');
+  await ride('1');
+  await ride('Kitty');
+  const asked = await buttonsOf("Debbie's Bar");
+  check('a landmark typed as the destination is asked about, not refused',
+    asked.includes('dest:area:Good Hope'), JSON.stringify(asked));
+  check('and the escape is the destination\u2019s, not the pickup\u2019s',
+    asked.includes(DEST_AGAIN) && !asked.includes('pickup:again'), JSON.stringify(asked));
+  check('the words are written down while the question is out',
+    repo.taxiPicks(rider).to === "Debbie's Bar", JSON.stringify(repo.taxiPicks(rider)));
+  check('and the pickup was not touched',
+    repo.taxiPicks(rider).from === 'Kitty', JSON.stringify(repo.taxiPicks(rider)));
+
+  await ride('dest:area:Good Hope');
+  // The words AND the ward: the bar is what the chauffeur drives to, the
+  // ward is what prices it, and "Debbie's Bar, Good Hope" is a place the
+  // tariff can read. Filing the ward alone is how a car gets sent to a
+  // village instead of a gate.
+  check('the tap settles the destination, keeping the words',
+    repo.taxiPicks(rider).to === "Debbie's Bar, Good Hope", JSON.stringify(repo.taxiPicks(rider)));
+
+  // THE WORD AS WELL AS THE BUTTON. The question names the wards in writing,
+  // so somebody answering in the words they were given must be read - the
+  // same lesson the pickup's own copy of this learned.
+  repo.clearTaxiPicks(rider);
+  await ride('menu');
+  await ride('1');
+  await ride('Kitty');
+  await ride("Debbie's Bar");
+  await ride('Good Hope');
+  check('a typed ward answers the destination question too',
+    repo.taxiPicks(rider).to === "Debbie's Bar, Good Hope", JSON.stringify(repo.taxiPicks(rider)));
+
+  // "Somewhere else", which must clear the end rather than leave a wrong one
+  // settled - and must not ask for a pin, because no taxi end is ever pinned
+  // on request any more.
+  repo.clearTaxiPicks(rider);
+  await ride('menu');
+  await ride('1');
+  await ride('Kitty');
+  await ride("Debbie's Bar");
+  const elsewhere = (await asking({
+    phone: rider,
+    text: DEST_AGAIN,
+    channel: 'smoke',
+  } as never)) as unknown as { kind?: string; text?: string }[];
+  check('"Somewhere else" clears the destination',
+    repo.taxiPicks(rider).to === '', JSON.stringify(repo.taxiPicks(rider)));
+  check('and asks for it again in words, with no map',
+    elsewhere.some((m) => /where are you going/i.test(m.text ?? '')) &&
+      !elsewhere.some((m) => m.kind === 'location_request'),
+    JSON.stringify(elsewhere).slice(0, 160));
+
+  // THE PICKUP IS UNCHANGED, which is the half that already worked.
+  repo.clearTaxiPicks(rider);
+  await ride('menu');
+  await ride('1');
+  const stillPickup = await buttonsOf("Debbie's Bar");
+  check('the pickup still asks with the pickup\u2019s own ids',
+    stillPickup.includes('pickup:area:Good Hope') && !stillPickup.some((id) => id.startsWith('dest:')),
+    JSON.stringify(stillPickup));
+
+  // THE WHOLE CLASS, not the one bar that was reported. Every landmark the
+  // book places and the tariff does not has to be reachable from BOTH ends.
+  // 791 of them, so this loops the book rather than listing cases.
+  const bookOnly = landmarkNames().filter(
+    (n: string) => priced(n).kind !== 'found' && areasForLandmark(n).length > 0,
+  );
+  check('the book carries names only it can place', bookOnly.length > 400, String(bookOnly.length));
+  const lost: string[] = [];
+  for (const name of bookOnly) {
+    // What the branch asks, for either side, now that the side is gone from
+    // the condition. A name the book answers for is a name either end can be.
+    if (areasForLandmark(name).length === 0) lost.push(name);
+  }
+  check('and not one of them is a pickup\u2019s alone', lost.length === 0,
+    `${lost.length}: ${lost.slice(0, 4).join(' | ')}`);
+}
+
 section('A pin settles an end everywhere, or it settles it nowhere');
 {
   const { handleIncoming: typing } = await import('./conversation.ts');

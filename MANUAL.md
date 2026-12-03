@@ -411,6 +411,90 @@ the same call a booking goes through — so the note and the fare cannot part
 company. A trip from Brickdam to Diamond is $1,800, and there is a check on
 each of those lines.
 
+#### And the destination was never asked out of these books at all
+
+Reported from the live base as a question about one bar, which turned out to
+be a question about 1,862 names.
+
+The same four words, typed twice, into the two questions a booking asks:
+
+```
+◂ Where are we collecting you from?
+Customer ▸ Debbie's Bar
+◂ *Debbie's Bar* — the one in *Good Hope*?        ← knows it
+
+◂ And where are you going?
+Customer ▸ Debbie's Bar
+◂ 🚕 I don't know *Debbie's Bar*. Did you mean one of these?
+                                                  ← does not
+```
+
+Same book, same message, same bar. What followed the second answer was a list
+of village spellings, none of which is a bar.
+
+**The branch that opens the landmark and street books was written
+`side === 'from'`.** A destination was therefore only ever asked of the
+tariff, and the tariff has never heard of a bar. It was not a gap in the
+book; the book was shut.
+
+**Measured over both books before the fix:**
+
+| | names | the tariff places them | only their own book does |
+|---|---|---|---|
+| landmarks | 1,196 | 405 | **791** |
+| streets | 1,183 | 83 | **1,071** |
+
+**1,862 names that answered as a pickup and could not be a destination** —
+every restaurant, church, school, pharmacy and bar whose name holds no
+village inside it, and every street the tariff cannot read a ward out of.
+Also 276 of the 283 places pinned on the two Google My Maps exports, which is
+most of what that import was for.
+
+The condition is gone and the side is now carried through: `setTaxiPick` takes
+`side`, `askWhichArea` takes `side`, and `notePickupAsked` stays behind
+because it is the pickup's own flag.
+
+**The ids are two prefixes, not one that carries the side.** `pickup:area:`
+keeps its exact spelling and `dest:area:` is new, because the pickup's
+spelling is already sitting in buttons on people's phones in conversations
+the shop has not finished. Renaming it would have made every one of those
+taps mean nothing — which is the fault `button-ids.ts` exists for, three
+times over.
+
+For the same reason `isDestinationId` is its own function registered beside
+`isPickupId`, rather than `isPickupId` being widened to say yes to a
+destination. A button whose id nothing reads sends its **title** instead — a
+ward name, translated — and matches nothing.
+
+What a tap settles:
+
+```
+to = "Debbie's Bar, Good Hope"
+```
+
+The words and the ward together. The bar is what the chauffeur drives to and
+the ward is what prices it, and filing the ward alone is how a car gets sent
+to a village instead of a gate — the same fault as `Main St` becoming
+`Georgetown`.
+
+The typed answer is read as well as the tap, because the question names the
+wards in writing. A ward not on the three buttons still works:
+`King St` → typed `Vryman's Erven` → `King St, Vryman's Erven`. That is the
+fourth of the six wards King Street runs through, and WhatsApp allows three
+buttons.
+
+**"Somewhere else" clears the end and asks again in words** — through
+`nextStep`, which is where that sentence is written, so there is no second
+copy of it to drift. It does not ask for a pin: no taxi end is ever pinned on
+request any more.
+
+**The test reads the file as well as the behaviour.** A unit test of the books
+passed all the way through this bug, because neither book was ever wrong. So
+the suite also asserts that `conversation.ts` no longer gates them on
+`side === 'from'`, and with the condition put back six checks fail — one of
+them showing the old damage exactly: the typed ward landed as
+`to: "Good Hope"`, the bar gone.
+
 ### The streets the base has never been to
 
 The memory below only knows streets the base has delivered to, which on the

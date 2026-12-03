@@ -49,7 +49,13 @@ import {
 } from './aisles.ts';
 import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
-import { PICKUP_AGAIN, PICKUP_HERE, pickupAreaFrom, askWhichArea } from './taxi-pickup.ts';
+import {
+  DEST_AGAIN,
+  PICKUP_AGAIN,
+  PICKUP_HERE,
+  areaTap,
+  askWhichArea,
+} from './taxi-pickup.ts';
 import { areasForLandmark } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
@@ -712,25 +718,59 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // It is the same lesson the skip word taught: offering a word and then
     // not reading it is worse than never offering it.
     const picksNow = repo.taxiPicks(msg.phone);
-    const awaitingArea =
-      repo.pickupAsked(msg.phone) && Boolean(picksNow.from) && findZone(picksNow.from).kind !== 'found';
+    // WHICH END the question was about, which this used to assume.
+    //
+    // An end is waiting on this answer when the shop has written words down
+    // for it that the tariff cannot place - which is exactly the state
+    // `askWhichArea` leaves behind, and nothing else does. The pickup keeps
+    // its own flag as well, because a pickup can also be reached from the
+    // picker and the pin.
+    const waitingOn = (side: 'from' | 'to'): boolean => {
+      const said = side === 'from' ? picksNow.from : picksNow.to;
+      if (!said || findZone(said).kind === 'found') return false;
+      return side === 'to' || repo.pickupAsked(msg.phone);
+    };
+    // The pickup first, so a passenger who is mid-pickup is not read as
+    // answering about the destination.
+    const askedAbout: 'from' | 'to' | null = waitingOn('from')
+      ? 'from'
+      : waitingOn('to')
+        ? 'to'
+        : null;
+    const saidFor = (side: 'from' | 'to'): string =>
+      side === 'from' ? picksNow.from : picksNow.to;
     const typedArea =
-      awaitingArea && text && text.trim().length <= 40
-        ? [...areasForLandmark(picksNow.from), ...repo.areasForStreet(picksNow.from)]
+      askedAbout && text && text.trim().length <= 40
+        ? [
+            ...areasForLandmark(saidFor(askedAbout)),
+            ...repo.areasForStreet(saidFor(askedAbout)),
+          ]
             .map((a) => a.place)
             .find((place) => plain(place) === plain(text.trim())) ?? null
         : null;
 
-    const chosenArea = pickupAreaFrom(text) ?? typedArea;
-    if (chosenArea !== null) {
+    const tapped = areaTap(text);
+    // A TAP says which end itself; a typed ward does not, so it answers
+    // whichever end is waiting. The tap is read first either way.
+    const chosenSide = tapped?.side ?? (typedArea !== null ? askedAbout : null);
+    const chosenArea = tapped?.place ?? typedArea;
+    if (chosenArea !== null && chosenSide !== null) {
       const picks = repo.taxiPicks(msg.phone);
+      const already = chosenSide === 'from' ? picks.from : picks.to;
       // The street keeps its words; the AREA is what prices it, so the two
       // are written together — "Lot 20 Garnet Street, Kitty" is a place the
       // tariff can read.
-      const street = picks.from && !picks.from.toLowerCase().includes(chosenArea.toLowerCase())
-        ? `${picks.from}, ${chosenArea}`
+      const street = already && !already.toLowerCase().includes(chosenArea.toLowerCase())
+        ? `${already}, ${chosenArea}`
         : chosenArea;
-      repo.setTaxiPick(msg.phone, 'from', street);
+      repo.setTaxiPick(msg.phone, chosenSide, street);
+
+      // A DESTINATION settles and the booking carries on from there. It does
+      // not go through `book_taxi`, which takes a pickup_address and would
+      // file the bar as the end the car is sent to.
+      if (chosenSide === 'to') {
+        return afterSettling(msg, 'to', street, languageFor(msg.phone), street);
+      }
 
       const { executeTool } = await import('./agent/tools.ts');
       const ride = { phone: msg.phone, outbound: [] as OutboundMessage[] };
@@ -770,6 +810,19 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         ' Ask for the one thing still missing and nothing else. Do NOT mention a queue,' +
         ' a waiting list, or any car having been taken — there is none.]';
     }
+  }
+
+  // "Somewhere else" on the DESTINATION question. The pickup's version asks
+  // for a pin; this one cannot, because a passenger is never asked to pin
+  // either end any more. Clearing the end and running the ladder again is
+  // what asks "and where are you going?" in the one place that sentence is
+  // written, so there is no second copy of it to drift.
+  if (text === DEST_AGAIN) {
+    const lang = languageFor(msg.phone);
+    repo.setTaxiPick(msg.phone, 'to', '');
+    const step = nextStep(msg.phone, lang);
+    if (step.kind === 'reply') return shopAnswered(msg, step.outbound, 'Somewhere else');
+    return thenTheAgent(msg, [], step.note);
   }
 
   if (text === PICKUP_HERE || text === PICKUP_AGAIN) {
@@ -1549,7 +1602,21 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         // same question where the street is actually typed, so the answer is
         // a tap on a question the base asked rather than prose for a model to
         // interpret.
-        if (found.kind !== 'found' && side === 'from') {
+        // BOTH ENDS, and it used to be `side === 'from'`.
+        //
+        // Reported from the live base: "Debbie's Bar" typed as a pickup was
+        // answered "*Debbie's Bar* - the one in *Good Hope*?", and the same
+        // two words typed as a destination were answered "I don't know
+        // *Debbie's Bar*. Did you mean one of these?" - followed by village
+        // spellings, none of which is a bar. Same book, same message, one
+        // side of one condition.
+        //
+        // MEASURED over the whole book before the fix: of 1,196 landmark
+        // names the tariff reads a village out of 405 and places those
+        // whichever end they are. The other 791 - every restaurant, church,
+        // school and bar whose name holds no village - answered as a pickup
+        // and failed as a destination.
+        if (found.kind !== 'found') {
           // The LANDMARK book, and then the streets the base has driven to.
           //
           // Both answer the same question - these words are not a village,
@@ -1572,9 +1639,12 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           const known = asLandmark.length > 0 ? asLandmark : repo.areasForStreet(said);
           if (known.length > 0) {
             const lang = languageFor(msg.phone);
-            repo.setTaxiPick(msg.phone, 'from', said);
-            repo.notePickupAsked(msg.phone);
-            return shopAnswered(msg, [askWhichArea(said, known, lang)], said);
+            repo.setTaxiPick(msg.phone, side, said);
+            // The pickup's flag, and only the pickup's: it is what tells the
+            // handler below that a typed ward is an ANSWER rather than a new
+            // pickup, and the destination has its own test for that.
+            if (side === 'from') repo.notePickupAsked(msg.phone);
+            return shopAnswered(msg, [askWhichArea(said, known, lang, side)], said);
           }
         }
 

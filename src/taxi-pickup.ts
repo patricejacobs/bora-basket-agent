@@ -39,15 +39,59 @@ export const PICKUP_AGAIN = 'pickup:again';
 /** "Garnet Street — the one in Kitty" — an area the base has seen before. */
 const PICKUP_AREA = 'pickup:area:';
 
+/**
+ * The same question asked about the DESTINATION, which is a different id.
+ *
+ * Reported from the live base: "Debbie's Bar" as a pickup was answered
+ * "*Debbie's Bar* — the one in *Good Hope*?"; the same two words as a
+ * destination were answered "I don't know *Debbie's Bar*". The book was
+ * right both times and only opened once, because the branch that opens it
+ * was written `side === 'from'`.
+ *
+ * MEASURED over the whole book before the fix: of 1,196 landmark names, the
+ * tariff reads a village out of 405 and places those either way round. The
+ * other 791 — every restaurant, church, school and bar with no village in
+ * its name — worked as a pickup and failed as a destination.
+ *
+ * Two ids rather than one that carries the side, because the pickup's id is
+ * the one already sitting on people's phones in buttons the shop has
+ * already sent. Changing its spelling would have made every one of those
+ * taps mean nothing.
+ */
+const DEST_AREA = 'dest:area:';
+
+/** "Somewhere else" on a DESTINATION question. The pickup's is PICKUP_AGAIN. */
+export const DEST_AGAIN = 'dest:again';
+
+const AREA_PREFIX: Record<'from' | 'to', string> = {
+  from: PICKUP_AREA,
+  to: DEST_AREA,
+};
+
+/** The id for "this end is in that area", for whichever end is being asked about. */
+export function areaId(side: 'from' | 'to', place: string): string {
+  return AREA_PREFIX[side] + place;
+}
+
+/** Which end, and which area, a tap on an area button means. */
+export function areaTap(id: string): { side: 'from' | 'to'; place: string } | null {
+  const said = String(id ?? '').trim();
+  for (const side of ['from', 'to'] as const) {
+    const prefix = AREA_PREFIX[side];
+    if (!said.startsWith(prefix)) continue;
+    const place = said.slice(prefix.length).trim();
+    if (place !== '') return { side, place };
+  }
+  return null;
+}
+
 export function pickupAreaId(place: string): string {
-  return PICKUP_AREA + place;
+  return areaId('from', place);
 }
 
 export function pickupAreaFrom(id: string): string | null {
-  const said = String(id ?? '').trim();
-  if (!said.startsWith(PICKUP_AREA)) return null;
-  const place = said.slice(PICKUP_AREA.length).trim();
-  return place === '' ? null : place;
+  const tap = areaTap(id);
+  return tap && tap.side === 'from' ? tap.place : null;
 }
 
 /**
@@ -63,9 +107,13 @@ export function askWhichArea(
   said: string,
   guesses: { place: string; seen: number }[],
   lang: Language,
+  side: 'from' | 'to' = 'from',
 ): OutboundMessage {
   const top = guesses.slice(0, 3);
 
+  // The WORDING is already side-neutral - "*Debbie's Bar* - the one in *Good
+  // Hope*?" reads the same whichever end it is about - so only the ids below
+  // change with the side. The four translations are untouched.
   return {
     kind: 'buttons',
     text:
@@ -73,8 +121,10 @@ export function askWhichArea(
         ? t('pickup_area_one', lang, { said, place: top[0]!.place })
         : t('pickup_area_many', lang, { said }),
     buttons: [
-      ...top.map((g) => ({ id: pickupAreaId(g.place), title: g.place.slice(0, 20) })),
-      ...(top.length < 3 ? [{ id: PICKUP_AGAIN, title: t('pickup_area_no', lang) }] : []),
+      ...top.map((g) => ({ id: areaId(side, g.place), title: g.place.slice(0, 20) })),
+      ...(top.length < 3
+        ? [{ id: side === 'from' ? PICKUP_AGAIN : DEST_AGAIN, title: t('pickup_area_no', lang) }]
+        : []),
     ],
   };
 }
@@ -82,6 +132,20 @@ export function askWhichArea(
 export function isPickupId(id: string): boolean {
   const said = String(id ?? '').trim();
   return said === PICKUP_HERE || said === PICKUP_AGAIN || pickupAreaFrom(said) !== null;
+}
+
+/**
+ * A tap on the destination version of the same question.
+ *
+ * Named and registered separately in `button-ids.ts` rather than folded into
+ * `isPickupId`, which would then be a function called "is this a pickup id"
+ * answering true for a destination. The file already carries three faults
+ * caused by an id nothing read; a name that lies is how the fourth gets in.
+ */
+export function isDestinationId(id: string): boolean {
+  const said = String(id ?? '').trim();
+  const tap = areaTap(said);
+  return said === DEST_AGAIN || (tap !== null && tap.side === 'to');
 }
 
 /**
