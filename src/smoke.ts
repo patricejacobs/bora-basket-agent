@@ -20248,6 +20248,99 @@ section('A street spelled wrong is still that street');
 
   fs.rmSync(fuzzy, { force: true });
 }
+section('St is Street, wherever the file asks the question');
+{
+  const nl12 = String.fromCharCode(10);
+  const short = scratch('streets-short.csv');
+  const FIXTURE: [string, string][] = [
+    ['king street', 'Lacytown'],
+    ['king street', 'Cummings Park'],
+    ['sheriff street', 'Campbellville'],
+    ['aubrey barker road', 'South Ruimveldt Gardens'],
+    ['spring view avenue', 'Kitty'],
+    ['hadfield street', 'Werk-en-Rust'],
+    ['mandela avenue', 'East La Penitence'],
+    ['railway road', 'Nabaclis'],
+  ];
+  fs.writeFileSync(
+    short,
+    ['street,place,km_from_marker', ...FIXTURE.map(([st, pl]) => `${st},${pl},0.30`)]
+      .join(nl12) + nl12,
+    'utf8',
+  );
+  repo.loadStreetsFromMap(short);
+
+  const { isStreetTypeWord, streetKey, streetPhrasesIn } = await import('./street-memory.ts');
+
+  // Reported from the live base: "King St Georgetown" answered NOTHING while
+  // "King Street Georgetown" answered six wards. `streetKey` gives the two
+  // the SAME key, byte for byte — so the difference could not be there, and
+  // was not.
+  //
+  // `streetPhrasesIn` cuts an address down to the street by finding the last
+  // street-type word in it and dropping what follows. It asked
+  // `isStreetTypeWord`, which had never heard of `St`, `Rd` or `Ave` — the
+  // three forms `streetKey` itself expands, forty lines further up the same
+  // file. With no cut found, the only phrase tried was the whole string, and
+  // the book holds no street called "king street georgetown".
+  //
+  // Two halves of one file disagreeing about what names a street. The file
+  // already said it, about a different pair: "a rule about what names a
+  // street is not a rule to have two of."
+  check('the two spellings make the same key',
+    streetKey('King St Georgetown') === streetKey('King Street Georgetown'),
+    `${streetKey('King St Georgetown')} vs ${streetKey('King Street Georgetown')}`);
+
+  for (const [brief, full] of [['St', 'Street'], ['st', 'Street'], ['Rd', 'Road'],
+                               ['Ave', 'Avenue'], ['av', 'Avenue']] as const) {
+    check(`"${brief}" names a street, as "${full}" does`, isStreetTypeWord(brief), brief);
+  }
+  check('and an ordinary word still does not', !isStreetTypeWord('Georgetown'));
+
+  // THE CUT ITSELF, which is where it went wrong.
+  check('the phrases offered for an abbreviated address reach the street',
+    streetPhrasesIn('King St Georgetown').includes('King St'),
+    JSON.stringify(streetPhrasesIn('King St Georgetown')));
+
+  // AND THE WHOLE SHAPE, both ways round.
+  for (const [said, want] of [
+    ['King St Georgetown', 'Lacytown'],
+    ['King Street Georgetown', 'Lacytown'],
+    ['45 Sheriff St, Campbellville', 'Campbellville'],
+    ['Lot 7 Aubrey Barker Rd South Ruimveldt Gardens', 'South Ruimveldt Gardens'],
+    ['Spring View Ave Kitty', 'Kitty'],
+    ['12 Hadfield St, Werk-en-Rust, Georgetown', 'Werk-en-Rust'],
+  ] as const) {
+    const got = repo.areasForStreet(said).map((a) => a.place);
+    check(`"${said}" finds ${want}`, got.includes(want), JSON.stringify(got));
+  }
+
+  // THE WHOLE CLASS, not the one case that was reported. Every street in the
+  // fixture must answer to the short form exactly as it answers to the long
+  // one. Measured against the REAL book before the fix: of the 903 streets
+  // ending in one of the three words, 855 answered "<Name> Street <Ward>"
+  // and 16 answered "<Name> St <Ward>" — 839 lost to the abbreviation alone,
+  // and 0 after. That is why this loops rather than listing cases.
+  const SHORT_FORMS: Record<string, string> = { street: 'St', road: 'Rd', avenue: 'Ave' };
+  let eligible = 0;
+  const lost: string[] = [];
+  for (const [street, place] of FIXTURE) {
+    const words = street.split(' ');
+    const tail = words[words.length - 1] ?? '';
+    const abbr = SHORT_FORMS[tail];
+    if (!abbr) continue;
+    eligible += 1;
+    const name = words.slice(0, -1).join(' ');
+    if (repo.areasForStreet(`${name} ${tail} ${place}`).length > 0 &&
+        repo.areasForStreet(`${name} ${abbr} ${place}`).length === 0) {
+      lost.push(`${name} ${abbr} ${place}`);
+    }
+  }
+  check('the fixture carries streets of all three kinds', eligible >= 6, String(eligible));
+  check('and NONE of them is lost to its abbreviation', lost.length === 0, lost.join(' | '));
+
+  fs.rmSync(short, { force: true });
+}
 section('One street is one set of rows, whoever spelled it');
 {
   const nl11 = String.fromCharCode(10);

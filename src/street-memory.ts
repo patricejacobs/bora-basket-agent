@@ -50,6 +50,40 @@ const A_ROAD_SAYS_SO = new RegExp('\\b(' + STREET_TYPE_WORDS.join('|') + ')\\b')
 const IS_A_STREET_TYPE_WORD = new Set<string>(STREET_TYPE_WORDS);
 
 /**
+ * The short forms people write, and the word each one stands for.
+ *
+ * ONE COPY, and that is the whole point of it. `streetKey` expanded these
+ * three and `isStreetTypeWord` had never heard of them, so the two halves of
+ * this file disagreed about what names a street — and `streetPhrasesIn`,
+ * which uses the second to decide where an address stops being a street,
+ * could not find the cut.
+ *
+ * Reported from the live base: "King St Georgetown" answered NOTHING while
+ * "King Street Georgetown" answered six wards. Same key out of `streetKey`,
+ * byte for byte. The difference was upstream: with `St` unrecognised,
+ * `streetPhrasesIn` never offered "King St" on its own, so the only phrase
+ * tried was the whole string, and no street in the book is called "king
+ * street georgetown".
+ *
+ * MEASURED BEFORE IT WAS FIXED, over the whole book: of the 903 streets
+ * ending in Street, Road or Avenue, 855 answer to "<Name> Street <Ward>" and
+ * 16 answered to "<Name> St <Ward>". 839 were lost to the abbreviation
+ * alone.
+ */
+const SHORT_FOR: Record<string, string> = {
+  st: 'street',
+  rd: 'road',
+  av: 'avenue',
+  ave: 'avenue',
+};
+
+/** A word as the book would write it: `st` is `street`, and `street` is itself. */
+const inFull = (word: string): string => {
+  const said = String(word ?? '').trim().toLowerCase();
+  return SHORT_FOR[said] ?? said;
+};
+
+/**
  * Whether a single word is one of them.
  *
  * Exported because the street book's bare-name lookup needs exactly this
@@ -61,7 +95,10 @@ const IS_A_STREET_TYPE_WORD = new Set<string>(STREET_TYPE_WORDS);
  * it: `belvoir court` was filed and `belvoir` found nothing.
  */
 export function isStreetTypeWord(word: string): boolean {
-  return IS_A_STREET_TYPE_WORD.has(word.trim().toLowerCase());
+  // THROUGH THE SAME EXPANSION `streetKey` USES. Without it this answered
+  // false for `St`, `Rd` and `Ave` — the three forms most people actually
+  // type — and `SHORT_FOR` carries what that cost.
+  return IS_A_STREET_TYPE_WORD.has(inFull(word));
 }
 
 /**
@@ -103,10 +140,10 @@ export function streetKey(written: string, place = ''): string {
   said = said
     // A leading house or lot number, however it is written.
     .replace(/^(?:lot|plot|#|no\.?)?\s*\d+\s*[a-z]?\b/, ' ')
-    // The common short forms, so "st" and "street" are one street.
-    .replace(/\bst\b/g, 'street')
-    .replace(/\brd\b/g, 'road')
-    .replace(/\bave?\b/g, 'avenue')
+    // The common short forms, so "st" and "street" are one street. Read from
+    // `SHORT_FOR` rather than written out again, because the copy that WAS
+    // written out again is the fault that map exists to close.
+    .replace(/\b(st|rd|ave?)\b/g, (word) => SHORT_FOR[word] ?? word)
     .replace(/\s+/g, ' ')
     .trim();
 

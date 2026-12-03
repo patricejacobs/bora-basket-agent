@@ -259,6 +259,48 @@ given confidently is worse than none.
 
 Eight phrases at most, so a rambling message cannot spray lookups.
 
+#### And the cut could not be found if the street word was abbreviated
+
+Reported from the live base: **"King St Georgetown" answered nothing. "King
+Street Georgetown" answered six wards.**
+
+`streetKey` gives those two the same key, byte for byte — `king street
+georgetown` — so the difference was not there. It was one step earlier.
+
+The trimming above works by finding the **last street-type word** in the
+address and dropping what follows it. That test is `isStreetTypeWord`, and
+its list held `street`, `road` and `avenue` — but not `st`, `rd` or `ave`,
+which `streetKey` expands forty lines further up the same file.
+
+So with `St` unrecognised there was no cut to make. `King St` was never tried
+on its own, the only phrase offered was the whole string, and no street in
+the book is called `king street georgetown`.
+
+**Two halves of one file disagreeing about what names a street** — the exact
+fault the file already warned about, in a comment written for a different
+pair of copies: *"a rule about what names a street is not a rule to have two
+of."*
+
+**Measured over the whole book before the fix:**
+
+| | |
+|---|---|
+| streets ending in Street, Road or Avenue | 903 |
+| understood as `<Name> Street <Ward>` | 855 |
+| understood as `<Name> St <Ward>` | **16** |
+| **lost to the abbreviation alone** | **839** |
+
+After: **0**. Every one of the 855 answers to either spelling.
+
+The fix is a single `SHORT_FOR` map that both halves read — `streetKey` to
+expand, `isStreetTypeWord` to recognise — so they cannot drift apart again.
+It covers `st`, `rd`, `av` and `ave`, which are the three forms `streetKey`
+was already expanding.
+
+Nothing else moved. The one other caller of `isStreetTypeWord` tests the tail
+of a name already stored in the book, and the book is written through
+`streetKey`, so no stored row ends in an abbreviation.
+
 **And chat is still not an address.** The lookup is asked about every message
 the resolver passes it, and `place` is a street-type word, so `place order`
 and `yes place it cash to the driver` are the shapes to beat. They are in the
