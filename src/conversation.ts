@@ -1015,6 +1015,19 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const picked = answered ?? namesOneService(text);
 
     if (!picked) {
+      // COUNTED BEFORE IT IS ANSWERED, because the answer is the thing in
+      // question. The menu that goes back is byte-identical to the one that
+      // went before, with nothing said about what arrived — "9" and a bare
+      // thumbs-up both get the same screen twice — and whether that is worth
+      // changing is a question about traffic that nobody could answer.
+      //
+      // So it is recorded rather than guessed at. Words only: a photo or a
+      // pin has nothing to read back, and those already get a line of their
+      // own below. A button id is recorded, unlike a tap anywhere else in
+      // this file, because an id arriving HERE means nothing downstream read
+      // it — which is a fault worth seeing rather than one worth hiding.
+      if (text && !msg.image && !msg.location) repo.logMenuMiss(msg.phone, text);
+
       // Includes the case where their very first message is a photo, a voice
       // note or a pin. Those are not a service choice, and guessing one from a
       // picture would start the wrong job.

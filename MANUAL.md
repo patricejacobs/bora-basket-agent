@@ -3702,6 +3702,89 @@ under **MacKenzie**, Linden's town centre, which is the name the question
 offers.
 
 
+### What the opening screen was sent back to is counted, not guessed at
+
+A customer who sends something that neither answers the service menu with a
+number nor names a service in passing gets **the menu again, word for word**,
+with nothing said about what arrived:
+
+```
+◂ 1. Taxi … 5. Other
+   Just reply with the number.
+Customer ▸ 9
+◂ 1. Taxi … 5. Other          ← identical, nothing said about the 9
+```
+
+A photo, a voice note or a pin does get an extra line — *"Pick a number first
+and then send that again"* — but text that names no service gets nothing.
+
+Two fixes were proposed for this off **nothing but reasoning**: say what was
+not understood, or carry the message forward into the service once one is
+picked. Neither could be justified, because nobody knew whether this happens
+four times a month or four hundred — and the first is arguably wrong anyway,
+since for `how much to Linden` the shop understood perfectly and simply
+insists on a service first, so an apology would be a lie.
+
+So it is **recorded first and argued about afterwards**. Nothing about the
+screen has changed.
+
+#### How to read it
+
+| Where | What it says |
+| --- | --- |
+| `/health` | `menuResent30d` and `menuResentPeople30d` |
+| Staff WhatsApp | `ignored`, or `stuck`, or `menu misses` — optionally with a day count, as `ignored 7` |
+
+```
+*Got the menu instead of an answer* — the last 30 days
+
+• *how much to linden* — 6 people, 9 times
+• *9* — 4 people
+• *👍* — 2 people
+
+17 message(s) from 9 person(s) in total.
+Ranked by how many different people sent it.
+```
+
+Ranked by **distinct people**, like the unmet-demand report and for the same
+reason: one person sending the same thing six times is one person going round
+in a circle, six people sending it once each is a question the opening screen
+is failing to answer. And the phrases decide which fix is right — if they read
+`how much to linden` the message should be carried forward; if they read `9`
+and `ok` the screen should say what it wants.
+
+#### Where it differs from the unmet-demand counter
+
+It is built on `search_misses`, which records a product search that found
+nothing, but one rule is deliberately inverted. `logSearchMiss` **ignores
+anything under two characters**, because a stray `?` is not demand. Here a
+stray `?` is exactly the reading wanted — it is somebody who does not know
+what to type — so there is **no floor at all**. A one-character message and a
+bare emoji are both kept.
+
+The grouping is gentler too. The product normaliser strips everything that is
+not a letter or a digit, which would turn a thumbs-up into an empty string.
+This one only lowercases, collapses runs of space and drops trailing
+punctuation, so `Hello!` and `hello` are one line while `9` stays `9` and the
+emoji stays itself. The ceiling remains: a pasted paragraph is refused,
+because it would make the report unreadable.
+
+#### What writes to it
+
+One place, deliberately. There are three menu re-sends in the handler and only
+one of them is a discard — the other two are the customer **asking** for the
+menu by typing `reset` or `menu`, and counting those would read a working
+feature as a fault. Words only: a photo or a pin has nothing to read back.
+
+A button id **is** recorded, unlike a tap anywhere else in the handler,
+because an id arriving at the discard branch means nothing downstream read it.
+That is a fault worth seeing rather than one worth hiding.
+
+A reset clears it, for the reason everything in that list goes: a measurement
+of how customers got stuck, taken against customers who are about to not
+exist, is not a measurement worth keeping.
+
+
 ### Adding a name is not only adding a name
 
 The matcher forgives a letter per seven and prefers a **longer** name, so 181

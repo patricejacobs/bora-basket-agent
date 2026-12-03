@@ -22258,6 +22258,111 @@ section('A name fifteen buildings share is a question, not a refusal');
     (asksTheFamily.match(/placesOfTheFamily/g) ?? []).length >= 3, 'conversation.ts');
 }
 
+section('What the opening screen was sent back to is counted, not guessed at');
+{
+  // TWO FIXES WERE PROPOSED FOR THE OPENING SCREEN OFF NOTHING BUT
+  // REASONING. A customer who sends something that neither answers the menu
+  // with a number nor names a service gets the menu again, byte for byte,
+  // with nothing said about what arrived:
+  //
+  //     "9"   ->  1. Taxi ... 5. Other. Just reply with the number.
+  //     thumbs up  ->  the same screen, again
+  //
+  // Whether that is worth changing is a question about traffic and nobody
+  // could answer it. So it is recorded first and argued about afterwards,
+  // the way `search_misses` already records a product nobody could find.
+  const who = '5920009911';
+  const other = '5920009912';
+  const before = repo.menuMissCount(30);
+
+  repo.logMenuMiss(who, '9');
+  check('a number outside the menu is recorded', repo.menuMissCount(30) === before + 1,
+    String(repo.menuMissCount(30)));
+
+  // THE CASES A PRODUCT SEARCH WOULD HAVE THROWN AWAY, which is the whole
+  // reason this does not reuse `logSearchMiss`. That one ignores anything
+  // under two characters, because a stray "?" is not demand - and here a
+  // stray "?" is precisely the reading wanted, since it is somebody who does
+  // not know what to type.
+  repo.logMenuMiss(who, '?');
+  repo.logMenuMiss(who, '\u{1F44D}');
+  check('a one-character message is kept, unlike a search miss',
+    repo.menuMissCount(30) === before + 3, String(repo.menuMissCount(30)));
+  check('and so is a bare emoji, which the product normaliser empties',
+    repo.topMenuMisses(30, 50).some((m) => m.tidied === '\u{1F44D}'),
+    repo.topMenuMisses(30, 50).map((m) => m.tidied).join(' | '));
+
+  // Grouped gently: the punctuation goes, the words and the case do not.
+  repo.logMenuMiss(who, 'Hello!');
+  repo.logMenuMiss(other, 'hello');
+  const hello = repo.topMenuMisses(30, 50).find((m) => m.tidied === 'hello');
+  check('"Hello!" and "hello" are one line', hello?.times === 2, JSON.stringify(hello));
+  check('and it counts two different people, which is the number that matters',
+    hello?.people === 2, JSON.stringify(hello));
+  check('the raw words are kept for reading back', (hello?.example ?? '') !== '',
+    String(hello?.example));
+
+  // Ranked by people, for the same reason the demand report is: one person
+  // going round in a circle is not six people stuck on the same screen.
+  repo.logMenuMiss(who, 'round and round');
+  repo.logMenuMiss(who, 'round and round');
+  repo.logMenuMiss(who, 'round and round');
+  const ranked = repo.topMenuMisses(30, 50);
+  const atHello = ranked.findIndex((m) => m.tidied === 'hello');
+  const atLoop = ranked.findIndex((m) => m.tidied === 'round and round');
+  check('two people outrank one person saying it three times',
+    atHello >= 0 && atLoop >= 0 && atHello < atLoop, `hello@${atHello} loop@${atLoop}`);
+  check('people are counted apart from times',
+    ranked[atLoop]?.times === 3 && ranked[atLoop]?.people === 1, JSON.stringify(ranked[atLoop]));
+
+  // A ceiling, because a pasted paragraph makes the report unreadable - and
+  // no floor, which is the opposite of the product rule.
+  const wall = repo.menuMissCount(30);
+  repo.logMenuMiss(who, 'x'.repeat(400));
+  check('a pasted wall of text is refused', repo.menuMissCount(30) === wall, String(repo.menuMissCount(30)));
+  repo.logMenuMiss(who, '   ');
+  check('and so is whitespace, which is not a message', repo.menuMissCount(30) === wall);
+
+  // THE COUNTER IS WIRED TO THE ONE PLACE THAT DISCARDS A MESSAGE. There are
+  // three `serviceMenuReply` sends in the handler and only one of them is a
+  // discard: the other two are a customer ASKING for the menu, by typing
+  // "reset" or "menu", and counting those would read a working feature as a
+  // fault.
+  const handler = fs.readFileSync('./src/conversation.ts', 'utf8');
+  check('exactly one place records it', (handler.match(/logMenuMiss/g) ?? []).length === 1, 'conversation.ts');
+  check('and it records words only, never a photo or a pin',
+    /if \(text && !msg\.image && !msg\.location\) repo\.logMenuMiss/.test(handler), 'conversation.ts');
+
+  // The report a staff member actually reads, and the two numbers a decision
+  // off it needs.
+  const { handleStaffMessage: staffSays } = await import('./staff.ts');
+  const report = (await staffSays('ignored'))[0]?.text ?? '';
+  for (const wanted of ['Got the menu instead of an answer', 'hello', 'different people']) {
+    check(`the report says "${wanted}"`, report.includes(wanted), report.slice(0, 300));
+  }
+  check('it says how many people, not only how many messages',
+    /person\(s\)|people/.test(report), report.slice(0, 300));
+  const byDays = (await staffSays('ignored 7'))[0]?.text ?? '';
+  check('a day count is read rather than taken for an order number',
+    byDays.includes('last 7 days'), byDays.slice(0, 200));
+  check('"stuck" reaches the same report',
+    ((await staffSays('stuck'))[0]?.text ?? '').includes('Got the menu'), '');
+  check('and it is in the help, or nobody will ever run it',
+    ((await staffSays('help'))[0]?.text ?? '').includes('ignored'), '');
+
+  // A wipe takes it, for the reason every reading in that list goes: a
+  // measurement of how customers got stuck, against customers who are about
+  // to not exist, is not a measurement worth keeping.
+  const wipeList = fs.readFileSync('./src/reset.ts', 'utf8');
+  check('a reset clears it', /'menu_misses'/.test(wipeList), 'reset.ts');
+
+  // And `/health` carries it, which is where it will actually be read.
+  const healthSrc = fs.readFileSync('./src/server.ts', 'utf8');
+  check('health reports the count', /menuResent30d: menuMissCount\(30\)/.test(healthSrc), 'server.ts');
+  check('and how many people, not just how many messages',
+    /menuResentPeople30d: menuMissPeople\(30\)/.test(healthSrc), 'server.ts');
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to

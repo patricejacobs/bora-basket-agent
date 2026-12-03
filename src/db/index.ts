@@ -139,6 +139,32 @@ CREATE TABLE IF NOT EXISTS search_misses (
 CREATE INDEX IF NOT EXISTS idx_search_misses_norm ON search_misses(normalized);
 CREATE INDEX IF NOT EXISTS idx_search_misses_at   ON search_misses(created_at);
 
+-- A MESSAGE THE SHOP GAVE THE MENU TO INSTEAD OF AN ANSWER.
+--
+-- The service menu is re-sent to anything that neither answers it with a
+-- number nor names a service in passing, and the reply is byte-identical to
+-- the one before it: nothing is said about what arrived. To somebody unsure
+-- of themselves that reads as a shop that has stopped listening.
+--
+-- Whether that matters is a question about traffic, not about code, and
+-- nobody could answer it — so this counts it before anything is changed on
+-- the strength of a guess. Built like search_misses, which is the same kind
+-- of thing: the one reading a shop cannot take off its own records.
+--
+-- "said" is kept raw for reading back in the customer's own words, "tidied"
+-- groups them, and it groups MUCH more gently than a product search does: "9"
+-- and a bare thumbs-up are the cases that prompted this, and a normaliser
+-- that strips to letters would throw both of them away.
+CREATE TABLE IF NOT EXISTS menu_misses (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone      TEXT NOT NULL,
+  said       TEXT NOT NULL,
+  tidied     TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_menu_misses_tidied ON menu_misses(tidied);
+CREATE INDEX IF NOT EXISTS idx_menu_misses_at     ON menu_misses(created_at);
+
 -- A parcel being put together, before it becomes an order.
 --
 -- Two pins are needed and they arrive in separate messages, so they are parked

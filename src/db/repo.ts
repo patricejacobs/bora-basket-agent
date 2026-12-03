@@ -2365,6 +2365,118 @@ export function searchMissCount(days = 30): number {
   return row?.n ?? 0;
 }
 
+/* -------------------------------------------------- the menu came back */
+
+/**
+ * How a discarded message is grouped, and deliberately gently.
+ *
+ * `normalizeQuery` above strips everything that is not a letter or a digit,
+ * which is right for a product and wrong here: the two messages that prompted
+ * this counter were "9" and a bare thumbs-up, and that normaliser turns the
+ * second into an empty string. So this only lowercases, collapses runs of
+ * space and drops trailing punctuation — "Hello!" and "hello" are one line,
+ * "9" stays "9", and the emoji stays itself.
+ */
+export function tidySaid(said: string): string {
+  return String(said ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?,;:]+$/, '')
+    .trim();
+}
+
+/**
+ * Records a message that got the service menu back instead of an answer.
+ *
+ * NO FLOOR ON THE LENGTH, which is the one way this differs from
+ * `logSearchMiss`. That function ignores anything under two characters
+ * because a stray "?" is not demand — here a stray "?" is exactly the
+ * reading wanted, since it is somebody who does not know what to type. A
+ * ceiling stays, because a pasted paragraph would make the report
+ * unreadable, and the raw text is capped the same way the search misses are.
+ */
+export function logMenuMiss(phone: string, said: string): void {
+  const raw = String(said ?? '').trim();
+  if (raw === '') return;
+  const tidied = tidySaid(raw);
+  if (tidied.length > 60) return;
+
+  db.prepare(
+    `INSERT INTO menu_misses (phone, said, tidied, created_at) VALUES (?, ?, ?, ?)`,
+  ).run(phone, raw.slice(0, 200), tidied, nowIso());
+}
+
+export type MenuMiss = {
+  tidied: string;
+  /** The most recent raw phrasing, for reading it back as it was sent. */
+  example: string;
+  /** How many times it arrived. */
+  times: number;
+  /** How many different people sent it. */
+  people: number;
+  lastSaidAt: string;
+};
+
+/**
+ * What the menu was sent back to, most-common first.
+ *
+ * Ranked by distinct people for the same reason the demand report is: one
+ * person sending the same thing six times is one person going round in a
+ * circle, and six people sending it once each is a question the opening
+ * screen is failing to answer.
+ */
+export function topMenuMisses(days = 30, limit = 20): MenuMiss[] {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const rows = db
+    .prepare(
+      `SELECT tidied,
+              COUNT(*)              AS times,
+              COUNT(DISTINCT phone) AS people,
+              MAX(created_at)       AS last_said_at,
+              (SELECT said FROM menu_misses inner_m
+                WHERE inner_m.tidied = m.tidied
+                ORDER BY inner_m.id DESC LIMIT 1) AS example
+         FROM menu_misses m
+        WHERE created_at >= ?
+        GROUP BY tidied
+        ORDER BY people DESC, times DESC, last_said_at DESC
+        LIMIT ?`,
+    )
+    .all(since, limit) as unknown as {
+    tidied: string;
+    times: number;
+    people: number;
+    last_said_at: string;
+    example: string;
+  }[];
+
+  return rows.map((r) => ({
+    tidied: r.tidied,
+    example: r.example ?? r.tidied,
+    times: r.times,
+    people: r.people,
+    lastSaidAt: r.last_said_at,
+  }));
+}
+
+export function menuMissCount(days = 30): number {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const row = db
+    .prepare(`SELECT COUNT(*) AS n FROM menu_misses WHERE created_at >= ?`)
+    .get(since) as { n: number } | undefined;
+  return row?.n ?? 0;
+}
+
+/** How many different people have been sent round the loop. For `/health`. */
+export function menuMissPeople(days = 30): number {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const row = db
+    .prepare(`SELECT COUNT(DISTINCT phone) AS n FROM menu_misses WHERE created_at >= ?`)
+    .get(since) as { n: number } | undefined;
+  return row?.n ?? 0;
+}
+
 /* ------------------------------------------------------------ order status */
 
 /** The lifecycle a staff member can move an order through. */

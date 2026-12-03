@@ -554,6 +554,7 @@ const HELP = [
   '`7` — show one order',
   '',
   '`wanted` — what customers asked for and we did not have',
+  '`ignored` — what the opening menu was sent back to, when a customer got it twice',
   '`streets` — streets customers asked about that we cannot place',
   '`returns` — cars coming free out of town, and when',
   '`street Garnet Street = Kitty` — tell the base where a street is',
@@ -606,6 +607,51 @@ function demandReport(days: number): string {
     '',
     `${repo.searchMissCount(days)} empty search(es) in total.`,
     'Ranked by how many different people asked.',
+  ].join('\n');
+}
+
+/**
+ * What the opening screen was sent back to.
+ *
+ * The companion to `demandReport`, and the same kind of reading: the thing
+ * the shop cannot see from its own records, because every one of these is a
+ * conversation that produced no order to look at. A customer who sends
+ * something the menu cannot act on gets the menu again, word for word, and
+ * the only trace is this.
+ *
+ * Here to settle an argument rather than to decorate the help. Two fixes
+ * were proposed for the opening screen off nothing but reasoning — say what
+ * was not understood, or carry the message forward into the service — and
+ * neither could be justified without knowing whether this happens four times
+ * a month or four hundred. The phrases themselves say which one is right: if
+ * they read "how much to linden" the message should be carried forward, and
+ * if they read "9" and "ok" the screen should say what it wants.
+ */
+function stuckReport(days: number): string {
+  const stuck = repo.topMenuMisses(days, 15);
+  const window = days === 1 ? 'today' : `the last ${days} days`;
+
+  if (stuck.length === 0) {
+    return (
+      `Nobody got the menu twice in ${window}. Everything that arrived either ` +
+      `answered it or named a service.`
+    );
+  }
+
+  const lines = stuck.map((m) => {
+    const who = m.people === 1 ? '1 person' : `${m.people} people`;
+    const repeats = m.times > m.people ? `, ${m.times} times` : '';
+    return `• *${m.example}* — ${who}${repeats}`;
+  });
+
+  return [
+    `*Got the menu instead of an answer* — ${window}`,
+    '',
+    ...lines,
+    '',
+    `${repo.menuMissCount(days)} message(s) from ${repo.menuMissPeople(days)} ` +
+      `person(s) in total.`,
+    'Ranked by how many different people sent it.',
   ].join('\n');
 }
 
@@ -1054,6 +1100,14 @@ ${ONBOARDING_HELP}`);
   if (demand) {
     const days = Math.min(Math.max(Number(demand[1] ?? 30), 1), 365);
     return reply(demandReport(days));
+  }
+
+  // Above the order-number match for the same reason `wanted` is: the day
+  // count in "ignored 7" must not be read as order 7.
+  const stuck = trimmed.match(/^(?:ignored|stuck|menu\s*misses)(?:\s+(\d{1,3}))?$/i);
+  if (stuck) {
+    const days = Math.min(Math.max(Number(stuck[1] ?? 30), 1), 365);
+    return reply(stuckReport(days));
   }
 
   const orderRef = trimmed.match(/(?:ord[-\s]?)?0*(\d{1,6})/i);

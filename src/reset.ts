@@ -68,6 +68,10 @@ const WIPED = [
   // What was asked for and not stocked. Demand measured against a catalogue
   // that is about to be the only thing left is not a reading worth keeping.
   'search_misses',
+  // And what the opening screen was sent back to. The same reasoning: a
+  // reading of how customers got stuck, measured against customers who are
+  // about to not exist, is not a reading worth keeping.
+  'menu_misses',
 ] as const;
 
 export type ResetOutcome =
