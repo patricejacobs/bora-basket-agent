@@ -23086,6 +23086,99 @@ section('What the base tells the model, the base writes down');
   }
 }
 
+section('A landmark says what kind of thing it is');
+{
+  // A FIFTH OF THE BOOK HAD NO KIND. The mapped landmarks arrive tagged
+  // because an Overpass tag is what selected them; the 299 added by hand
+  // arrived with the string `by-hand` in the column, which says where the
+  // row came from and nothing about what it is.
+  //
+  // WHAT THESE CHECKS ARE FOR, and it is not the tagging itself. Nothing
+  // reads the kind column yet, so a wrong tag breaks no behaviour today.
+  // What would go wrong silently is the WIRING: `byHandKinds` reads a file
+  // by name, and if that file is renamed, moved or emptied, the importer
+  // falls back to `by-hand` for every row and the next `npm run streets`
+  // quietly throws the whole lot away. Nothing in the suite would have
+  // noticed. These checks are the thing that notices.
+  // READ SO THAT A MISSING FILE IS A FAILURE AND NOT A CRASH. The whole
+  // point of this section is the file going away, and a suite that throws on
+  // the way to saying so reports it as a broken test rather than as the
+  // broken wiring it is.
+  let kindsFile = '';
+  try {
+    kindsFile = fs.readFileSync('./data/landmark-kinds.csv', 'utf8');
+  } catch {
+    kindsFile = '';
+  }
+  check('the kinds file is there to be read', kindsFile !== '', 'data/landmark-kinds.csv');
+  const rows = kindsFile
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#') && !l.startsWith('landmark,'))
+    .map((l) => l.split(','));
+  check('the kinds file holds a row for each hand-added landmark',
+    rows.length === 299, String(rows.length));
+
+  // EVERY VALUE IS AN OSM TAG, because the column already holds those for
+  // the 956 imported rows and a column with two vocabularies in it is worse
+  // than one with none. `by-hand` is the one permitted exception: it is what
+  // a row with no kind yet still says.
+  const odd = rows.filter(([, v]) => v !== 'by-hand' && !/^[a-z_]+=[a-z_]+$/.test(v ?? ''));
+  check('every kind is an OSM key=value, or by-hand',
+    odd.length === 0, odd.slice(0, 3).map((r) => r.join(',')).join(' | '));
+
+  // THE GENERATED BOOK CARRIES THEM. This is the check that fails if the
+  // wiring breaks: 299 by-hand rows before, 19 after.
+  const book = fs.readFileSync('./data/landmarks.csv', 'utf8').split(/\r?\n/).slice(1)
+    .map((l) => l.split(',')).filter((c) => c.length >= 3 && c[0]!.trim() !== '');
+  const stillBare = book.filter((c) => c[1] === 'by-hand');
+  check('the generated book carries the kinds through',
+    stillBare.length === 19, `${stillBare.length} rows still have no kind`);
+  check('and no landmark has an empty kind',
+    book.every((c) => (c[1] ?? '').trim() !== ''), '');
+
+  // THE TRAPS, each one a rule that read a name wrong on the first pass and
+  // is named here so it cannot come back. A keyword rule is only as good as
+  // the order it runs in, and three of these were caught by reading the
+  // output rather than by any check.
+  const kindOf = (name: string): string =>
+    book.find((c) => c[0] === name)?.[1] ?? '(missing)';
+  check('a hotel AT the airport is not an aerodrome',
+    kindOf('courtyard by marriott cheddi jagan international airport guyana') === 'tourism=hotel',
+    kindOf('courtyard by marriott cheddi jagan international airport guyana'));
+  check('a bank-sponsored sports club is not a bank',
+    kindOf('republic bank sports club') === 'leisure=sports_centre',
+    kindOf('republic bank sports club'));
+  check('a beauty bar is not a bar',
+    kindOf('thebeautybar est gy') === 'shop=beauty', kindOf('thebeautybar est gy'));
+  check('the ATM is not a branch',
+    kindOf('republic bank atm east la penitence') === 'amenity=atm',
+    kindOf('republic bank atm east la penitence'));
+  check('a Republic Bank branch still is one',
+    kindOf('republic bank diamond') === 'amenity=bank', kindOf('republic bank diamond'));
+
+  // AND THE NINE NUMBERED VILLAGES, which are not landmarks at all.
+  //
+  // `No. 16 or Belladrum` is how the map spells a numbered Berbice village,
+  // and `landmarkKey` strips the leading number and leaves the connective:
+  // the book holds `or belladrum`. That is a defect in the key-maker and not
+  // in this file — `no 16` reaches nothing at all, so the village cannot be
+  // asked for by the name everybody uses. Tagged as what they are, so that
+  // whoever fixes the key can find all nine at once.
+  const numbered = book.filter((c) => c[1] === 'place=village');
+  check('the nine numbered villages are tagged as villages',
+    numbered.length === 9, String(numbered.length));
+  check('and they are the `or X` rows',
+    numbered.every((c) => c[0]!.startsWith('or ')),
+    numbered.map((c) => c[0]).join(', '));
+
+  // NOTHING WAS INVENTED. 19 names say nothing about what they are - Juju,
+  // Amici, Germans, Boost - and a guess at one of those is the Pearl fault
+  // in another book: a real place given a label nobody checked.
+  check('a name that says nothing keeps no kind',
+    kindOf('juju') === 'by-hand' && kindOf('amici') === 'by-hand', '');
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to

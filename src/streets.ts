@@ -41,6 +41,43 @@ import { parseCsv } from './catalog/import-csv.ts';
 const OUT = path.resolve('./data/streets.csv');
 const CIVIC_OUT = path.resolve('./data/landmarks.csv');
 const CIVIC_BY_HAND = path.resolve('./data/landmarks-by-hand.csv');
+const CIVIC_KINDS = path.resolve('./data/landmark-kinds.csv');
+
+/**
+ * What KIND of thing each hand-added landmark is.
+ *
+ * The mapped landmarks arrive tagged, because an Overpass tag is what
+ * selected them: `amenity=school`, `amenity=hospital`, and 25 more. The
+ * hand-added ones arrived with nothing, and this importer wrote the string
+ * `by-hand` into the kind column for every one of them — which is honest
+ * about WHERE the row came from and silent about WHAT it is.
+ *
+ * Counted: 299 of 1,255 landmarks, a fifth of the book, carried no kind.
+ *
+ * IN ITS OWN FILE rather than a sixth column on landmarks-by-hand.csv. That
+ * file is hand-kept and its `source` column holds paragraphs — the reasoning
+ * for a coordinate somebody corrected, the date and whose word it was — some
+ * of them spanning several lines inside their quotes. Adding a column means
+ * rewriting all of it through a CSV writer, and the one thing worth keeping
+ * there is exactly what a rewrite flattens. A kind is also a different fact
+ * from a position, and the two are maintained by different evidence.
+ *
+ * Keyed by the landmark as the BOOK stores it, not as the CSV spells it, so
+ * the lookup is an exact string match on what `landmarkKey` already made.
+ */
+function byHandKinds(): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!fs.existsSync(CIVIC_KINDS)) return out;
+  for (const line of fs.readFileSync(CIVIC_KINDS, 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
+    const cells = parseCsv(row)[0] ?? [];
+    const key = (cells[0] ?? '').trim();
+    const kind = (cells[1] ?? '').trim();
+    if (key && kind) out.set(key, kind);
+  }
+  return out;
+}
 
 /**
  * Landmarks the shop knows and the map does not hold.
@@ -761,6 +798,7 @@ console.log(`  ${streetsWithTwo.size} street name(s) occur in more than one plac
 // The hand-written ones, placed by the same rule as the rest when their
 // village is left blank: the nearest priced marker within its own reach.
 const byHandLandmarks = civicByHand();
+const knownKinds = byHandKinds();
 for (const extra of byHandLandmarks) {
   const key = landmarkKey(extra.name);
   if (!key) {
@@ -801,9 +839,11 @@ for (const extra of byHandLandmarks) {
       `  landmarks-by-hand: ${extra.name} -> ${best.place} (${best.km.toFixed(2)} km)`,
     );
   }
+  // `by-hand` is still the answer where no kind has been written down, so a
+  // row added tomorrow is not silently mis-tagged as something it is not.
   civicFound.set(`${key}|${place}`, {
     name: key,
-    kind: 'by-hand',
+    kind: knownKinds.get(key) ?? 'by-hand',
     place,
     km: 0,
     at: extra.at,

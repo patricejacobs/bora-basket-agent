@@ -2769,6 +2769,102 @@ village on the message: the quote names both ends, and the booking card names
 where the chauffeur is being sent. A passenger who sees *West Canje* when they
 meant Georgetown can say so before anybody drives anywhere.
 
+### A landmark says what kind of thing it is
+
+The landmark book has always had a `kind` column, because a kind is what
+selected the row: Overpass was asked for `amenity=school`, `amenity=hospital`,
+`amenity=place_of_worship` and twenty-four others, and the tag came along with
+the name. The rows added in `landmarks-by-hand.csv` arrived differently —
+somebody typed a name and a coordinate — and the importer wrote the literal
+string `by-hand` into the column for every one of them.
+
+That is honest about **where the row came from** and silent about **what it
+is**. Counted: **299 of the 1,255 landmarks, a fifth of the book, had no kind
+at all.**
+
+`data/landmark-kinds.csv` gives **280 of them one**, in the same OpenStreetMap
+vocabulary the imported rows already use, so the column holds one kind of
+thing throughout:
+
+| | |
+|---|---|
+| 18 · 14 · 4 | restaurants · takeaways · cafés |
+| 16 · 9 · 4 · 4 | schools · colleges · universities · kindergartens |
+| 13 · 1 | bank branches · one ATM |
+| 12 · 8 · 4 · 5 | government · companies · embassies · charities |
+| 11 · 11 | bars · places of worship |
+| 9 · 8 | hotels · inns and lodges |
+| 9 | numbered Berbice villages |
+| 7 · 6 · 1 · 1 | playing fields · sports clubs · a stadium · a gym |
+| 6 · 5 | malls · supermarkets |
+| 5 · 3 · 3 · 2 · 1 | hospitals · surgeries · pharmacies · clinics · a laboratory |
+
+**Nothing reads it yet**, and that is worth saying plainly rather than leaving
+to be discovered. The column is parsed into the landmark book and no code
+consults it. This is the data written down first, so that *"which hospital?"*
+can one day be asked from the book instead of from a list somebody retypes —
+`KIND_WORD` in `kind-words.ts` already knows that **hospital** and **bank**
+name kinds of thing, and cannot yet name the ones behind the words.
+
+#### Why a separate file and not a sixth column
+
+`landmarks-by-hand.csv` is hand-kept, and its `source` column holds
+paragraphs: the reasoning for a coordinate somebody corrected, the date, whose
+word it was, several of them running across lines inside their quotes. Adding
+a column means rewriting the whole file through a CSV writer, and the one
+thing worth keeping there is exactly what a rewrite flattens. A kind is also a
+different fact from a position, held on different evidence, and the two are
+better maintained apart.
+
+#### What the checks are actually for
+
+Not the tagging. Nothing reads the column, so a wrong tag breaks nothing
+today. What would break silently is the **wiring**: `byHandKinds` opens a file
+by name, and if that file is renamed, moved or emptied, the importer falls
+back to `by-hand` for every row and the next `npm run streets` throws all 280
+away without a word. The suite now fails if the generated book carries more
+than the **19** rows that are meant to have no kind.
+
+The rest of the checks name the traps, because a keyword rule is only as good
+as the order it runs in and three of these were caught by reading the output
+rather than by any test:
+
+| the name | read wrong as | is |
+|---|---|---|
+| Courtyard by Marriott **Cheddi Jagan International Airport** | an aerodrome | a hotel |
+| Republic Bank **Sports Club** | a bank | a sports club |
+| **Thebeautybar**.est gy | a bar | a beauty shop |
+| Republic Bank **ATM** East La Penitence | a branch | an ATM |
+
+#### Nineteen were left alone
+
+`Juju`, `Amici`, `Germans`, `Boost`, `Hole in the Wall`, `Fusion by Pegasus`
+and thirteen more say nothing about what they are. Some could be inferred —
+*Fusion by Pegasus* reads like the restaurant at the hotel of that name — but
+inferring a fact about a real place from a pattern in its name is the **Pearl**
+fault in a different book, and those are the rows to ask about rather than
+label. They keep `by-hand`, which is what a row with no kind yet still says.
+
+#### A defect this uncovered, and did not fix
+
+Nine of the 299 are not landmarks at all. `No. 16 or Belladrum` is how the map
+spells a numbered Berbice village, and `landmarkKey` strips the leading number
+and leaves the connective, so the book holds **`or belladrum`**:
+
+```
+landmarkKey("No. 16 or Belladrum") = "or belladrum"
+landmarkKey("No. 69 Friendship")   = "friendship"
+landmarkKey("No. 19 Village")      = "village"
+landmarkKey("No. 63 Beach")        = "beach"
+```
+
+The consequence is not the odd key. It is that **`no 16` reaches nothing** —
+nor does `no 63` — so a Berbice passenger cannot ask for their village by the
+name everyone uses. `no 69` answers only because *No. 69 Friendship* is a
+priced tariff place, so the tariff replies and the landmark book is never
+asked. All nine are tagged `place=village` so that whoever repairs the
+key-maker can find them in one go.
+
 ### The card that cannot be taken back
 
 Asked after the pickup fix: when a passenger changes the trip before a

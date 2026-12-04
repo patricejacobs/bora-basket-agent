@@ -1,0 +1,324 @@
+# The KIND of thing each hand-added landmark is.
+#
+# The map's own landmarks arrive from Overpass already tagged - 956 of them,
+# in 27 kinds - because that is what they were selected by. The ones added in
+# landmarks-by-hand.csv arrived with no kind at all: streets.ts wrote
+# 'by-hand' in the column for every one of them, which records WHERE the row
+# came from and says nothing about WHAT it is.
+#
+# Counted: 299 of the 1,255 landmarks had no kind. This file gives 280 of
+# them one and leaves 19 alone, because a name that does not say what it is
+# should not be guessed at - "Juju", "Amici", "Germans" and "Boost" are real
+# entries and no kind can be read off them. Those keep 'by-hand' and are the
+# rows to ask Patrice about.
+#
+# The key is the landmark as the book stores it - lowercase, punctuation
+# gone - so it matches what landmarkKey() produces. The value is an
+# OpenStreetMap tag, the same vocabulary the imported rows already use, so
+# the column holds ONE kind of thing throughout.
+#
+# NOTHING READS THIS YET. The kind column is parsed into the landmark book
+# and no code consults it. It is written down first so that the question
+# "which hospital?" can be asked later from data rather than from a list
+# somebody retypes - see KIND_WORD in kind-words.ts, which already knows
+# that 'hospital' names a kind and cannot yet name the 48 of them.
+landmark,kind
+aagman indian restaurant,amenity=restaurant
+aarna indian food,amenity=restaurant
+ac hotel georgetown guyana,tourism=hotel
+adult education association,amenity=college
+aiden by best western georgetown guyana,tourism=hotel
+alexander village nursery school,amenity=kindergarten
+amazonia mall,shop=mall
+amici,by-hand
+andrews supermarket,shop=supermarket
+anns grove primary school,amenity=school
+anns grove secondary school,amenity=school
+ansa motors guyana,shop=car
+apex education inc,amenity=college
+art williams and harry wendt aeronautical engineering school,amenity=college
+asian restaurant hilton restaurant,amenity=restaurant
+atlantic wireless network awn,shop=electronics
+backyard bar and grill,amenity=fast_food
+backyard cafe,amenity=cafe
+baker hughes lmp,office=company
+bar house,amenity=bar
+barama company limited,office=company
+beharry hall of residence,amenity=dormitory
+bettencourt diner,amenity=fast_food
+bharrat jagdeo demerara river bridge bjdrb,bridge=yes
+bistro caf and bar,amenity=cafe
+bloom caf,amenity=cafe
+blue sky shopping mall,shop=mall
+boathouse bar and pool,amenity=bar
+bobby james wholesale beverage depot,shop=alcohol
+bobbys hangout bar,amenity=bar
+boost,by-hand
+boulangerie oreilly,shop=bakery
+bowen casa,by-hand
+brandsville,by-hand
+bravos auto sale,shop=car
+brickdam,highway=primary
+bushy park beach resort essequibo guyana,tourism=resort
+buxton community centre ground,leisure=pitch
+byd guyana,shop=car
+cara lodge hotel,tourism=hotel
+caribbean cinemas,amenity=cinema
+caribbean inn inc,tourism=guest_house
+caribbean medical services,amenity=doctors
+casa de marco,by-hand
+casa de renta cubanos en guyana por la reunificaci n familiar,by-hand
+cellarz mart,shop=supermarket
+central auto sales trading,shop=car
+central immigration passport office,office=government
+chases academic foundation,amenity=college
+cheddi jagan international airport,aeroway=aerodrome
+cheddie jagan research centre,tourism=museum
+christ church anglican church,amenity=place_of_worship
+christ church secondary school,amenity=school
+christian congregation in guyana georgetown central,amenity=place_of_worship
+churchs texas chicken,amenity=fast_food
+clerical and commercial workers co op credit union limited,amenity=bank
+clonbrook assembly of god church,amenity=place_of_worship
+clonbrook nursery,amenity=kindergarten
+colgraine pool secretariat,leisure=sports_centre
+colonel ulric pilgrim officer cadet school,amenity=college
+cool square inn,tourism=guest_house
+cornbread hangout bar and fish shop,amenity=bar
+courtyard by marriott cheddi jagan international airport guyana,tourism=hotel
+cove and john police station,amenity=police
+debbies bar,amenity=bar
+demerara estates,landuse=residential
+demerara paradise nursing home medical rehab and assisted living providence guyana,amenity=social_facility
+dependent pension fund,office=financial
+diamond regional hospital,amenity=hospital
+diamond secondary school,amenity=school
+diner 24,amenity=fast_food
+dr balwant singhs hospital,amenity=hospital
+dr shivannie v persaud family health and wellness clinic,amenity=clinic
+duke lodge,tourism=guest_house
+e and m car wash,amenity=car_wash
+embassy of the republic of cuba,office=diplomatic
+embassy of the united states,office=diplomatic
+emerald apartments,building=apartments
+enet,shop=electronics
+environmental protection agency,office=government
+eve leary parade ground,leisure=pitch
+exxonmobil guyana ogle office,office=company
+faculty of education and humanities,amenity=university
+fantasy destinations,by-hand
+farm supplies ltd,shop=hardware
+fedex office guyana,office=courier
+fireside grill and chill,amenity=fast_food
+food for the poor,office=ngo
+four points by sheraton georgetown,tourism=hotel
+freshgo supermarket,shop=supermarket
+froggys grill,amenity=fast_food
+fusion by pegasus,by-hand
+gafoors mcdoom mega complex,shop=mall
+gafoors shopping complex,shop=mall
+george brown fish shop,shop=seafood
+georgetown medical centre,amenity=doctors
+georgetown public hospital corporation,amenity=hospital
+germans,by-hand
+giftland mall,shop=mall
+go invest,office=government
+golden grove communtiy centre ground,leisure=pitch
+golden pagoda restaurant,amenity=restaurant
+good hope estates,landuse=residential
+government technical institute,office=government
+gpl executive secretariat,office=government
+gra parking lot,amenity=parking
+grahams and sons lunch,amenity=restaurant
+grand coastal hotel,tourism=hotel
+green grain pool bar,amenity=bar
+guerrilla nanobrewery,craft=brewery
+guyana americas merchant bank inc,amenity=bank
+guyana marriott hotel georgetown,tourism=hotel
+guyana online academy of learning,amenity=college
+guyana police academy,amenity=school
+guyana police force,amenity=police
+guyana police force officers training centre,amenity=school
+guyana power and light inc,office=government
+guyana red cross society,office=ngo
+guyana shopping centre,shop=mall
+guyana times,office=newspaper
+guyana water incorporated friendship water treatment plant,office=government
+guyoil vss,amenity=fuel
+hairzone,shop=hairdresser
+happy paws pet centre,shop=pet
+harmony inn,tourism=guest_house
+hartes auto sales,shop=car
+havana bar and chill spot,amenity=bar
+herdmanston lodge,tourism=guest_house
+high commission of belize to the co operative republic of guyana,office=diplomatic
+high commission of canada in guyana and suriname,office=diplomatic
+hole in the wall,by-hand
+home zone guyana,shop=electronics
+hot n spicy creole corner,amenity=restaurant
+hoytes logistics and trading,office=company
+indian arrival monument garden,historic=monument
+indian monument gardens,historic=monument
+inter american development bank,office=financial
+iwokrama international centre for rainforest conservation and development,office=ngo
+jin supermarket,shop=supermarket
+john fernandes limited container terminal,man_made=port
+john lewis styles,shop=hairdresser
+js workshop,shop=car_repair
+juju,by-hand
+kamboat chinese restaurant,amenity=restaurant
+kamboat restaurant,amenity=restaurant
+kfc parika,amenity=fast_food
+khans hide out bar,amenity=bar
+king taxi service,amenity=taxi
+kings pharmacy,amenity=pharmacy
+kingston methodist church,amenity=place_of_worship
+kingston practical instruction centre,amenity=college
+knight rider transportation,office=company
+l a b signs arthur brothers upholstery,shop=car_repair
+lancis palm therapy,shop=massage
+latino fast food,amenity=fast_food
+lyft gym lusignan,leisure=fitness_centre
+maes school annex,amenity=school
+maggies catering,amenity=restaurant
+maharaja palace restaurant,amenity=restaurant
+mali cakes and catering,amenity=restaurant
+malteenoes sports club,leisure=sports_centre
+massy stores mega,shop=supermarket
+matpal marine institute inc,amenity=college
+medical arts centre limited,amenity=doctors
+mings optical,shop=optician
+ministry of education ground,leisure=pitch
+ministry of health guyana,office=government
+ministry of natural resources,office=government
+ministry of public service,office=government
+mocha arcadia community centre,amenity=community_centre
+mocha arcadia health centre,amenity=clinic
+mocha arcadia nursery school,amenity=kindergarten
+montra restaurant and lounge,amenity=restaurant
+moriah s d a church,amenity=place_of_worship
+movietowne guyana,amenity=cinema
+national racquet centre,leisure=sports_centre
+national trust of guyana,office=ngo
+ndia building,office=government
+new good luck restaurant,amenity=restaurant
+nickys fish shop,shop=seafood
+nikkei guyana,by-hand
+north georgetown secondary,amenity=school
+oasis cafe,amenity=cafe
+ogle community centre ground,leisure=pitch
+or belladrum,place=village
+or friendship,place=village
+or good hope,place=village
+or hermitage,place=village
+or kingston,place=village
+or marys hope,place=village
+or prospect,place=village
+or rising sun,place=village
+or union,place=village
+p f changs guyana,amenity=restaurant
+parika community playground,leisure=pitch
+parika ferry stelling east bank essequibo guyana,amenity=ferry_terminal
+parika mosque,amenity=place_of_worship
+patentia secondary school,amenity=school
+pearl assembly of god church,amenity=place_of_worship
+pets 2000,shop=pet
+pizza hut,amenity=fast_food
+plaisance church of the nazerene,amenity=place_of_worship
+plaisance guinness bar,amenity=bar
+plaza court hotel,tourism=hotel
+popeyes louisiana kitchen,amenity=fast_food
+print zone,shop=copyshop
+providence cricket stadium,leisure=stadium
+ptolemy reid rehabilitation centre,amenity=social_facility
+puriman bridge,bridge=yes
+qualitest medical laboratory,healthcare=laboratory
+ramchands auto spares,shop=car_repair
+randys chill spot,by-hand
+renaissance gallery,tourism=gallery
+renta hassan,by-hand
+republic bank atm east la penitence,amenity=atm
+republic bank corriverton,amenity=bank
+republic bank cummingsburg,amenity=bank
+republic bank dedward,amenity=bank
+republic bank diamond,amenity=bank
+republic bank lacytown,amenity=bank
+republic bank mackenzie,amenity=bank
+republic bank robb street,amenity=bank
+republic bank rose hall,amenity=bank
+republic bank sports club,leisure=sports_centre
+republic bank staff sports club,leisure=sports_centre
+republic bank strand road,amenity=bank
+republic bank triumph,amenity=bank
+republic bank vreed en hoop,amenity=bank
+revival baptist church guyana,amenity=place_of_worship
+rio bella guyana,by-hand
+rose ann fun park,tourism=theme_park
+roti plus,amenity=restaurant
+royal castle diamond,amenity=fast_food
+s and l electrical agency,shop=electronics
+saint johns college secondary school,amenity=school
+saint joseph mercy hospital,amenity=hospital
+saint roses high school guyana,amenity=school
+sankars autoworks,shop=car
+sassy styles x mr man,shop=hairdresser
+sbm oasis,by-hand
+school of entrepreneurship and business innovation,amenity=college
+school of the nations,amenity=school
+scottys smoke house,amenity=fast_food
+seawall band stand,tourism=attraction
+secret villa and harmony inn apartments,tourism=guest_house
+seranthino,by-hand
+shades of grey inn,tourism=guest_house
+shantas puri shop,amenity=restaurant
+sheriff hospital,amenity=hospital
+shopstore gy com,by-hand
+signature inn,tourism=guest_house
+sista3 collection,shop=clothes
+sleepin hotel and casino,tourism=hotel
+smiley work shop,shop=car_repair
+soesdyke rubis,amenity=fuel
+sophia exhibition complex,amenity=events_venue
+sophia girl cuisine bar and grill,amenity=fast_food
+sophia special school,amenity=school
+south dakota circuit,leisure=track
+south ruimveldt park wesleyan church,amenity=place_of_worship
+special organised crime unit,office=government
+stain masters,by-hand
+star lush events,amenity=events_venue
+star rentals,office=company
+steves jewelry world,shop=jewelry
+synergy rejuvenation lounge,shop=massage
+texila american university guyana,amenity=university
+the bursary,amenity=university
+the guyana oil company limited,office=company
+the medicine hub pharmacy,amenity=pharmacy
+the new double happiness chinese restaurant,amenity=restaurant
+the original sheriff bar,amenity=bar
+thebeautybar est gy,shop=beauty
+thirst park,man_made=works
+touchstone signs and designs,shop=hardware
+tropix patio and grill,amenity=fast_food
+tucville primary school,amenity=school
+turning point sports club,leisure=sports_centre
+tutorial high school,amenity=school
+twilight chillzone and bar,amenity=bar
+two 2 brothers service station,amenity=fuel
+ug department of law,amenity=university
+umana yana,tourism=attraction
+uncle eddies home,amenity=social_facility
+united nations development programme,office=ngo
+unity nursery school,amenity=kindergarten
+victoria ground,leisure=pitch
+vive la force primary school,amenity=school
+vogue restaurant gy,amenity=restaurant
+walter roth museum of anthropology,tourism=museum
+waxhop,shop=hairdresser
+west ruimveldt full gospel church,amenity=place_of_worship
+west side pharmacy,amenity=pharmacy
+windsor estates guyana,landuse=residential
+wireless tech and accessories,shop=electronics
+wirld trade centre georgetown,building=commercial
+wisdom supermarket vryslust,shop=supermarket
+woodlands limited,office=company
+woolford lawns,leisure=park
