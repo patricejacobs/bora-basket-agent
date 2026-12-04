@@ -164,6 +164,14 @@ const LEADING = [
   // "and harbours hq". Two words cannot collide with it.
   'transport from',
   'can i get', 'can i have', 'could i get', 'i would like', 'i want', 'i need',
+  // ASKING RATHER THAN TELLING, which is how half of "take me to Grove" gets
+  // written. `i want` was already here and `can you` was not, so "can you
+  // take me to grove" left `can you take me` standing as the pickup.
+  //
+  // `you` on its own earns its place: "i want you to take me to grove" pares
+  // to `you to take me` once `i want` goes, and the word appears in 0 of the
+  // 2,852 names across the three books, as a first word or anywhere at all.
+  'can you', 'could you', 'can u', 'could u', 'would you', 'will you', 'you',
   'i need a', 'i want a', 'need a', 'need', 'want', 'get me', 'gimme',
   // The past tense, which is how somebody reports what they already asked
   // for: "I wanted a taxi from Brickdam to Mahaica".
@@ -367,6 +375,132 @@ function readEndsReversed(said: string): { from: string; to: string } | null {
 }
 
 /**
+ * "TAKE ME TO GROVE" — the verbs that mean carry me somewhere.
+ *
+ * Nobody has ever said "take me" about where they already are. The place in
+ * a sentence that opens with one of these is the DESTINATION, always, and
+ * that is a fact about the words rather than a guess about the passenger.
+ *
+ * TWO WORDS, NEVER THE BARE VERB, and the measurement is why. Across the
+ * 2,852 names in the tariff, the landmark book and the street book, not one
+ * begins with any phrase below — but `drive` alone appears in 49 of them
+ * because it is a street-type word (Bluebell Drive, Ben Proffit Drive),
+ * `drop` in two, `out` in one and `me` in one, `forget me not street`. The
+ * same reasoning the header gives for keeping `transport` out and
+ * `transport from` in.
+ *
+ * `tek` and `carry` are here because they are how it is said in Guyana.
+ */
+const CONVEY = [
+  'drop me off', 'drop us off', 'take me off',
+  'take me', 'take us', 'tek me', 'tek meh', 'tek us',
+  'carry me', 'carry us', 'bring me', 'bring us',
+  'drive me', 'drive us', 'drop me', 'drop us',
+];
+
+/**
+ * Where the convey verb sits, or -1.
+ *
+ * ONLY AT THE FRONT, where everything before it pares away to nothing. That
+ * is what lets "please take me to grove" and "can you take me to grove"
+ * through while refusing to find a convey verb buried in the middle of a
+ * sentence that is doing something else.
+ *
+ * Longest first, so `drop me off` is found before `drop me` and the `off`
+ * does not survive into the destination.
+ */
+function conveyAt(said: string): { after: number } | null {
+  const low = said.toLowerCase();
+  for (const verb of CONVEY) {
+    let at = low.indexOf(verb);
+    while (at >= 0) {
+      const ends = at + verb.length;
+      const clean = ends === low.length || low[ends] === ' ' || low[ends] === ',';
+      if (clean && pareClause(said.slice(0, at)) === '') return { after: ends };
+      at = low.indexOf(verb, at + 1);
+    }
+  }
+  return null;
+}
+
+/**
+ * A message that asks to be TAKEN somewhere, read as a destination.
+ *
+ * REPORTED AS "take me to grove gives a junk pickup", and measured before
+ * anything was changed: of 29 ways of saying it, **20 read wrongly**. Two
+ * different faults wearing one shirt.
+ *
+ *   take me to grove        pickup: "take me".   destination: Grove.
+ *   drop me at grove        pickup: GROVE.       destination: none.
+ *
+ * The first is noise the paring list had never been taught — `pick me up`,
+ * `collect me` and `come for me` were all in it and `take me` was not — and
+ * it costs a question: the shop says it does not know where "take me" is.
+ *
+ * THE SECOND IS THE ONE A BOOKING CANNOT SURVIVE, and it is the same fault
+ * `readEndsReversed` exists for: the destination became the pickup. `at` is
+ * not a connective, so nothing split the sentence, the whole of it pared
+ * down to `grove`, and `grove` came back as where the passenger is standing.
+ * The fare is priced from the pickup and the car is sent to the destination,
+ * so a car goes to Grove to collect somebody who is waiting to be driven
+ * there. `take me grove` and `take me 2 grove` are the same shape with no
+ * connective at all.
+ *
+ * So the verb is read for what it means. What follows it goes through the
+ * ordinary reading, and then:
+ *
+ *   - A `from` CONNECTIVE IS BELIEVED. "take me from kitty to grove" and
+ *     "take me to grove from kitty" both name a pickup outright and both
+ *     keep it. This is the only thing that can name one here.
+ *   - WITHOUT ONE, THE PICKUP IS DROPPED, because after a convey verb there
+ *     is nothing a pickup could be made of. `take me down to grove` leaves
+ *     `down`; `drop me at grove` leaves nothing but the destination.
+ *   - AND THE ONE PLACE IS THE DESTINATION when no connective split it at
+ *     all, which is what moves `grove` from the wrong end to the right one.
+ */
+function readEndsConveyed(said: string): { from: string; to: string } | null {
+  const convey = conveyAt(said);
+  if (!convey) return null;
+  const rest = said.slice(convey.after).trim();
+  if (!rest) return null;
+
+  const low = rest.toLowerCase();
+  const onward = markerAt(low, ONWARD, true);
+  const back = markerAt(low, BACKWARD, false);
+
+  // A `from` CLAUSE AND NO ONWARD WORD, which is its own shape and was the
+  // one case this function got wrong on its first writing: "drop me off at
+  // grove from kitty". Nothing split it, so the whole of `at grove from
+  // kitty` pared down to one string and came back as BOTH ends at once,
+  // naming neither. The convey verb has already said which end is which, so
+  // the `from` is the only cut needed: destination in front of it, pickup
+  // behind.
+  //
+  // Caught by reading the output rather than by the check beside it, which
+  // compared with `includes` and passed a string holding both place names.
+  if (back && !onward) {
+    const to = pare(rest.slice(0, back.at));
+    const from = pare(rest.slice(back.after));
+    if (to && from) return { from, to };
+  }
+
+  // Otherwise through the same two readings every other message gets, so a
+  // convey verb does not become a second place for the connective rules to
+  // live.
+  const reversed = readEndsReversed(rest);
+  const ends = reversed ?? readEndsForwards(rest);
+
+  // A `from` CONNECTIVE IS THE ONLY THING THAT CAN NAME A PICKUP HERE.
+  // Without one there is nothing after a convey verb a pickup could be made
+  // of, so whatever the split left in front is dropped: `take me down to
+  // grove` leaves `down`, and `drop me at grove` leaves the destination
+  // itself, sitting at the wrong end.
+  const to = ends.to || ends.from;
+  if (!to) return null;
+  return { from: back ? ends.from : '', to };
+}
+
+/**
  * Splits a message into the place somebody is leaving and the place they are
  * going, where it can.
  *
@@ -380,12 +514,30 @@ export function readEnds(text: string): { from: string; to: string } {
   const said = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!said) return { from: '', to: '' };
 
-  // SAID THE OTHER WAY ROUND, first, because the forward split below cannot
+  // ASKED TO BE TAKEN SOMEWHERE, first of the three, because it is the only
+  // reading that knows which END the place belongs to from the verb rather
+  // than from a connective — and the other two cannot tell "drop me at
+  // grove" from somebody standing in Grove. See `readEndsConveyed`.
+  const conveyed = readEndsConveyed(said);
+  if (conveyed) return conveyed;
+
+  // SAID THE OTHER WAY ROUND, next, because the forward split below cannot
   // tell the two apart — it reads "to X from Y" as a pickup called X. See
   // `readEndsReversed` for what that cost.
   const reversed = readEndsReversed(said);
   if (reversed) return reversed;
 
+  return readEndsForwards(said);
+}
+
+/**
+ * The plain reading: pickup, connective, destination.
+ *
+ * Split out of `readEnds` so `readEndsConveyed` can run it over what follows
+ * the verb without re-entering the convey check and finding the same verb
+ * again.
+ */
+function readEndsForwards(said: string): { from: string; to: string } {
   const low = said.toLowerCase();
   for (const word of ONWARD) {
     const at = low.lastIndexOf(word);

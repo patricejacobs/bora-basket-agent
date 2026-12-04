@@ -8544,6 +8544,123 @@ wrong:
 101 along, so all 440 appear at both ends, twelve shapes each: **4,000 of
 4,000 the right way round.**
 
+#### "Take me to Grove" — the verb says which end
+
+Reported as *take me to grove gives a junk pickup*. It was **two** faults
+wearing one shirt, and measured over 29 phrasings before anything changed:
+
+| | |
+|---|---|
+| phrasings read | 29 |
+| read wrongly | **20** |
+
+```
+take me to grove     pickup: "take me"   destination: Grove
+drop me at grove     pickup: GROVE       destination: none
+```
+
+**The first costs a question.** `pick me up`, `collect me` and `come for me`
+were all in the paring list and `take me` was not, so the pickup half came
+back as the words `take me`, which name no place — and the shop says it does
+not know where that is and asks which area it is in.
+
+**The second is the one a booking cannot survive**, and it is the same fault
+the reversed reading above exists for: *the destination became the pickup*.
+`at` is not a connective, so nothing split the sentence, the whole of it
+pared down to `grove`, and `grove` came back as where the passenger is
+standing. A car would be sent to Grove to collect somebody who is waiting to
+be driven there. `take me grove` and `take me 2 grove` are the same shape
+with no connective at all.
+
+#### And it named the wrong VILLAGE, which the sabotage found
+
+Switching the new reading off and reading the failures showed the second
+fault was worse than written above. The pickup was not merely Grove at the
+wrong end — the tariff's near-match took the whole pared string somewhere
+else entirely:
+
+```
+drop me at grove      pickup: CANE GROVE
+drop me off at grove  pickup: CANE GROVE
+take me grove         pickup: ANN'S GROVE
+take me 2 grove       pickup: ANN'S GROVE
+```
+
+Cane Grove and Ann's Grove are East Coast villages; Grove is on the East
+Bank. So a passenger in Georgetown asking to be taken to Grove had a pickup
+confirmed in a village 30-odd kilometres the other way, and the fare follows
+the pickup:
+
+| | |
+|---|---|
+| what the trip costs | Georgetown -> Grove, **$2,000** |
+| what it would have been quoted | Cane Grove -> Grove, **$5,000** |
+
+**Nobody has ever said "take me" about where they already are.** So the verb
+is read for what it means: the place in such a sentence is the destination,
+and that is a fact about the words rather than a guess about the passenger.
+It is the only one of the three readings that knows which end a place belongs
+to without a connective to tell it.
+
+What follows the verb goes through the ordinary reading, and then:
+
+- **A `from` connective is believed**, and it is the only thing that can name
+  a pickup here. `take me from kitty to grove` and `take me to grove from
+  kitty` both keep Kitty.
+- **Without one the pickup is dropped**, because after a convey verb there is
+  nothing a pickup could be made of. `take me down to grove` leaves `down`.
+- **And the one place is the destination** where no connective split it at
+  all, which is what moves `grove` from the wrong end to the right one.
+
+#### Two words, never the bare verb
+
+The measurement that decided the shape, over the **2,852** names in the
+tariff, the landmark book and the street book:
+
+| phrase | names starting with it |
+|---|---|
+| `take me`, `tek me`, `carry me`, `bring me`, `drive me`, `drop me`, `drop me off`, and the `us` forms | **0** each |
+
+| bare word | names containing it |
+|---|---|
+| `drive` | **49** — it is a street-type word: Bluebell Drive, Ben Proffit Drive |
+| `drop` | 2 |
+| `out` | 1 |
+| `me` | 1 — `forget me not street` |
+
+A bare-verb list would have eaten 49 streets to catch one phrasing. This is
+the same reasoning the paring list already gives for keeping `transport` out
+and `transport from` in, and the verb is only read **at the front**, where
+everything before it pares away to nothing.
+
+`tek` and `carry` are in because that is how it is said here.
+
+#### The gap my own check hid
+
+`drop me off at grove from kitty` came back with **both ends set to `grove
+from kitty`**, naming neither. A `from` clause with no onward word is its own
+shape: nothing split it, so the whole remainder pared to one string and was
+handed back twice.
+
+The check beside it **passed**, because it compared with `includes` and that
+string contains both place names. Found by reading the output instead. The
+checks now compare the **resolved place** exactly, and the missing branch cuts
+on the `from`: destination in front of it, pickup behind.
+
+And a second lesson from the same pass: four of the new checks pinned the
+**ward** a street answers, taken from `data/streets.csv`. The suite's street
+index is a **fixture**, not that file, so they failed on streets that are
+simply not planted there. `readEnds` is a word-splitter; whether a street
+resolves is another function's job and is checked elsewhere. Those four now
+assert on the words.
+
+**Measured after.** 4,796 checks pass, 33 of them new. Switching the convey
+reading off fails **27** of those: every phrasing by name, the three
+destination-as-pickup shapes, the three `from`-clause shapes, and the two
+street ones. The 29-phrasing probe that opened this went from 20 wrong to
+**0**, and the whole of the rest of the suite passed throughout — this is an
+additional reading, not a change to the two that were there.
+
 #### And a sentence is not an answer to one question
 
 Fixing the split was half of it. The reversed line then reached the base and

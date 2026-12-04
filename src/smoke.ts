@@ -4644,6 +4644,134 @@ section('Reading both ends out of what a passenger wrote');
     readEnds('Lot 20 Garnet Street, Kitty').from === 'Lot 20 Garnet Street, Kitty',
     readEnds('Lot 20 Garnet Street, Kitty').from);
 
+  /* --- asked to be TAKEN somewhere ------------------------------------- */
+
+  // REPORTED AS "take me to grove gives a junk pickup", and it was two
+  // faults wearing one shirt. Measured over 29 phrasings before anything
+  // changed: 20 read wrongly.
+  //
+  //   take me to grove   pickup: "take me".  destination: Grove.
+  //   drop me at grove   pickup: GROVE.      destination: none.
+  //
+  // The first costs a question - `pick me up`, `collect me` and `come for
+  // me` were all in the paring list and `take me` was not, so the shop said
+  // it did not know where "take me" was.
+  //
+  // THE SECOND IS THE ONE A BOOKING CANNOT SURVIVE and is why this is a
+  // section rather than three words added to a list: the destination became
+  // the PICKUP. `at` is not a connective, nothing split the sentence, the
+  // whole of it pared to `grove`, and a car would be sent to Grove to
+  // collect somebody waiting to be driven there.
+  //
+  // Nobody has ever said "take me" about where they already are, so the
+  // verb settles which end the place belongs to. These are read on the
+  // RESOLVED PLACE and not on the words, because the first version of this
+  // check compared with `includes` and passed "grove from kitty" as both
+  // ends at once.
+  const ends = (said: string): string => {
+    const e = readEnds(said);
+    const side = (words: string): string => {
+      if (!words) return '-';
+      const r = resolveEnd(words);
+      if (!r) return `?${words}`;
+      return r.kind === 'settled' ? String((r as { place: string }).place) : `${r.kind}:${words}`;
+    };
+    return `${side(e.from)} -> ${side(e.to)}`;
+  };
+
+  for (const said of [
+    'take me to grove',
+    'take us to grove',
+    'take me grove',
+    'tek me to grove',
+    'carry me to grove',
+    'bring me to grove',
+    'drive me to grove',
+    'drop me to grove',
+    'take me down to grove',
+    'take me out to grove',
+    'please take me to grove',
+    'take me to grove please',
+    'good morning take me to grove',
+    'hi, take me to grove',
+  ]) {
+    check(`"${said}" names Grove as the destination and no pickup`,
+      ends(said) === '- -> Grove', ends(said));
+  }
+
+  // THE DESTINATION-AS-PICKUP HALF, which has no connective to split on at
+  // all. `drop me off` before `drop me`, so the `off` does not survive into
+  // the destination.
+  for (const said of ['drop me at grove', 'drop me off at grove', 'drop us off at grove']) {
+    check(`"${said}" sends the car to Grove rather than fetching from it`,
+      ends(said) === '- -> Grove', ends(said));
+  }
+
+  // ASKING RATHER THAN TELLING. `i want` was already stripped and `can you`
+  // was not, so these left `can you take me` standing as the pickup.
+  for (const said of [
+    'can you take me to grove', 'could you take me to grove',
+    'can u take me to grove', 'would you take me to grove',
+    'i want you to take me to grove',
+  ]) {
+    check(`"${said}" is read as the request it is`,
+      ends(said) === '- -> Grove', ends(said));
+  }
+
+  // A PICKUP NAMED OUTRIGHT IS STILL BELIEVED. A `from` connective is the
+  // only thing that can name one in a convey sentence, and all four shapes
+  // have to keep it - including the one with NO onward word, which returned
+  // "grove from kitty" as both ends on the first writing.
+  for (const said of [
+    'take me from kitty to grove',
+    'take me to grove from kitty',
+    'carry me from kitty to grove',
+    'drop me off at grove from kitty',
+    'drop me at grove from kitty',
+    'take me grove from kitty',
+  ]) {
+    check(`"${said}" keeps the pickup it names`, ends(said) === 'Kitty -> Grove', ends(said));
+  }
+
+  // A STREET as the destination, which is where leftover words used to be
+  // fatal: the tariff tolerates them and the street book does not, so the
+  // street has to come over WHOLE.
+  //
+  // ON THE WORDS AND NOT THE WARD, because this suite's street index is a
+  // fixture rather than data/streets.csv - which ward a street answers
+  // depends on what the surrounding sections planted, and `readEnds` is a
+  // word-splitter either way. The first version of these four pinned wards
+  // from the real book and failed for exactly that reason.
+  const split = (said: string): string => {
+    const e = readEnds(said);
+    return `${e.from || '-'} -> ${e.to || '-'}`;
+  };
+  check('a street survives the convey verb',
+    split('take me to spring view street') === '- -> spring view street',
+    split('take me to spring view street'));
+  check('and so does one whose name ends in a street-type word that is also a verb',
+    split('drop me at bluebell drive') === '- -> bluebell drive',
+    split('drop me at bluebell drive'));
+
+  // AND THE VERBS ARE TWO WORDS, NEVER THE BARE ONE. Measured across the
+  // 2,852 names in the tariff, the landmark book and the street book: not
+  // one begins with any convey phrase, but `drive` alone appears in 49 of
+  // them because it IS a street-type word, `drop` in two, `out` in one and
+  // `me` in one, `forget me not street`. A bare-verb list would eat them.
+  check('a street called Drive is not mistaken for a request to be driven',
+    split('i am on bluebell drive') === 'bluebell drive -> -',
+    split('i am on bluebell drive'));
+  check('nor is one somebody is waiting on',
+    split('waiting on ben proffit drive') === 'ben proffit drive -> -',
+    split('waiting on ben proffit drive'));
+
+  // THE CONVEY VERB IS ONLY READ AT THE FRONT, where everything before it
+  // pares away to nothing. Otherwise it would find one in the middle of a
+  // sentence doing something else.
+  check('a convey verb buried mid-sentence is not acted on',
+    readEnds('from kitty to the place they take meat').to.toLowerCase().includes('meat'),
+    JSON.stringify(readEnds('from kitty to the place they take meat')));
+
   /* --- the verdict ----------------------------------------------------- */
 
   check('a tariff village settles to itself',
