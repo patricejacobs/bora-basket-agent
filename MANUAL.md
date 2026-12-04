@@ -3105,26 +3105,124 @@ street. Worth being plain about: no bare name in today's data opens onto two,
 so loosening that guard changes nothing right now. It is a guard against the
 next map refresh, not something the present data exercises.
 
-#### What this leaves standing: the misspellings
+#### A street the map spelled wrong
 
-Of the 26 claims the gate refuses for naming a street the book does not hold,
-some are a real street spelled wrong by whoever tagged it. **Correcting an
-earlier claim in this file: it is not ten, and they are not all streets the
-book holds.** Measured against the book:
+**The shop already had this rule and the gate was not asking it** — which is
+the Brickdam fault a second time, in the same function, a day later.
+`nearestKnownStreet` has forgiven a passenger's misspelled street since long
+before this column existed: a letter of slack per seven, measured on the name
+alone, the street-type word required to match, numbered streets never guessed
+at. The map's `addr:street` tag is free text somebody typed and is wrong in
+exactly the same ways. The gate refused all of it.
 
-| tagged | the book holds |
+**I had argued for that refusal in this very file**, and the argument was
+wrong. It said a near-spelling match "would also be the confident-wrong-answer
+fault in a new place, so the misspelling is dropped and counted rather than
+guessed at". The worry is right and the conclusion is not: the shop forgives
+that same misspelling from a passenger, so refusing it in the importer did not
+avoid a risk — it only made the two halves disagree about one question.
+
+So the decision moved to `nearestByName` in `src/street-memory.ts` and the
+live lookup and the importer both read it. It could not simply be called: the
+live one reads `street_areas`, a table the shop fills at boot from the file
+the importer is in the middle of writing. The exact and sound-alike hits stay
+in `repo.ts` where the index is — those are plumbing. The judgment is not, and
+now there is one copy of it.
+
+**Not a second, looser allowance invented for the map.** That was the obvious
+shortcut and it is the thing to avoid: the importer and the shop answering
+the same question differently is the fault being fixed, not the fix.
+
+| tagged | reaches |
 |---|---|
 | `Pincess Elizabeth Road` ×3 | `princess elizabeth road` |
-| `Wolford Ave`, `Woldford Ave` | `woolford avenue` |
 | `Joseph Pollydore Street` | `joseph polleydore street` |
+| `Wolford Ave` | `woolford avenue` |
 | `collings wood ave` | `collinswood avenue` |
-| `Goodrick street`, `Jordon Road`, `Parro Street`, `Cow Dam` | **nothing, under any spelling** |
 
-So four names on six rows are recoverable and the rest are streets the book
-simply does not have. Recovering them means a spelling allowance on a street
-name, which is a decision about how much wrongness is worth a street.
+#### The refusals are the better evidence
 
-### A ward the map gives a street is not always a ward it runs through
+| tagged | why it is refused |
+|---|---|
+| `Parro Street` | five letters, under the short-name floor |
+| `Cow Dam` | three |
+| `Goodrick street`, `Jordon Road` | the book holds no near spelling, under any allowance |
+
+`Parro` is the one worth having refused: `barr`, `paris`, `park` and `perry
+street` are all within two letters of it, so that floor is doing real work
+rather than sitting there. The floor is measured on the **sound-alike** form,
+not the spelling, and that is stricter than it looks — `parrot` collapses to
+`parot`, five letters, so even the real street `parrot drive` is below it.
+That is correct: `nearestByName` is the NEAR step, and the exact and
+sound-alike hits belong to the caller. The first version of the check on this
+asserted the opposite and failed, which is how the distinction got written
+down.
+
+**And the street word still has to agree**, which is the guard that keeps a
+misspelling from crossing between two real streets:
+
+```
+regant street             ->  regent street
+regant road               ->  regent road
+pincess elizabeth road    ->  princess elizabeth road
+pincess elizabeth street  ->  nothing, though `princess street` is in the book
+``` And `Goodrick` and `Jordon` are the honest answer
+about themselves — **they are not misspellings of streets the book has**,
+which corrects something this file said when it listed ten misspellings "each
+a real street the book holds". Four names are. The rest are streets the book
+simply does not hold, under any spelling.
+
+#### One looseness at a time
+
+The gate now asks four questions, loosest last:
+
+```
+the key as written        ->  exact row in the book
+the bare name            ->  name + one street word, exactly one
+the name less its village ->  tail must BE a place, head must BE a street
+the name misspelled      ->  nearestByName, the shop's own rule
+```
+
+The spelling allowance is asked of the claim **as written** and never of the
+head the village rule produced. Two loosenesses stacked leave no way to tell
+which one went wrong, and this project has already paid for that lesson once:
+the first version of the village rule reached `south road` through six words
+that were never a place, and was caught by reading the recovered rows rather
+than by any test.
+
+#### Measured
+
+```
+names carrying a street     190 -> 196
+rows                        195 -> 201
+refused, not in the book     26 -> 20
+data/streets.csv            unchanged
+every other cell of landmarks.csv   unchanged - six rows gained a street,
+                                    nothing else moved
+```
+
+**An independent confirmation nobody asked for.** All four recovered streets
+sit in the landmark's **own village** in the street book — Nandy Park,
+Georgetown, West Canje, Thomas Lands — and that is a test the gate
+deliberately does *not* make, because making it would throw away 29 correct
+streets elsewhere (Skeldon Public Hospital really is on Public Road, and the
+book holds `public road` in the three places it has walked). Four for four by
+a check that was not applied is worth more than four for four by one that was.
+
+**Proven by sabotage.** Replacing the spelling step with `''` and
+regenerating puts the book back to exactly 190 names on 195 rows with 26
+refusals, and fails **nine** checks — the two counts, the six recoveries by
+name, and the ordering check that the spelling is asked last.
+
+#### `Woldford Ave` stays refused, deliberately
+
+`woldford` is two edits from `woolford` on an eight-letter word, and the
+allowance gives one letter per seven. Widening it to catch this one row means
+loosening the rule that decides where a chauffeur drives, for a row on a
+driver's card. The row keeps its pin and its ward; it just has no street
+printed on it.
+
+### A ward the map gives a street is not always a ward it runs through### A ward the map gives a street is not always a ward it runs through
 
 Patrice, 2026-12-04: *"Brickdam is not in Bourda it is only in Werk-en-Rust."*
 

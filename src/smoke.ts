@@ -23516,9 +23516,9 @@ section('A landmark knows what street it stands on, where the map said so');
   // addr:street tags for the 399". There is no 399: that figure counted
   // tagged FEATURES across every file in the cache, before any gate and
   // including supplementary files the importer's per-tile loop never reads.
-  // Gated, and counting names rather than rows, it is 190.
-  check('190 names carry a street', named.size === 190, String(named.size));
-  check('on 195 rows', withStreet.length === 195, String(withStreet.length));
+  // Gated, and counting names rather than rows, it is 196.
+  check('196 names carry a street', named.size === 196, String(named.size));
+  check('on 201 rows', withStreet.length === 201, String(withStreet.length));
 
   // A BLANK IS THE COMMON CASE, which is the thing the card has to read well
   // without. About one name in seven has a street; the rest say nothing, and
@@ -23528,9 +23528,10 @@ section('A landmark knows what street it stands on, where the map said so');
 
   // THE STREET IS THE STREET BOOK'S OWN SPELLING, not the tag's. The gate
   // refuses any claim the street book does not already hold, so every value
-  // here is a street the shop can also price - and `Pincess Elizabeth Road`,
-  // which is a real street spelled wrong by whoever tagged it, is refused
-  // rather than recovered by a near-spelling match.
+  // here is a street the shop can also price. `Pincess Elizabeth Road` is a
+  // real street spelled wrong by whoever tagged it, and it is now RECOVERED
+  // rather than refused - but what lands in this column is the book's
+  // spelling, `princess elizabeth road`, never the tag's.
   const streetBook = new Set(
     fs.readFileSync('./data/streets.csv', 'utf8').split(/\r?\n/)
       .map((l) => l.trim())
@@ -23540,8 +23541,9 @@ section('A landmark knows what street it stands on, where the map said so');
   const stray = withStreet.filter((c) => !streetBook.has(c[6] ?? ''));
   check('every street named is one the street book holds', stray.length === 0,
     stray.slice(0, 3).map((c) => `${c[0]} -> ${c[6]}`).join(', '));
-  check('and none of them is the misspelling the gate refuses',
-    !withStreet.some((c) => (c[6] ?? '').startsWith('pincess')), '');
+  check('and no tag spelling leaks through as written',
+    !withStreet.some((c) => /^(pincess|wolford|woldford|collings |joseph pollydore)/.test(c[6] ?? '')),
+    JSON.stringify(withStreet.filter((c) => /^(pincess|wolford|collings )/.test(c[6] ?? '')).map((c) => c[6])));
 
   // THE SPOT CHECKS, each a street somebody can verify by standing on it.
   const streetOf = (name: string): string =>
@@ -23603,6 +23605,87 @@ section('A landmark knows what street it stands on, where the map said so');
   // is right.
   check('a bare name reaches nothing the street book does not hold',
     !rows.some((c) => (c[6] ?? '') !== '' && !streetBook.has(c[6] ?? '')), '');
+
+  /* --- a street the map spelled wrong ---------------------------------- */
+
+  // THE SHOP ALREADY HAD THIS RULE and the gate was not asking it, which is
+  // the Brickdam fault a second time. `nearestKnownStreet` has forgiven a
+  // passenger's misspelled street from the beginning - a letter of slack per
+  // seven, measured on the name alone, the street word required to match,
+  // numbered streets never guessed at. The map's `addr:street` tag is free
+  // text somebody typed and is wrong in exactly the same ways.
+  //
+  // So the decision moved to `nearestByName` in street-memory.ts and both
+  // read it. NOT a second, looser allowance invented here: the importer and
+  // the shop disagreeing about the same question is the fault being fixed.
+  for (const [name, want] of [
+    ['ministry of social protection', 'princess elizabeth road'],
+    ['new amsterdam hospital', 'princess elizabeth road'],
+    ['new amsterdam technical institute', 'princess elizabeth road'],
+    ['health max stephen', 'joseph polleydore street'],
+    ['richard ishmael secondary school', 'woolford avenue'],
+    ['sister lyn herbal clinic', 'collinswood avenue'],
+  ] as const) {
+    const got = rows.find((c) => c[0] === name)?.[6] ?? '(missing)';
+    check(`${name} reaches ${want} through a misspelling`, got === want, got);
+  }
+
+  // AND THE REFUSALS, WHICH ARE THE BETTER EVIDENCE. Every one of these is a
+  // tag the gate still throws away, and each names a different guard:
+  //
+  //   parro street   5 letters, under the short-name floor - and `barr`,
+  //                  `paris`, `park` and `perry street` are all within two
+  //                  letters of it, so the floor is doing real work
+  //   cow dam        the same floor
+  //   goodrick st    no near spelling in the book at all, under any guard:
+  //   jordon road    the honest answer is that these are not misspellings
+  //                  of streets the book has
+  const everyStreet = [...streetBook];
+  const { nearestByName } = await import('./street-memory.ts');
+  for (const [tag, why] of [
+    ['parro street', 'a five-letter name is never guessed at'],
+    ['cow dam', 'nor a three-letter one'],
+    ['goodrick street', 'and the book holds no near spelling of it'],
+    ['jordon road', 'nor of this one'],
+  ] as const) {
+    check(`${tag} is refused - ${why}`, nearestByName(tag, everyStreet) === null,
+      String(nearestByName(tag, everyStreet)));
+  }
+
+  // THE KIND OF ROAD MUST AGREE. Regent Street and Regent Road are two
+  // streets, not one misspelled - and the book holds both, so "regant" has
+  // to land on whichever word was written and never the other.
+  check('a misspelling lands on the street word that was written',
+    nearestByName('regant street', everyStreet) === 'regent street' &&
+      nearestByName('regant road', everyStreet) === 'regent road',
+    `${nearestByName('regant street', everyStreet)} / ${nearestByName('regant road', everyStreet)}`);
+  // The same, on the misspelling this change was made for: `Pincess
+  // Elizabeth` reaches the road and nothing else, though the book also holds
+  // a `princess street`.
+  check('and not on another street word the book happens to hold',
+    nearestByName('pincess elizabeth street', everyStreet) === null &&
+      nearestByName('pincess elizabeth avenue', everyStreet) === null,
+    `${nearestByName('pincess elizabeth street', everyStreet)} / ` +
+      `${nearestByName('pincess elizabeth avenue', everyStreet)}`);
+  // AND IT IS THE NEAR STEP ONLY, not a lookup. `parrot drive` is a street
+  // the book holds and this answers null for it, because `soundalike`
+  // collapses the doubled r to `parot` - five letters, under the floor. The
+  // exact and sound-alike hits are the caller's, which is why `repo.ts`
+  // still does them before reaching this. Written down because the first
+  // version of this check asserted the opposite and was wrong about what
+  // the function is for.
+  check('it answers about near spellings and not about exact ones',
+    nearestByName('parrot drive', everyStreet) === null,
+    String(nearestByName('parrot drive', everyStreet)));
+
+  // ONE LOOSENESS AT A TIME. The spelling allowance is asked of the claim as
+  // written and never of the head the village rule produced, because two
+  // guesses stacked leave no way to tell which one went wrong. The gate asks
+  // bare name, then village, then spelling - loosest last.
+  const gateSource = fs.readFileSync('./src/streets.ts', 'utf8');
+  check('the gate asks the spelling only when the other two found nothing',
+    /const spelled = bare \|\| village \? '' : nearestByName/.test(gateSource),
+    'src/streets.ts');
 
   // AND THE ACCIDENT THAT RULE CAUSED ON ITS FIRST WRITING, which is the
   // reason it is a check and not a comment. The first version asked

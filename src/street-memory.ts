@@ -18,7 +18,7 @@
  * It starts knowing nothing and gets quietly better, which is how a new
  * dispatcher learns a city.
  */
-import { findZone, plain } from './zones.ts';
+import { allowance, distance, findZone, plain, soundalike } from './zones.ts';
 
 /**
  * A street, stripped to the part that repeats.
@@ -318,4 +318,90 @@ export function streetPhrasesIn(written: string): string[] {
     }
   }
   return out;
+}
+
+/**
+ * Streets named by a number, where no letter is spare.
+ *
+ * First, Third, Fifth, Sixth and Ninth Street are five different streets in
+ * Georgetown, and "sikst" is two letters from "first" — inside the slack that
+ * catches "regant" for "regent". A misspelling of a word has a right answer;
+ * a misspelling of a number is another number, and another street. So these
+ * are matched by spelling and sound only, never nearly.
+ */
+const NUMBERED =
+  /^(\d+(st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|(thir|four|fif|six|seven|eigh|nine)teen(th)?|(twen|thir|for|fif|six|seven|eigh|nine)tie(th)?|(twen|thir|for|fif|six|seven|eigh|nine)ty)$/i;
+
+/** The name without the kind of road on the end — "regent" of "regent street". */
+function streetNameOnly(key: string): string {
+  const words = key.split(' ');
+  return words.length > 1 ? words.slice(0, -1).join(' ') : key;
+}
+
+/**
+ * One letter of slack in a five-letter name is a different five-letter name
+ * about as often as it is a typo, so a short name is never guessed at.
+ */
+const SHORTEST_TO_GUESS_AT = 6;
+
+/**
+ * THE STREET A MISSPELLING MEANS, out of streets already known, or null.
+ *
+ * This was `nearestKnownStreet`'s third step in `db/repo.ts` and nothing
+ * else's. It is here because the MAP needs to ask the same question: the
+ * `addr:street` tag on a building is free text somebody typed, and
+ * `Pincess Elizabeth Road`, `Wolford Ave` and `Joseph Pollydore Street` are
+ * three real streets the book holds, spelled wrong by whoever tagged them.
+ * The importer was refusing all three — for the second time on this project
+ * asking a narrower question than the shop already asks of a passenger.
+ *
+ * It could not just call `nearestKnownStreet`: that reads `street_areas`, a
+ * table the shop fills at boot from the file the importer is in the middle of
+ * writing. So the DECISION moved here and takes its candidates as an
+ * argument. The live lookup keeps its indexed exact and sound-alike hits,
+ * which are plumbing, and both callers share the judgment, which is not.
+ *
+ * FOUR THINGS HOLD IT DOWN, because a street matched nearly to the wrong
+ * street sends a chauffeur to the wrong street:
+ *
+ *   - THE KIND OF ROAD MUST AGREE. Regent Street and Regent Road are two
+ *     streets, not one misspelled.
+ *   - THE SLACK IS MEASURED ON THE NAME ALONE. Measured on the whole key,
+ *     "street" contributed a letter the name then spent.
+ *   - A SHORT NAME GETS NONE and a numbered one gets none ever.
+ *   - SOUND FIRST, then letters. `distance` is read over `soundalike` forms,
+ *     so the spellings people genuinely disagree about are already flattened
+ *     and the allowance is spent on real mistakes.
+ *
+ * MEASURED ON THE MAP'S CLAIMS, which is where the fourth caller's data
+ * lives. Of the 26 `addr:street` tags naming a street the book does not hold,
+ * this answers 4 names on 6 rows and refuses the other 20 — and the refusals
+ * are the proof, not the hits. `Parro Street` is 5 letters and is thrown out
+ * by the short-name floor, with `barr`, `paris`, `park` and `perry` street
+ * all inside two letters of it. `Cow Dam` the same. `Goodrick street` and
+ * `Jordon Road` are refused because the book holds no near spelling at all,
+ * which is the honest answer: they are not misspellings of streets it has.
+ *
+ * BEST, NOT EXACTLY-ONE, which is the live rule and is kept rather than
+ * tightened. Tightening it here would make the importer and the shop disagree
+ * about the same question, which is the whole fault being fixed.
+ */
+export function nearestByName(key: string, streets: Iterable<string>): string | null {
+  const name = streetNameOnly(key);
+  if (NUMBERED.test(name)) return null;
+  const heard = soundalike(name);
+  if (heard.length < SHORTEST_TO_GUESS_AT) return null;
+
+  const tail = key.split(' ').pop() ?? '';
+  const slack = allowance(name);
+  let best: { street: string; off: number } | null = null;
+  for (const street of streets) {
+    if (!street.endsWith(` ${tail}`)) continue;
+    const theirs = streetNameOnly(street);
+    if (NUMBERED.test(theirs)) continue;
+    const off = distance(heard, soundalike(theirs));
+    if (off > slack) continue;
+    if (!best || off < best.off) best = { street, off };
+  }
+  return best?.street ?? null;
 }

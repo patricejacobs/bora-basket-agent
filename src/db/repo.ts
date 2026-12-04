@@ -6,7 +6,7 @@ import { searchCatalog, invalidateSearchIndex } from '../catalog/search.ts';
 import { parseOptionSpec, applySelection, summariseStored } from '../menu-options.ts';
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
 import { zoneFeeFor } from '../zones.ts';
-import { isStreetTypeWord, streetKey, streetPhrasesIn } from '../street-memory.ts';
+import { isStreetTypeWord, nearestByName, streetKey, streetPhrasesIn } from '../street-memory.ts';
 import { soundalike, distance, allowance, findZone } from '../zones.ts';
 import { inShoppingOrder } from '../categories.ts';
 import { pointsFor, rewardsIn, REWARD_POINTS, REWARD_VALUE } from '../rewards.ts';
@@ -4807,44 +4807,24 @@ export function rememberStreetArea(written: string, place: string, now = new Dat
 }
 
 /**
- * Streets named by a number, where no letter is spare.
- *
- * First, Third, Fifth, Sixth and Ninth Street are five different streets
- * in Georgetown, and "sikst" is two letters from "first" — inside the
- * slack that catches "regant" for "regent". A misspelling of a word has a
- * right answer; a misspelling of a number is another number, and another
- * street. So these are matched by spelling and sound only, never nearly.
- */
-const NUMBERED =
-  /^(\d+(st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|(thir|four|fif|six|seven|eigh|nine)teen(th)?|(twen|thir|for|fif|six|seven|eigh|nine)tie(th)?|(twen|thir|for|fif|six|seven|eigh|nine)ty)$/i;
-
-/** The name without the kind of road on the end — "regent" of "regent street". */
-function streetNameOnly(key: string): string {
-  const words = key.split(' ');
-  return words.length > 1 ? words.slice(0, -1).join(' ') : key;
-}
-
-/**
  * The key the shop will actually look under.
  *
  * Exact first. Then the sound-alike form, which is how every village name
  * in this shop has been matched since the beginning — doubled letters
  * collapse, c and k are one letter — and it catches "sherriff" and "kamp"
- * for nothing. Then the tariff's own near-match, a letter of slack per
- * seven, which catches "regant" for "regent".
+ * for nothing. Then the near-match, a letter of slack per seven, which
+ * catches "regant" for "regent".
  *
- * Three things hold that last step down, because a street matched nearly
- * to the wrong street sends a chauffeur to the wrong street:
- *
- *   - The kind of road must agree. Regent Street and Regent Road are two
- *     streets, not one misspelled.
- *   - The slack is measured on the NAME alone. Measured on the whole key,
- *     "street" contributed a letter it did not need and the name spent it.
- *   - A short name gets none, and a numbered one gets none ever. One
- *     letter of slack in a five-letter name is a different five-letter
- *     name about as often as it is a typo.
+ * THAT LAST STEP IS `nearestByName` IN `street-memory.ts` and no longer
+ * lives here. It moved because the street IMPORTER has to ask the same
+ * question of the map's `addr:street` tags, which are free text somebody
+ * typed and hold three real streets spelled wrong. It could not call this
+ * function — the table below is filled at boot from the file the importer is
+ * in the middle of writing — so the decision went somewhere both can reach
+ * and the exact and sound-alike hits, which are indexed lookups and nothing
+ * more, stayed here. The guards that hold it down, and what they are
+ * measured against, are written out there.
  */
-const SHORTEST_TO_GUESS_AT = 6;
 
 /**
  * The book's key for a written address, or null when it holds none.
@@ -4877,26 +4857,16 @@ function nearestKnownStreet(key: string): string | null {
     .get(sound) as { street: string } | undefined;
   if (bySound) return bySound.street;
 
-  const name = streetNameOnly(key);
-  if (NUMBERED.test(name)) return null;
-  const heard = soundalike(name);
-  if (heard.length < SHORTEST_TO_GUESS_AT) return null;
-
+  // The same-kind prefilter stays SQL, because that is what an index is for:
+  // `% street` is a handful of rows out of thousands. `nearestByName` filters
+  // again and finds nothing left to drop, which is the cost of having the
+  // rule state its own precondition rather than trust a caller.
   const tail = key.split(' ').pop() ?? '';
   const sameKind = db
-    .prepare(`SELECT DISTINCT street, sound FROM street_areas WHERE street LIKE ?`)
-    .all(`% ${tail}`) as unknown as { street: string; sound: string }[];
+    .prepare(`SELECT DISTINCT street FROM street_areas WHERE street LIKE ?`)
+    .all(`% ${tail}`) as unknown as { street: string }[];
 
-  const slack = allowance(name);
-  let best: { street: string; off: number } | null = null;
-  for (const row of sameKind) {
-    const theirs = streetNameOnly(row.street);
-    if (NUMBERED.test(theirs)) continue;
-    const off = distance(heard, soundalike(theirs));
-    if (off > slack) continue;
-    if (!best || off < best.off) best = { street: row.street, off };
-  }
-  return best?.street ?? null;
+  return nearestByName(key, sameKind.map((r) => r.street));
 }
 
 /**

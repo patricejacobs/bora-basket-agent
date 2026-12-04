@@ -34,7 +34,7 @@ import path from 'node:path';
 import { findZone, plain, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { coordsFor } from './place-coords.ts';
-import { isStreetTypeWord, streetKey } from './street-memory.ts';
+import { isStreetTypeWord, nearestByName, streetKey } from './street-memory.ts';
 import { narrowWards, type WardsByHand } from './street-wards.ts';
 import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
 import { parseCsv } from './catalog/import-csv.ts';
@@ -952,8 +952,8 @@ for (const extra of byHandLandmarks) {
  *
  * `addr:street` is free text somebody typed, and the map holds what that
  * means: `#76 Housing Scheme`, `Palmyra Village`, `lot 107 No, 79 vilage`,
- * `Pincess Elizabeth Road`. Three tests, each one answering a different way
- * of being wrong:
+ * `Camp Street, / Charlotte Street & Regent Street`. Three tests, each one
+ * answering a different way of being wrong:
  *
  *   ONE CLAIM PER ROW. Two buildings in the SAME village under the same
  *   name claiming different streets cannot both be right about that row, so
@@ -966,11 +966,20 @@ for (const extra of byHandLandmarks) {
  *   words with no street word in it, which is what refuses `Palmyra Village`
  *   and `Plantain Walk`.
  *
- *   THE STREET BOOK HAS TO KNOW IT. This is the strict one, and the one that
- *   refuses `Pincess Elizabeth Road` — a real street, spelled wrong by
- *   whoever tagged it. A near-spelling match would recover it and would also
- *   be the confident-wrong-answer fault in a new place, so the misspelling is
- *   dropped and counted rather than guessed at.
+ *   THE STREET BOOK HAS TO KNOW IT, by one of four questions asked in order
+ *   of how much they give away: the key as written, then the bare name, then
+ *   the name with its village cut off, then the name misspelled. `Pincess
+ *   Elizabeth Road` is answered by the last of those and used to be refused
+ *   by it — the note that was here said a near-spelling match "would be the
+ *   confident-wrong-answer fault in a new place", which was the right worry
+ *   and the wrong conclusion: the SHOP already forgives that misspelling from
+ *   a passenger, so refusing it here only made the two disagree. The rule is
+ *   `nearestByName`, shared with the live lookup, and what it will not do is
+ *   written out where it lives.
+ *
+ *   `Goodrick street` and `Jordon Road` are still refused and that is the
+ *   honest answer about them: the book holds no near spelling of either,
+ *   under any allowance. They are not misspellings of streets it has.
  *
  * NOT CHECKED: whether the street book files that street under the same
  * village. It was going to be a fourth test and the measurement killed it.
@@ -1090,7 +1099,7 @@ function streetWithoutItsVillage(raw: string): string {
 
 const streetFor = new Map<string, string>();
 const streetRefused = { many: 0, notAStreet: 0, notInTheBook: 0 };
-const streetRecovered = { village: 0, bare: 0 };
+const streetRecovered = { village: 0, bare: 0, spelling: 0 };
 for (const [id, claims] of claimedStreet) {
   if (claims.size > 1) {
     streetRefused.many += 1;
@@ -1108,10 +1117,26 @@ for (const [id, claims] of claimedStreet) {
     // book for this exact name plus one street word and takes nothing else,
     // where the village rule rewrites the name before looking it up.
     const bare = streetFromItsBareName(raw);
-    const shorter = bare || streetWithoutItsVillage(raw);
+    const village = bare ? '' : streetWithoutItsVillage(raw);
+    // AND THE SPELLING LAST, because it is the loosest of the three: it is
+    // the only one that accepts a name the book does not hold at all. The
+    // other two rewrite the name and then demand an exact row.
+    //
+    // ONE LOOSENESS AT A TIME. This is asked of the claim as written, never
+    // of the head the village rule produced, because a spelling allowance on
+    // a name that was already cut down is two guesses stacked and no way to
+    // tell which one went wrong.
+    //
+    // `nearestByName` is the shop's own rule, moved out of `nearestKnownStreet`
+    // so both can read it. Its guards and their measurements are written out
+    // there; what matters here is that a street the shop would recognise from
+    // a passenger is now a street the gate accepts from the map.
+    const spelled = bare || village ? '' : nearestByName(sk, streetsKnown);
+    const shorter = bare || village || spelled;
     if (shorter) {
       if (bare) streetRecovered.bare += 1;
-      else streetRecovered.village += 1;
+      else if (village) streetRecovered.village += 1;
+      else streetRecovered.spelling += 1;
       sk = shorter;
     } else {
       if (!sk) streetRefused.notAStreet += 1;
@@ -1179,8 +1204,9 @@ console.log(
     `they stand on, on ${withStreet.length} row(s).`,
 );
 console.log(
-  `  of those, ${streetRecovered.bare} were written without their street word ` +
-    `and ${streetRecovered.village} had the village joined onto the street name.`,
+  `  of those, ${streetRecovered.bare} were written without their street word, ` +
+    `${streetRecovered.village} had the village joined onto the street name, and ` +
+    `${streetRecovered.spelling} were spelled wrong.`,
 );
 console.log(
   `  refused a street: ${streetRefused.many} claim more than one, ` +
