@@ -61,3 +61,34 @@ export const KIND_WORD = new Set([
 /** True when `word` names a kind of thing rather than a particular one. */
 export const namesAKind = (word: string): boolean =>
   KIND_WORD.has(String(word ?? '').trim().toLowerCase());
+
+/**
+ * WHOLE NAMES that name only a kind, which no single word above can catch.
+ *
+ * `Primary School` is a building the map holds with that for a name, and the
+ * word-by-word rule cannot refuse it: `school` is above and `primary` is not,
+ * and `primary` CANNOT GO ABOVE because `New Market Primary School` is a real
+ * school in Benab whose every other word — new, market, school — is already
+ * there. Widening the word set by one would delete it.
+ *
+ * So the exact phrase is named instead, and only the exact phrase: a name is
+ * refused when it is NOTHING BUT one of these, so `New Market Primary School`
+ * and `No. 48 Primary School` both keep their place. It is the same rule as
+ * above asking the same question of a name rather than of a word, which is
+ * why it lives in this file and not in a second one.
+ *
+ * ONE ENTRY, and it earned its way in. Keeping the numbers on Berbice's
+ * numbered places — see `landmarkKey` — split the ten names that shared the
+ * key `primary school` into nine numbered ones and this, and a key in one
+ * place is below the three-place floor that used to discard the lot. Without
+ * this line a passenger typing "primary school" would be sent to Cove and
+ * John, which is the confident-wrong-answer fault in a new place.
+ *
+ * FIVE MORE OF THIS SHAPE ARE ALREADY IN THE BOOK and are NOT listed here,
+ * because they were there before and removing them is a separate decision
+ * with its own evidence: `hindu temple` (Enmore), `hindu college` and
+ * `methodist church`, `presbyterian church school`, and `national library` —
+ * which is the trap, because the National Library is a real particular
+ * institution in Georgetown and belongs in the book.
+ */
+export const KIND_PHRASE = new Set(['primary school']);

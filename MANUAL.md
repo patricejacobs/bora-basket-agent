@@ -2845,25 +2845,99 @@ inferring a fact about a real place from a pattern in its name is the **Pearl**
 fault in a different book, and those are the rows to ask about rather than
 label. They keep `by-hand`, which is what a row with no kind yet still says.
 
-#### A defect this uncovered, and did not fix
+#### A defect this uncovered
 
-Nine of the 299 are not landmarks at all. `No. 16 or Belladrum` is how the map
-spells a numbered Berbice village, and `landmarkKey` strips the leading number
-and leaves the connective, so the book holds **`or belladrum`**:
+Nine of the 299 are not landmarks at all but numbered Berbice villages, and
+tagging them `place=village` is what made them findable in one go. The next
+section is the repair.
+
+### In Berbice the number is the name
+
+`landmarkKey` stripped a leading number from every name it was given, on the
+reasoning that a number at the front of a name is a house number. On the
+coast that is right. In Berbice it is wrong, and it was wrong in the one place
+where being wrong costs the most.
+
+The map spells the numbered villages `No. 16 or Belladrum`. Strip the number
+and the key is **`or belladrum`** — a connective and a village, a name nobody
+would ever type:
 
 ```
-landmarkKey("No. 16 or Belladrum") = "or belladrum"
-landmarkKey("No. 69 Friendship")   = "friendship"
-landmarkKey("No. 19 Village")      = "village"
-landmarkKey("No. 63 Beach")        = "beach"
+before                                   after
+landmarkKey("No. 16 or Belladrum") = "or belladrum"      "no 16 or belladrum"
+landmarkKey("No. 41 Java")         = "java"              "no 41 java"
+landmarkKey("No. 19 Village")      = "village"           "no 19 village"
+landmarkKey("#8 Primary School")   = "primary school"    "no 8 primary school"
 ```
 
-The consequence is not the odd key. It is that **`no 16` reaches nothing** —
-nor does `no 63` — so a Berbice passenger cannot ask for their village by the
-name everyone uses. `no 69` answers only because *No. 69 Friendship* is a
-priced tariff place, so the tariff replies and the landmark book is never
-asked. All nine are tagged `place=village` so that whoever repairs the
-key-maker can find them in one go.
+#### What it cost, and why it is worse than an odd key
+
+Every one of the nine is a village whose **bare name the tariff deliberately
+asks about**: there is a Kingston in Georgetown and a Kingston on the
+Corentyne, and the same goes for Union, Good Hope, Prospect, Hermitage,
+Rising Sun and Mary's Hope. The number is the one thing that says which, and
+it was the one thing thrown away. A passenger saying the most precise thing
+they could say — `no 79` — was answered with a question.
+
+#### What changed, in one line
+
+`no` came out of the alternation. `lot` and `plot` stay, and so does a bare
+leading number, because *Lot 20 Garnet Street* and *45 Sheriff Street* are
+addresses where the number really is the house. A leading `#` is now spelled
+out to `no ` first, so `#8 Primary School` and `No. 8 Primary School` make one
+key instead of two — **only at the front**, because `Canal #1` and `Region #10
+Office` carry a hash in the middle where nothing was being stripped anyway.
+
+#### Measured, including the figure I first got wrong
+
+| | |
+|---|---|
+| hand-added names whose key changes | **9** of 306 |
+| names in the map cache whose key changes | **109** of 6,169 |
+| the book | 1,255 pairs → **1,275** |
+| rows in `landmarks.csv` | 18 replaced by 38 |
+| `streets.csv` | **byte-for-byte identical** |
+| names refused for saying only a kind | 60 → **49** |
+
+The first figure written here was "9, and nothing else moves", which was the
+hand-added book measured and the map cache not measured. Berbice numbers
+nearly every village on both coasts — *No. 17 Bohemia*, *No. 9 or Little
+Bleyendaal*, *No. 33 or Wellington Park* — so the real reach is twelve times
+that. `streets.csv` is untouched because the rule reads names and a street
+name does not lead with a number.
+
+#### What the numbers do when a passenger says one
+
+Keeping them does not mean every number now answers. It means the number is
+**available to the rules that decide**, and they decide differently case by
+case — which is the behaviour wanted, not a blanket settle:
+
+| said | what happens | why |
+|---|---|---|
+| `no 16` | settles on **Belladrum Canje** | the only name in the book beginning with it |
+| `no 13` | settles on **Hermitage Canje** | the only name beginning with it |
+| `no 79` | settles on **Kingston Corentyne** | two names, both in that one village |
+| `no 47` | settles on **Floyd Ward** | two villages, and the same fare from either |
+| `no 54` | **asks** | a church in Dead Tree and the village of Union are not the same fare |
+| `no 48` | **asks** | Floyd Ward and Stanleytown Canje are not the same fare |
+
+Two checks in the suite had to be rewritten for this, and one of them was a
+check that said *a bare number is not a place*. That had read like a rule and
+was actually a **record of the limitation**: no number could resolve, because
+every number was being thrown away before the lookup. It is now two checks
+that say what resolves and what asks.
+
+#### One name had to be named by hand
+
+Splitting the numbered schools out of the shared key `primary school` left
+`primary school` standing alone in one place — below the three-places floor
+that used to discard it as a kind of building rather than a name. A passenger
+typing "primary school" would have been sent confidently to Cove and John.
+`KIND_PHRASE` in `src/kind-words.ts` now holds that exact phrase, and only
+that phrase, so `New Market Primary School` and `No. 48 Primary School` keep
+their places. `primary` **cannot** go in the word set instead: *New Market
+Primary School* is a real school in Benab made entirely of words already
+there, and widening the set by one would delete it.
 
 ### The card that cannot be taken back
 

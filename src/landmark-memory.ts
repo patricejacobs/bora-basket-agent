@@ -22,7 +22,7 @@
  * `npm run streets` writes the CSV.
  */
 import { readFileSync } from 'node:fs';
-import { KIND_WORD } from './kind-words.ts';
+import { KIND_PHRASE, KIND_WORD } from './kind-words.ts';
 import { findZone, plain, soundalike } from './zones.ts';
 
 type Entry = {
@@ -91,6 +91,15 @@ export function landmarkKey(written: string): string {
 
   let said = String(written ?? '')
     .toLowerCase()
+    // `#8 Primary School` is `No. 8 Primary School` written the short way,
+    // and the map uses both. Spelled out here so the rule below has one
+    // thing to recognise rather than two: see the note on `no` there.
+    //
+    // ONLY AT THE FRONT. `Canal #1`, `GLASS Warehouse # 1` and `Region #10
+    // Office` carry a hash in the middle, where the number is not a prefix
+    // and nothing is being stripped from it anyway — rewriting those would
+    // change five keys to no purpose. Three names lead with one.
+    .replace(/^\s*#\s*(?=\d)/, 'no ')
     // An abbreviation in brackets is not part of the name.
     //
     // The map holds "Guyana Revenue Authority (GRA)" in Georgetown and
@@ -114,7 +123,35 @@ export function landmarkKey(written: string): string {
 
   // A leading house or lot number, which belongs to an address and not to
   // the name of the building.
-  said = said.replace(/^(?:lot|plot|no)?\s*\d+\s*[a-z]?\s+(?=[a-z])/, '');
+  //
+  // `no` IS NOT ONE OF THEM, and used to be. In Berbice a number IS the name:
+  // the tariff prices fifteen villages called No. 15 Susannah, No. 41 Java,
+  // No. 69 Friendship, and the map spells eight more as `No. 16 or
+  // Belladrum`. Stripping the number left the key `or belladrum` — a
+  // connective and a village — so the book held a name nobody would type and
+  // `no 16` reached NOTHING.
+  //
+  // WHAT THAT COST, and it is worse than the odd key. Every one of the eight
+  // is a village whose bare name the tariff deliberately asks about: Kingston
+  // is in Georgetown and on the Corentyne, and so it goes for Union, Good
+  // Hope, Prospect, Hermitage, Rising Sun and Mary's Hope. The NUMBER is the
+  // one thing that says which, and it was the one thing thrown away. A
+  // passenger saying the most precise thing they could say was answered with
+  // a question.
+  //
+  // `lot` and `plot` stay, and so does a bare leading number: "Lot 20 Garnet
+  // Street" and "45 Sheriff Street" are addresses, where the number is the
+  // house and not the place.
+  //
+  // MEASURED, and the scope matters because the first figure I wrote was the
+  // small half of it. 9 of the 306 hand-added names keep a digit they were
+  // losing — and 109 of the 6,169 names in the map cache do, because Berbice
+  // numbers nearly every village on both coasts: No. 17 Bohemia, No. 41 Java,
+  // No. 9 or Little Bleyendaal, No. 33 or Wellington Park. In the book that
+  // comes out as 18 rows replaced by 38, 1,255 pairs to 1,275, and
+  // `streets.csv` byte-for-byte identical: the rule reads names, and a street
+  // name does not lead with a number.
+  said = said.replace(/^(?:lot|plot)?\s*\d+\s*[a-z]?\s+(?=[a-z])/, '');
 
   const original = said.split(' ');
   said = original
@@ -153,7 +190,7 @@ export function landmarkKey(written: string): string {
  * what somebody says, and the word that makes them useful is the other one.
  */
 export const namesOnlyItsKind = (key: string): boolean =>
-  key.split(' ').every((w) => KIND_WORD.has(w));
+  KIND_PHRASE.has(key) || key.split(' ').every((w) => KIND_WORD.has(w));
 
 /**
  * A landmark may not take a village's name.

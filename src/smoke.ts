@@ -20189,10 +20189,30 @@ section('The Corentyne is numbered and the tariff carries the names');
       JSON.stringify(end));
   }
 
-  // And the numbers alone still ask, which is the honest answer: the map has
-  // more than one No. 41 and more than one No. 10, so a bare number is not a
-  // place. Left as it is on purpose rather than guessed at.
-  check('a bare number is not a place', where('no 79') === 'unknown', where('no 79'));
+  // A BARE NUMBER USED TO REACH NOTHING, and this check said so on purpose:
+  // "the map has more than one No. 41 and more than one No. 10, so a bare
+  // number is not a place. Left as it is on purpose rather than guessed at."
+  //
+  // THE PREMISE WAS NOT WHAT IT LOOKED LIKE. No number could resolve then,
+  // because `landmarkKey` STRIPPED the number off every name before filing
+  // it — `No. 79 or Kingston` was filed as `or kingston`. The check was
+  // describing that limitation and reading as though it were a rule about
+  // numbers being ambiguous. With the number kept, the ordinary rules
+  // decide, and they ask exactly where the old blanket answer claimed:
+  // `no 54` is Dead Tree or Union Corentyne and is a QUESTION, `no 48` is
+  // Floyd Ward or Stanleytown Canje and is a QUESTION. See the section
+  // 'In Berbice the number is the name' for the whole measured table.
+  //
+  // What `no 79` is NOT is a guess: both No. 79 features the book holds
+  // stand in Kingston Corentyne, so there is one answer and no question to
+  // ask. The rule that still matters is the one below it.
+  check('a bare number reaches the village when every name in it agrees',
+    where('no 79') === 'Kingston Corentyne', where('no 79'));
+  // AND STILL ASKS WHEN THEY DO NOT, which is the half worth keeping: No. 54
+  // is Union on the Corentyne and a Church of God in Dead Tree, two priced
+  // villages and two different fares.
+  check('and still asks when the number means two priced villages',
+    where('no 54') === 'which', where('no 54'));
 
   // `No. 25 Industry` was the eighth of those, and it needed a FARE rather
   // than a binding — nothing of its name is priced on the Corentyne. It has
@@ -22208,7 +22228,15 @@ section('A name fifteen buildings share is a question, not a refusal');
     for (let i = 1; i < w.length; i += 1) heads.add(w.slice(0, i).join(' '));
   }
   const firing = [...heads].filter((h) => places(h).length > 0);
-  check('the rule fires on forty-six runs of words', firing.length === 46, String(firing.length));
+  // FIFTY-FOUR, AND IT WAS FORTY-SIX. The eight new ones are all numbers.
+  //
+  // Keeping the number on Berbice's numbered places — see `landmarkKey` —
+  // put `no 47`, `no 48`, `no 54` and five more into the book as heads of a
+  // family, where before the number was stripped and the head was `or` or
+  // `primary`. Every one of the eight answered NOTHING before, which is the
+  // claim the two checks above this one make and still pass: no priced place
+  // and no name the book already answers was turned into a question.
+  check('the rule fires on fifty-four runs of words', firing.length === 54, String(firing.length));
   const alreadyAnswered = firing.filter(
     (h) => areasForLandmark(h).length > 0 || (priced(h) as { kind: string }).kind === 'found',
   );
@@ -22249,7 +22277,11 @@ section('A name fifteen buildings share is a question, not a refusal');
       places(said).length === 1, places(said).join(', '));
   }
   const oneVillage = firing.filter((h) => places(h).length === 1);
-  check('sixteen of the forty-six stand in a single village', oneVillage.length === 16,
+  // TWENTY, AND IT WAS SIXTEEN. The four new ones are numbers whose every
+  // name in the book stands in one village — `no 79` is Kingston Corentyne
+  // twice over — so there is one answer and nothing to ask. These are the
+  // good half of the eight above; the other four name two villages and ask.
+  check('twenty of the fifty-four stand in a single village', oneVillage.length === 20,
     String(oneVillage.length));
 
   // NOTHING IS HIDDEN, which is what this always checked — but the screen
@@ -23086,6 +23118,92 @@ section('What the base tells the model, the base writes down');
   }
 }
 
+section('In Berbice the number is the name');
+{
+  const { landmarkKey: key } = await import('./landmark-memory.ts');
+  const { resolveEnd: endOf } = await import('./taxi-ends.ts');
+  const settled = (said: string): string => {
+    const e = endOf(said) as { kind: string; place?: string } | null;
+    return e && e.kind === 'settled' ? e.place! : `(${e ? e.kind : 'null'})`;
+  };
+
+  // `No.` WAS TREATED LIKE `Lot`, and in an address that is right: in "Lot 20
+  // Garnet Street" the number is the house and not the place. On the
+  // Corentyne and up the Canje it is the opposite — the number IS the name.
+  check('a numbered village keeps its number',
+    key('No. 16 or Belladrum') === 'no 16 or belladrum', key('No. 16 or Belladrum'));
+  check('and the hash spelling is the same name',
+    key('#8 Primary School') === 'no 8 primary school', key('#8 Primary School'));
+
+  // AN ADDRESS STILL LOSES ITS HOUSE NUMBER, which is the half of the rule
+  // that was always right and must not go.
+  check('Lot still strips', key('Lot 20 Garnet Street') === 'garnet street',
+    key('Lot 20 Garnet Street'));
+  check('Plot still strips', key('Plot 5 Industrial Site') === 'industrial site',
+    key('Plot 5 Industrial Site'));
+  check('a bare house number still strips', key('45 Sheriff Street') === 'sheriff street',
+    key('45 Sheriff Street'));
+  check('and a lettered one too', key('12B Middle Street') === 'middle street',
+    key('12B Middle Street'));
+  // A hash in the MIDDLE of a name is not a prefix and is left alone.
+  check('Canal #1 is untouched', key('Canal #1') === 'canal 1', key('Canal #1'));
+
+  // WHAT A NUMBER NOW REACHES, and I wrote this list wrong the first time.
+  //
+  // The claim I started with was that `no 54` should settle on Union
+  // Corentyne, because the number is the one thing that tells Union
+  // Corentyne from Union on the West Coast. The suite said otherwise, and
+  // the suite was right: the map holds a No. 54 Church of God in DEAD TREE
+  // as well, so `no 54` names two priced villages with different fares and
+  // asking is the only honest answer. The number narrows; it does not always
+  // decide.
+  //
+  // So these are MEASURED, not wished for, and each line says which rule
+  // decided it:
+  //   one name in the book begins with it            -> settle
+  //   several, all in one village                    -> settle
+  //   several villages, one fare between them        -> settle, `onlyOneFare`
+  //   several villages, different fares              -> ask
+  for (const [said, want, why] of [
+    ['no 16', 'Belladrum Canje', 'the only name that begins with it'],
+    ['no 13', 'Hermitage Canje', 'the only name that begins with it'],
+    ['no 79', 'Kingston Corentyne', 'two names, both in that one village'],
+    ['no 47', 'Floyd Ward', 'two villages, and the same fare from either'],
+  ] as const) {
+    check(`"${said}" settles on ${want} — ${why}`, settled(said) === want, settled(said));
+  }
+  for (const [said, a, b] of [
+    ['no 54', 'Dead Tree', 'Union Corentyne'],
+    ['no 48', 'Floyd Ward', 'Stanleytown Canje'],
+  ] as const) {
+    const e = endOf(said) as { kind: string; places?: string[] } | null;
+    check(`"${said}" asks, because ${a} and ${b} are not the same fare`,
+      e?.kind === 'which' && (e.places ?? []).length === 2, JSON.stringify(e));
+  }
+
+  // AND THE TARIFF'S OWN FIFTEEN, which never went through `landmarkKey` at
+  // all and are why this stayed invisible: the numbered places the shop
+  // PRICES were always fine, and only the ones that live in the landmark
+  // book were being erased.
+  check('"no 69" still reaches the priced village',
+    settled('no 69') === 'No. 69 Friendship', settled('no 69'));
+  check('and "no 41" does too', settled('no 41') === 'No. 41 Java', settled('no 41'));
+
+  // THE GENERIC NAME THIS UNCOVERED. Ten names shared the key `primary
+  // school` and the lot were discarded for meaning more than three places.
+  // Keeping the numbers split them into nine numbered schools and one
+  // nameless map entry, and one place is below that floor — so "primary
+  // school" would have been answered with Cove and John. KIND_PHRASE is
+  // what refuses it; `New Market Primary School` must survive regardless,
+  // which is why the phrase and not the word `primary` is listed.
+  check('a bare "primary school" is not a landmark',
+    settled('primary school') !== 'Cove and John', settled('primary school'));
+  const bookNames = fs.readFileSync('./data/landmarks.csv', 'utf8').split(/\r?\n/)
+    .map((l) => l.split(',')[0]);
+  check('but a numbered school is', bookNames.includes('no 48 primary school'), '');
+  check('and a named one is', bookNames.includes('new market primary school'), '');
+}
+
 section('A landmark says what kind of thing it is');
 {
   // A FIFTH OF THE BOOK HAD NO KIND. The mapped landmarks arrive tagged
@@ -23159,17 +23277,18 @@ section('A landmark says what kind of thing it is');
 
   // AND THE NINE NUMBERED VILLAGES, which are not landmarks at all.
   //
-  // `No. 16 or Belladrum` is how the map spells a numbered Berbice village,
-  // and `landmarkKey` strips the leading number and leaves the connective:
-  // the book holds `or belladrum`. That is a defect in the key-maker and not
-  // in this file — `no 16` reaches nothing at all, so the village cannot be
-  // asked for by the name everybody uses. Tagged as what they are, so that
-  // whoever fixes the key can find all nine at once.
+  // `No. 16 or Belladrum` is how the map spells a numbered Berbice village.
+  // `landmarkKey` used to strip the leading number and leave the connective,
+  // so the book held `or belladrum` and `no 16` reached nothing — see the
+  // note on `no` in that function. THE NUMBER IS NOW THE KEY, which is the
+  // whole of the fix, and these two checks are what says so: the day the
+  // strip rule reaches for `no` again, the keys go back to `or X` and this
+  // fails.
   const numbered = book.filter((c) => c[1] === 'place=village');
   check('the nine numbered villages are tagged as villages',
     numbered.length === 9, String(numbered.length));
-  check('and they are the `or X` rows',
-    numbered.every((c) => c[0]!.startsWith('or ')),
+  check('and every one of them keeps its number',
+    numbered.length === 9 && numbered.every((c) => /^no \d+ or /.test(c[0] ?? '')),
     numbered.map((c) => c[0]).join(', '));
 
   // NOTHING WAS INVENTED. 19 names say nothing about what they are - Juju,
