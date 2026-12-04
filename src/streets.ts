@@ -31,7 +31,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { findZone, tariff } from './zones.ts';
+import { findZone, plain, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { coordsFor } from './place-coords.ts';
 import { streetKey } from './street-memory.ts';
@@ -556,6 +556,31 @@ const civicFound = new Map<
   string,
   { name: string; kind: string; place: string; km: number; at: { lat: number; lon: number } }
 >();
+/**
+ * WHAT STREET A LANDMARK STANDS ON, in the map's own words.
+ *
+ * Asked for because the book could not answer it. A passenger says "St
+ * Joseph's Mercy Hospital" and the shop knows the village and the gate's
+ * coordinate and not the street, so a driver reading the card has a name, a
+ * village and a tappable pin — and nothing he can say out loud to somebody
+ * who asks him where he is going.
+ *
+ * NOT COMPUTED FROM THE COORDINATE, which was the first idea and is the wrong
+ * one. The cache holds `center` per way, which is the midpoint of a segment
+ * and not the nearest point on the road, so the nearest centre to St Joseph's
+ * is Young Street at 103 m and Parade Street — the real address — is fifth.
+ * Across the whole book the distance to the nearest centre runs to a median
+ * of 89 m, and a Georgetown block is about 100 m, so the method names the
+ * next street over as often as not. A street on a driver's card looks
+ * authoritative, which makes a plausible guess worse than a blank.
+ *
+ * So the MAP'S OWN ANSWER is used instead: `addr:street`, which a person
+ * wrote down about that building. Keyed by `key|place` — the same id as the
+ * row it ends up on — so that a name standing in two villages gets a street
+ * for each, from the building that is actually there, rather than one street
+ * copied onto both.
+ */
+const claimedStreet = new Map<string, Set<string>>();
 let streetsSeen = 0;
 let placesSeen = 0;
 let civicSeen = 0;
@@ -749,6 +774,26 @@ for (const tile of TILES) {
 
     const id = `${landmarkKey(name)}|${best.place}`;
     if (!id.startsWith('|')) {
+      // THE STREET THIS BUILDING SAYS IT IS ON, kept raw and filed under the
+      // SAME id as the row it belongs to.
+      //
+      // Keyed by name-and-place and not by name, which is the correction. The
+      // first version filed it under the name, so one street went onto every
+      // row of that name — and the Guyana Elections Commission, which the
+      // book holds in two places, had Fort Street printed on both. Fort
+      // Street is one of its offices. The other row was a confident wrong
+      // answer about a building a mile away, produced by a gate that had just
+      // been written to prevent exactly that.
+      //
+      // Filed here rather than above the placing, because `best.place` is
+      // what makes the id, and the claim has to be attributed to the place
+      // the building actually stands in.
+      const claim = String((c.tags ?? {})['addr:street'] ?? '').trim();
+      if (claim) {
+        const said = claimedStreet.get(id) ?? new Set<string>();
+        said.add(claim);
+        claimedStreet.set(id, said);
+      }
       const had = civicFound.get(id);
       if (!had || best.km < had.km) {
         civicFound.set(id, {
@@ -851,6 +896,137 @@ for (const extra of byHandLandmarks) {
   civicSeen += 1;
 }
 
+/**
+ * THE GATE on a claimed street, and it throws away a fifth of what it is
+ * given on purpose.
+ *
+ * `addr:street` is free text somebody typed, and the map holds what that
+ * means: `#76 Housing Scheme`, `Palmyra Village`, `lot 107 No, 79 vilage`,
+ * `Pincess Elizabeth Road`. Three tests, each one answering a different way
+ * of being wrong:
+ *
+ *   ONE CLAIM PER ROW. Two buildings in the SAME village under the same
+ *   name claiming different streets cannot both be right about that row, so
+ *   it gets none. Buildings in DIFFERENT villages are no longer a conflict
+ *   at all — `kingdom hall of jehovahs witnesses` says Cow Dam in one place
+ *   and Norton Street in another, and both are true of the hall that is
+ *   there. That is the point of keying by row and not by name.
+ *
+ *   IT HAS TO READ AS A STREET. `streetKey` returns nothing for a run of
+ *   words with no street word in it, which is what refuses `Palmyra Village`
+ *   and `Plantain Walk`.
+ *
+ *   THE STREET BOOK HAS TO KNOW IT. This is the strict one, and the one that
+ *   refuses `Pincess Elizabeth Road` — a real street, spelled wrong by
+ *   whoever tagged it. A near-spelling match would recover it and would also
+ *   be the confident-wrong-answer fault in a new place, so the misspelling is
+ *   dropped and counted rather than guessed at.
+ *
+ * NOT CHECKED: whether the street book files that street under the same
+ * village. It was going to be a fourth test and the measurement killed it.
+ * 29 of the 196 fail it and nearly all 29 are right: Skeldon Public Hospital
+ * is on Public Road, and the street book holds `public road` in Kitty,
+ * Moleson Creek and Overwinning because those are the Public Roads it has
+ * walked. The street name is the map's answer about THAT building; the street
+ * book's place list is about the street book's coverage. Testing one with the
+ * other would have thrown away 29 correct streets to catch nothing.
+ */
+const streetsKnown = new Set([...found.values()].map((s) => s.street));
+
+/**
+ * A street tag that has the VILLAGE joined onto the end of it.
+ *
+ * `East Street, Cummingsburg`, `Stadium Road Providence`, `Princess Street
+ * Lodge`, `Arapaima Street, East La Penitence`. The street book holds every
+ * one of those streets; what it does not hold is the street with a place
+ * stuck on the back, so a straight lookup refused ten real streets for a
+ * reason that has nothing to do with the street.
+ *
+ * WHY IT IS NOT A PLAIN TRUNCATION, which was the first try and is too
+ * loose. Dropping trailing words until something matches reaches `south
+ * road` from `South Road & Shiv Chanderpaul Drive, Georgetown, Guyana` —
+ * true, in that the building is on that corner, and arrived at by accident
+ * through six words that were never a place. A rule that gets the right
+ * answer for no reason gets a wrong one the same way.
+ *
+ * So the tail has to BE a place name, and the head has to BE a street the
+ * street book holds. Both halves are checked against something real and
+ * nothing is inferred.
+ *
+ * NOT `findZone`, WHICH IS WHAT I REACHED FOR FIRST AND IT WAS WRONG.
+ * `findZone` searches a run of words for a place name INSIDE it, which is
+ * right for reading what a passenger typed and wrong here: it answers
+ * "found: Georgetown" for `Shiv Chanderpaul Drive Georgetown Guyana`, so the
+ * tail test passed on five words that are mostly a street, the head came
+ * back as `South Road &`, and the Ministry of Foreign Affairs was filed on
+ * South Road — the exact accident the paragraph above says the rule must not
+ * have. It was caught by reading the seven recovered rows, not by the gate.
+ *
+ * The test is now EXACT, against the tariff's own names and the runs of
+ * words they begin with. The prefixes are what make `Stadium Road
+ * Providence` and `Princess Street Lodge` work, because the tariff spells
+ * those places `Providence East Bank` and `Lodge Housing Scheme` while a
+ * person writing an address says Providence and Lodge.
+ */
+const placeNames = new Set<string>();
+for (const z of tariff()) {
+  const words = plain(z.place).split(' ').filter(Boolean);
+  for (let n = 1; n <= words.length; n++) placeNames.add(words.slice(0, n).join(' '));
+}
+
+function streetWithoutItsVillage(raw: string): string {
+  const words = String(raw ?? '')
+    .replace(/,/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  // From the longest tail down, so `East La Penitence` is tried before `La
+  // Penitence` and `Penitence`. One word of street has to be left standing.
+  for (let take = words.length - 1; take >= 1; take--) {
+    const tail = plain(words.slice(words.length - take).join(' '));
+    if (!placeNames.has(tail)) continue;
+    const head = streetKey(words.slice(0, words.length - take).join(' '));
+    if (head && streetsKnown.has(head)) return head;
+  }
+  return '';
+}
+
+const streetFor = new Map<string, string>();
+const streetRefused = { many: 0, notAStreet: 0, notInTheBook: 0 };
+let streetRecovered = 0;
+for (const [id, claims] of claimedStreet) {
+  if (claims.size > 1) {
+    streetRefused.many += 1;
+    continue;
+  }
+  const raw = [...claims][0] ?? '';
+  let sk = streetKey(raw);
+  if (!sk || !streetsKnown.has(sk)) {
+    // Before refusing it, try it as a street with its village joined on.
+    // Both ways of failing above land here, because `lot 54 crown street
+    // line path c skeldon` fails the second test and `Front of Paradise`
+    // the first, and the village rule is worth asking in either case.
+    const shorter = streetWithoutItsVillage(raw);
+    if (shorter) {
+      streetRecovered += 1;
+      sk = shorter;
+    } else {
+      if (!sk) streetRefused.notAStreet += 1;
+      else streetRefused.notInTheBook += 1;
+      continue;
+    }
+  }
+  // A comma would split the row into the wrong columns, and the loader reads
+  // this file by splitting on commas. Nothing in the street book carries one
+  // today; this is here so that the day one does, the street is dropped
+  // rather than the whole row silently shifted by a column.
+  if (sk.includes(',')) {
+    streetRefused.notAStreet += 1;
+    continue;
+  }
+  streetFor.set(id, sk);
+}
+
 const civicRows = [...civicFound.values()];
 const spread = new Map<string, number>();
 for (const r of civicRows) spread.set(r.name, (spread.get(r.name) ?? 0) + 1);
@@ -862,11 +1038,12 @@ const civicKept = civicRows
 fs.writeFileSync(
   CIVIC_OUT,
   [
-    'landmark,kind,place,km_from_marker,lat,lon',
+    'landmark,kind,place,km_from_marker,lat,lon,street',
     ...civicKept.map(
       (r) =>
         `${r.name},${r.kind},${r.place},${r.km.toFixed(2)},` +
-        `${r.at.lat.toFixed(5)},${r.at.lon.toFixed(5)}`,
+        `${r.at.lat.toFixed(5)},${r.at.lon.toFixed(5)},` +
+        `${streetFor.get(`${r.name}|${r.place}`) ?? ''}`,
     ),
   ].join('\n') + '\n',
   'utf8',
@@ -893,6 +1070,19 @@ if (tooWide.length > 0) {
       (say.length > 6 ? ', ...' : ''),
   );
 }
+const withStreet = civicKept.filter((r) => streetFor.has(`${r.name}|${r.place}`));
+console.log(
+  `  ${new Set(withStreet.map((r) => r.name)).size} name(s) carry the street the map says ` +
+    `they stand on, on ${withStreet.length} row(s).`,
+);
+console.log(
+  `  ${streetRecovered} of those had the village joined onto the street name.`,
+);
+console.log(
+  `  refused a street: ${streetRefused.many} claim more than one, ` +
+    `${streetRefused.notAStreet} do not read as a street name, ` +
+    `${streetRefused.notInTheBook} name a street the street book does not hold.`,
+);
 console.log(`  ${civicKept.length} landmark-and-place pairs written to ${CIVIC_OUT}`);
 console.log(`  ${civicWithTwo.size} landmark name(s) occur in more than one place — the shop will ask.`);
 

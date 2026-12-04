@@ -436,7 +436,17 @@ function whereItIs(
       // Thirst Park itself" does not, and the book holds both kinds — a
       // building takes a "the" in speech and a place name does not. Dropping
       // it is right for one and harmless for the other.
-      `No pin from them — this is *${landmark.name}* itself:`,
+      //
+      // AND THE STREET, where the map said one. This is the whole point of
+      // carrying it: a tappable pin is useless to a driver who has stopped to
+      // ask somebody, and "Skeldon Public Hospital on Public Road" is a thing
+      // he can say out loud. It goes on the same line as the name rather than
+      // on its own, because a line costs more than a clause on a card read on
+      // a bike, and it is left off entirely where the map never said — most
+      // of the book — so a blank never reads as a missing field.
+      landmark.street
+        ? `No pin from them — this is *${landmark.name}* itself, on ${landmark.street}:`
+        : `No pin from them — this is *${landmark.name}* itself:`,
       mapsLink({ latitude: landmark.latitude, longitude: landmark.longitude }),
     ];
   }

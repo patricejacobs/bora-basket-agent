@@ -32,6 +32,15 @@ type Entry = {
   km: number;
   /** Where the building is. Absent for a row written before the book kept it. */
   at: { latitude: number; longitude: number } | null;
+  /**
+   * The street it stands on, in the street book's spelling, or ''.
+   *
+   * EMPTY IS THE COMMON CASE and has to stay cheap to read: the map's
+   * `addr:street` tag covers about a sixth of the book, so anything that
+   * shows this has to read well without it rather than treat a blank as a
+   * fault. Never inferred — see the note on the gate in `streets.ts`.
+   */
+  street: string;
 };
 
 let book: Entry[] = [];
@@ -220,7 +229,7 @@ export function loadLandmarks(text: string): number {
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const row = line.trim();
     if (row === '' || row.startsWith('#') || row.startsWith('landmark,')) continue;
-    const [name, kind, place, km, lat, lon] = row.split(',');
+    const [name, kind, place, km, lat, lon, street] = row.split(',');
     const key = landmarkKey((name ?? '').trim());
     const where = (place ?? '').trim();
     if (!key || !where) continue;
@@ -255,6 +264,9 @@ export function loadLandmarks(text: string): number {
         Number.isFinite(latitude) && Number.isFinite(longitude) && latitude !== 0
           ? { latitude, longitude }
           : null,
+      // A CSV written before the book held streets has six columns, and
+      // reads here as '' rather than as undefined leaking into a message.
+      street: (street ?? '').trim(),
     });
   }
 
@@ -520,7 +532,13 @@ export function placeOfLandmark(written: string): string | null {
  */
 export function pinForLandmark(
   written: string,
-): { latitude: number; longitude: number; name: string; place: string } | null {
+): {
+  latitude: number;
+  longitude: number;
+  name: string;
+  place: string;
+  street: string;
+} | null {
   ensureBook();
   const tries = [String(written ?? '').trim()];
   const comma = tries[0]!.indexOf(',');
@@ -540,6 +558,9 @@ export function pinForLandmark(
       longitude: row.at.longitude,
       name: landmarkAsAName(row.landmark),
       place: row.place,
+      // The street as a name, not as a key, because this goes on a card a
+      // driver reads. '' where the map never said.
+      street: row.street ? landmarkAsAName(row.street) : '',
     };
   }
   return null;

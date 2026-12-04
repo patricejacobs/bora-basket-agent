@@ -2939,6 +2939,150 @@ their places. `primary` **cannot** go in the word set instead: *New Market
 Primary School* is a real school in Benab made entirely of words already
 there, and widening the set by one would delete it.
 
+### A landmark knows what street it stands on
+
+Asked after the book could answer the village and not the street. A passenger
+says "St Joseph's Mercy Hospital", the shop knows Kingston and the gate's
+coordinate, and the driver's card carries a name, a village and a tappable
+pin — and nothing he can **say out loud** to somebody who stops him to ask
+where he is going.
+
+#### The coordinate was the obvious way and it is the wrong one
+
+The cache holds a `center` per street way, which is the **midpoint of a
+segment**, not the nearest point on the road. On the one case where the answer
+is known it gets it wrong:
+
+```
+nearest street centre to the St Joseph's pin
+    103 m  Young Street      <- what nearest-centre answers
+    130 m  Duke Street
+    145 m  Parade Street     <- the actual address
+```
+
+Across the book, the distance to the nearest centre runs to a **median of
+89 m** and a 90th percentile of 335 m. A Georgetown block is about 100 m, so
+the method names the next street over as often as not. A street on a driver's
+card looks authoritative, which makes a plausible guess **worse than a
+blank**. Doing it properly needs full way geometry (`out geom`) and a complete
+re-fetch from the donated Overpass mirrors, which is not a thing to run
+casually.
+
+So the map's own answer is used instead: the `addr:street` tag, which a person
+wrote down about that building. Nothing is computed from a distance.
+
+#### The gate, which throws away a quarter of the claims on purpose
+
+`addr:street` is free text, and the map holds what that means: `#76 Housing
+Scheme`, `Palmyra Village`, `lot 107 No, 79 vilage`, `Pincess Elizabeth Road`.
+Three tests:
+
+| test | refuses | example |
+|---|---|---|
+| one claim per row | 0 | two buildings, one village, different streets |
+| it has to read as a street | 16 | `Front of Paradise`, `Palmyra Village` |
+| the street book has to hold it | 26 | `Pincess Elizabeth Road` |
+
+The third is the strict one. `Pincess Elizabeth Road` is a real street spelled
+wrong by whoever tagged it, and a near-spelling match would recover it — and
+would be the **confident-wrong-answer fault in a new place**, so the
+misspelling is dropped and counted rather than guessed at.
+
+**Not checked: whether the street book files that street under the same
+village.** It was going to be a fourth test and the measurement killed it. 29
+of the claims fail it and nearly all 29 are right — Skeldon Public Hospital is
+on Public Road, and the street book holds `public road` in Kitty, Moleson
+Creek and Overwinning because those are the Public Roads it has walked. The
+street name is the map's answer about *that building*; the street book's place
+list is a fact about the street book's coverage. Testing one with the other
+would have thrown away 29 correct streets to catch nothing.
+
+#### A street with the village joined onto it
+
+`East Street, Cummingsburg`. `Stadium Road Providence`. `Princess Street
+Lodge`. `Woolford Avenue, Georgetown`. The street book holds every one of
+those streets; what it does not hold is the street with a place stuck on the
+back, so a straight lookup refused ten real streets for a reason that has
+nothing to do with the street. The tail is stripped where **the tail is a
+place name and the head is a street the book holds** — both halves checked
+against something real. Six recovered.
+
+**The accident this caused on its first writing**, which is why it is a check
+and not a comment. The first version asked `findZone` whether the tail was a
+place, and `findZone` searches a run of words for a place name *inside* it. So
+`South Road & Shiv Chanderpaul Drive, Georgetown, Guyana` answered "found:
+Georgetown", the head came back as `South Road &`, and the Ministry of Foreign
+Affairs was filed on **South Road** — by six words that were never a place.
+True, as it happens: the building is on that corner. Arrived at for no reason,
+which is how the same rule gets the next one wrong. It was caught by reading
+the six recovered rows, not by the gate. The tail test is now exact, against
+the tariff's own names and the runs of words they begin with.
+
+#### One street per row, not per name
+
+The first version filed the street under the **name**, and the Guyana
+Elections Commission is in the book twice — Kingston and West Canje. Both rows
+got `fort street`. Fort Street is one of its Georgetown offices; the West
+Canje row was a confident wrong answer about a building a hundred and fifty
+miles away, produced by the very gate written to stop that.
+
+Keying by **name-and-place** fixed it and took **16 rows** of copied street
+off the book. It also dissolved the "claims more than one street" refusal from
+5 to 0, because that conflict was never real — the Kingdom Hall on Cow Dam and
+the Kingdom Hall on Norton Street are two halls, and each is right about its
+own row. What remains refused is two buildings of one name *in one village*
+that disagree, which is Guyana Power and Light on Main Street and Middle
+Street, both Cummingsburg: that row cannot say which.
+
+#### Measured
+
+| | |
+|---|---|
+| names carrying a street | **184** |
+| rows carrying one | **189** |
+| of those, recovered from a joined-on village | 6 |
+| refused | 42 |
+| the rest of the book | 1,086 rows with no street |
+| `streets.csv` | **byte-for-byte identical** |
+| every other cell of `landmarks.csv` | unchanged |
+
+**There is no 399.** That figure, which is what this work was asked for, came
+from an earlier survey of mine and counted tagged *features* across every file
+in the cache — before any gate, and including supplementary cache files the
+importer's per-tile loop never reads. Gated, and counting names rather than
+rows, it is 184. About one name in seven.
+
+#### Where it shows, and where it does not
+
+The driver's card, on the same line as the name: *"this is **Saint Stanislaus
+College** itself, on Brickdam Street:"*. A clause rather than a line of its
+own, because this card already learned that lesson — a warning underneath
+printed twice and meant nothing on the drop-off. Where the map never said, the
+line reads exactly as it did before the column existed, because **a blank must
+never read as a missing field**.
+
+#### St Joseph's still has no street
+
+The map carries no `addr:street` for it. That is the honest answer, and it is
+the one the coordinate method would have filled in with Young Street.
+
+#### Two defects this leaves standing
+
+**`Brickdam` is not in the street book.** Six ministries and commissions tag
+their address as plain `Brickdam`, which has no street-type word in it, so
+`streetKey` returns nothing and the gate refuses all six. The street book
+holds `brickdam street` but not `brickdam`, while the *landmark* book holds
+`brickdam` as a landmark — it is tagged `highway=primary` on the map, so it is
+a street filed in the wrong book. Fixing that is a street-book change and
+recovers six.
+
+**Ten more are misspellings**: `Woldford Ave` and `Wolford Ave` for Woolford,
+`Pincess Elizabeth Road` for Princess, `collings wood ave` for Collingswood,
+`Joseph Pollydore Street` for Polleydore. Each is a real street the book
+holds. Recovering them means a spelling allowance on a street name, which is
+a decision about how much wrongness is worth a street, not a bug to fix
+quietly.
+
 ### The card that cannot be taken back
 
 Asked after the pickup fix: when a passenger changes the trip before a

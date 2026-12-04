@@ -10462,6 +10462,27 @@ section('What a delivery costs, by where it goes');
     check('without a warning underneath it saying the same thing again',
       !/That is the building/.test(landmarks), landmarks.slice(0, 500));
 
+    // AND THE STREET, where the map said one. This is the whole reason the
+    // book carries it: a tappable pin is no use to a driver who has stopped
+    // to ask somebody the way, and "on Brickdam Street" is a thing he can
+    // say out loud.
+    //
+    // ON THE SAME LINE as the name, not underneath it. This card already
+    // learned that lesson once — a warning on its own line printed twice and
+    // meant nothing on the drop-off — and a clause costs less than a line on
+    // a card read on a bike.
+    check('and the street, where the map said one',
+      /this is \*Saint Stanislaus College\* itself, on Brickdam Street:/.test(landmarks),
+      landmarks.slice(0, 500));
+
+    // AND NOTHING WHERE IT DID NOT, which is most of the book. The Brickdam
+    // Police Station is on the same street as the college and the map never
+    // tagged it, so the line reads exactly as it did before the column
+    // existed — a blank must never read as a missing field.
+    check('and the line is unchanged where it did not',
+      /this is \*Brickdam Police Station\* itself:/.test(landmarks),
+      landmarks.slice(0, 400));
+
     // AND FAILING A BUILDING, THE AREA — which is worth less and says so in
     // the one line, with the word "around" doing the hedging rather than a
     // warning on a line of its own.
@@ -23296,6 +23317,165 @@ section('A landmark says what kind of thing it is');
   // in another book: a real place given a label nobody checked.
   check('a name that says nothing keeps no kind',
     kindOf('juju') === 'by-hand' && kindOf('amici') === 'by-hand', '');
+}
+
+section('A landmark knows what street it stands on, where the map said so');
+{
+  // ASKED FOR AFTER THE COORDINATE IDEA FAILED. Matching a landmark pin to
+  // the nearest street centre answers Young Street for St Joseph's Mercy
+  // Hospital, whose address is Parade Street, because the cache holds the
+  // MIDPOINT of each way and not the nearest point on it - median error 89 m
+  // against a Georgetown block of about 100 m. So the map's own
+  // `addr:street` tag is used and nothing is computed from a distance.
+  //
+  // WHAT THESE CHECKS ARE FOR. The column is read by the driver card, so a
+  // wrong value is visible to a person on a bike - but the thing that would
+  // break silently is the GATE. Three tests throw away about a quarter of
+  // the claims on purpose, and if any one of them stopped firing, the junk
+  // it refuses would be printed on cards with no error anywhere.
+  let bookFile = '';
+  try {
+    bookFile = fs.readFileSync('./data/landmarks.csv', 'utf8');
+  } catch {
+    bookFile = '';
+  }
+  check('the book is there to be read', bookFile !== '', 'data/landmarks.csv');
+
+  const lines = bookFile.split(/\r?\n/).map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#'));
+  const header = lines[0] ?? '';
+  // The loader reads this file by splitting on commas and taking the seventh
+  // cell, so the header is the contract and not a label.
+  check('the book carries a street column, seventh',
+    header === 'landmark,kind,place,km_from_marker,lat,lon,street', header);
+
+  const rows = lines.slice(1).map((l) => l.split(','));
+  check('every row has seven cells', rows.every((c) => c.length === 7),
+    String(rows.filter((c) => c.length !== 7).length));
+
+  const withStreet = rows.filter((c) => (c[6] ?? '') !== '');
+  const named = new Set(withStreet.map((c) => c[0]));
+  // MEASURED, and pinned because the number is the honest answer to "use the
+  // addr:street tags for the 399". There is no 399: that figure counted
+  // tagged FEATURES across every file in the cache, before any gate and
+  // including supplementary files the importer's per-tile loop never reads.
+  // Gated, and counting names rather than rows, it is 183.
+  check('184 names carry a street', named.size === 184, String(named.size));
+  check('on 189 rows', withStreet.length === 189, String(withStreet.length));
+
+  // A BLANK IS THE COMMON CASE, which is the thing the card has to read well
+  // without. About one name in seven has a street; the rest say nothing, and
+  // that is the map's coverage and not a fault to be filled in.
+  check('and most of the book has none', rows.length - withStreet.length > 1000,
+    String(rows.length - withStreet.length));
+
+  // THE STREET IS THE STREET BOOK'S OWN SPELLING, not the tag's. The gate
+  // refuses any claim the street book does not already hold, so every value
+  // here is a street the shop can also price - and `Pincess Elizabeth Road`,
+  // which is a real street spelled wrong by whoever tagged it, is refused
+  // rather than recovered by a near-spelling match.
+  const streetBook = new Set(
+    fs.readFileSync('./data/streets.csv', 'utf8').split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l !== '' && !l.startsWith('#') && !/^street,/i.test(l))
+      .map((l) => l.split(',')[0] ?? ''),
+  );
+  const stray = withStreet.filter((c) => !streetBook.has(c[6] ?? ''));
+  check('every street named is one the street book holds', stray.length === 0,
+    stray.slice(0, 3).map((c) => `${c[0]} -> ${c[6]}`).join(', '));
+  check('and none of them is the misspelling the gate refuses',
+    !withStreet.some((c) => (c[6] ?? '').startsWith('pincess')), '');
+
+  // THE SPOT CHECKS, each a street somebody can verify by standing on it.
+  const streetOf = (name: string): string =>
+    rows.find((c) => c[0] === name)?.[6] ?? '(missing)';
+  for (const [name, want] of [
+    ['bank of baroda', 'avenue of the republic'],
+    ['anamayah memorial hospital', 'corentyne highway'],
+    ['kingston mosque', 'kingston road'],
+    ['beterverwagting post office', 'republic drive'],
+  ] as const) {
+    check(`${name} stands on ${want}`, streetOf(name) === want, streetOf(name));
+  }
+
+  // THE VILLAGE-ON-THE-END RULE, which recovered six streets the straight
+  // lookup refused: `Stadium Road Providence`, `Princess Street Lodge`,
+  // `Woolford Avenue, Georgetown`.
+  check('a street with its village joined on still resolves',
+    streetOf('guyana national stadium') === 'stadium road',
+    streetOf('guyana national stadium'));
+  check('and so does one with a comma before the village',
+    streetOf('alghazali islamic academy') === 'woolford avenue',
+    streetOf('alghazali islamic academy'));
+  check('and one whose village the tariff spells longer',
+    streetOf('advance wholesale and retail beverages') === 'princess street',
+    streetOf('advance wholesale and retail beverages'));
+
+  // AND THE ACCIDENT THAT RULE CAUSED ON ITS FIRST WRITING, which is the
+  // reason it is a check and not a comment. The first version asked
+  // `findZone` whether the tail was a place, and `findZone` searches a run
+  // of words for a place name INSIDE it - so `South Road & Shiv Chanderpaul
+  // Drive, Georgetown, Guyana` answered "found: Georgetown", the head came
+  // back as `South Road &`, and the Ministry of Foreign Affairs was filed on
+  // South Road by six words that were never a place. True, as it happens:
+  // the building is on that corner. Arrived at for no reason, which is how
+  // the same rule gets the next one wrong.
+  check('a corner is not resolved to one of its streets by accident',
+    streetOf('ministry of foreign affairs') === '',
+    streetOf('ministry of foreign affairs'));
+
+  // ONE STREET PER ROW, NOT PER NAME, and this is the check that forced the
+  // design. The first version filed the street under the NAME, so the Guyana
+  // Elections Commission — which the book holds in Kingston and in West Canje
+  // — had `fort street` printed on both rows. Fort Street is one of its
+  // Georgetown offices; the West Canje row was a confident wrong answer about
+  // a building a hundred and fifty miles away, produced by the very gate
+  // written to stop that. Keying by name-and-place fixed it and took 16 rows
+  // of copied street off the book.
+  const rowStreet = (name: string, place: string): string =>
+    rows.find((c) => c[0] === name && c[2] === place)?.[6] ?? '(missing)';
+  check('a name in two places carries a street only where the map said one',
+    rowStreet('guyana elections commission', 'Kingston') === 'fort street' &&
+      rowStreet('guyana elections commission', 'West Canje') === '',
+    `${rowStreet('guyana elections commission', 'Kingston')} / ` +
+      `${rowStreet('guyana elections commission', 'West Canje')}`);
+
+  // AND TWO BUILDINGS IN ONE VILLAGE THAT DISAGREE STILL GET NOTHING, which
+  // is the half of the old rule worth keeping. Guyana Power and Light has
+  // offices on Main Street and on Middle Street, both in Cummingsburg, and
+  // the row cannot say which.
+  check('two buildings of one name in one village carry no street',
+    rowStreet('guyana power and light inc', 'Cummingsburg') === '',
+    rowStreet('guyana power and light inc', 'Cummingsburg'));
+
+  // THE SAME BUILDING INSIDE TWO MARKERS' REACH IS NOT A DISAGREEMENT. Eugene
+  // F. Correia is one airport that falls within reach of both Cummings Lodge
+  // and Industry, so it is two rows of one building and the street is the
+  // same on each. This is what the old keying looked like when it happened to
+  // be right, which is why it is checked apart from the case above.
+  check('one building in reach of two villages keeps its street on both rows',
+    rowStreet('eugene f correia international airport', 'Cummings Lodge') ===
+      'airstrip access road' &&
+      rowStreet('eugene f correia international airport', 'Industry') ===
+        'airstrip access road', '');
+
+  // AND THE CASE THAT STARTED IT STILL HAS NO STREET, which is the honest
+  // answer rather than a gap to be filled. The map carries no `addr:street`
+  // for St Joseph's, and the coordinate would have said Young Street.
+  check('st joseph mercy hospital has no street, because the map never said',
+    streetOf('saint joseph mercy hospital') === '',
+    streetOf('saint joseph mercy hospital'));
+
+  // THE DRIVER CARD. This is the only thing that reads the column, and it
+  // has to read well both ways: the street as a NAME and not a key, and the
+  // line unchanged where there is none.
+  const { pinForLandmark: pin } = await import('./landmark-memory.ts');
+  check('the pin offers the street as a name a person would write',
+    pin('Bank of Baroda')?.street === 'Avenue of the Republic',
+    JSON.stringify(pin('Bank of Baroda')?.street));
+  check('and offers nothing where the map never said',
+    pin('St Joseph Mercy Hospital')?.street === '',
+    JSON.stringify(pin('St Joseph Mercy Hospital')?.street));
 }
 
 db.close();
