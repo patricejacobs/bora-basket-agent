@@ -35,12 +35,14 @@ import { findZone, plain, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { coordsFor } from './place-coords.ts';
 import { isStreetTypeWord, streetKey } from './street-memory.ts';
+import { narrowWards, type WardsByHand } from './street-wards.ts';
 import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
 import { parseCsv } from './catalog/import-csv.ts';
 
 const OUT = path.resolve('./data/streets.csv');
 const CIVIC_OUT = path.resolve('./data/landmarks.csv');
 const CIVIC_BY_HAND = path.resolve('./data/landmarks-by-hand.csv');
+const BY_HAND_WARDS = path.resolve('./data/streets-by-hand.csv');
 const CIVIC_KINDS = path.resolve('./data/landmark-kinds.csv');
 
 /**
@@ -815,6 +817,45 @@ for (const tile of TILES) {
   console.log(`${markers.length} places · ${streets.length} ways · ${civic.length} landmarks`);
 }
 
+/**
+ * The hand-kept ward corrections, read off disk.
+ *
+ * READING ONLY. The rule for applying them is `narrowWards` in
+ * `street-wards.ts`, and it is there rather than here because this script has
+ * top-level await and fetches from Overpass on a cache miss, so nothing in it
+ * can be called from a test. The judgment lives where the suite can hand it
+ * rows and read the answer; the script keeps the wiring.
+ */
+const wardsByHand = ((): WardsByHand[] => {
+  const out: WardsByHand[] = [];
+  if (!fs.existsSync(BY_HAND_WARDS)) return out;
+  for (const line of fs.readFileSync(BY_HAND_WARDS, 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || row.startsWith('street,')) continue;
+    // Through `parseCsv`, the shop's own reader, because the `why` column
+    // holds commas and a rule about reading a CSV is not a rule to have two
+    // of. The same note is on `civicByHand` above, which learnt it the hard
+    // way.
+    const cells = parseCsv(row)[0] ?? [];
+    // Through `streetKey` so the file is written the way a person writes a
+    // street — "Brickdam Street" — and matches a book that holds keys.
+    const street = streetKey(cells[0] ?? '');
+    const wards = (cells[1] ?? '')
+      .split('|')
+      .map((w) => w.trim())
+      .filter(Boolean);
+    if (!street || wards.length === 0) continue;
+    out.push({ street, wards: new Set(wards), why: (cells[2] ?? '').trim() });
+  }
+  return out;
+})();
+
+const narrowed = narrowWards(
+  [...found.values()].map((s) => ({ street: s.street, place: s.place })),
+  wardsByHand,
+);
+for (const id of narrowed.drop) found.delete(id);
+
 const rows = [...found.values()].sort((a, b) =>
   a.street === b.street ? a.km - b.km : a.street.localeCompare(b.street),
 );
@@ -835,6 +876,15 @@ console.log('');
 console.log(`  ${streetsSeen} named ways on the map, ${placesSeen} markers the tariff carries.`);
 console.log(`  ${rows.length} street-and-place pairs written to ${OUT}`);
 console.log(`  ${streetsWithTwo.size} street name(s) occur in more than one place — the shop will ask.`);
+if (narrowed.dropped.length > 0) {
+  console.log(
+    `  ${narrowed.dropped.length} ward(s) dropped by hand from data/streets-by-hand.csv: ` +
+      narrowed.dropped.join('; '),
+  );
+}
+for (const stale of narrowed.unmatched) {
+  console.log(`  WARNING data/streets-by-hand.csv: ${stale}`);
+}
 // --------------------------------------------------------------- landmarks
 
 // A name in more than three places is a kind of building, not a landmark.

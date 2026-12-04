@@ -1,0 +1,27 @@
+# Streets whose WARDS the shop has corrected by hand.
+#
+# data/streets.csv is generated, and every row in it is honest about the
+# map: each segment of a road takes the nearest priced marker within that
+# marker's own reach, so a long road comes out in several wards. That is
+# right for most roads and wrong for some, because a marker is a point and
+# a ward is an area. A segment can be nearer the Bourda marker than the
+# Werk-en-Rust one and still be in Werk-en-Rust.
+#
+# Nothing in the importer can tell those two cases apart. Local knowledge
+# can, and this file is where it goes.
+#
+# IT CAN ONLY NARROW, NEVER ADD. A row lists the wards a street is in, and
+# every other ward the map gave that street is dropped. A ward named here
+# that the map never gave is reported and ignored rather than invented,
+# because `km_from_marker` is a measured figure and there would be nothing
+# to measure. So the shop says WHICH of the map's answers are right; the
+# map still says how far.
+#
+# Separate wards with `|`, because the columns are separated by commas.
+#
+# A row that matches nothing is printed as a warning on every run. A
+# correction the map has already stopped needing is a claim about the map
+# that is no longer true, and leaving it unread makes this file a story
+# rather than a record.
+street,wards,why
+brickdam street,Werk-en-Rust,"Patrice, 2026-12-04: Brickdam is not in Bourda. The map's 20 segments put the eastern end nearer the Bourda marker, which is a measurement of two points and not of where the road is."

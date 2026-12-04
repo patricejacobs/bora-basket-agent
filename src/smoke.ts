@@ -5681,8 +5681,8 @@ section('Reading both ends out of what a passenger wrote');
   // `dam` IS in the street-word list, and `\bdam\b` does not match inside one
   // word, so `streetKey('brickdam')` refuses it and the lookup never reaches
   // the book. The map names the road "Brickdam Street" on all 20 of its
-  // segments, so the street book faithfully holds `brickdam street` in Bourda
-  // and Werk-en-Rust — and the name a passenger types reached nothing at all.
+  // segments, so the street book faithfully holds `brickdam street` — and the
+  // name a passenger types reached nothing at all.
   //
   // MEASURED BEFORE IT WAS FIXED: of 1,554 road names in the Overpass cache,
   // 319 carry no street-type word, and 4 of those end in one glued to the
@@ -5709,39 +5709,196 @@ section('Reading both ends out of what a passenger wrote');
     check('so a trip from it has a fare', fare('Werk-en-Rust', 'Diamond')?.fee === 1800,
       JSON.stringify(fare('Werk-en-Rust', 'Diamond')));
 
-    // WERK-EN-RUST OF THE TWO, and the choice is free: 0.32 km from the road's
-    // midpoint against Bourda's 1.12 km, and both wards are $500, so no fare
-    // turns on it.
-    check('the two wards it runs through cost the same',
+    // AND NOW THE TWO SPELLINGS AGREE, which they did not when this section
+    // was written. The map put the road in Bourda as well, because each
+    // segment takes the nearest priced marker and Brickdam's eastern end is
+    // nearer the Bourda marker than the Werk-en-Rust one. Patrice says
+    // Brickdam is not in Bourda, data/streets-by-hand.csv now says so, and
+    // "brickdam" and "brickdam street" answer the same ward.
+    //
+    // THE CORRECTION COST NO MONEY, which is why it was safe to make from a
+    // sentence rather than a survey: both wards are $500 from Georgetown, so
+    // no fare ever turned on which one the book named. What turned on it was
+    // what a driver reads.
+    check('the ward it was wrongly given costs the same',
       fare('Georgetown', 'Werk-en-Rust')?.fee === fare('Georgetown', 'Bourda')?.fee,
       String(fare('Georgetown', 'Werk-en-Rust')?.fee) + ' vs ' + String(fare('Georgetown', 'Bourda')?.fee));
 
-    // AND THE STREET BOOK IS UNTOUCHED. "Brickdam Street" is the map's own
-    // name for it and still answers from the street index, which keeps both
-    // wards for the question "whereabouts on Brickdam" — the question that
-    // has an answer.
     // Planted, because the suite's street index is a fixture and not
-    // data/streets.csv — these are the two rows the real map writes.
+    // data/streets.csv — this is the one row the real book now holds, and
+    // the section below reads the real file to prove it.
     const brickdamCsv = scratch('streets-brickdam.csv');
     fs.writeFileSync(
       brickdamCsv,
       [
         'street,place,km_from_marker',
-        'brickdam street,Bourda,0.28',
         'brickdam street,Werk-en-Rust,0.34',
       ].join(String.fromCharCode(10)) + String.fromCharCode(10),
       'utf8',
     );
     repo.loadStreetsFromMap(brickdamCsv);
     const asStreet = repo.areasForStreet('brickdam street').map((a) => a.place);
-    check('the map’s own spelling still goes through the street book',
-      asStreet.includes('Bourda') && asStreet.includes('Werk-en-Rust'),
-      JSON.stringify(asStreet));
+    check('the map’s own spelling goes through the street book',
+      asStreet.includes('Werk-en-Rust'), JSON.stringify(asStreet));
+    check('and answers one ward, so there is nothing left to settle',
+      asStreet.length === 1, JSON.stringify(asStreet));
+    // With the WRONG ward written into the address, which is how a passenger
+    // who learnt it from the old book would type it: the street is still
+    // found, because `streetKey` strips the village before looking it up.
     check('and a written address on it finds the street too',
       repo.areasForStreet('41 Brickdam Street, Bourda, Georgetown').length > 0,
       JSON.stringify(repo.areasForStreet('41 Brickdam Street, Bourda, Georgetown')));
     fs.rmSync(brickdamCsv, { force: true });
   }
+}
+
+section('A ward the map gives a street is not always a ward it runs through');
+{
+  // THE MAP IS HONEST AND SOMETIMES WRONG, and those are different things.
+  // Every row of data/streets.csv is a measurement: for each segment of a
+  // road, the nearest priced marker that is within that marker's own reach.
+  // A marker is a POINT and a ward is an AREA, so a segment can be nearer
+  // one ward's marker and lie in another — which is how `brickdam street`
+  // came out in Bourda as well as Werk-en-Rust.
+  //
+  // Nothing the importer can measure separates that from Regent Street,
+  // which genuinely does run through four wards. Local knowledge separates
+  // them, and data/streets-by-hand.csv is where it goes.
+  //
+  // WHAT THESE CHECKS ARE FOR. The file is applied by the importer, so its
+  // effect lives in generated data and nothing at run time reads it. The
+  // silent failure is a row added to the file by somebody who then does not
+  // run `npm run streets`: the correction sits there looking applied, the
+  // book still says Bourda, and no error is raised anywhere. So the checks
+  // read BOTH files and insist they agree.
+  let handFile = '';
+  try {
+    handFile = fs.readFileSync('./data/streets-by-hand.csv', 'utf8');
+  } catch {
+    handFile = '';
+  }
+  check('the hand-kept wards are there to be read', handFile !== '',
+    'data/streets-by-hand.csv');
+
+  const handRows = handFile.split(/\r?\n/).map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#') && !/^street,/i.test(l))
+    .map((l) => parseCsv(l)[0] ?? []);
+  check('and it holds a row for Brickdam',
+    handRows.some((c) => (c[0] ?? '').toLowerCase().startsWith('brickdam')),
+    JSON.stringify(handRows.map((c) => c[0])));
+  // The `why` column is the whole value of the file to the next person: a
+  // ward dropped with no reason written down is indistinguishable from a
+  // typo, and nobody can tell later whether to trust it or a map refresh.
+  check('and every row says why', handRows.every((c) => (c[2] ?? '').trim().length > 20),
+    JSON.stringify(handRows.filter((c) => (c[2] ?? '').trim().length <= 20).map((c) => c[0])));
+
+  const bookWards = new Map<string, Set<string>>();
+  for (const line of fs.readFileSync('./data/streets.csv', 'utf8').split(/\r?\n/)) {
+    const row = line.trim();
+    if (row === '' || row.startsWith('#') || /^street,/i.test(row)) continue;
+    const cells = row.split(',');
+    const street = (cells[0] ?? '').trim();
+    const place = (cells[1] ?? '').trim();
+    if (!street || !place) continue;
+    if (!bookWards.has(street)) bookWards.set(street, new Set());
+    bookWards.get(street)?.add(place);
+  }
+
+  check('Brickdam is in Werk-en-Rust', bookWards.get('brickdam street')?.has('Werk-en-Rust') === true,
+    JSON.stringify([...(bookWards.get('brickdam street') ?? [])]));
+  check('and in no other ward', bookWards.get('brickdam street')?.size === 1,
+    JSON.stringify([...(bookWards.get('brickdam street') ?? [])]));
+
+  // THE TWO FILES AGREE, which is the check that would catch the edit
+  // nobody regenerated. Read as: for every hand-kept row, the street exists
+  // in the book and the book's wards for it are exactly the ones named.
+  const { streetKey } = await import('./street-memory.ts');
+  for (const cells of handRows) {
+    const street = streetKey(cells[0] ?? '');
+    const want = (cells[1] ?? '').split('|').map((w) => w.trim()).filter(Boolean).sort();
+    const got = [...(bookWards.get(street) ?? [])].sort();
+    check(`the book agrees about ${street}`, got.length > 0 && got.join('|') === want.join('|'),
+      `want ${want.join('|')}, book has ${got.join('|') || '(nothing)'}`);
+  }
+
+  // AND THE RULE ITSELF, handed rows directly.
+  //
+  // `narrowWards` lives in its own module for exactly this: `streets.ts` is a
+  // script with top-level await that fetches from Overpass on a cache miss,
+  // so the suite cannot run it, and a rule nothing can call is a rule nothing
+  // checks. The cases below are the ones the real file does not exercise —
+  // and the first version of these checks only grepped `src/streets.ts` for
+  // the warning strings, which proves that a message exists and nothing at
+  // all about when it is printed.
+  const { narrowWards } = await import('./street-wards.ts');
+  const asMapped = (pairs: [string, string][]) =>
+    pairs.map(([street, place]) => ({ street, place }));
+  const brickdam = asMapped([
+    ['brickdam street', 'Bourda'],
+    ['brickdam street', 'Werk-en-Rust'],
+    ['regent street', 'Bourda'],
+    ['regent street', 'Lacytown'],
+  ]);
+
+  const one = narrowWards(brickdam, [
+    { street: 'brickdam street', wards: new Set(['Werk-en-Rust']), why: 'local knowledge' },
+  ]);
+  check('the correction drops the ward it leaves out',
+    one.dropped.join() === 'brickdam street in Bourda', JSON.stringify(one.dropped));
+  check('and says nothing about a street it does not name',
+    !one.drop.has('regent street|Bourda') && !one.drop.has('regent street|Lacytown'),
+    JSON.stringify([...one.drop]));
+  check('and reports nothing stale', one.unmatched.length === 0,
+    JSON.stringify(one.unmatched));
+
+  // IT CAN ONLY NARROW. A ward the file names that the map never gave would
+  // need a `km_from_marker` nothing measured, so it is reported and ignored
+  // rather than written with a made-up figure. The ward the map DID give and
+  // the file does not name is still dropped — one bad name in the row does
+  // not void the rest of it.
+  const invented = narrowWards(brickdam, [
+    {
+      street: 'brickdam street',
+      wards: new Set(['Werk-en-Rust', 'Albouystown']),
+      why: 'a ward the map never gave it',
+    },
+  ]);
+  check('a ward the map never gave is reported, not added',
+    invented.unmatched.some((u) => u.includes('Albouystown') && u.includes('does not place it')),
+    JSON.stringify(invented.unmatched));
+  check('and the ward the map did give is still narrowed away',
+    invented.dropped.join() === 'brickdam street in Bourda', JSON.stringify(invented.dropped));
+
+  // A ROW THAT WOULD EMPTY A STREET IS REFUSED, because obeying it deletes
+  // the street from the book and a passenger who types it then gets NOTHING
+  // — a worse answer than a ward the shop disagrees with.
+  const empty = narrowWards(brickdam, [
+    { street: 'brickdam street', wards: new Set(['Albouystown']), why: 'none of its wards' },
+  ]);
+  check('a correction naming no mapped ward changes nothing',
+    empty.drop.size === 0 && empty.dropped.length === 0, JSON.stringify(empty.dropped));
+  check('and says so rather than emptying the street',
+    empty.unmatched.some((u) => u.includes('left alone')), JSON.stringify(empty.unmatched));
+
+  // A STALE ROW IS A WARNING. The map has stopped giving this street at all,
+  // so the correction is a claim about the map that is no longer true.
+  const gone = narrowWards(brickdam, [
+    { street: 'canal street', wards: new Set(['Kitty']), why: 'a street the map dropped' },
+  ]);
+  check('a correction for a street the map no longer holds is reported',
+    gone.unmatched.some((u) => u.includes('canal street') && u.includes('no street of that name')),
+    JSON.stringify(gone.unmatched));
+  check('and it changes nothing', gone.drop.size === 0, JSON.stringify([...gone.drop]));
+
+  // A street the map already gives one ward, corrected to that same ward:
+  // nothing to drop and nothing to warn about. The quiet case has to stay
+  // quiet, or the warnings stop being read.
+  const already = narrowWards(asMapped([['canal street', 'Kitty']]), [
+    { street: 'canal street', wards: new Set(['Kitty']), why: 'already right' },
+  ]);
+  check('a correction that agrees with the map is silent',
+    already.drop.size === 0 && already.unmatched.length === 0,
+    JSON.stringify(already.unmatched));
 }
 
 /* ------------------------------------------------- the taxi place picker */
@@ -23359,7 +23516,7 @@ section('A landmark knows what street it stands on, where the map said so');
   // addr:street tags for the 399". There is no 399: that figure counted
   // tagged FEATURES across every file in the cache, before any gate and
   // including supplementary files the importer's per-tile loop never reads.
-  // Gated, and counting names rather than rows, it is 183.
+  // Gated, and counting names rather than rows, it is 190.
   check('190 names carry a street', named.size === 190, String(named.size));
   check('on 195 rows', withStreet.length === 195, String(withStreet.length));
 

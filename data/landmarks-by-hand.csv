@@ -395,8 +395,12 @@ No. 13 or Hermitage,6.28841,-57.47176,Hermitage Canje,"numbered village, from th
 # It is refused because `dam` IS in the street-word list and `\bdam\b` does
 # not match inside one word. The map calls the road "Brickdam Street" on all
 # 20 of its segments, so the street book faithfully holds `brickdam street`
-# in Bourda and Werk-en-Rust — and the name everybody in Georgetown actually
-# uses reached nothing.
+# — and the name everybody in Georgetown actually uses reached nothing.
+#
+# The ward below is now the only one the street book gives it too: the map
+# also put it in Bourda, because each segment takes the nearest marker and
+# the eastern end is nearer Bourda's. Patrice says it is not in Bourda, and
+# data/streets-by-hand.csv drops that row, so both spellings now agree.
 #
 # A ROW AND NOT A RULE, and this file's own header says why: a street-type
 # word glued onto a name would have to be read as a suffix, and that buys

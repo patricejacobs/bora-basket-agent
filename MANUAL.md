@@ -371,8 +371,8 @@ refused the name and the lookup never reached the index.
 
 The index was not at fault either. OpenStreetMap calls the road **Brickdam
 Street** on all 20 of its segments, so `npm run streets` faithfully wrote
-`brickdam street` in Bourda and Werk-en-Rust. The map's spelling works; the
-one a passenger types did not.
+`brickdam street`. The map's spelling works; the one a passenger types did
+not.
 
 **Measured before changing anything**, because the fix depended on the size of
 the class. Of **1,554** road names in the Overpass cache, **319** carry no
@@ -391,10 +391,11 @@ book is where a name like this belongs.
 Brickdam,6.80853,-58.16447,Werk-en-Rust,"the road's local name"
 ```
 
-**Werk-en-Rust of the two wards, and the choice is free.** It is 0.32 km from
-the road's midpoint against Bourda's 1.12 km — and both wards are **$500**, so
-no fare turns on which one is named. The street index keeps both for the
-question *whereabouts on Brickdam*, which is the question that has an answer.
+**Werk-en-Rust, and it is now the only answer.** The row was placed there
+because the marker is 0.32 km from the road's midpoint against Bourda's
+1.12 km. The street index used to keep both wards, so the two spellings of
+the same road named two different wards — see *A ward the map gives a street
+is not always a ward it runs through* below, which closed that.
 
 What the base does now:
 
@@ -402,7 +403,7 @@ What the base does now:
 brickdam                  ->  Werk-en-Rust, priced
 Brickdam / BRICKDAM       ->  the same
 41 Brickdam               ->  the same
-brickdam street           ->  Bourda, from the street index, unchanged
+brickdam street           ->  Werk-en-Rust, from the street index
 brickdam police station   ->  Werk-en-Rust  (it was reaching nothing before)
 ```
 
@@ -3104,37 +3105,139 @@ street. Worth being plain about: no bare name in today's data opens onto two,
 so loosening that guard changes nothing right now. It is a guard against the
 next map refresh, not something the present data exercises.
 
-#### What this leaves standing: the two spellings of Brickdam disagree
+#### What this leaves standing: the misspellings
 
-Found while fixing the above, not fixed, and it is the shop's call rather than
-mine.
+Of the 26 claims the gate refuses for naming a street the book does not hold,
+some are a real street spelled wrong by whoever tagged it. **Correcting an
+earlier claim in this file: it is not ten, and they are not all streets the
+book holds.** Measured against the book:
 
-| said | answers |
+| tagged | the book holds |
 |---|---|
-| `brickdam` | **Werk-en-Rust** |
-| `brickdam street` | **Bourda** |
+| `Pincess Elizabeth Road` ×3 | `princess elizabeth road` |
+| `Wolford Ave`, `Woldford Ave` | `woolford avenue` |
+| `Joseph Pollydore Street` | `joseph polleydore street` |
+| `collings wood ave` | `collinswood avenue` |
+| `Goodrick street`, `Jordon Road`, `Parro Street`, `Cow Dam` | **nothing, under any spelling** |
 
-The first comes from a row added to `landmarks-by-hand.csv` on 2026-12-02 with
-the note *"the road's local name; the map calls it Brickdam Street"*, and its
-ward was chosen on a measurement — the Werk-en-Rust marker is 0.32 km from the
-road's midpoint against Bourda's 1.12 km. The second comes from the street
-book, which holds the road in both wards and lets `onlyOneFare` settle it
-because **both wards are $500 from Georgetown**, so no fare turns on the
-choice.
+So four names on six rows are recoverable and the rest are streets the book
+simply does not have. Recovering them means a spelling allowance on a street
+name, which is a decision about how much wrongness is worth a street.
 
-Neither answer is wrong and the money is identical; what a driver sees is two
-different ward names for one road. Removing the hand row would make both
-spellings answer Bourda and would also give up the pin it carries. Making the
-street book prefer Werk-en-Rust means touching `onlyOneFare`, which is heavily
-measured machinery, to move no money. Both are decisions about what a driver
-should read, which is why neither was taken here.
+### A ward the map gives a street is not always a ward it runs through
 
-**Ten more are misspellings**: `Woldford Ave` and `Wolford Ave` for Woolford,
-`Pincess Elizabeth Road` for Princess, `collings wood ave` for Collingswood,
-`Joseph Pollydore Street` for Polleydore. Each is a real street the book
-holds. Recovering them means a spelling allowance on a street name, which is
-a decision about how much wrongness is worth a street, not a bug to fix
-quietly.
+Patrice, 2026-12-04: *"Brickdam is not in Bourda it is only in Werk-en-Rust."*
+
+That closed a disagreement this manual had already written down and left
+standing. The two spellings of the same road named two different wards:
+
+| said | answered | now |
+|---|---|---|
+| `brickdam` | Werk-en-Rust | Werk-en-Rust |
+| `brickdam street` | **Bourda** | Werk-en-Rust |
+
+#### Why the map said Bourda, honestly
+
+`data/streets.csv` is generated, and every row of it is a measurement. For
+each segment of a road the importer takes **the nearest priced marker within
+that marker's own reach**, and the same street turns up once per segment, so
+a long road comes out in several wards. Regent Street really does run through
+Lacytown, Stabroek and Bourda, and that is the rule working.
+
+A marker is a **point** and a ward is an **area**. Brickdam has 20 segments;
+the eastern end of it sits nearer the Bourda marker than the Werk-en-Rust
+one, so Bourda appeared beside Werk-en-Rust. The row was never a bug — it was
+an accurate answer to a question about two points, read as an answer about
+where a road is.
+
+**Nothing in the importer can separate that from Regent Street.** There is no
+measurement available to it that distinguishes a road genuinely crossing a
+ward boundary from a road whose end happens to be nearer the wrong marker.
+Local knowledge separates them, and that is the only thing that can.
+
+#### So the shop says which, in `data/streets-by-hand.csv`
+
+```
+street,wards,why
+brickdam street,Werk-en-Rust,"Patrice, 2026-12-04: Brickdam is not in Bourda. ..."
+```
+
+**It can only narrow, never add.** A row lists the wards a street is in, and
+every other ward the map gave that street is dropped. A ward named in the file
+that the map never gave is **reported and ignored**, not written — because
+`km_from_marker` is a measured distance and there would be nothing behind an
+invented row. The shop picks among the map's answers; the map still supplies
+the figure. If a row names no ward the map gave at all, the street is left
+exactly as the map had it, because obeying it would delete the street from the
+book and a passenger who types it would then get **nothing** — a worse answer
+than a ward the shop disagrees with.
+
+**Narrowing rather than an exclusion list**, and that choice is about the next
+`npm run streets`. A row saying *not Bourda* lets a refreshed cache quietly
+add Stabroek; a row saying *Werk-en-Rust* does not. The correction is about
+the road, so it is written as what the road **is** — not as the one wrong
+answer that happened to come up today.
+
+**A row that matches nothing is a warning on every run.** A correction the map
+has stopped needing is a claim about the map that is no longer true, and a
+file full of those is a story rather than a record.
+
+#### Measured
+
+```
+data/streets.csv       2,104 -> 2,103 street-and-place pairs
+                       exactly one line gone: brickdam street,Bourda,0.28
+streets in >1 ward       314 -> 313
+data/landmarks.csv     byte-for-byte identical
+```
+
+The landmark book does not move because the `addr:street` gate asks whether
+the book holds a street **name**, not whether it holds that street in that
+ward — a distinction measured when the column was added, and the reason the
+seven landmarks standing on Brickdam Street keep it.
+
+#### The correction cost no money, which is why a sentence was enough
+
+Both wards are **$500** from Georgetown, so no fare ever turned on which one
+the book named. What turned on it was what a driver reads: two ward names for
+one road. That is also why this did not need the heavily-measured
+`onlyOneFare` machinery touched — with one ward in the book there is nothing
+left for it to settle.
+
+#### The silent failure this guards
+
+Nothing at run time reads `data/streets-by-hand.csv`; the importer applies it
+and the effect lives in generated data. So the way it breaks is somebody
+adding a row and not running `npm run streets` — the correction sits there
+looking applied, the book still says Bourda, and no error is raised anywhere.
+The suite therefore reads **both files** and insists they agree, row by row,
+and requires every row to carry its `why`: a ward dropped with no reason
+written down cannot be told from a typo, and nobody can later decide whether
+to trust it or a map refresh.
+
+**And the rule is in its own module so it can be handed rows.** `streets.ts`
+is a script with top-level await that fetches from Overpass on a cache miss,
+so the suite cannot run it — and a rule nothing can call is a rule nothing
+checks. The first version of these checks grepped `src/streets.ts` for the
+warning strings, which proves a message exists and nothing whatever about
+when it is printed. `narrowWards` now lives in `src/street-wards.ts`, and the
+suite exercises the cases the real file does not reach:
+
+```
+corrects a street, leaves another alone      -> drops Bourda only, silent
+names a ward the map never gave              -> reported, not added;
+                                                the mapped ward still dropped
+names no mapped ward at all                  -> changes nothing, reports why
+names a street the map no longer holds       -> reported, changes nothing
+agrees with the map already                  -> silent
+```
+
+The last one matters as much as the rest: the quiet case has to stay quiet,
+or the warnings stop being read.
+
+**Proven by sabotage.** Deleting `data/streets-by-hand.csv` and regenerating
+puts `brickdam street,Bourda` back and fails three checks — the file is
+missing, the Brickdam row is missing, and the book names two wards.
 
 ### The card that cannot be taken back
 
