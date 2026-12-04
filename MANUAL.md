@@ -3038,11 +3038,12 @@ Street, both Cummingsburg: that row cannot say which.
 
 | | |
 |---|---|
-| names carrying a street | **184** |
-| rows carrying one | **189** |
-| of those, recovered from a joined-on village | 6 |
-| refused | 42 |
-| the rest of the book | 1,086 rows with no street |
+| names carrying a street | **190** |
+| rows carrying one | **195** |
+| of those, recovered from a bare name | 6 |
+| and from a joined-on village | 6 |
+| refused | 36 |
+| the rest of the book | 1,080 rows with no street |
 | `streets.csv` | **byte-for-byte identical** |
 | every other cell of `landmarks.csv` | unchanged |
 
@@ -3050,7 +3051,7 @@ Street, both Cummingsburg: that row cannot say which.
 from an earlier survey of mine and counted tagged *features* across every file
 in the cache — before any gate, and including supplementary cache files the
 importer's per-tile loop never reads. Gated, and counting names rather than
-rows, it is 184. About one name in seven.
+rows, it is 190. About one name in seven.
 
 #### Where it shows, and where it does not
 
@@ -3066,15 +3067,67 @@ never read as a missing field**.
 The map carries no `addr:street` for it. That is the honest answer, and it is
 the one the coordinate method would have filled in with Young Street.
 
-#### Two defects this leaves standing
+#### A street written without its street word
 
-**`Brickdam` is not in the street book.** Six ministries and commissions tag
-their address as plain `Brickdam`, which has no street-type word in it, so
-`streetKey` returns nothing and the gate refuses all six. The street book
-holds `brickdam street` but not `brickdam`, while the *landmark* book holds
-`brickdam` as a landmark — it is tagged `highway=primary` on the map, so it is
-a street filed in the wrong book. Fixing that is a street-book change and
-recovers six.
+Six ministries give their address as plain **Brickdam**, which is what
+everybody in Georgetown calls that road. `dam` *is* in the street-word list;
+`dam` simply cannot see one glued inside a single word, so
+`streetKey('Brickdam')` returned nothing and the gate refused all six.
+
+**The street book was not at fault and needed no row**, which is the
+correction to what this section first said. The map names the road `Brickdam
+Street` on all of its segments and the book holds exactly that. What was
+missing is that the gate never asked the **bare-name question** — the one this
+project already asks of the live index in `streetsFromBareName`, whose own
+comment names Brickdam as the case it was written for.
+
+So the gate now asks it too: *does the book hold this name plus one street
+word?* Six recovered —
+
+| tagged | reaches |
+|---|---|
+| `Brickdam` ×5 | `brickdam street` |
+| `Belle West` | `belle west road` |
+
+**It is not a suffix rule**, and that distinction is the whole safety of it. A
+rule matching `dam` glued to the end of a word was weighed on this project
+before and rejected: of 1,554 road names in the cache only 4 end in a street
+word glued on, and such a rule puts **Amsterdam, Springfield and Palace** at
+risk for nothing. The question asked instead runs the other way — the name
+plus a street word has to *be a street the map recorded* — so `amsterdam`
+reaches something only if `amsterdam street` exists, in which case reaching it
+is right.
+
+The rule takes **exactly one** street or nothing, because `10th` opens onto
+`10th avenue` and `10th street` and is no answer for a column holding one
+street. Worth being plain about: no bare name in today's data opens onto two,
+so loosening that guard changes nothing right now. It is a guard against the
+next map refresh, not something the present data exercises.
+
+#### What this leaves standing: the two spellings of Brickdam disagree
+
+Found while fixing the above, not fixed, and it is the shop's call rather than
+mine.
+
+| said | answers |
+|---|---|
+| `brickdam` | **Werk-en-Rust** |
+| `brickdam street` | **Bourda** |
+
+The first comes from a row added to `landmarks-by-hand.csv` on 2026-12-02 with
+the note *"the road's local name; the map calls it Brickdam Street"*, and its
+ward was chosen on a measurement — the Werk-en-Rust marker is 0.32 km from the
+road's midpoint against Bourda's 1.12 km. The second comes from the street
+book, which holds the road in both wards and lets `onlyOneFare` settle it
+because **both wards are $500 from Georgetown**, so no fare turns on the
+choice.
+
+Neither answer is wrong and the money is identical; what a driver sees is two
+different ward names for one road. Removing the hand row would make both
+spellings answer Bourda and would also give up the pin it carries. Making the
+street book prefer Werk-en-Rust means touching `onlyOneFare`, which is heavily
+measured machinery, to move no money. Both are decisions about what a driver
+should read, which is why neither was taken here.
 
 **Ten more are misspellings**: `Woldford Ave` and `Wolford Ave` for Woolford,
 `Pincess Elizabeth Road` for Princess, `collings wood ave` for Collingswood,

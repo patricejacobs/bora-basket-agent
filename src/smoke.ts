@@ -23360,8 +23360,8 @@ section('A landmark knows what street it stands on, where the map said so');
   // tagged FEATURES across every file in the cache, before any gate and
   // including supplementary files the importer's per-tile loop never reads.
   // Gated, and counting names rather than rows, it is 183.
-  check('184 names carry a street', named.size === 184, String(named.size));
-  check('on 189 rows', withStreet.length === 189, String(withStreet.length));
+  check('190 names carry a street', named.size === 190, String(named.size));
+  check('on 195 rows', withStreet.length === 195, String(withStreet.length));
 
   // A BLANK IS THE COMMON CASE, which is the thing the card has to read well
   // without. About one name in seven has a street; the rest say nothing, and
@@ -23410,6 +23410,42 @@ section('A landmark knows what street it stands on, where the map said so');
   check('and one whose village the tariff spells longer',
     streetOf('advance wholesale and retail beverages') === 'princess street',
     streetOf('advance wholesale and retail beverages'));
+
+  // A STREET WRITTEN WITHOUT ITS STREET WORD, which is how people say the
+  // ones they know. Six ministries give their address as plain `Brickdam`,
+  // and `dam` IS in the street-word list — `dam` just cannot see one
+  // glued inside a single word, so `streetKey` refused all six.
+  //
+  // THE STREET BOOK IS NOT AT FAULT AND NEEDS NO ROW. The map names the road
+  // `Brickdam Street` on all of its segments and the book holds exactly that.
+  // What was missing is the bare-name question, which this project already
+  // asks of the live index in `streetsFromBareName` and the importer's gate
+  // was not asking.
+  for (const name of [
+    'guyana geology and mines commission',
+    'ministry of public health',
+    'hydrometeorological service',
+    'central housing and planning authority',
+  ]) {
+    check(`${name} stands on brickdam street`, streetOf(name) === 'brickdam street',
+      streetOf(name));
+  }
+  // The same rule, on a name that is not Brickdam, so the check is about the
+  // rule and not about one road.
+  check('and a health centre on Belle West reaches belle west road',
+    streetOf('belle west health centre') === 'belle west road',
+    streetOf('belle west health centre'));
+
+  // IT IS NOT A SUFFIX RULE, which is the measured reason this is safe. A
+  // rule matching `dam` glued to the end of a word was weighed on this
+  // project and rejected: of 1,554 road names in the cache only 4 end in a
+  // street word glued on, and such a rule puts Amsterdam, Springfield and
+  // Palace at risk for nothing. The question asked instead is whether the
+  // book holds the name PLUS one street word, so a name reaches something
+  // only when the map recorded a street of that name - and then reaching it
+  // is right.
+  check('a bare name reaches nothing the street book does not hold',
+    !rows.some((c) => (c[6] ?? '') !== '' && !streetBook.has(c[6] ?? '')), '');
 
   // AND THE ACCIDENT THAT RULE CAUSED ON ITS FIRST WRITING, which is the
   // reason it is a check and not a comment. The first version asked

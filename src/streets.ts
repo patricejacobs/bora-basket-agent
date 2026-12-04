@@ -34,7 +34,7 @@ import path from 'node:path';
 import { findZone, plain, tariff } from './zones.ts';
 import { tariffNameFor } from './marker-name.ts';
 import { coordsFor } from './place-coords.ts';
-import { streetKey } from './street-memory.ts';
+import { isStreetTypeWord, streetKey } from './street-memory.ts';
 import { landmarkKey, namesOnlyItsKind, takesAVillagesName } from './landmark-memory.ts';
 import { parseCsv } from './catalog/import-csv.ts';
 
@@ -974,6 +974,53 @@ for (const z of tariff()) {
   for (let n = 1; n <= words.length; n++) placeNames.add(words.slice(0, n).join(' '));
 }
 
+/**
+ * A STREET WRITTEN THE WAY PEOPLE SAY IT, without its street-type word.
+ *
+ * Six ministries give their address as plain `Brickdam`, which is what
+ * everybody in Georgetown calls that road. `dam` IS in the street-word list,
+ * and `\bdam\b` cannot see one glued inside a single word, so
+ * `streetKey('Brickdam')` returns nothing and the gate refused all six. The
+ * street book is not at fault and needs no row: the map names the road
+ * `Brickdam Street` on all of its segments and the book holds it correctly.
+ * What was missing is that the gate never asked the bare-name question.
+ *
+ * THIS IS NOT A SUFFIX RULE, and the difference is the whole safety of it. A
+ * rule that matched `dam` glued to the end of a word was measured and
+ * rejected on this project before: of 1,554 road names in the cache only 4
+ * end in a street word glued on, and such a rule puts Amsterdam, Springfield
+ * and Palace at risk for nothing. This asks the opposite question — does the
+ * book hold this name PLUS one street word? — so `amsterdam` reaches
+ * something only if `amsterdam street` is a street the map recorded, in which
+ * case reaching it is right.
+ *
+ * It is the same question `streetsFromBareName` asks of the live index, down
+ * to sharing `isStreetTypeWord` so the vocabulary cannot drift. It cannot
+ * call that function: the index is a database table the shop fills at boot
+ * from the file this importer is still in the middle of writing, so the
+ * in-run street set is the only honest thing to ask.
+ *
+ * EXACTLY ONE, or nothing. `10th` opens onto `10th avenue` and `10th street`
+ * and is no answer for a column that holds one street.
+ */
+function streetFromItsBareName(raw: string): string {
+  const said = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[.,;]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Four characters is the floor `streetKey` and the live lookup both use: a
+  // name shorter than that matches half the index by accident.
+  if (said.length < 4) return '';
+  const fits = new Set<string>();
+  for (const street of streetsKnown) {
+    if (!street.startsWith(`${said} `)) continue;
+    const rest = street.slice(said.length).trim();
+    if (rest !== '' && !rest.includes(' ') && isStreetTypeWord(rest)) fits.add(street);
+  }
+  return fits.size === 1 ? [...fits][0]! : '';
+}
+
 function streetWithoutItsVillage(raw: string): string {
   const words = String(raw ?? '')
     .replace(/,/g, ' ')
@@ -993,7 +1040,7 @@ function streetWithoutItsVillage(raw: string): string {
 
 const streetFor = new Map<string, string>();
 const streetRefused = { many: 0, notAStreet: 0, notInTheBook: 0 };
-let streetRecovered = 0;
+const streetRecovered = { village: 0, bare: 0 };
 for (const [id, claims] of claimedStreet) {
   if (claims.size > 1) {
     streetRefused.many += 1;
@@ -1002,13 +1049,19 @@ for (const [id, claims] of claimedStreet) {
   const raw = [...claims][0] ?? '';
   let sk = streetKey(raw);
   if (!sk || !streetsKnown.has(sk)) {
-    // Before refusing it, try it as a street with its village joined on.
-    // Both ways of failing above land here, because `lot 54 crown street
-    // line path c skeldon` fails the second test and `Front of Paradise`
-    // the first, and the village rule is worth asking in either case.
-    const shorter = streetWithoutItsVillage(raw);
+    // Before refusing it, two more questions. Both ways of failing above land
+    // here, because `lot 54 crown street line path c skeldon` fails the
+    // second test and `Brickdam` the first, and both rules are worth asking
+    // in either case.
+    //
+    // THE BARE NAME FIRST, because it is the stricter of the two: it asks the
+    // book for this exact name plus one street word and takes nothing else,
+    // where the village rule rewrites the name before looking it up.
+    const bare = streetFromItsBareName(raw);
+    const shorter = bare || streetWithoutItsVillage(raw);
     if (shorter) {
-      streetRecovered += 1;
+      if (bare) streetRecovered.bare += 1;
+      else streetRecovered.village += 1;
       sk = shorter;
     } else {
       if (!sk) streetRefused.notAStreet += 1;
@@ -1076,7 +1129,8 @@ console.log(
     `they stand on, on ${withStreet.length} row(s).`,
 );
 console.log(
-  `  ${streetRecovered} of those had the village joined onto the street name.`,
+  `  of those, ${streetRecovered.bare} were written without their street word ` +
+    `and ${streetRecovered.village} had the village joined onto the street name.`,
 );
 console.log(
   `  refused a street: ${streetRefused.many} claim more than one, ` +
