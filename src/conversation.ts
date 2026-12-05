@@ -62,7 +62,7 @@ import {
   areaId,
 } from './taxi-pickup.ts';
 import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
-import { openOutletFromWords, outletFromWords, languageWayOut } from './outlet-qr.ts';
+import { openOutletFromWords, outletFromWords, scanMessage, languageWayOut } from './outlet-qr.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -293,6 +293,10 @@ function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMess
   const last = out[out.length - 1]!;
   const text = String((last as { text?: string }).text ?? '');
   if (!text || text.includes(line)) return out;
+  // SAID, SO NOT SAID AGAIN. Now that this runs on the way out of every turn
+  // rather than at one menu, the guess would otherwise be footnoted under
+  // every message until they answered it.
+  repo.clearLanguageAssumed(phone);
   return [...out.slice(0, -1), { ...last, text: `${text}
 
 ${line}` }];
@@ -377,6 +381,12 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
   const next = previous
     .catch(() => [])
     .then(() => processMessage(msg))
+    // THE FOOTNOTE GOES ON WHATEVER CAME BACK, wherever in the handler it was
+    // decided. It used to be appended at the one place that opened a shop's
+    // menu, so a taxi or parcel scan - whose language is guessed from the
+    // sticker's own words just as much - was given a guess and no way out of
+    // it. One exit, one place to say it, and no path that can forget.
+    .then((out) => withLanguageWayOut(msg.phone, out))
     .then((out) => {
       // A customer is NEVER left with nothing.
       //
@@ -509,7 +519,19 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // and the screen does not go up at all; the welcome that follows is the
     // restaurant's own, and carries the one line that gets them out of a
     // wrong guess.
-    if (!repo.languageChosen(msg.phone) && text && !msg.location && outletFromWords(text)) {
+    //
+    // EVERY CODE, NOT JUST A SHOP'S. This was keyed on naming an outlet, and
+    // measured that way it let the restaurant and grocery codes through and
+    // stopped the taxi and parcel ones dead at the screen - a passenger
+    // standing in the road who had already said "Taxi from Stabroek Market"
+    // was asked to pick a language before anything else. `scanMessage` knows
+    // a printed code's own words whatever service they ask for.
+    if (
+      !repo.languageChosen(msg.phone) &&
+      text &&
+      !msg.location &&
+      (outletFromWords(text) || scanMessage(text))
+    ) {
       repo.chooseLanguage(msg.phone, spoken ?? repo.customerLanguage(msg.phone) as Language ?? 'en');
       repo.markLanguageAssumed(msg.phone);
     }
@@ -1212,7 +1234,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // Straight to the model with the note in place of their words: the menu
       // is the model's to word, in their language, and the base has already
       // written down which kitchen it comes from.
-      return withLanguageWayOut(msg.phone, await thenTheAgent(msg, [], opened));
+      return await thenTheAgent(msg, [], opened);
     }
   }
 

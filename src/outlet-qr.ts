@@ -119,6 +119,53 @@ export function serviceLinkFor(
   return `${base}${QR_PATH}/${code}${slug ? `/${slug}` : ''}`;
 }
 
+/**
+ * Whether these are a printed code's own words rather than a customer's.
+ *
+ * A SCAN IS NOT A STRANGER WALKING IN. The sticker IS the first message, so
+ * the conversation it starts has no history behind it and looks exactly like
+ * a cold open - which is how all three service codes came to be answered
+ * with "Welcome to Next Minute Delivery, please select your language" when
+ * the customer had already said, by scanning, what they wanted. Measured:
+ * the two outlet codes went straight through and the taxi and parcel codes
+ * did not, because the skip was keyed on naming an OUTLET.
+ *
+ * READ OUT OF THE WRITERS, never out of a second copy of their wording.
+ * Every string this recognises is produced here by `qrMessageFor` and
+ * `serviceMessageFor`, so changing what a code says changes what counts as a
+ * scan in the same edit. A hand-typed list would be a second truth and would
+ * be wrong the first time somebody reworded a message.
+ *
+ * The stamped form is the tight one: the place has to be a place the books
+ * hold, spelled the way `placeFromSlug` reads it back, because that is the
+ * only spelling a code can ever print. "Taxi from my house, please." is a
+ * customer talking, and a customer talking still gets the screen.
+ */
+export function scanMessage(said: string): boolean {
+  const words = String(said ?? '').trim();
+  if (!words) return false;
+  for (const outlet of repo.listOutlets()) {
+    if (qrMessageFor(outlet) === words) return true;
+  }
+  for (const code of SERVICE_CODES) {
+    if (serviceMessageFor(code) === words) return true;
+  }
+  // The place's own slot, found by writing the message with a character no
+  // place name can contain and splitting on it. What is left is the head and
+  // the tail the writer puts around a place, whatever they happen to say.
+  const SLOT = '\u0000';
+  for (const code of SERVICE_CODES) {
+    const parts = serviceMessageFor(code, SLOT).split(SLOT);
+    if (parts.length !== 2) continue;
+    const [head, tail] = parts as [string, string];
+    if (words.length <= head.length + tail.length) continue;
+    if (!words.startsWith(head) || !words.endsWith(tail)) continue;
+    const named = words.slice(head.length, words.length - tail.length);
+    if (named && placeFromSlug(placeSlug(named)) === named) return true;
+  }
+  return false;
+}
+
 /** A place as it travels in an address: letters, digits and single dashes. */
 export function placeSlug(place: string): string {
   return plain(place).replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '');

@@ -51,6 +51,7 @@ import {
 } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
+import { parseServiceChoice } from './services.ts';
 
 const NL = String.fromCharCode(10);
 
@@ -1402,11 +1403,51 @@ export function withoutNamedPlaces(text: string): string {
   for (const side of ['from', 'to'] as const) {
     const named = ends[side];
     if (!named) continue;
-    const end = resolveEnd(named);
-    if (!end || end.kind !== 'settled') continue;
+    // A SPAN THAT IS NOTHING BUT A SERVICE WORD IS NOT A PLACE, whatever the
+    // books say about it. The street book holds `parcel avenue, Vryman's
+    // Erven` and matches on a leading word, so the bare word "Parcel"
+    // settled to Vryman's Erven - and this function, whose whole job is to
+    // clear the way for the service to be read, deleted the one word that
+    // named it. Measured: "Parcel to send, please." came out as "to send,
+    // please." and the shop's own parcel sticker chose no service at all.
+    //
+    // Narrow on purpose. It is the span being the WHOLE word, not merely
+    // containing one: Bourda Market, Andrews Supermarket and Asian
+    // Restaurant are places that contain service words, and they are the 46
+    // names this function was written for. `parseServiceChoice` answers only
+    // when the words ARE the choice, which is the distinction exactly.
+    if (parseServiceChoice(named)) continue;
     const at = out.toLowerCase().indexOf(named.toLowerCase());
     if (at < 0) continue;
-    out = `${out.slice(0, at)} ${out.slice(at + named.length)}`;
+
+    // A NAME THAT OWNS ITS "THE" is handed over without it.
+    //
+    // `readEnds` pares a leading article off the span it reads, which is
+    // right for "from the market" and wrong for a name whose first word is
+    // part of it. Measured over every place a printed code can carry: one
+    // name in 3,338 failed, "The New Double Happiness Chinese Restaurant",
+    // because the book holds the "The" and the span handed to the reader had
+    // lost it - so the landmark came back `unknown`, was left in the
+    // sentence, and matched BOTH taxi and restaurant. A taxi code stuck to
+    // that door chose nothing and showed the four-service menu.
+    //
+    // So the article is offered back before the pared span is given up on,
+    // taken from the message itself rather than reconstructed, and the
+    // longer reading is tried first because it is the more specific one.
+    const article = /(\b(?:the|a|an)\s+)$/iu.exec(out.slice(0, at));
+    const spans: { span: string; at: number }[] = [];
+    if (article) {
+      const start = at - article[1]!.length;
+      spans.push({ span: out.slice(start, at + named.length), at: start });
+    }
+    spans.push({ span: named, at });
+
+    for (const { span, at: start } of spans) {
+      const end = resolveEnd(span);
+      if (!end || end.kind !== 'settled') continue;
+      out = `${out.slice(0, start)} ${out.slice(start + span.length)}`;
+      break;
+    }
   }
   // NEVER THE WHOLE MESSAGE. A single word can be read as a place by the
   // reader's own documented fallback - "parcel" resolved to something that

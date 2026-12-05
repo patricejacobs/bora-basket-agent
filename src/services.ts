@@ -62,7 +62,15 @@ export const SERVICE_MENU: Record<Service, Definition> = {
   parcel: {
     number: 4,
     labelKey: 'service_parcel',
-    spoken: /\b(parcel|package|courier|delivery\s*only|send\s*(something|a\s*thing)|drop\s*off|pick\s*up\s*something)\b/i,
+    // THE LONGER PHRASE FIRST, because a choice has to be the WHOLE of what
+    // was said and JS alternation takes the first branch that matches, not
+    // the longest. Measured: "Parcel to send, please." - which is the exact
+    // message the shop's own /r/PARCEL sticker writes - matched only the
+    // word "parcel", so the match was shorter than the sentence, no service
+    // was chosen, and a customer who scanned a parcel code was shown the
+    // four-service menu and asked what they wanted.
+    spoken:
+      /\b((parcel|package|something|(?:a\s*)?thing)\s*(i\s*want\s*)?to\s*send|parcel|package|courier|delivery\s*only|send\s*(something|a\s*thing)|drop\s*off|pick\s*up\s*something)\b/i,
     openingKey: 'opening_parcel',
   },
   other: {

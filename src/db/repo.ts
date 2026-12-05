@@ -1602,6 +1602,20 @@ export function languageAssumed(phone: string): boolean {
   return (row?.n ?? 0) === 1;
 }
 
+/**
+ * The way out has been said, so it is not said again.
+ *
+ * ONE FOOTNOTE, NOT A REFRAIN. The line belongs under the first thing the
+ * shop says after a guess; repeating it under every later message reads like
+ * a shop that does not believe the customer can read.
+ */
+export function clearLanguageAssumed(phone: string): void {
+  db.prepare(`UPDATE customers SET language_assumed = 0, updated_at = ? WHERE phone = ?`).run(
+    nowIso(),
+    phone,
+  );
+}
+
 /** Whether they have ever answered the opening screen. */
 export function languageChosen(phone: string): boolean {
   const row = db.prepare(`SELECT language_chosen_at FROM customers WHERE phone = ?`).get(phone) as

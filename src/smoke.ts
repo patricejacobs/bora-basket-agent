@@ -3870,6 +3870,23 @@ section('Service menu');
     parseServiceChoice('taxi from Kitty') === null &&
       parseServiceChoice('taxi to Grove') === null,
     `${parseServiceChoice('taxi from Kitty')} / ${parseServiceChoice('taxi to Grove')}`);
+
+  // A QUALIFIER ON THE CHOICE IS STILL THE CHOICE. "Parcel to send" says
+  // which of the four and nothing else; the match has to cover the whole of
+  // it, and JS alternation takes the FIRST branch that matches rather than
+  // the longest, so `parcel` alone used to win and come up short of the
+  // sentence. That is the exact sentence /r/PARCEL writes.
+  for (const said of [
+    'Parcel to send, please.', 'parcel to send', 'package to send',
+    'something to send', 'a thing to send', 'a parcel i want to send',
+  ]) {
+    check(`a qualified parcel is read as the choice: ${JSON.stringify(said)}`,
+      parseServiceChoice(said) === 'parcel', String(parseServiceChoice(said)));
+  }
+  // And it has not become a net that catches a sentence with a place in it.
+  check('but a parcel with a place named is still not a bare choice',
+    parseServiceChoice('Parcel to send from Beterverwagting, please.') === null,
+    String(parseServiceChoice('Parcel to send from Beterverwagting, please.')));
   // AND THE BARE ANSWERS ARE STILL ANSWERS, which is what the length test was
   // protecting and what a meaning test has to protect better.
   for (const [said, want] of [
@@ -5161,6 +5178,91 @@ section('Reading both ends out of what a passenger wrote');
     const note = endsNote('smoke camp street to diamond') ?? '';
     check('and the note stops claiming the base knows no streets',
       !note.includes('not a street the base knows') && note.includes('MORE THAN ONE'), note);
+
+    /* --- a street whose name is also a service --------------------- */
+
+    // MEASURED LIVE, from a brand-new number: the shop's own /r/PARCEL
+    // sticker writes "Parcel to send, please." and the answer was the
+    // four-service menu - "What can we help you with today? 1. Taxi 2.
+    // Grocery..." - asked of somebody who had just scanned a PARCEL code.
+    //
+    // `data/streets.csv` holds `parcel avenue,Vryman's Erven,0.05`, a real
+    // street in New Amsterdam, and the street book matches on a leading
+    // word. So the bare word "Parcel" settled to a place, and
+    // `withoutNamedPlaces` - whose whole job is to clear place names out of
+    // the way so the SERVICE can be read - deleted the one word that named
+    // it, leaving "to send, please." to be judged.
+    //
+    // THE REAL BOOK CANNOT BE LOADED HERE (see above: it puts 1,832 streets
+    // into the test database and breaks nine checks), and a check that
+    // cannot reproduce its fault is a check that cannot fail. So the shape
+    // is rebuilt: a fixture street named after a service, in a priced place.
+    {
+      fs.writeFileSync(
+        fixture,
+        [
+          'street,place,km_from_marker',
+          'smoke harpy drive,Kitty,0.20',
+          // The collision itself, as New Amsterdam really spells it.
+          'parcel avenue,Kitty,0.05',
+        ].join(String.fromCharCode(10)) + String.fromCharCode(10),
+        'utf8',
+      );
+      repo.loadStreetsFromMap(fixture);
+      putBook(
+        [
+          'landmark,kind,place,km_from_marker',
+          'smoke camp street prison,amenity=prison,Grove,0.10',
+          // A NAME THAT OWNS ITS "THE". The real book holds The New Double
+          // Happiness Chinese Restaurant, and `readEnds` hands the span over
+          // without the article, so the book did not recognise its own
+          // landmark and a taxi code stuck to that door chose nothing.
+          'the smoke happiness restaurant,amenity=restaurant,Grove,0.10',
+          // And a place that merely CONTAINS a service word, which is the
+          // 46-name class this stripping was written for in the first place.
+          'smoke bourda market,amenity=marketplace,Kitty,0.10',
+        ].join(String.fromCharCode(10)),
+      );
+
+      const { withoutNamedPlaces: strip } = await import('./taxi-ends.ts');
+      const { parseServiceChoice: chose, namesOneService: alsoNames } = await import(
+        './services.ts'
+      );
+      const read = (words: string): string | null => {
+        const pared = strip(words);
+        return chose(pared) ?? alsoNames(pared);
+      };
+
+      // The collision is REAL in this book, so what follows can fail.
+      const asPlace = resolveEnd('Parcel');
+      check('a street named after a service does settle to a place',
+        asPlace?.kind === 'settled' && (asPlace as { place: string }).place === 'Kitty',
+        JSON.stringify(asPlace));
+
+      // AND IS STILL NOT TAKEN OUT OF THE SENTENCE.
+      check('and the service word is not stripped out of the message anyway',
+        /parcel/i.test(strip('Parcel to send, please.')),
+        JSON.stringify(strip('Parcel to send, please.')));
+      check('so the shop’s own parcel sticker chooses parcel, not a menu',
+        read('Parcel to send, please.') === 'parcel',
+        String(read('Parcel to send, please.')));
+      check('and so does one with a place stamped on it',
+        read('Parcel to send from Kitty, please.') === 'parcel',
+        String(read('Parcel to send from Kitty, please.')));
+
+      // A name that owns its article is recognised and taken out.
+      // Its name HOLDS A SERVICE WORD, which is what makes this able to
+      // fail: left in the sentence it matches restaurant as well as taxi,
+      // the message names two services, and a code chooses nothing.
+      check('a landmark whose name begins with "The" is read with it',
+        read('Taxi from The Smoke Happiness Restaurant, please.') === 'taxi',
+        JSON.stringify(strip('Taxi from The Smoke Happiness Restaurant, please.')));
+
+      // And the class the stripping exists for is still stripped.
+      check('a place that merely contains a service word is still a place',
+        read('Taxi from Smoke Bourda Market, please.') === 'taxi',
+        JSON.stringify(strip('Taxi from Smoke Bourda Market, please.')));
+    }
 
     /* --- known, but everywhere ---------------------------------------- */
 
@@ -24278,7 +24380,8 @@ section('A QR code that takes a customer straight to a menu');
   const { encodeQr, decodeQr, qrSvg, MAX_VERSION } = await import('./qr.ts');
   const {
     outletFromWords, openOutletFromWords, qrMessageFor, qrLinkFor, waLinkFor, QR_PATH,
-    languageWayOut, menuIntro,
+    languageWayOut, menuIntro, scanMessage, serviceMessageFor, SERVICE_CODES,
+    placeFromSlug, placeSlug,
   } = await import('./outlet-qr.ts');
   const { shouldAskLanguage } = await import('./language-choice.ts');
 
@@ -24746,6 +24849,113 @@ section('A QR code that takes a customer straight to a menu');
       // Somebody who answered the screen never had a guess to undo.
       check('somebody who answered the screen is never offered it',
         languageWayOut(scans) === null, String(languageWayOut(scans)));
+    }
+
+    /* --- and EVERY printed code, not only a shop's ------------------- */
+
+    // MEASURED, AND THE FIRST FIX WAS HALF A FIX. Sent from a brand-new
+    // number, the restaurant and grocery codes went straight to a menu and
+    // the taxi and parcel codes did not: all three service codes met
+    // "Welcome to Next Minute Delivery - please select your language",
+    // because the skip was keyed on the message naming an OUTLET. A
+    // passenger standing in the road who had already said "Taxi from
+    // Stabroek Market" was asked to pick a language first.
+    {
+      for (const code of SERVICE_CODES) {
+        const bare = serviceMessageFor(code);
+        check(`what /r/${code} writes is known to be a scan: ${JSON.stringify(bare)}`,
+          scanMessage(bare), bare);
+      }
+      for (const outlet of repo.listOutlets()) {
+        check(`and what /r/${outlet.code} writes: ${JSON.stringify(qrMessageFor(outlet)).slice(0, 40)}`,
+          scanMessage(qrMessageFor(outlet)), qrMessageFor(outlet));
+      }
+
+      // THE WHOLE CLASS, over every place a code can actually be stamped
+      // with - which is every place `placeFromSlug` reads back, because
+      // that is the only spelling a printed code can carry.
+      const { zones: tariff } = await import('./zones.ts');
+      const { landmarkNames: marks, landmarkAsAName: asAName } =
+        await import('./landmark-memory.ts');
+      const stampable = [
+        ...tariff().map((z) => z.place),
+        ...marks().map(asAName),
+      ].filter((place) => {
+        const slug = placeSlug(place);
+        return slug !== '' && placeFromSlug(slug) === place;
+      });
+      let known = 0;
+      const missed: string[] = [];
+      for (const place of stampable) {
+        for (const code of SERVICE_CODES) {
+          if (scanMessage(serviceMessageFor(code, place))) known += 1;
+          else missed.push(`${code} ${place}`);
+        }
+      }
+      check(`every stamped code in the books reads as a scan (${known})`,
+        stampable.length > 400 && missed.length === 0,
+        missed.slice(0, 4).join(' | ') || `${stampable.length} places`);
+
+      // SKIPPING THE SCREEN IS HALF THE JOURNEY. Measured end to end from a
+      // brand-new number: with the screen skipped, both parcel codes still
+      // answered "What can we help you with today? 1. Taxi 2. Grocery..." -
+      // a customer who scanned a PARCEL sticker, asked what they wanted.
+      //
+      // Two faults, both in the reading of the shop's own sentence. The
+      // parcel words matched only "parcel" out of "parcel to send", which is
+      // shorter than the sentence, so no service was chosen; and the street
+      // book holds `parcel avenue, Vryman's Erven`, so `withoutNamedPlaces`
+      // settled the bare word "Parcel" as a place and deleted it.
+      //
+      // So the test is the whole journey: the message a code writes must
+      // CHOOSE THE SERVICE THAT CODE IS FOR.
+      {
+        const { withoutNamedPlaces: strip } = await import('./taxi-ends.ts');
+        const { parseServiceChoice: chose, namesOneService: named } =
+          await import('./services.ts');
+        const read = (words: string): string | null => {
+          const pared = strip(words);
+          return chose(pared) ?? named(pared);
+        };
+        for (const code of SERVICE_CODES) {
+          const want = code.toLowerCase();
+          const bare = serviceMessageFor(code);
+          check(`and /r/${code} chooses ${want}, not a menu: ${JSON.stringify(bare)}`,
+            read(bare) === want, String(read(bare)));
+        }
+        // AND WITH A PLACE STAMPED ON IT, over every place a code can carry.
+        let chosen = 0;
+        const lost: string[] = [];
+        for (const place of stampable) {
+          for (const code of SERVICE_CODES) {
+            const want = code.toLowerCase();
+            const words = serviceMessageFor(code, place);
+            if (read(words) === want) chosen += 1;
+            else lost.push(`${code} ${place} -> ${read(words)}`);
+          }
+        }
+        check(`every stamped code chooses its own service (${chosen})`,
+          stampable.length > 400 && lost.length === 0,
+          lost.slice(0, 4).join(' | ') || `${stampable.length} places`);
+
+        // The 46 names this stripping was written for are still stripped: a
+        // place that CONTAINS a service word is a place, and the guard above
+        // must not have turned into "anything with a service word in it".
+        check('a taxi code stuck to Bourda Market still chooses taxi',
+          read('Taxi from Bourda Market, please.') === 'taxi',
+          String(read('Taxi from Bourda Market, please.')));
+      }
+
+      // AND A CUSTOMER TALKING IS STILL A CUSTOMER. The screen exists for
+      // somebody who cannot read the question; a loose sentence about a taxi
+      // must not be mistaken for a sticker and have the question skipped.
+      for (const typed of [
+        'taxi', 'parcel', 'i need a taxi', 'Taxi from my yard, please.',
+        'taxi from stabroek market', 'Taxi, please', 'hello',
+      ]) {
+        check(`typed by hand, so not a scan: ${JSON.stringify(typed)}`,
+          !scanMessage(typed), typed);
+      }
     }
 
     // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST. `open_outlet`

@@ -6557,6 +6557,106 @@ scanned a restaurant's code and asked for Spanish lost the restaurant, which
 is the exact fault the scan was built to stop. Somebody standing at a counter
 asking for Spanish wants that counter, in Spanish.
 
+#### Every code, not only a shop's
+
+The first version of that skip was keyed on the message naming an **outlet**,
+and measured from a brand-new number it let half the codes through:
+
+| scanned | reply |
+| --- | --- |
+| `/r/TOG` | the restaurant's own welcome and menu |
+| `/r/GROCERY` | the grocery's own welcome and aisles |
+| `/r/TAXI` | **Welcome to Next Minute Delivery. Please select your language.** |
+| `/r/PARCEL` | **Welcome to Next Minute Delivery. Please select your language.** |
+| `/r/TAXI/stabroek-market` | **Welcome to Next Minute Delivery. Please select your language.** |
+
+A passenger standing in the road who had already said *"Taxi from Stabroek
+Market"* was asked to pick a language before anything else. So what counts as
+a scan is no longer "it names a shop" but **it is a printed code's own
+words**, whatever service they ask for — and that reader is built out of the
+writers:
+
+```
+qrMessageFor(outlet) === words                   // what an outlet code writes
+serviceMessageFor(code) === words                // what a bare service code writes
+serviceMessageFor(code, place) === words         // and a stamped one
+```
+
+Nothing is hand-copied. `scanMessage` writes the message itself and compares,
+so rewording what a sticker says rewords what counts as a scan **in the same
+edit**. A hand-typed list of sentences would be a second truth and would be
+wrong the first time somebody changed the first one.
+
+The stamped form is the tight one: the place has to be a place the books hold,
+spelled the way `placeFromSlug` reads it back, because that is the only
+spelling a printed code can ever carry. So `Taxi from Stabroek Market,
+please.` is a scan and `Taxi from my yard, please.` is a customer talking —
+and a customer talking still gets the screen, which is the whole reason the
+screen exists.
+
+Measured after, each from a number the shop had never seen:
+
+- **6 of 6** printed codes go straight through, none meeting the screen.
+- **7 of 7** hand-typed openings still get it, `taxi` and `parcel` included.
+- **3,338 of 3,338** stamped codes — every place in the tariff and the
+  landmark book that a code can carry — read as a scan.
+
+And the way out of a guessed language now goes on **whatever came back**,
+appended at the one exit every reply passes through rather than at the one
+place that opened a shop's menu. It used to be 2 of 6; it is 6 of 6, said
+once and not repeated on the next message.
+
+#### Skipping the screen was half the journey
+
+With the screen gone, both parcel codes still answered:
+
+> What can we help you with today?
+> 1. Taxi  2. Grocery shopping  3. Restaurant ordering  4. Parcel delivery
+
+Asked of somebody who had just scanned a **parcel** sticker. Two faults, both
+in the shop reading its own sentence.
+
+**One: `parcel avenue, Vryman's Erven`.** A real street in New Amsterdam, in
+`data/streets.csv`, and the street book matches on a leading word — so the
+bare word *"Parcel"* settles to a place. `withoutNamedPlaces`, whose whole job
+is to clear place names out of the way **so the service can be read**, deleted
+the one word that named it:
+
+```
+"Parcel to send, please."   ->   "to send, please."        chose: nothing
+```
+
+So a span that is **nothing but a service word is not a place**, whatever the
+books say about it. Narrow on purpose: it is the span being the *whole* word,
+not merely containing one. Bourda Market, Andrews Supermarket and Asian
+Restaurant are places that contain service words, and they are the 46 names
+this stripping was written for in the first place.
+
+**Two: a name that owns its "The".** `readEnds` pares a leading article off
+the span it hands over, which is right for *"from the market"* and wrong for a
+name whose first word is part of it. One name in 3,338 failed — **The New
+Double Happiness Chinese Restaurant** — because the book holds the "The" and
+the span had lost it, so the landmark came back `unknown`, stayed in the
+sentence, and matched *both* taxi and restaurant. A taxi code stuck to that
+door chose nothing. The article is now offered back before the pared span is
+given up on, taken from the message itself and tried first because it is the
+more specific reading.
+
+And **a qualifier on a choice is still the choice**. A menu answer has to *be*
+the choice — the match covers the whole of what was said — but JS alternation
+takes the first branch that matches rather than the longest, so `parcel` won
+and came up short of `parcel to send`. Measured over the natural phrasings:
+**15 of 15**, from 11.
+
+**The suite could not have caught either of the first two.** It loads a
+*fixture* street book rather than `data/streets.csv`, because the real 1,832
+streets break nine checks that build their own small one — so `parcel avenue`
+was not there and the fault could not reproduce. A check that cannot fail is
+worse than no check. The shape is now rebuilt instead: a fixture street named
+after a service in a priced place, a fixture landmark that owns its article
+*and* holds a service word, and a fixture place that merely contains one.
+Sabotaging each of the five repairs in turn fails 2, 1, 5, 2 and 6 checks.
+
 #### You are the counter, not a directory describing it
 
 The other half of the same fault. The reply read:
