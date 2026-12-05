@@ -3222,7 +3222,7 @@ loosening the rule that decides where a chauffeur drives, for a row on a
 driver's card. The row keeps its pin and its ward; it just has no street
 printed on it.
 
-### A ward the map gives a street is not always a ward it runs through### A ward the map gives a street is not always a ward it runs through
+### A ward the map gives a street is not always a ward it runs through
 
 Patrice, 2026-12-04: *"Brickdam is not in Bourda it is only in Werk-en-Rust."*
 
@@ -10646,11 +10646,30 @@ One extra question beats one delivery to the wrong village.
 ### The exact spot
 
 Once an end is settled **by name**, the base asks for the pin — and only
-then:
+then. The two ends ask differently, and **The pickup is asked for its spot**
+below is the whole argument for why.
+
+The pickup, in WhatsApp's own location request, with the next question of the
+booking in the bubble under it:
 
 ```
-*Diamond* — got it. If you are there now, send your exact location
-and the driver will come straight to you.
+*Diamond* — got it. Tap below to send your exact pickup spot and the
+chauffeur will come straight to you instead of hunting around. Not
+there yet, or would rather not? Just carry on answering below — the
+booking does not wait on it.
+
+[📍 — WhatsApp's own button, one tap to the map]
+```
+
+The destination, only if the pickup is already pinned, in two reply buttons —
+because this one takes the whole turn and so needs a door out of its own:
+
+```
+*Diamond* — got it. If you know the exact spot, send it on the map
+and the chauffeur will take you right there.
+
+Not where you are now? Drag the map, or search for the place, before
+you send it.
 
 [📍 Send location]  [Skip]
 ```
@@ -10658,7 +10677,9 @@ and the driver will come straight to you.
 **A typed place answers exactly as a tapped one does** — it settles the end,
 gets the same offer of the exact spot, and is passed to the agent the same
 way. For a while only a tap did that, so anybody who typed their destination
-was never asked for its pin, and nor was anybody who typed their pickup.
+was never asked for its pin, and nor was anybody who typed their pickup. The
+two are one function now, `afterAnEndSettles`, rather than two copies of one
+decision — see **One decision, in one place**.
 
 **And an address the tariff has never heard of still answers.** Tapping
 `✏️ Type the name` arms a one-shot marker, so the next thing sent is taken
@@ -10717,52 +10738,196 @@ settled and nothing else — it does not change the place, the fare, or the
 customer's saved address, since where somebody is standing today is not where
 they live.
 
-**Neither end is asked to pin itself. The destination only if the pickup was
-pinned unprompted.** `askTheSpotOf` holds the rule:
+**The pickup is asked for its spot, once, and never instead of the booking.
+The destination only if the pickup is already pinned.** `askTheSpotOf` holds
+the rule:
 
 ```ts
-if (side === 'from') return false;
-return repo.getParcelDraft(phone).pickup !== null;
+const pinned = repo.getParcelDraft(phone);
+const stillTrue = pinStillTrue(pinned.updatedAt);
+if (side === 'to') return pinned.pickup !== null && stillTrue;
+if (pinned.pickup !== null && stillTrue) return false;
+if (repo.taxiSpotAsked(phone)) return false;
+return endsKnown(phone).from !== '';
 ```
 
-The pickup ask is gone, and **Every pin, and what it cost** below says why.
-The argument for it was sound on its own terms — a passenger standing in a
-road can give the driver a gate instead of a village, Diamond is a large
-place, and a pin is the one thing a phone sends without being dragged
-anywhere. What that argument left out is the price: it is a screen that stops
-the booking until it is answered.
+Asked for:
 
-What is left is the second line, and it now means only what it says. Somebody
-who sent a pickup pin **without being asked** is somebody who pins, so the far
-end is worth offering them. Nobody is sent there by a question the shop asked.
+> for taxi booking, after the person states the pickup point the customer to
+> send the location of the pick up.
 
-The destination used to be asked about too, for a good reason: somebody who
-knows the exact spot can save the driver hunting for it at the far end. It
-cost more than it bought. **Which end a pin is, is decided by which pin slot
-is empty** —
+This question was asked before, and taken out, and **Every pin, and what it
+cost** below is the record of why. That complaint was from the same person:
+*"whenever I am being asked to send my location for a taxi pick up it is
+causing a lot of confusion. I therefore want to just send in words than
+coordinates."*
+
+**Both are right, and they are about different things.** What the first
+version got wrong was never the question. A chauffeur sent to a pin finds a
+passenger; a chauffeur sent to *Diamond* hunts a village. It was that the
+question **stopped the booking**: naming your pickup got you a map request
+and nothing else — no fare, no next question — until you answered it.
+Somebody standing in the road with location switched off had to find Skip to
+get on. *"Send in words than coordinates"* is what that costs when the shop
+will not take the words.
+
+So the words are still the whole of what a booking needs. The difference is
+one line of `afterAnEndSettles`:
+
+```ts
+const step = nextStep(phone, lang);
+return step.kind === 'reply'
+  ? { kind: 'reply', outbound: [ask, ...step.outbound] }
+  : { kind: 'note', note: step.note, before: [ask] };
+```
+
+The ask and the next question go out **in the same turn**. A pin moves the
+booking on and so does answering the question, so there is no screen anybody
+can be stuck on and nothing to need a Skip button for. The fare was priced
+off the name before either message was sent.
+
+```
+Customer ▸ kitty
+◂ *Kitty* — got it. Tap below to send your exact pickup spot and the
+  chauffeur will come straight to you instead of hunting around. Not
+  there yet, or would rather not? Just carry on answering below — the
+  booking does not wait on it.             [📍 WhatsApp's own button]
+◂ And where are you going?
+  Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.
+```
+
+Two bubbles, and the rule they appear to break — *a read-back must not sit
+alone in a bubble above a question* — is not broken. What that rule forbids
+is a first message nobody can answer. This one has the map button on it, and
+the read-back is **inside** the ask rather than above it.
+
+**It uses WhatsApp's own location request, not two reply buttons.** A reply
+button cannot open anything; all it can do is send its id back, so the old
+two-button version cost two taps for one answer and looked like the same
+question asked twice. The delivery ask was fixed that way first, and the
+reason the pickup could not follow was written down at the time: *"a
+passenger who cannot pin a street corner must not be left holding a map
+request with no way past it."* True — and the way past is now already on
+their screen.
+
+**The destination ask is unchanged**, including its two buttons and its Skip.
+It is the one ask that still takes a whole turn, so it is the one that still
+needs a door out of its own. It is only ever put to somebody whose pickup is
+already pinned — somebody who pins — and a pinned gate does save a driver
+hunting at the far end.
+
+#### Three guards, and why each one is there
+
+**A pickup the shop can name.** A spot has to be the spot of somewhere, and
+the first question of a booking already is *where are we collecting you
+from*.
+
+**A pin already on file, and still fresh.** Somebody who sent their pickup on
+the map has given a better answer than this question asks for.
+
+**Once.** Three paths settle a pickup — a tapped place through `handlePick`,
+a typed place through `afterSettling`, and a sentence naming both ends in one
+breath through the interceptor — and each would ask on its own turn.
+`taxi_spot_asked` is how they agree. Somebody who was asked and carried on
+without pinning has answered, and the answer was no. A new trip clears it,
+because a new trip is a new pickup.
+
+#### One decision, in one place
+
+`handlePick` held one copy of *spot ask, or straight on to the next
+question*, and `afterSettling` in `conversation.ts` held the other. That is
+the shape of three faults this manual already has a section about, and the
+pickup ask would have been the fourth: a tapped pickup and a typed pickup
+answered differently. Both now call `afterAnEndSettles`, and the suite reads
+both files to check that neither keeps a copy.
+
+The one path that does ask on its own is the sentence that names both ends —
+*"Kitty to Grove"* settles the pair in one breath and never reaches that
+function. Without its own ask, the phrasing that books a taxi fastest would
+have been the one phrasing never asked for a pin.
+
+#### The model is not allowed to ask
+
+`request_location` now refuses a taxi, in the tool, and the prompt says so in
+as many words. Measured while building this: asked *"i need a car"* with
+nothing named, the model called `request_location` and sent a map request of
+its own — while the prompt in front of it said never to. Two halves asking
+one question is how a passenger gets asked twice, and a model cannot know
+whether the base has already asked. The base knows; the base decides.
+
+A pin that arrives unasked is still read, priced and passed to the chauffeur,
+and `spot_late` still takes one sent after the booking and tells the driver.
+
+#### The fault this created, and the older one it was hiding
+
+**Which end a pin is, is decided by which pin slot is empty** —
 
 ```ts
 const slot = held === null ? 'pickup' : 'destination';
 ```
 
-— and three things had to line up for that to go wrong: a pickup NAMED and
-not pinned, the destination's spot asked for, and the passenger answering.
-The first is how most people book. The third is obedience. **The second was
-the only one that was a choice**, and it was the shop asking somebody
-standing in Kitty to pin a place in Diamond — with `pin_elsewhere` bolted on
-to warn them that their phone would send the kerb unless they dragged the
-map.
+A parcel draft outlives the trip that filled it: it is cleared when a job is
+booked or a picker is abandoned to the menu, and **not** when somebody simply
+stops replying. So a coordinate from this morning sat on file and this line
+read it as *they have already pinned their pickup* — and sent the next pin to
+the destination.
 
-With the question gone, a pin arriving while the pickup is unpinned is the
-answer to the only spot question anybody was asked, so the slot rule is
-right. Where the pickup IS pinned the far-end ask stays, because then that
-same line answers correctly and the pinned gate earns its keep.
+That was harmless while the pickup pin was never asked for. Nobody was
+answering a pickup question, so the far end was the right slot. It stopped
+being harmless the moment the ask came back: the shop asks where you are
+standing, you send it, and a stale coordinate has your answer filed as where
+you are **going**. A chauffeur gets a drop-off on the spot he is collecting
+from.
 
-The model used to be told to ask for the pickup pin first, in
-`system-prompt.ts`. It is now told the opposite, in as many words: **never
-call `request_location` for a taxi, for either end.** A pin that arrives
-anyway is read, priced and passed to the chauffeur, so nothing is lost by not
-asking.
+Looking for that one found a bigger one underneath it. `endsKnown` read a
+held pin as a settled end with no regard to its age either — so a stale pin
+**supplied** the pickup, `endStillMissing` reported only the destination
+wanted, and the next place typed was read as the destination. The shop
+quietly collected somebody from where they had been standing hours earlier,
+and never asked.
+
+Three rules were reading one pin and only one of them asked how old it was —
+the interceptor, which has applied the window to pins all along. That is
+what said where the rule belonged:
+
+```ts
+export function pinStillTrue(updatedAt: string | null | undefined): boolean {
+  const age = updatedAt ? Date.now() - new Date(updatedAt).getTime() : Infinity;
+  return age <= config.associateLocationTtlMinutes * 60 * 1000;
+}
+```
+
+`associateLocationTtlMinutes` already answers *how long is a shared position
+trusted* — three hours by default — and a rule about that is not a rule to
+have two of. It was written for an associate's position and a passenger's
+goes stale exactly the same way.
+
+#### Measured
+
+The suite went 4,796 → 4,835 checks. Sabotaging the pickup ask back to
+`return false` fails **20** of them; sabotaging `pinStillTrue` to `return
+true` fails **4**, and the last of those prints the damage in full: the pin
+the passenger sent lands in `destination` while the stale one keeps `pickup`,
+and the question they were asked was the destination's.
+
+Four phrasings were measured before and after, and all four now ask:
+
+| what they send | before | after |
+| --- | --- | --- |
+| *kitty* (pickup first) | destination list, no ask | ask, then the destination list |
+| *take me to grove* then *kitty* | the fare, no ask | ask, then the fare |
+| *kitty to grove* | the fare, no ask | ask, then the fare |
+| a pickup pin, unprompted | destination list | unchanged — already answered |
+
+#### The read-back that arrived lowercase
+
+*"kitty to grove"* came back as **\*kitty\* — got it**. The slate holds what
+the passenger **wrote**, which is deliberate and right: *"Lot 20 Garnet
+Street, Kitty"* is what a chauffeur navigates by and the village is only what
+prices it. Every other read-back in a booking comes off a place the tariff
+named, so this was the only one that could arrive as a key rather than a
+name. `landmarkAsAName` fixes it, and the suite pins `*Kitty*` rather than
+`Kitty` so the asterisks cannot drift off it either.
 
 ### Every pin, and what it cost
 

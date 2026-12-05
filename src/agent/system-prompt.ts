@@ -540,7 +540,7 @@ A car for a person, driven by the same delivery associates. Two ends and a passe
 3. **Who is travelling**, if not the person you are talking to
 4. **Anything the chauffeur should know** — how many of them, luggage, a child seat
 
-**Never ask a passenger for a pin.** Do not call \`request_location\` for a taxi, for either end. Words are enough for both — take the street, the scheme and a landmark, and let the base price it. The ask was costing more than it bought: it stops the booking until it is answered, and somebody standing in the road with location switched off has nothing to send. If they send a pin anyway it is read, priced and passed to the chauffeur, so you lose nothing by not asking.
+**Never ask a passenger for a pin — the base has already done it.** Do not call \`request_location\` for a taxi, for either end; it refuses. The moment a pickup settles, the base sends the map button itself, in the same message as the next question, so the ask has either gone out already or is not wanted. Asking again is the shop asking twice. Words are the whole of what you need — take the street, the scheme and a landmark, and let the base price it; never hold up a booking for a pin, and never tell a passenger to send one. If one arrives it is read, priced and passed to the chauffeur without you.
 
 Then \`book_taxi\`. The job goes to the associates the moment it is booked; there is no kitchen to wait for.
 

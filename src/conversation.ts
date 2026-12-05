@@ -59,7 +59,7 @@ import {
   placesByRegion,
   areaId,
 } from './taxi-pickup.ts';
-import { areasForLandmark, placesOfTheFamily } from './landmark-memory.ts';
+import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -102,10 +102,13 @@ import {
   endPicker,
   handlePick,
   isPickerId,
+  afterAnEndSettles,
   askTheSpotOf,
+  endsKnown,
   endStillMissing,
   nextStep,
   pickerAvailable,
+  pinStillTrue,
   spotAsk,
   didYouMeanList,
 } from './place-picker.ts';
@@ -318,22 +321,27 @@ async function afterSettling(
   lang: Language,
   said: string,
 ): Promise<OutboundMessage[]> {
-  if (askTheSpotOf(msg.phone, side)) {
-    return shopAnswered(msg, [spotAsk(side, place, lang)], said);
-  }
+  // WHAT FOLLOWS A SETTLED END IS NOT THIS FILE'S DECISION.
+  //
+  // `afterAnEndSettles` holds it, and it holds it for a TAPPED place as well
+  // — this used to keep its own copy of "spot ask, or straight on to the
+  // next question" and `handlePick` kept the other, and a typed pickup and a
+  // tapped pickup were answered differently for it.
+  //
   // THE READ-BACK GOES IN THE NEXT QUESTION, not above it in a bubble of
   // its own. "*Rose Hall* — got it." and "And where are you going?" are one
   // thought and were two messages, and the first of them cannot be answered.
-  //
-  // Only where there IS a next question. When both ends are settled the turn
-  // goes to the model, which writes its own message and cannot be prefixed,
-  // so the read-back is sent ahead of it as it always was.
-  const step = nextStep(msg.phone, lang, t('end_noted', lang, { place }));
+  // That rule lives there now too, including the one case that breaks it on
+  // purpose: the pickup pin ask reads the place back itself and goes out
+  // ALONGSIDE the next question rather than above it, so both messages can
+  // be answered and either one moves the booking.
+  const step = afterAnEndSettles(msg.phone, side, place, lang);
   if (step.kind === 'reply') return shopAnswered(msg, step.outbound, said);
   // And where there is no next question - both ends settled - the lead is in
-  // the NOTE, as the line the model is told to open with. Nothing is sent
-  // ahead of it, so this is one message too.
-  return thenTheAgent(msg, [], step.note);
+  // the NOTE, as the line the model is told to open with. `before` is the
+  // shop's own message where there is one, which today is only the pickup
+  // pin ask.
+  return thenTheAgent(msg, step.before ?? [], step.note);
 }
 
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
@@ -383,6 +391,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       ? `[photo] ${msg.text}`
       : msg.text;
   repo.logMessage(msg.phone, 'in', msg.channel, logBody);
+
+  /**
+   * The shop's own messages, to go out AHEAD of whatever the model writes.
+   *
+   * Only one thing fills it: the taxi pickup pin ask, when the pickup is the
+   * end that settled last and so the turn belongs to the model. A base
+   * message cannot be folded into the model's reply and the model cannot
+   * send a location request, so it rides beside it. `thenTheAgent` has had
+   * the same `before` parameter all along for the same reason; this is the
+   * road that does not go through it.
+   */
+  const beforeTheAgent: OutboundMessage[] = [];
 
   // What language this customer writes in, noticed from what they wrote.
   //
@@ -1670,6 +1690,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     if (result?.kind === 'note') {
       text = result.note;
+      // The pickup pin ask, where there was one. It goes out beside the
+      // model's reply rather than instead of it - `afterAnEndSettles` holds
+      // why that is the whole difference from the ask that was taken out.
+      beforeTheAgent.push(...(result.before ?? []));
     } else {
       // An id this build cannot read: a tap on a list sent before a deploy,
       // or one that arrived mangled. Start that end again rather than
@@ -2004,7 +2028,22 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
       const picks = repo.taxiPicks(msg.phone);
       void picks;
-      const held = repo.getParcelDraft(msg.phone).pickup;
+      // AND ONLY A PIN THE SHOP STILL TRUSTS COUNTS AS ONE.
+      //
+      // A parcel draft outlives an abandoned trip, so a coordinate from this
+      // morning made this line read "they have already pinned their pickup"
+      // and sent the next pin to the destination. That was harmless while the
+      // pickup pin was never asked for - nobody was answering a pickup
+      // question, so the destination was the right slot. It stopped being
+      // harmless the day the pickup ask came back: the shop asks where you
+      // are standing, you send it, and a stale coordinate has your answer
+      // filed as where you are going.
+      //
+      // `askTheSpotOf` decides whether to ask off exactly this window, so
+      // this has to decide whether it was asked off the same one. Two rules
+      // about one pin is how a question gets answered into the wrong slot.
+      const draftNow = repo.getParcelDraft(msg.phone);
+      const held = pinStillTrue(draftNow.updatedAt) ? draftNow.pickup : null;
       const slot: 'pickup' | 'destination' = held === null ? 'pickup' : 'destination';
 
       // A "destination" on top of the pickup is not a destination.
@@ -2221,6 +2260,37 @@ ${text}`;
         }
       }
     }
+
+    // AND THE PICKUP PIN ASK, for the shape that gets here and nowhere else.
+    //
+    // "Kitty to Grove" settles BOTH ends in one breath, so it never passes
+    // through `afterAnEndSettles` - the block above writes the slate and the
+    // turn goes straight to the model with the fare. Without this, the one
+    // phrasing that books a taxi fastest was the one phrasing that was never
+    // asked for a pin.
+    //
+    // THE CLASS, not the case: a pickup settles here, through
+    // `afterAnEndSettles` from a typed place, and through `handlePick` from a
+    // tapped one. All three now ask, `askTheSpotOf` decides for all three,
+    // and `repo.taxiSpotAsked` is why three paths still only ask once.
+    //
+    // After the write and not before it: `askTheSpotOf` asks whether the
+    // shop can NAME a pickup, and the line that just named it is the line
+    // above.
+    if (askTheSpotOf(msg.phone, 'from')) {
+      // AS A NAME, because the slate holds what they WROTE.
+      //
+      // That is deliberate and right - "Lot 20 Garnet Street, Kitty" is what
+      // a chauffeur navigates by and the village is only what prices it - but
+      // it means the slate also holds "kitty" when that is how they typed it.
+      // Every other read-back in the booking comes off a place the tariff
+      // named, so this is the only one that can be lowercase, and "*kitty* -
+      // got it" reads like something broken rather than like the shop
+      // listening.
+      const from = landmarkAsAName(endsKnown(msg.phone).from);
+      beforeTheAgent.push(spotAsk('from', from, languageFor(msg.phone)));
+      repo.markTaxiSpotAsked(msg.phone);
+    }
   }
 
   // Read BEFORE the agent runs, because running it writes the turn and would
@@ -2243,6 +2313,11 @@ ${text}`;
   } catch (err) {
     outbound = [{ kind: 'text', text: friendlyErrorMessage(err) }];
   }
+
+  // The shop's own messages first, where it has any. Ahead of the model's,
+  // because the pin ask reads the place back and the model's reply carries
+  // on from there.
+  outbound = [...beforeTheAgent, ...outbound];
 
   // The way back to the aisles, on every message sent while they are in the
   // shop. A customer three lists deep had no way to the front of it except

@@ -1810,6 +1810,26 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         );
       }
 
+      // AND NOT FOR A TAXI, for the same reason and a sharper one.
+      //
+      // The base asks for the pickup pin itself, in the turn the pickup
+      // settles, alongside the next question - `askTheSpotOf` holds the rule
+      // and the reasons. Measured while building it: asked "i need a car"
+      // with nothing named, this model called request_location and sent a map
+      // request of its own. Two halves asking one question is how a passenger
+      // gets asked twice, and asking twice is the one thing this shop does
+      // not do.
+      //
+      // It refuses rather than advises. A prompt is a request, and the base
+      // already knows the answer to this one: whether a pickup has settled,
+      // whether a pin is on file, and whether the question has been put
+      // once. A model cannot know the third at all.
+      if (basket === 'taxi') {
+        return fail(
+          'Not for a taxi. The base asks for the pickup pin itself, the moment the pickup settles, in the same message as the next question — so it has either already gone out or it is not wanted. Words are the whole of what a booking needs: take the street, the scheme and a landmark and the base prices it. If they send a pin anyway it is read, priced and passed to the chauffeur, so you lose nothing.',
+        );
+      }
+
       const existing = repo.getIdentity(ctx.phone).location;
 
       // One sentence, appended here rather than left to the model.

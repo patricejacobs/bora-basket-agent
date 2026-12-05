@@ -733,6 +733,22 @@ addColumnIfMissing('customers', 'taxi_fare_shown', 'INTEGER NOT NULL DEFAULT -1'
 // tariff has never heard of it.
 addColumnIfMissing('customers', 'taxi_typing_end', "TEXT NOT NULL DEFAULT ''");
 
+// Whether this trip's PICKUP PIN has already been asked for.
+//
+// Patrice, 2026-12-04: "for taxi booking, after the person states the pickup
+// point the customer to send the location of the pick up." The ask is back,
+// and `askTheSpotOf` holds why this time is not the last time.
+//
+// It exists because the question is asked ONCE and the places that could ask
+// it are three - a tapped place, a typed place, and a sentence that names
+// both ends in one breath. Without a record, every one of them would ask
+// again on its own turn, and a passenger who has already said no by not
+// answering would be asked a second and a third time. The one rule this shop
+// keeps about questions is that it does not ask twice.
+//
+// Cleared with the picks, because a new trip is a new pickup.
+addColumnIfMissing('customers', 'taxi_spot_asked', 'INTEGER NOT NULL DEFAULT 0');
+
 // A destination change the DRIVER has raised, waiting on the passenger.
 //
 // The request happens in the car, to the driver, so the driver is who hears

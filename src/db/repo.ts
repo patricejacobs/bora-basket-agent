@@ -471,6 +471,38 @@ export function typingEnd(phone: string): 'from' | 'to' | '' {
 }
 
 /**
+ * Whether this trip's pickup pin has already been asked for.
+ *
+ * Three different paths settle a pickup - a tapped place, a typed place, and
+ * a sentence naming both ends at once - and each of them would ask on its own
+ * turn. This is how they agree. `askTheSpotOf` holds the rule; this is only
+ * the memory of having obeyed it.
+ *
+ * NOT "whether a pin arrived". A passenger who was asked and said nothing has
+ * answered, and asking again would be the shop not listening. The pin itself
+ * is on the parcel draft, and `askTheSpotOf` reads that separately.
+ */
+export function taxiSpotAsked(phone: string): boolean {
+  const row = db
+    .prepare(`SELECT taxi_spot_asked AS asked FROM customers WHERE phone = ?`)
+    .get(phone) as { asked: number } | undefined;
+  return (row?.asked ?? 0) === 1;
+}
+
+export function markTaxiSpotAsked(phone: string): void {
+  // Touch-insert for the same reason `setTaxiPick` has one: the ask can go
+  // out before the shop holds anything else at all about this number.
+  db.prepare(
+    `INSERT INTO customers (phone, created_at, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(phone) DO NOTHING`,
+  ).run(phone, nowIso(), nowIso());
+  db.prepare(`UPDATE customers SET taxi_spot_asked = 1, updated_at = ? WHERE phone = ?`).run(
+    nowIso(),
+    phone,
+  );
+}
+
+/**
  * Sends a booked taxi somewhere else.
  *
  * Only the destination, and only before the passenger is in the car — the
@@ -820,6 +852,7 @@ export function clearTaxiPicks(phone: string): void {
   db.prepare(
     `UPDATE customers SET taxi_pick_from = '', taxi_pick_to = '', taxi_fare_shown = -1,
        taxi_typing_end = '', taxi_region_from = '', taxi_region_to = '',
+       taxi_spot_asked = 0,
        updated_at = ? WHERE phone = ?`,
   ).run(nowIso(), phone);
 }

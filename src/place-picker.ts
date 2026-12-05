@@ -586,12 +586,25 @@ export function spotAsk(
   // why the body invites the word and why the checkout step reads it as the
   // tap it stands for.
   //
-  // A TAXI keeps its buttons for now. Its pickup and destination asks are
-  // not inside the checkout step machine, so there is nothing there yet to
-  // read a typed "skip" — and a passenger who cannot pin a street corner
-  // must not be left holding a map request with no way past it.
-  if (side === 'drop') {
-    return { kind: 'location_request', text: t('spot_ask_drop', lang, { place, fee }) };
+  // A TAXI PICKUP joined it, and the condition in the paragraph above is
+  // exactly why it could. "A passenger who cannot pin a street corner must
+  // not be left holding a map request with no way past it" — true, and the
+  // way past it is now already on their screen. `afterAnEndSettles` sends
+  // the next question of the booking in the same turn as this ask, so
+  // answering that question IS the way past, and a Skip button would only
+  // be a second way to do what carrying on already does.
+  //
+  // The destination ask keeps its two buttons. It is the one that can be the
+  // only thing in front of somebody — see `askTheSpotOf` — so it still
+  // needs a door out of its own.
+  if (side === 'drop' || side === 'from') {
+    return {
+      kind: 'location_request',
+      text:
+        side === 'drop'
+          ? t('spot_ask_drop', lang, { place, fee })
+          : t('spot_ask_from', lang, { place }),
+    };
   }
 
   // The destination ask carries the hint the shop already owns, and the
@@ -601,10 +614,7 @@ export function spotAsk(
   // at the kerb tapped Send location and the shop filed the kerb as the
   // destination — a drop-off pin on the spot the driver was collecting
   // from, and a card reading "50 m across town".
-  const body =
-    side === 'from'
-      ? t('spot_ask_from', lang, { place })
-      : `${t('spot_ask_to', lang, { place })}${chr10}${chr10}${t('pin_elsewhere', lang)}`;
+  const body = `${t('spot_ask_to', lang, { place })}${chr10}${chr10}${t('pin_elsewhere', lang)}`;
 
   return {
     kind: 'buttons',
@@ -619,60 +629,155 @@ export function spotAsk(
 /**
  * Whether the exact spot of this end is worth asking for.
  *
- * THE PICKUP, NEVER. Reported from the live base with screenshots, and the
- * complaint was not about any one question: "whenever I am being asked to
- * send my location for a taxi pick up it is causing a lot of confusion. I
- * therefore want to just send in words than coordinates."
+ * THE PICKUP, ONCE AND ALONGSIDE. Patrice, 2026-12-04: "for taxi booking,
+ * after the person states the pickup point the customer to send the location
+ * of the pick up."
  *
- * The argument FOR asking was sound on its own terms - a passenger waiting
- * for a car can drop a pin on where they are standing, and it is what a
- * chauffeur's maps app opens. What it left out is what the ask costs. It is
- * a two-button screen that stops the booking dead: naming your pickup got
- * you a map request and NOTHING ELSE - no fare, no next question - until
- * you answered it. A passenger who cannot pin, standing in the road with
- * location switched off or an older handset, has to find Skip to get on.
+ * This question was asked before, and taken out, and the complaint that took
+ * it out was his too, reported from the live base with screenshots:
+ * "whenever I am being asked to send my location for a taxi pick up it is
+ * causing a lot of confusion. I therefore want to just send in words than
+ * coordinates."
  *
- * A pin is still read, still priced and still passed to the driver whenever
- * one is sent. It is simply no longer demanded. `spot_late` already takes
- * one sent after the booking and tells the chauffeur, so somebody who wants
- * the driver to have their exact gate still has a way, and it is the way
- * that does not block anybody else.
+ * BOTH ARE RIGHT, AND THEY ARE ABOUT DIFFERENT THINGS. What the first
+ * version got wrong was never the question - a chauffeur sent to a pin finds
+ * a passenger, and a chauffeur sent to "Diamond" hunts a village. It was
+ * that the question STOPPED THE BOOKING: naming your pickup got you a map
+ * request and nothing else, no fare and no next question, until you answered
+ * it. Somebody standing in the road with location switched off had to find
+ * Skip to get on, and "send in words than coordinates" is what that costs
+ * when the shop will not take the words.
  *
- * THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED - unchanged, and now it
- * means only what it says: somebody who VOLUNTEERED a pickup pin is
- * somebody who pins, and the far end is worth offering them. Nobody is sent
- * there by a question the shop asked.
+ * So the words are still the whole of what a booking needs. The pin is asked
+ * for in the same turn as the next question, by `afterAnEndSettles`, and
+ * never in place of it. The fare is priced off the name before either
+ * message is sent. Nobody is stopped, nobody needs Skip, and a passenger who
+ * would rather type simply types - which is exactly what he asked for the
+ * first time.
+ *
+ * THREE GUARDS, in the body below: a pin already on file and still fresh, a
+ * question already asked, and a pickup the shop cannot yet name.
+ *
+ * THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED - unchanged, and it still
+ * means only what it says: somebody who sent a pickup pin is somebody who
+ * pins, and the far end is worth offering them. With the pickup ask back,
+ * that pin may now be one the shop asked for rather than one volunteered -
+ * which is a widening, and a deliberate one: the evidence it reads is "this
+ * passenger pins", and how the pin was prompted does not change that. The
+ * destination ask keeps its two buttons and still takes the whole turn,
+ * because it is the one that can be the only thing on somebody's screen.
  *
  * Three things had to line up for a destination pin to be filed as a pickup:
  * a pickup NAMED and not pinned, the destination's spot asked for, and the
- * passenger answering. The first is how most people book. The third is
- * obedience. The second is the only one that was a choice - and it was the
- * shop asking somebody standing in Kitty to pin a place in Diamond, with
- * `pin_elsewhere` bolted on to warn them that their phone would send the
- * kerb instead unless they dragged the map.
+ * passenger answering. The second cannot happen while the first is true -
+ * `askTheSpotOf('to')` reads the same pin this reads - so the pair is still
+ * impossible, and the pickup ask does not change that either.
  *
- * With the ask gone, a pin arriving while the pickup is unpinned is the
- * answer to the only spot question anybody was asked, so
+ * With both asks in play a pin arriving while the pickup is unpinned is
+ * still the answer to the only spot question anybody was asked, so
  *
  *     held === null ? 'pickup' : 'destination'
  *
- * is right. And where the pickup IS pinned the far-end ask stays, because
- * then that same line answers correctly and a pinned gate really does save a
- * driver hunting at the far end - which is why the destination was asked
- * about in the first place.
+ * is right, and is now MORE right than it was: the pickup ask is the reason
+ * such a pin arrives at all.
  *
  * WHAT THIS DOES NOT FIX: a pin nobody asked for. Somebody who names both
  * ends and then drops a pin on where they are going still has it filed as
  * the pickup. Only writing down which end the shop asked about catches that
  * one, and it is deliberately not here.
  *
- * The model was already told this. `system-prompt.ts`: "Nobody can pin where
- * they are going until they get there, so words are enough for the far end."
- * The base was the half that disagreed.
+ * `spot_late` still takes a pin sent after the booking and tells the
+ * chauffeur, so the way to send one later has not moved either.
  */
 export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
-  if (side === 'from') return false;
-  return repo.getParcelDraft(phone).pickup !== null;
+  const pinned = repo.getParcelDraft(phone);
+  // THE SAME WINDOW FOR BOTH ENDS, which it was not when this only had to
+  // answer about the destination. `pinStillTrue` holds it and three rules
+  // now ask it.
+  const stillTrue = pinStillTrue(pinned.updatedAt);
+
+  // THE DESTINATION, ONLY ONCE THE PICKUP IS PINNED - and only while that
+  // pin is still true. The evidence this reads is "this passenger pins", and
+  // a pin the shop no longer trusts is no longer evidence of anything. It
+  // also closes the hole a stale pin would otherwise open: both asks would
+  // be live at once, and the slot rule would file the answer to the first as
+  // an answer to the second.
+  if (side === 'to') return pinned.pickup !== null && stillTrue;
+
+  // ALREADY PINNED, SO ALREADY ANSWERED. Somebody who sent their pickup on
+  // the map has given a better answer than this question asks for.
+  //
+  // But only while that pin is still TRUE, by the window measured above:
+  // where somebody is standing NOW is the one thing a pickup pin is for.
+  if (pinned.pickup !== null && stillTrue) return false;
+
+  // AND ONCE. Three paths settle a pickup and each would ask on its own
+  // turn; `repo.taxiSpotAsked` is how they agree. Somebody who was asked and
+  // carried on without pinning has answered, and the answer was no.
+  if (repo.taxiSpotAsked(phone)) return false;
+
+  // A PICKUP THE SHOP CAN NAME. There is nothing to read back and nothing to
+  // collect from until there is, and the first question of the booking is
+  // already "where are we collecting you from".
+  return endsKnown(phone).from !== '';
+}
+
+/**
+ * What the shop sends once an end has settled, whoever settled it.
+ *
+ * ONE place, because there were two and they disagreed. A TAPPED place came
+ * through `handlePick` and a TYPED place through `afterSettling` in
+ * `conversation.ts`, and both held their own copy of "spot ask, or straight
+ * on to the next question" — which is the shape of every fault this file has
+ * a paragraph about.
+ *
+ * THE PICKUP ASK RIDES ALONGSIDE, AND NEVER INSTEAD.
+ *
+ * This is the whole of what is different from the version that was taken
+ * out, and it is the answer to why that one had to go. The old ask RETURNED:
+ * naming your pickup got you a map request and nothing else — no fare, no
+ * next question — until you answered it. So the booking stopped on a screen
+ * some passengers cannot use, and the way on was a Skip button they had to
+ * find.
+ *
+ * Here the ask and the next question go out in the same turn. A pin moves
+ * the booking on and so does answering the question, so there is no screen
+ * anybody can be stuck on and no Skip to look for. The shop asks for the pin
+ * it wants; the passenger decides, by replying to whichever they like, and
+ * the fare was priced off the WORDS before either message was sent.
+ *
+ * THE DESTINATION ASK STILL RETURNS, unchanged. It is only ever asked of
+ * somebody who volunteered a pickup pin — `askTheSpotOf` — so it is asked of
+ * people who pin, and it keeps its own Skip button for the ones who then
+ * cannot. Leaving it as it was also means this change cannot be blamed for
+ * anything it does.
+ */
+export function afterAnEndSettles(
+  phone: string,
+  side: 'from' | 'to',
+  place: string,
+  lang: Language = 'en',
+): Extract<PickResult, { kind: 'reply' } | { kind: 'note' }> {
+  if (!askTheSpotOf(phone, side)) {
+    // The read-back rides in the next question's body rather than in a
+    // message of its own. Where there is no next question — both ends
+    // settled — `nextStep` returns a note and the read-back is the model's.
+    return nextStep(phone, lang, t('end_noted', lang, { place }));
+  }
+
+  const ask = spotAsk(side, place, lang);
+  repo.markTaxiSpotAsked(phone);
+
+  // The destination's ask is the whole turn, as it always was.
+  if (side === 'to') return { kind: 'reply', outbound: [ask] };
+
+  // The pickup's is not. No lead on the next question: the ask above has
+  // already read the place back, and reading it back twice in two messages
+  // would be the shop not listening to itself.
+  const step = nextStep(phone, lang);
+  return step.kind === 'reply'
+    ? { kind: 'reply', outbound: [ask, ...step.outbound] }
+    : { kind: 'note', note: step.note, before: [ask] };
 }
 
 /**
@@ -715,9 +820,46 @@ export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
  * Named ends still win over pinned ones: a name is better evidence than a
  * dropped pin, which may be the kerb outside or a point slid across a map.
  */
+/**
+ * Whether a pin the shop is holding still says where somebody IS.
+ *
+ * `associateLocationTtlMinutes` already answers "how long is a shared
+ * position trusted" - three hours by default - and a rule about that is not a
+ * rule to have two of. It was written for an associate's position and a
+ * passenger's goes stale exactly the same way.
+ *
+ * IT HAS TO BE ASKED, because a parcel draft outlives the trip that filled
+ * it. A draft is cleared when a job is booked or a picker is abandoned to the
+ * menu, and NOT when somebody simply stops replying - so a coordinate from
+ * this morning sat on file and three separate rules read it as fact:
+ * `endsKnown` took it as a settled pickup, `askTheSpotOf` took it as a
+ * question already answered, and the pin-slot rule in `conversation.ts` took
+ * it as proof the next pin must be the far end. Every one of them is the same
+ * mistake, and this is the one line all three now ask.
+ *
+ * The interceptor in `conversation.ts` already applied this window before
+ * handing pins to `endsNote` - which is what told me where the rule belonged
+ * and that it was in one place too few.
+ */
+export function pinStillTrue(updatedAt: string | null | undefined): boolean {
+  const age = updatedAt ? Date.now() - new Date(updatedAt).getTime() : Infinity;
+  return age <= config.associateLocationTtlMinutes * 60 * 1000;
+}
+
 export function endsKnown(phone: string): { from: string; to: string } {
   const picks = repo.taxiPicks(phone);
-  const pinned = repo.getParcelDraft(phone);
+  const draft = repo.getParcelDraft(phone);
+  // A PIN THE SHOP NO LONGER TRUSTS IS NOT AN END IT KNOWS.
+  //
+  // Without this the shop quietly collected somebody from where they were
+  // standing hours ago and never asked: `fromPin('pickup')` filled the
+  // pickup, `endStillMissing` said only the destination was wanted, and the
+  // next place they typed was read as the destination. Found by a stale pin
+  // defeating the pickup pin ask, which is a smaller fault than the one it
+  // was hiding.
+  const pinned = pinStillTrue(draft.updatedAt)
+    ? draft
+    : { ...draft, pickup: null, destination: null };
   const fromPin = (side: 'pickup' | 'destination'): string => {
     const at = pinned[side];
     if (!at || typeof at.latitude !== 'number') return '';
@@ -815,8 +957,16 @@ export function nextStep(
 export type PickResult =
   /** Send these and stop; the agent is not involved. */
   | { kind: 'reply'; outbound: OutboundMessage[] }
-  /** Hand this to the agent in place of the customer's words. */
-  | { kind: 'note'; note: string }
+  /**
+   * Hand this to the agent in place of the customer's words.
+   *
+   * `before` is the shop's own messages, sent AHEAD of whatever the model
+   * writes. Only one thing uses it — the pickup pin ask, which has to go out
+   * in the same turn as the fare when the pickup is the end that settled
+   * last. A base message cannot be folded into the model's, and the model
+   * cannot send a location request, so it goes beside it.
+   */
+  | { kind: 'note'; note: string; before?: OutboundMessage[] }
   /** The passenger called it off. Clear the service and show the menu. */
   | { kind: 'cancelled'; outbound: OutboundMessage[] }
   /** They want the service menu. Clear the trip and send it. */
@@ -949,14 +1099,11 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   repo.setTaxiPick(phone, side!, pick.place);
   // The place prices the trip; now the exact spot, which is the driver's
   // half of the answer and no part of the fare - if it is worth asking for.
-  if (!askTheSpotOf(phone, side!)) {
-    // The read-back rides in the next question's body rather than in a
-    // message of its own. Where there is no next question - both ends
-    // settled - `nextStep` returns a note and the read-back is the model's
-    // to make, which is what this did before as well.
-    return nextStep(phone, lang, t('end_noted', lang, { place: pick.place }));
-  }
-  return { kind: 'reply', outbound: [spotAsk(pick.side, pick.place, lang)] };
+  //
+  // `afterAnEndSettles` decides, and it decides for a TYPED place too. The
+  // two used to hold a copy of this each, which is how a tapped pickup and a
+  // typed pickup came to be answered differently.
+  return afterAnEndSettles(phone, side!, pick.place, lang);
 }
 
 /**
