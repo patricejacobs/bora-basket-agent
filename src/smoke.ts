@@ -2249,12 +2249,16 @@ section('The opening screen');
     /Responda com o número/.test((written[0] as { text?: string }).text ?? ''),
     (written[0] as { text?: string }).text?.slice(0, 60));
 
-  // But only while the question is open: a customer long past it who says
-  // "english" is saying a word, not answering anything.
-  check('and is not read from anybody else',
+  // AND AFTERWARDS IT SWITCHES, rather than being a word on the floor. It
+  // used to be read only while the screen was up, so a customer past it who
+  // typed "english" got nothing at all. The scan now skips the screen for
+  // people who arrive by one, and the line telling a Spanish speaker how to
+  // change would be a lie if a bare language word did nothing. Nobody types
+  // a language and its name alone to mean anything else.
+  check('and afterwards a bare language word still switches, without the screen',
     (await opens({ phone: dodger, text: 'english', channel: 'smoke' } as never)).every(
       (m) => !/Please select your language/.test((m as { text?: string }).text ?? ''),
-    ) && repo.customerLanguage(dodger) === 'pt',
+    ) && repo.customerLanguage(dodger) === 'en',
     repo.customerLanguage(dodger));
 
   // Somebody already talking to the shop is not a stranger, whatever the
@@ -10221,7 +10225,17 @@ section('No one on the road, no orders taken');
   // only then told nothing can be delivered has wasted their evening.
   const told = buildTimeContext();
   check('the agent is warned every turn', /NO DELIVERY ASSOCIATE IS ON DUTY/.test(told), told.slice(0, 200));
-  check('and told to say so before they shop', /before they start shopping/.test(told), told.slice(0, 300));
+  // AFTER THE FOOD, NOT BEFORE IT. It used to be told to say this before
+  // they started shopping, which put a cold caveat between a greeting and a
+  // menu - measured on a QR scan, where it was the second line a brand-new
+  // customer ever read. They must know before they ORDER, not before they LOOK.
+  check('and told to say it after the menu, never as its opening remark',
+    /never as your opening remark/.test(told) && /before they ORDER, not before they LOOK/.test(told),
+    told.slice(0, 300));
+  // THE SHOP'S OWN WORDING, word for word and not paraphrased.
+  check('and given the exact words to say it in',
+    /nobody out on deliveries, so I can't get an order to you right now/.test(told),
+    told.slice(0, 300));
 
   /* --- somebody clocks on --------------------------------------------- */
 
@@ -18975,7 +18989,7 @@ section('Nobody out, and the shop goes back to them');
   check('and does not blame the customer or ask them to come back',
     !/when you are ready/i.test(gatedText), gatedText.slice(0, 120));
   check('it promises the shop will come back to them',
-    /come straight back to you/i.test(gatedText), gatedText.slice(0, 160));
+    /come straight back as soon as someone is available/i.test(gatedText), gatedText.slice(0, 160));
   check('the basket is untouched', repo.getCart(ann).lines.length === 1,
     String(repo.getCart(ann).lines.length));
   check('and they are on the list with what is held',
@@ -24150,7 +24164,9 @@ section('A QR code that takes a customer straight to a menu');
   const { encodeQr, decodeQr, qrSvg, MAX_VERSION } = await import('./qr.ts');
   const {
     outletFromWords, openOutletFromWords, qrMessageFor, qrLinkFor, waLinkFor, QR_PATH,
+    languageWayOut,
   } = await import('./outlet-qr.ts');
+  const { shouldAskLanguage } = await import('./language-choice.ts');
 
   /* --- the arithmetic, checked against something that is not itself --- */
 
@@ -24503,7 +24519,64 @@ section('A QR code that takes a customer straight to a menu');
       note !== null && /Kingston Fried Hut/.test(note) && /Do NOT ask which restaurant/.test(note),
       (note ?? '').slice(0, 90));
     check('the note says the menu is the model\'s to word',
-      note !== null && /show the menu/i.test(note), (note ?? '').slice(0, 60));
+      note !== null && /then the menu, straight away/i.test(note), (note ?? '').slice(0, 60));
+    // ANSWERING AS THE COUNTER, not as a directory describing it. Measured on
+    // a real scan: the reply opened "you're at X ... here's what THEY do".
+    check('and to answer as the restaurant, in the first person',
+      note !== null && /first person plural/i.test(note) && /Never .they./.test(note),
+      (note ?? '').slice(0, 60));
+    check('and to open with a welcome in the restaurant own name',
+      note !== null && /Welcome to Kingston Fried Hut/.test(note), (note ?? '').slice(0, 60));
+    check('and that nothing goes between the welcome and the menu',
+      note !== null && /Nothing goes between the welcome and the menu/.test(note),
+      (note ?? '').slice(0, 60));
+
+    /* --- the opening screen a scan must not meet --------------------- */
+
+    // MEASURED ON A REAL SCAN. A brand-new customer who scanned a sticker on
+    // a restaurant's counter met "Welcome to Next Minute Delivery - please
+    // select your language" before they met any food at all: a DIFFERENT
+    // company's name, as the first thing a restaurant's own code produced.
+    // They have already said what they want, in words, so the language is
+    // read off those words and the screen does not go up.
+    {
+      const fresh = '5920009902';
+      const before = repo.customerLanguage(fresh);
+      check('a stranger who has NOT scanned still gets the opening screen',
+        shouldAskLanguage(repo.languageChosen(fresh), 1, 0, repo.languageAsked(fresh)),
+        String(before));
+
+      // The same stranger, arriving by a scan.
+      const scanned = '5920009903';
+      const said = 'Menu for Kingston Fried Hut, please.';
+      check('and the scan itself names an outlet, which is what tells them apart',
+        outletFromWords(said)?.code === 'KFH', String(outletFromWords(said)?.code));
+      repo.chooseLanguage(scanned, 'en');
+      repo.markLanguageAssumed(scanned);
+      check('a language read off their words is marked as assumed',
+        repo.languageAssumed(scanned) && repo.languageChosen(scanned),
+        `${repo.languageAssumed(scanned)} / ${repo.languageChosen(scanned)}`);
+      check('so no screen is due to them',
+        !shouldAskLanguage(repo.languageChosen(scanned), 1, 0, repo.languageAsked(scanned)));
+
+      // AND A GUESS SAYS HOW TO UNDO ITSELF. Without this line a Spanish
+      // speaker who scanned would have no way back: the screen that used to
+      // ask is deliberately not shown to them.
+      const out = languageWayOut(scanned);
+      check('and the welcome carries the way out of a wrong guess',
+        out !== null && /español/.test(out) && /português/.test(out), String(out));
+      check('in BOTH other languages, because the guess could be wrong either way',
+        out !== null && /escriba/.test(out) && /escreva/.test(out), String(out));
+
+      // The moment they say which language themselves it stops being a guess.
+      repo.chooseLanguage(scanned, 'es');
+      check('and it stops the moment they say which language themselves',
+        !repo.languageAssumed(scanned) && languageWayOut(scanned) === null,
+        String(repo.languageAssumed(scanned)));
+      // Somebody who answered the screen never had a guess to undo.
+      check('somebody who answered the screen is never offered it',
+        languageWayOut(scans) === null, String(languageWayOut(scans)));
+    }
 
     // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST. `open_outlet`
     // refuses the same swap for the same reason: switching shops silently

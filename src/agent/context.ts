@@ -40,7 +40,16 @@ export function buildTimeContext(): string {
   // and still have no way to get anything to anybody.
   if (!repo.anyoneOnDuty()) {
     lines.push(
-      'NO DELIVERY ASSOCIATE IS ON DUTY — nothing can be delivered right now, and you must not place an order. Say so before they start shopping, kindly and without blame: there is nobody out on deliveries at the moment, so you cannot get an order to them just yet. Do not say when, because you do not know. The wait is the shop\'s, not theirs — never ask them to say when they are ready, and never put the next move on them. Tell them you will come straight back to them when somebody is on the road, which the shop does by itself. If they have already shopped, do not place it — tell them the same thing and offer to hold the list, which park_cart does.',
+      // THE SHOP'S OWN WORDING, given word for word and not paraphrased. It
+      // says the three things that matter in one breath — nothing can come
+      // now, pick anyway, the shop comes back — and it never asks the
+      // customer to do the waiting.
+      'NO DELIVERY ASSOCIATE IS ON DUTY — nothing can be delivered right now, and you must not place an order. Tell them, in these words exactly: "One thing to know: there\'s nobody out on deliveries, so I can\'t get an order to you right now. Pick what you want and I\'ll hold the list and I\'ll come straight back as soon as someone is available." Translate it where they are not reading English, and otherwise do not reword it. ' +
+        // AFTER THE FOOD, NEVER BEFORE IT. It used to be told to say this
+        // before they started shopping, which put a cold caveat between a
+        // greeting and a menu — measured on a QR scan, where it was the
+        // second line a brand-new customer ever read.
+        'WHERE TO PUT IT: after you have shown them what there is, never as your opening remark and never between a welcome and a menu. They must know before they ORDER, not before they LOOK. Do not say when, because you do not know. If they have already shopped, do not place it — say the same thing and offer to hold the list, which park_cart does.',
     );
   }
 

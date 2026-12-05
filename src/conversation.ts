@@ -60,7 +60,7 @@ import {
   areaId,
 } from './taxi-pickup.ts';
 import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
-import { openOutletFromWords } from './outlet-qr.ts';
+import { openOutletFromWords, outletFromWords, languageWayOut } from './outlet-qr.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -278,6 +278,24 @@ function asTheShopSpeaks(
   );
 }
 
+/**
+ * Adds the line that says how to change a language nobody chose.
+ *
+ * ON THE END OF THE LAST MESSAGE, not as one of its own: it is a footnote to
+ * the welcome, and a bubble containing nothing but a footnote reads like the
+ * shop talking to itself. Only where something was actually said.
+ */
+function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {
+  const line = languageWayOut(phone);
+  if (!line || out.length === 0) return out;
+  const last = out[out.length - 1]!;
+  const text = String((last as { text?: string }).text ?? '');
+  if (!text || text.includes(line)) return out;
+  return [...out.slice(0, -1), { ...last, text: `${text}
+
+${line}` }];
+}
+
 async function thenTheAgent(
   msg: IncomingMessage,
   before: OutboundMessage[],
@@ -481,12 +499,46 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       return shopAnswered(msg, serviceMenuReply(msg.phone), text);
     }
 
+    // A SCAN IS NOT A STRANGER WALKING IN. Somebody who scanned the code on a
+    // restaurant's counter has already said what they want, in words, and the
+    // first thing they met was a language screen carrying a DIFFERENT
+    // company's name. They came to look at food. So the language is taken
+    // from the message itself - which the detector above has already read -
+    // and the screen does not go up at all; the welcome that follows is the
+    // restaurant's own, and carries the one line that gets them out of a
+    // wrong guess.
+    if (!repo.languageChosen(msg.phone) && text && !msg.location && outletFromWords(text)) {
+      repo.chooseLanguage(msg.phone, spoken ?? repo.customerLanguage(msg.phone) as Language ?? 'en');
+      repo.markLanguageAssumed(msg.phone);
+    }
+
     const asked = shouldAskLanguage(
       repo.languageChosen(msg.phone),
       repo.inboundCount(msg.phone),
       repo.recentOrders(msg.phone, 1).length,
       repo.languageAsked(msg.phone),
     );
+
+    // A BARE LANGUAGE WORD SWITCHES, whenever it is said. It used to be read
+    // only while the screen was up, so "english" from anybody else was just a
+    // word on the floor - and with the screen now skipped for a scan, the one
+    // line telling a Spanish speaker how to switch would have been a lie.
+    // Nobody types a language and its name alone to mean anything else.
+    const switched = !asked ? readTypedLanguage(text) : null;
+    if (switched && switched !== repo.customerLanguage(msg.phone)) {
+      repo.chooseLanguage(msg.phone, switched);
+      // AND THEY STAY WHERE THEY ARE. Measured: this used to answer with the
+      // four-service welcome, so a Spanish speaker who scanned a restaurant's
+      // code and asked for Spanish lost the restaurant - which is the very
+      // thing the scan was supposed to stop happening. Somebody standing at a
+      // counter asking for Spanish wants that counter, in Spanish.
+      const outlet = repo.getBrowsingOutlet(msg.phone);
+      if (outlet) {
+        const again = openOutletFromWords(msg.phone, outlet.name);
+        if (again) return await thenTheAgent(msg, [], again);
+      }
+      return shopAnswered(msg, serviceMenuReply(msg.phone), text);
+    }
 
     // Written rather than tapped, and only while the question is open: the
     // screen comes back until it is answered, so a customer whose WhatsApp
@@ -1158,7 +1210,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // Straight to the model with the note in place of their words: the menu
       // is the model's to word, in their language, and the base has already
       // written down which kitchen it comes from.
-      return thenTheAgent(msg, [], opened);
+      return withLanguageWayOut(msg.phone, await thenTheAgent(msg, [], opened));
     }
   }
 

@@ -221,6 +221,24 @@ export function outletFromWords(said: string): Outlet | null {
 }
 
 /**
+ * The way out of a language nobody chose.
+ *
+ * Somebody who arrives by scanning does not meet the opening screen - they
+ * came to look at food, not to answer a question - so their language is read
+ * off their own words instead. That is a guess, and a guess has to say how to
+ * undo itself or a Spanish speaker has no way back at all.
+ *
+ * APPENDED BY THE BASE, not asked of the model. It has to be exactly these
+ * words in exactly these languages, and it has to appear once: a line the
+ * model is told to end with is a line it sometimes rewords, sometimes drops,
+ * and sometimes puts in the language the customer is not reading.
+ */
+export function languageWayOut(phone: string): string | null {
+  if (!repo.languageAssumed(phone)) return null;
+  return '_Para español escriba *español* · Para português escreva *português*_';
+}
+
+/**
  * What the shop does about an outlet somebody has just named.
  *
  * The base writes it down and the model words it, which is the division this
@@ -251,7 +269,7 @@ export function openOutletFromWords(phone: string, said: string): string | null 
   if (!outlet.active) return null;
 
   const paused = !outlet.accepting
-    ? ` They are not taking new orders just now, so say so plainly and offer something else.`
+    ? ` We are not taking new orders just now, so say so plainly and offer something else.`
     : '';
 
   repo.setService(phone, outlet.kind === 'restaurant' ? 'restaurant' : 'grocery');
@@ -260,8 +278,19 @@ export function openOutletFromWords(phone: string, said: string): string | null 
   return (
     `[The customer named *${outlet.name}* — most likely by scanning its QR code, which ` +
     `writes exactly these words. They are now ordering from it and searches return its ` +
-    `menu only. Read the name back and show the menu: a few categories, or the mains if ` +
-    `there are few enough to list. Do NOT ask which restaurant they want — they have ` +
-    `just told you.${paused}]`
+    `menu only. ` +
+    // YOU ARE THE COUNTER, NOT SOMEBODY DESCRIBING IT. Measured: the reply
+    // opened "you're at X ... here's what THEY do", which is the voice of a
+    // directory. They scanned a sticker on this restaurant's own counter and
+    // the answer should read like the restaurant answering.
+    `ANSWER AS THIS RESTAURANT, in the first person plural: *our* menu, *we* do, ` +
+    `*we're* about twenty minutes. Never "they" or "what they do" — you are their ` +
+    `counter, not a directory describing them. Step out of it only for the delivery ` +
+    `itself, which is ${config.store.name}'s and not theirs. ` +
+    `OPEN WITH A WELCOME IN THEIR NAME — "👋 *Welcome to ${outlet.name}.*" or your own ` +
+    `words for it — and then the menu, straight away: a few categories, or the mains if ` +
+    `there are few enough to list. Nothing goes between the welcome and the menu. ` +
+    `Do NOT ask which restaurant they want — they have just told you.` +
+    `${paused}]`
   );
 }

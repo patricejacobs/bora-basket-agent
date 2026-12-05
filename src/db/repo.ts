@@ -1502,10 +1502,15 @@ export function chooseLanguage(phone: string, language: string): void {
   // screen would have asked them again.
   const now = nowIso();
   db.prepare(
+    // `language_assumed` is cleared here and nowhere else: the moment a
+    // customer says which language themselves, whatever was read off their
+    // words stops being a guess, and the welcome must stop offering a way out
+    // of one. Set it again AFTER this call, never before.
     `INSERT INTO customers (phone, name, address, language, language_chosen_at, created_at, updated_at)
      VALUES (?, '', '', ?, ?, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET language = excluded.language,
-       language_chosen_at = excluded.language_chosen_at, updated_at = excluded.updated_at`,
+       language_chosen_at = excluded.language_chosen_at, language_assumed = 0,
+       updated_at = excluded.updated_at`,
   ).run(phone, language, now, now, now);
 }
 
@@ -1571,6 +1576,30 @@ export function languageAsked(phone: string): boolean {
     | { language_asked_at: string }
     | undefined;
   return (row?.language_asked_at ?? '') !== '';
+}
+
+/**
+ * The language was READ OFF THEIR OWN WORDS, not answered by them.
+ *
+ * Set when somebody arrives by scanning a restaurant's code: they have
+ * already said what they want, and a language screen carrying a different
+ * company's name is the wrong first thing to show them. The welcome that
+ * follows says in one line how to switch, which is the whole reason this is
+ * written down rather than guessed at silently.
+ */
+export function markLanguageAssumed(phone: string): void {
+  db.prepare(`UPDATE customers SET language_assumed = 1, updated_at = ? WHERE phone = ?`).run(
+    nowIso(),
+    phone,
+  );
+}
+
+/** Whether it was assumed, so the welcome offers the way out of a wrong one. */
+export function languageAssumed(phone: string): boolean {
+  const row = db.prepare(`SELECT language_assumed AS n FROM customers WHERE phone = ?`).get(phone) as
+    | { n: number }
+    | undefined;
+  return (row?.n ?? 0) === 1;
 }
 
 /** Whether they have ever answered the opening screen. */

@@ -845,6 +845,10 @@ addColumnIfMissing('customers', 'language', "TEXT NOT NULL DEFAULT ''");
 // not, and only a choice means the screen has been answered and must never
 // be shown to this person again.
 addColumnIfMissing('customers', 'language_chosen_at', "TEXT NOT NULL DEFAULT ''");
+// ASSUMED rather than chosen: read off a scan's own words instead of asked
+// for, so the welcome knows to tell them how to switch and the screen is
+// never put up behind their back.
+addColumnIfMissing('customers', 'language_assumed', 'INTEGER NOT NULL DEFAULT 0');
 // When the screen was first PUT to them, which is what lets it be asked
 // again. Without it, asking twice would mean asking everybody: the only
 // other way to tell a stranger from a customer of long standing is that a

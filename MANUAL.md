@@ -6504,10 +6504,92 @@ their way out of a wrong one. So the base decides, off its own outlet book,
 and hands the model a note; the menu stays the model's to word, in the
 customer's language.
 
-**And a brand-new customer keeps the text.** Scanned by somebody who has never
-messaged the business, the language screen comes first, their message is
-parked, and choosing English replays it onto the menu. That is the thing that
-usually breaks a deep link, and it already worked.
+#### A scan does not meet the opening screen
+
+The first version of this shipped with the deep link technically working and
+the experience wrong, which only running it showed. A brand-new customer who
+scanned a sticker on a restaurant's counter got this, before any food:
+
+> 👋 **Welcome to Next Minute Delivery.**
+> Please select your language.
+
+A **different company's name**, as the first thing that restaurant's own code
+produced. The message was parked and replayed correctly afterwards — the deep
+link worked — but they had to answer a question from a company they had never
+heard of to see a menu they were standing in front of.
+
+So a scan is not treated as a stranger walking in. Somebody who arrives by one
+has already said what they want, in words, so **the language is read off those
+words and the screen never goes up**. The welcome that follows is the
+restaurant's own.
+
+That is a guess, and a guess has to say how to undo itself, so the welcome
+carries one line:
+
+> _Para español escriba **español** · Para português escreva **português**_
+
+**Appended by the base, not asked of the model.** It has to be these words in
+these languages and it has to appear exactly once; a line the model is told to
+end with is a line it sometimes rewords, sometimes drops, and sometimes writes
+in the language the customer is not reading. It stops the moment they say
+which language themselves, because it is no longer a guess.
+
+For that line to be true, a **bare language word now switches whenever it is
+said**. It used to be read only while the screen was up, so anybody past it
+who typed `english` got nothing at all. Nobody types a language and its name
+alone to mean anything else.
+
+**And switching keeps the restaurant.** The first attempt at this escape hatch
+answered `español` with the four-service welcome — so a Spanish speaker who
+scanned a restaurant's code and asked for Spanish lost the restaurant, which
+is the exact fault the scan was built to stop. Somebody standing at a counter
+asking for Spanish wants that counter, in Spanish.
+
+#### You are the counter, not a directory describing it
+
+The other half of the same fault. The reply read:
+
+> You're at **A Taste of Guyana Roti Shop & Bakery**.
+>
+> Here's what **they** do:
+
+"They" is the voice of a listings site. They scanned a sticker on that
+restaurant's own counter, so the answer is the restaurant answering: **our**
+menu, **we** do, **we're** about twenty minutes. It steps out of the first
+person for the delivery itself, which is Next Minute Delivery's and not the
+kitchen's.
+
+What a scan gives now, measured:
+
+> 👋 **Welcome to A Taste of Guyana Roti Shop & Bakery.** Good morning!
+>
+> Here's what we've got:
+>
+> 1. Mains  2. Main Dishes  3. Sides  4. Snacks  5. Mixed Food  6. Curry Dishes  7. Pastries
+>
+> Reply with a number and I'll show you what's in it.
+>
+> One thing to know: there's nobody out on deliveries, so I can't get an order
+> to you right now. Pick what you want and I'll hold the list and I'll come
+> straight back as soon as someone is available.
+>
+> _Para español escriba **español** · Para português escreva **português**_
+
+#### The delivery notice goes after the food
+
+That last paragraph used to sit **between** the welcome and the menu, because
+the agent was told to say it "before they start shopping". On a scan that made
+it the second line a brand-new customer ever read — a cold caveat inside a
+greeting. It is now told: after you have shown them what there is, never as
+your opening remark, never between a welcome and a menu. **They must know
+before they ORDER, not before they LOOK.**
+
+The wording is the shop's own and is given to the agent word for word rather
+than described, because it does three things in one breath — nothing can come
+now, pick anyway, the shop comes back — and never asks the customer to do the
+waiting. It is translated where they are not reading English and otherwise not
+reworded. The base's own copy of it, used where no model is involved, says the
+same thing in the same words in all four languages.
 
 #### It must BE the name, never merely contain it
 
