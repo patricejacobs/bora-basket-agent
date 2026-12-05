@@ -6480,9 +6480,21 @@ behind the redirect, not in the square.
 
 #### The message names the restaurant, so typing it works too
 
-The prefilled text is a sentence a person would write:
+The prefilled text is a sentence a person would write, and **it fits the kind
+of shop**:
 
-> Menu for Kingston Fried Hut, please.
+| | the words the code writes |
+| --- | --- |
+| a restaurant | *Menu for Kingston Fried Hut, please.* |
+| a grocery | *Shopping at Centro de Gangas, please.* |
+
+A grocery has aisles, not a menu. Asking one for its menu is the same mistake
+as telling one it is cooking — wrong in a way nobody should have to think
+about to notice. The eight lead-ins that go with the shop wording (*shopping
+at*, *shop at*, *groceries from*, *buy from* and the rest) are in the reader
+too, because **a code whose own message the base cannot read is a sticker that
+falls through to the model**. The suite checks that round trip for every
+outlet on file rather than for a fixture.
 
 A secret token would have been easier to read at this end and would have
 bought nothing. Naming the restaurant means **the same words typed by hand

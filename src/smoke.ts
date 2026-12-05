@@ -24548,6 +24548,31 @@ section('A QR code that takes a customer straight to a menu');
     check('and a grocery is stocking, never cooking',
       aisles !== undefined && menuIntro(aisles, scans) === "Here's what we stock:",
       aisles ? menuIntro(aisles, scans) : 'no grocery');
+
+    // A GROCERY HAS NO MENU EITHER. Its code writes "Shopping at <name>",
+    // because asking a grocery for its menu is the same mistake as telling
+    // one it is cooking. The words still NAME the shop, so somebody typing
+    // them by hand gets exactly what somebody scanning gets.
+    check('a kitchen’s code asks for a menu',
+      kitchen !== null && qrMessageFor(kitchen) === 'Menu for Kingston Fried Hut, please.',
+      kitchen ? qrMessageFor(kitchen) : 'no outlet');
+    check('and a grocery’s code asks to shop, not to see a menu',
+      aisles !== undefined && /^Shopping at /.test(qrMessageFor(aisles)) &&
+        qrMessageFor(aisles).includes(aisles.name),
+      aisles ? qrMessageFor(aisles) : 'no grocery');
+    // AND THE SHOP READS BACK WHAT ITS OWN CODE WRITES. This is the whole
+    // point of naming the shop in the words: a code whose message the base
+    // cannot read is a sticker that falls through to the model.
+    for (const o of repo.listOutlets().filter((x) => x.active)) {
+      check(`the ${o.kind} code's own words read back as ${o.code}`,
+        outletFromWords(qrMessageFor(o))?.code === o.code,
+        `${JSON.stringify(qrMessageFor(o))} -> ${outletFromWords(qrMessageFor(o))?.code}`);
+    }
+    // The new lead-ins must not have opened a door. A bare one is not a name.
+    for (const bare of ['shopping', 'shop at', 'shopping at', 'buy from', 'groceries from']) {
+      check(`"${bare}" alone is not an outlet`, outletFromWords(bare) === null,
+        String(outletFromWords(bare)?.code));
+    }
     // IN THEIR OWN LANGUAGE, because the line is the base's and the base has
     // all four. A pinned English line read to a Spanish speaker is worse than
     // no pin at all.

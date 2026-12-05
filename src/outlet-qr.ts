@@ -52,8 +52,15 @@ export const QR_PATH = '/r';
  * generated through the Business Management API the wording should not have
  * to change to fit.
  */
-export function qrMessageFor(outlet: Pick<Outlet, 'name'>): string {
-  return `Menu for ${outlet.name}, please.`;
+export function qrMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
+  // A GROCERY HAS NO MENU. It has aisles, and asking one for its menu is the
+  // same mistake as telling a grocery it is cooking: wrong in a way nobody
+  // should have to think about to notice. The words still NAME the shop, for
+  // the same reason a restaurant's do — somebody typing them by hand gets
+  // exactly what somebody scanning gets.
+  return outlet.kind === 'restaurant'
+    ? `Menu for ${outlet.name}, please.`
+    : `Shopping at ${outlet.name}, please.`;
 }
 
 /**
@@ -82,7 +89,7 @@ export function qrLinkFor(outlet: Pick<Outlet, 'code'>, baseUrl = config.publicB
  * comes from. Null when the shop does not know its own number yet, which the
  * route turns into something a customer can read rather than a broken link.
  */
-export function waLinkFor(outlet: Pick<Outlet, 'name'>, number: string | null): string | null {
+export function waLinkFor(outlet: Pick<Outlet, 'name' | 'kind'>, number: string | null): string | null {
   const digits = (number ?? '').replace(/[^0-9]/g, '');
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(qrMessageFor(outlet))}`;
@@ -104,6 +111,11 @@ const LEAD = [
   'i want the menu for', 'i want the menu of', 'can i see the menu for',
   'can i see the menu of', 'see the menu for', 'show me the menu for',
   'order from', 'i want to order from', 'food from', 'ordering from',
+  // A SHOP, NOT A KITCHEN. The grocery code writes "Shopping at <name>",
+  // because a grocery has aisles and not a menu — and these have to be here
+  // or the words the shop's own code writes would not be read back by it.
+  'shopping at', 'shopping from', 'shop at', 'shopping', 'groceries from',
+  'i want to shop at', 'i need groceries from', 'buy from',
   'hi', 'hello', 'good day', 'please',
 ];
 
