@@ -22,7 +22,10 @@ import {
 } from './backup.ts';
 import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
-import { QR_PATH, waLinkFor } from './outlet-qr.ts';
+import {
+  QR_PATH, waLinkFor, isServiceCode, serviceMessageFor, placeFromSlug,
+} from './outlet-qr.ts';
+import type { ServiceCode } from './outlet-qr.ts';
 import { sendStats, deliveryStats, learnOwnNumber } from './channels/whatsapp-send.ts';
 import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
@@ -301,8 +304,9 @@ app.use(
  * WhatsApp anyway where there is any way to - the agent can answer a person,
  * and a browser error cannot.
  */
-app.get(`${QR_PATH}/:code`, (req: Request, res: Response) => {
+app.get(`${QR_PATH}/:code/:place?`, (req: Request, res: Response) => {
   const code = String(req.params.code ?? '').trim();
+  const slug = String(req.params.place ?? '').trim();
   const outlet = code ? getOutlet(code) : null;
   const number = whatsappNumber();
 
@@ -320,6 +324,22 @@ app.get(`${QR_PATH}/:code`, (req: Request, res: Response) => {
         `<h1 style="font-size:1.2rem">${escapeHtml(config.store.name)}</h1>` +
         `<p>Sorry — this code is not ready yet. Please message us on WhatsApp instead.</p>`,
     );
+    return;
+  }
+
+  // A SERVICE RATHER THAN A SHOP, and for a taxi the place it is stuck to.
+  // A code on a wall is AT somewhere, so the passenger should not have to
+  // type what the sticker already knows. The place is read back out of the
+  // shop's own books, so the message carries the spelling the tariff holds
+  // and the fare is the one the tariff prices.
+  if (!outlet && isServiceCode(code)) {
+    const service = code.toUpperCase() as ServiceCode;
+    const place = slug ? placeFromSlug(slug) : '';
+    if (slug && !place) {
+      console.error(`[qr] ${service} code names a place nobody knows: ${JSON.stringify(slug)}`);
+    }
+    const text = serviceMessageFor(service, place);
+    res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(text)}`);
     return;
   }
 

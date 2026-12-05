@@ -37,9 +37,10 @@
 import { config } from './config.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
-import { plain, soundalike } from './zones.ts';
+import { plain, soundalike, zones } from './zones.ts';
 import { t } from './language.ts';
 import { languageFor } from './services.ts';
+import { landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 
 /** Where `/r/<code>` lives, so one spelling of the path serves everything. */
 export const QR_PATH = '/r';
@@ -61,6 +62,91 @@ export function qrMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
   return outlet.kind === 'restaurant'
     ? `Menu for ${outlet.name}, please.`
     : `Shopping at ${outlet.name}, please.`;
+}
+
+/**
+ * The codes that name a SERVICE rather than a shop.
+ *
+ * A restaurant's code says which kitchen. A taxi's says nothing by itself -
+ * so it may carry a PLACE as well, because a code on a wall is AT one. The
+ * hotel desk, the market stall and the shop door all know where they are, and
+ * the passenger should not have to type what the sticker already knows.
+ */
+export const SERVICE_CODES = ['TAXI', 'PARCEL'] as const;
+export type ServiceCode = (typeof SERVICE_CODES)[number];
+
+export function isServiceCode(code: string): code is ServiceCode {
+  return (SERVICE_CODES as readonly string[]).includes(String(code).toUpperCase());
+}
+
+/**
+ * The message a service code writes, with the place it is stuck to.
+ *
+ * "Taxi from Stabroek Market, please." is a sentence a person would write,
+ * which is the whole principle: the same words typed by hand do the same
+ * thing, and the base reads them with the machinery it already has.
+ *
+ * A pickup, never a destination. A code is where the passenger IS.
+ */
+export function serviceMessageFor(code: ServiceCode, place = ''): string {
+  const named = place.trim();
+  if (code === 'PARCEL') {
+    return named ? `Parcel to send from ${named}, please.` : 'Parcel to send, please.';
+  }
+  return named ? `Taxi from ${named}, please.` : 'Taxi, please.';
+}
+
+/**
+ * The address a service code prints, with its place as a second segment.
+ *
+ * The place travels as a SLUG and is turned back into words by the server,
+ * so the printed address stays short and holds no punctuation a scanner or a
+ * sign-writer has to worry about.
+ */
+export function serviceLinkFor(
+  code: ServiceCode,
+  place = '',
+  baseUrl = config.publicBaseUrl,
+): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  if (!base) {
+    throw new Error(
+      'PUBLIC_BASE_URL is not set, so there is no address to put in a QR code. ' +
+        'Set it to the address this service answers on.',
+    );
+  }
+  const slug = placeSlug(place);
+  return `${base}${QR_PATH}/${code}${slug ? `/${slug}` : ''}`;
+}
+
+/** A place as it travels in an address: letters, digits and single dashes. */
+export function placeSlug(place: string): string {
+  return plain(place).replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '');
+}
+
+/**
+ * The place a slug came from, found in the shop's own books.
+ *
+ * READ BACK FROM THE BOOKS rather than un-slugged, so the message carries the
+ * place the way the tariff spells it and the fare is the one the tariff
+ * holds. A slug nobody recognises names no place at all, and the code still
+ * opens a taxi - a passenger who scanned something is better served by a
+ * shop that asks where they are than by one that says nothing.
+ */
+export function placeFromSlug(slug: string): string {
+  const want = String(slug ?? '').toLowerCase();
+  if (!want) return '';
+  for (const z of zones()) {
+    if (placeSlug(z.place) === want) return z.place;
+  }
+  // THE LANDMARK BOOK IS KEYED IN LOWER CASE, which is right for matching
+  // and wrong for a sentence somebody reads. The prefilled message is the
+  // first thing a scan puts in front of a customer, and "Taxi from stabroek
+  // market, please." is the shop writing badly on their behalf.
+  for (const name of landmarkNames()) {
+    if (placeSlug(name) === want) return landmarkAsAName(name);
+  }
+  return '';
 }
 
 /**

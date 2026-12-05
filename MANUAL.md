@@ -6800,6 +6800,40 @@ cannot affect scanning: the format bits say which mask was used, and ZBar read
 both.
 
 
+### A taxi code knows where it is stuck
+
+A restaurant's code says which kitchen. A taxi's says nothing by itself — so
+it carries a **place**, because a code on a wall is *at* one. The hotel desk,
+the market stall and the shop door all know where they are, and the passenger
+should not have to type what the sticker already knows.
+
+```
+https://bora-basket-agent.onrender.com/r/TAXI/stabroek-market
+```
+
+redirects to WhatsApp with **"Taxi from Stabroek Market, please."** typed.
+`/r/TAXI` and `/r/PARCEL` work on their own for a code with no fixed home.
+
+**The place travels as a slug and is read back out of the shop's own books.**
+Not un-slugged into words — looked up — so the message carries the spelling
+the tariff holds and the fare is the one the tariff prices. The landmark book
+is keyed in lower case, which is right for matching and wrong for a sentence
+somebody reads, so a landmark is put back into proper case before it goes in
+the message: *"Taxi from stabroek market, please."* is the shop writing badly
+on the customer's behalf.
+
+A slug nobody recognises still opens a taxi, with no place named. A passenger
+who scanned something is better served by a shop that asks where they are
+than by one that says nothing — the same rule as an unknown outlet code.
+
+Measured end to end on the real thing: scanning it sets the service to taxi,
+writes **Stabroek** down as the pickup, reads it back, and asks only where
+they are going. One question instead of two, and the pickup is a priced place
+rather than something typed and guessed at.
+
+This only works because of the cold start fix below. Before it, the very same
+message set the service and threw the place away.
+
 ### The cold start: one message that has to do two jobs
 
 The **cold start** is the very first message of a conversation, when nothing

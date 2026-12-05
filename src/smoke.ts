@@ -24776,7 +24776,11 @@ section('A QR code that takes a customer straight to a menu');
   {
     const server = fs.readFileSync('./src/server.ts', 'utf8');
     check('the redirect route is mounted on the path the codes hold',
-      /app\.get\(`\$\{QR_PATH\}\/:code`/.test(server));
+      /app\.get\(`\$\{QR_PATH\}\/:code/.test(server));
+    // AND IT TAKES A PLACE AS WELL AS A CODE, because a taxi sticker is AT
+    // somewhere: the passenger should not have to type what the wall knows.
+    check('and it carries the place a taxi code is stuck to',
+      /:code\/:place\?/.test(server), 'no optional place segment');
     // A SCAN NEVER MEETS A 404. A printed code is out of the shop's hands, so
     // an unknown one still goes to WhatsApp, where a person can be answered.
     check('an unknown code still sends them to the shop',
