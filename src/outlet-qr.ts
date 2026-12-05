@@ -141,6 +141,20 @@ function pare(said: string): string {
 }
 
 /**
+ * The ways one outlet's name is written down, longest first.
+ *
+ * Two of them, because a leading "A" or "The" is part of a registered name and
+ * no part of how anybody says it. "Taste of Guyana" is the same restaurant as
+ * "A Taste of Guyana", and dropping the article is cheaper and far safer than
+ * matching a name anywhere inside a sentence.
+ */
+function nameForms(name: string): string[] {
+  const full = bare(name);
+  const shorn = full.replace(/^(a|an|the) /, '');
+  return shorn === full ? [full] : [full, shorn];
+}
+
+/**
  * The outlet a message NAMES, or null.
  *
  * IT MUST BE THE WHOLE OF WHAT THEY SAID, once the lead-in and the politeness
@@ -167,15 +181,39 @@ export function outletFromWords(said: string): Outlet | null {
   const byCode = outlets.find((o) => plain(o.code) === words);
   if (byCode) return byCode;
 
-  const asWritten = outlets.find((o) => bare(o.name) === words);
+  const asWritten = outlets.find((o) => nameForms(o.name).includes(words));
   if (asWritten) return asWritten;
+
+  // THE NAME ON THE SIGN, not the name on the paperwork. A restaurant
+  // registered as "A Taste of Guyana Roti Shop & Bakery" is "A Taste of
+  // Guyana" to everybody who eats there, and the part left off is the trade
+  // the sign spells out underneath. So a LEADING RUN OF WHOLE WORDS opens it,
+  // and only on all four of these at once:
+  //
+  //   two words or more, and ten characters or more - so one word of a name,
+  //     which is how villages and streets and products are spelled, never does
+  //   ending on a word boundary - "Kingston Fri" is a typo, not a short form
+  //   exactly one outlet - two that begin the same way is a question
+  //
+  // Anchored at the START, which is what keeps it honest: "do you have taste
+  // of guyana sauce" is not a leading run of anything and stays a question
+  // about a jar on a shelf.
+  const count = words.split(' ').filter(Boolean).length;
+  if (count >= 2 && words.length >= 10) {
+    const asSigned = outlets.filter((o) =>
+      nameForms(o.name).some((form) => form.startsWith(`${words} `)),
+    );
+    if (asSigned.length === 1) return asSigned[0]!;
+  }
 
   // AND AS IT SOUNDS, but only for a name long enough to be worth guessing
   // at. The floor is the same one the place book uses, measured on the
   // soundalike form rather than the spelling.
   const heard = soundalike(words);
   if (heard.length < 6) return null;
-  const bySound = outlets.filter((o) => soundalike(bare(o.name)) === heard);
+  const bySound = outlets.filter((o) =>
+    nameForms(o.name).some((form) => soundalike(form) === heard),
+  );
   // EXACTLY ONE. Two restaurants that sound alike is a question, not an
   // answer, and sending somebody to the wrong kitchen's menu is worse than
   // asking which they meant.

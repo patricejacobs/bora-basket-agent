@@ -765,9 +765,19 @@ export function qrSvg(
     }
   }
 
+  // THE NAME HAS TO FIT INSIDE THE PAPER. A restaurant's registered name is
+  // often much longer than its sign - "A Taste of Guyana Roti Shop & Bakery"
+  // is 36 characters - and SVG does not wrap or shrink text, so a label set at
+  // one size simply runs off both edges of the artwork. Semi-bold Helvetica
+  // averages a bit over half its point size per character, which is close
+  // enough to shrink by: the only thing being decided is how big a long name
+  // is set, and it is never set larger than the size a short one gets.
+  const perChar = 0.56;
+  const fits = opts.label ? (side - m * 2) / (opts.label.length * perChar) : 0;
+  const fontSize = Math.min(m * 2.2, fits);
   const label = opts.label
     ? `<text x="${side / 2}" y="${side + m * 3.2}" text-anchor="middle" ` +
-      `font-family="Helvetica, Arial, sans-serif" font-size="${m * 2.2}" ` +
+      `font-family="Helvetica, Arial, sans-serif" font-size="${Number(fontSize.toFixed(2))}" ` +
       `font-weight="600" fill="#111">${escapeXml(opts.label)}</text>`
     : '';
 

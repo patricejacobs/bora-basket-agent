@@ -6492,8 +6492,9 @@ outlets before any of this was built:
 | what they send | before | after |
 | --- | --- | --- |
 | *"I would like to see the menu for A Taste of Guyana Roti Shop & Bakery"* | reached the menu, by the model's judgment, nothing written down | the base opens it and writes it down |
-| *"A Taste of Guyana"* — the bare name | the **grocery** aisles | the restaurant's menu |
+| the restaurant's full registered name | the **grocery** aisles | the restaurant's menu |
 | *"Menu TOG"* / *"TOG"* | the welcome menu | the restaurant's menu |
+| *"A Taste of Guyana"* — the name on the sign | nothing — see below | the restaurant's menu |
 
 The sentence already worked, by reasoning rather than by rule, with nothing
 recorded — the shape of three faults this manual has a section about each. A
@@ -6528,7 +6529,10 @@ What it takes, and what it refuses:
 | `do you have kingston fried hut sauce` | **nothing** — a question about a jar on a shelf |
 | `is kingston fried hut open` | **nothing** |
 | `take me to kingston fried hut` | **nothing** — a restaurant is also somewhere to be driven to |
-| `Kingston Fried` | **nothing** — half a name is not a name |
+| `Kingston Fried` | KFH — the name on the sign, see below |
+| `Kingston` | **nothing** — one word is how villages and products are spelled |
+| `Kingston Fri` | **nothing** — that is a typo, not a short form |
+| `guyana sauce from kingston fried` | **nothing** — not a leading run of anything |
 | `menu` | **nothing** — that is the service menu |
 
 Measured against the whole catalogue: **0 of 74 product names** read as an
@@ -6537,6 +6541,48 @@ table: a restaurant is a place as well as a kitchen.
 
 A part-built order of somebody else's food is asked about rather than thrown
 away, which is the same refusal `open_outlet` already makes.
+
+#### The name on the sign, not the name on the paperwork
+
+The first version of the rule above said: it must **be** the whole of a name.
+That was measured on this machine and the measurement was wrong, because this
+machine's database held a stale short name for the one real restaurant. Against
+the live data the shop actually serves, the registered name is
+
+> A Taste of Guyana Roti Shop & Bakery
+
+and **"A Taste of Guyana" got nothing at all** — the name on the sign, the name
+on the awning, the name every customer uses. The scan still worked, because the
+QR writes the registered name; the people who type got the old behaviour.
+
+So a **leading run of whole words** opens an outlet, on all four of these at
+once:
+
+- two words or more, and ten characters or more, so one word of a name — which
+  is how villages, streets and products are spelled — never opens anything
+- ending on a word boundary, so `Kingston Fri` stays a typo
+- matching exactly one outlet, because two that begin the same way is a
+  question rather than an answer
+- **anchored at the start**, which is the part that keeps it honest: *"do you
+  have taste of guyana sauce"* is not a leading run of anything, and stays a
+  question about a jar on a shelf
+
+A leading *A* or *The* is matched either way, because it is part of a
+registered name and no part of how anybody says it.
+
+Swept against every other name the shop knows — **4,377 of them**: 104 product
+and menu names, 570 in the tariff, 2,206 landmarks, 1,497 streets — **not one
+reads as an outlet**. That sweep is the reason the rule is allowed to be this
+generous, and it is the one that matters: a restaurant named after a village
+would otherwise swallow a taxi booking.
+
+#### Printing a name that does not fit
+
+The same long name broke the artwork, in a way only looking at it would show.
+SVG does not wrap or shrink text, so a label set at one size simply ran off
+both edges of the paper — 36 characters at 17.6pt in a 328pt-wide square. The
+label is now set to fit the width, and never larger than the size a short name
+gets.
 
 ### The QR encoder is this project's own
 

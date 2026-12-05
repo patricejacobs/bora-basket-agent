@@ -21,6 +21,7 @@ import { config } from './config.ts';
 import * as repo from './db/repo.ts';
 import { encodeQr, decodeQr, qrSvg, qrText } from './qr.ts';
 import { qrLinkFor, qrMessageFor, waLinkFor } from './outlet-qr.ts';
+import { learnOwnNumber } from './channels/whatsapp-send.ts';
 
 const args = process.argv.slice(2);
 const wantAll = args.includes('--all');
@@ -53,6 +54,10 @@ if (outlets.length === 0) {
 const dir = path.resolve('./data/qr');
 fs.mkdirSync(dir, { recursive: true });
 
+// ASKED FOR, not only waited for. Whoever is printing stickers is exactly the
+// person who wants to see where a scan will actually land, and the shop's own
+// number is one read away with the token it already sends messages on.
+await learnOwnNumber();
 const number = repo.whatsappNumber();
 console.log(`Address in the codes: ${base.replace(/\/+$/, '')}`);
 console.log(

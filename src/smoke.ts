@@ -24410,18 +24410,35 @@ section('A QR code that takes a customer straight to a menu');
       ['menu for kingston fried hut', 'KFH'],
       ['i want to order from Kingston Fried Hut', 'KFH'],
       ['Sheriff Street Chinese', 'SSC'],
+      // THE NAME ON THE SIGN, not the name on the paperwork. Measured live:
+      // the real outlet is registered as "A Taste of Guyana Roti Shop &
+      // Bakery" and is "A Taste of Guyana" to everybody who eats there, so the
+      // short form got NOTHING until a leading run of whole words opened it.
+      ['Kingston Fried', 'KFH'],
+      ['kingston fried', 'KFH'],
+      ['menu for kingston fried', 'KFH'],
+      ['Sheriff Street', 'SSC'],
       // AND THE REFUSALS, which are the better evidence.
       ['menu', null],
       ['hi', null],
       ['2', null],
+      // ONE WORD IS NOT A SHORT FORM. That is how villages, streets and
+      // products are spelled, and the leading run needs two words and ten
+      // characters before it will open anything.
+      ['Kingston', null],
+      ['Sheriff', null],
+      // AND IT MUST END ON A WORD BOUNDARY: this is a typo, not a short form.
+      ['Kingston Fri', null],
+      ['kingston frie', null],
       // It CONTAINS the name and is a question about a jar on a shelf.
       ['do you have kingston fried hut sauce', null],
       ['how much is a kingston fried hut burger', null],
       ['is kingston fried hut open', null],
       // A restaurant is also somewhere to be driven to.
       ['take me to kingston fried hut', null],
-      // Half a name is not a name.
-      ['Kingston Fried', null],
+      // ANCHORED AT THE START, which is what keeps the leading run honest:
+      // this is not a leading run of anything.
+      ['guyana sauce from kingston fried', null],
     ];
     if (tog) {
       for (const [said, want] of takes) {
@@ -24437,6 +24454,32 @@ section('A QR code that takes a customer straight to a menu');
     // asked for.
     const everything = repo.searchProducts('', undefined, 500) as { name: string }[];
     const swallowed = everything.filter((p) => outletFromWords(p.name) !== null);
+    // A LEADING "A" OR "THE" is part of a registered name and no part of how
+    // anybody says it, so both forms of a name are matched. Spelled out with
+    // an outlet of its own rather than looked for among the fixtures, because
+    // a check that quietly does not run is worse than no check: none of the
+    // sample outlets begins with an article, and the real one does.
+    repo.upsertOutlet({ code: 'ATS', name: 'A Taste of Smoke Roti Shop & Bakery' });
+    const articled: [string, string | null][] = [
+      ['A Taste of Smoke Roti Shop & Bakery', 'ATS'],
+      ['A Taste of Smoke', 'ATS'],
+      ['a taste of smoke', 'ATS'],
+      // THE ARTICLE DROPPED, which is how the name is actually said.
+      ['Taste of Smoke', 'ATS'],
+      ['taste of smoke roti shop', 'ATS'],
+      ['menu for taste of smoke', 'ATS'],
+      // And the refusals still hold on the short form.
+      ['do you have taste of smoke sauce', null],
+      ['take me to a taste of smoke', null],
+      ['a taste', null],
+      ['of smoke', null],
+    ];
+    for (const [said, want] of articled) {
+      const got = outletFromWords(said)?.code ?? null;
+      check(`"${said}" -> ${want ?? 'nothing'}`, got === want, String(got));
+    }
+    repo.upsertOutlet({ code: 'ATS', name: 'A Taste of Smoke Roti Shop & Bakery', active: 0 });
+
     check('no product name reads as an outlet',
       swallowed.length === 0,
       `${swallowed.length} of ${everything.length}: ${swallowed.slice(0, 3).map((p) => p.name).join(', ')}`);
