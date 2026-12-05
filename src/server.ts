@@ -23,7 +23,7 @@ import {
 import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
 import { QR_PATH, waLinkFor } from './outlet-qr.ts';
-import { sendStats, deliveryStats } from './channels/whatsapp-send.ts';
+import { sendStats, deliveryStats, learnOwnNumber } from './channels/whatsapp-send.ts';
 import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
 import { applyScheduledReset } from './reset.ts';
@@ -692,4 +692,18 @@ app.listen(config.port, () => {
     console.warn(`  ! WhatsApp not configured (${missing.join(', ')}). The simulator still works.`);
   }
   console.log('');
+
+  // THE SHOP'S OWN NUMBER, before the first customer rather than after. The
+  // printed QR codes redirect to `wa.me/<this>`, and a sticker goes on a wall
+  // before any traffic does, so learning it from inbound messages alone would
+  // leave every scan with nowhere to go until somebody typed first.
+  void learnOwnNumber().then((number) => {
+    const known = number ?? whatsappNumber();
+    console.log(
+      known
+        ? `  this shop is   ${known} — QR codes at ${config.publicBaseUrl || '(no PUBLIC_BASE_URL)'}${QR_PATH}/<code>`
+        : `  ! the shop does not know its own WhatsApp number yet, so ${QR_PATH}/<code> has nowhere` +
+            ` to send a scan. It is learned from the first inbound message, or set STORE_WHATSAPP_NUMBER.`,
+    );
+  });
 });

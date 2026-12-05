@@ -24513,6 +24513,24 @@ section('A QR code that takes a customer straight to a menu');
     check('and writing the same number again changes nothing',
       repo.whatsappNumber() === '5926009999');
     if (had) repo.rememberMeta('whatsapp_display_number', had);
+
+    // AND ASKED FOR AT BOOT, not only waited for. Learning the number off
+    // inbound messages is free but arrives too late: a sticker goes on a wall
+    // before the traffic does, and until the first message `/r/<code>` had
+    // nowhere to send a scan. This was measured live - the route served its
+    // 503 page on a freshly deployed commit.
+    const send = fs.readFileSync('./src/channels/whatsapp-send.ts', 'utf8');
+    check('the shop asks Meta for its own number as well as waiting for it',
+      /display_phone_number/.test(send) && /noteWhatsappNumber/.test(send));
+    const boot = fs.readFileSync('./src/server.ts', 'utf8');
+    check('and it asks at boot, so a printed code works before the first customer',
+      /learnOwnNumber\(\)/.test(boot));
+    // NO CREDENTIALS IS NOT A CRASH. It is the ordinary state of a dev box and
+    // of the simulator, and a boot that died on it would take the shop down.
+    const { learnOwnNumber } = await import('./channels/whatsapp-send.ts');
+    const asked = await learnOwnNumber();
+    check('with no token it gives up quietly rather than throwing',
+      asked === null || typeof asked === 'string', String(asked));
   }
 }
 

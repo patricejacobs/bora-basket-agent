@@ -6466,6 +6466,15 @@ number from the first message anybody sends it, writes it to `meta`, and logs
 it if it ever changes. `STORE_WHATSAPP_NUMBER` still wins where it is set, for
 a shop that has just moved numbers and cannot wait for traffic.
 
+It is also **asked for at boot**, with the same token every message already
+goes out on — one read of the shop's own phone number, which writes nothing at
+Meta and creates nothing. Learning it from inbound messages alone was free and
+needed no setting, and it arrived too late: measured on the deployed commit,
+`/r/TOG` served its 503 page, because a sticker goes on a wall before the
+traffic does. The boot line now says which number the codes point at, or says
+plainly that they point nowhere yet. No credentials is not a crash — that is
+the ordinary state of a dev box.
+
 **The printed artwork does not depend on it either way** — the number lives
 behind the redirect, not in the square.
 

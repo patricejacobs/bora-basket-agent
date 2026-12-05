@@ -384,3 +384,48 @@ export async function deliver(to: string, messages: OutboundMessage[]): Promise<
     } else await sendText(to, msg.text);
   }
 }
+
+/* ------------------------------------------- the shop's own dialable number */
+
+/**
+ * Asks Meta what the shop's own number is, so a printed QR code works before
+ * the first customer message rather than after it.
+ *
+ * `noteWhatsappNumber` learns the number off every inbound webhook, which is
+ * free and needs no setting - but it only fills in once somebody messages the
+ * business, and until then `/r/<code>` has nowhere to send a scanner. A
+ * sticker goes on a wall before the traffic does, so waiting for traffic is
+ * the wrong way round.
+ *
+ * One read of the shop's own phone number, with the token it already sends
+ * every message with. It writes nothing at Meta and creates nothing. Failure
+ * is not worth a retry or a crash: the webhook path still learns the number,
+ * and `STORE_WHATSAPP_NUMBER` still overrides both.
+ */
+export async function learnOwnNumber(): Promise<string | null> {
+  const { phoneNumberId, accessToken, graphVersion } = config.whatsapp;
+  if (!phoneNumberId || !accessToken) return null;
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/${graphVersion}/${phoneNumberId}?fields=display_phone_number`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    const body = await res.text();
+    if (!res.ok) {
+      console.warn(
+        `[shop] could not read its own WhatsApp number: ${summariseGraphError(res.status, body)}` +
+          ` — it will be learned from the first inbound message instead.`,
+      );
+      return null;
+    }
+    const shown = (JSON.parse(body) as { display_phone_number?: string }).display_phone_number;
+    if (!shown) return null;
+    const repo = await import('../db/repo.ts');
+    repo.noteWhatsappNumber(shown);
+    return repo.whatsappNumber();
+  } catch (err) {
+    console.warn(`[shop] could not read its own WhatsApp number: ${(err as Error).message}`);
+    return null;
+  }
+}
