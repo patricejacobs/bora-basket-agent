@@ -241,14 +241,50 @@ export function parseServiceChoice(text: string): Service | null {
     return picked?.key ?? null;
   }
 
-  // Only treat words as a choice when the whole message is short. "1" is a
-  // choice; a paragraph mentioning "lunch" is a request, and swallowing it as a
-  // menu selection would lose what they actually said.
-  if (trimmed.length > 40) return null;
-
-  const matches = ORDERED.filter((s) => s.spoken.test(trimmed));
+  // IT MUST BE THE CHOICE AND NOTHING ELSE, once politeness is off.
+  //
+  // This used to be a LENGTH TEST - under forty characters counted as an
+  // answer - and a length is not a meaning. "Taxi from Beterverwagting,
+  // please." is thirty-four characters, so it was read as somebody tapping
+  // "1" and every word after "Taxi" was thrown away: the service opened with
+  // the place picker and asked where to collect them from, over the answer
+  // to that very question.
+  //
+  // MEASURED BEFORE THE FIX, over the shop's own books, in the one shape a
+  // printed taxi code writes: 413 of the 440 priced places lost their pickup
+  // this way, and 503 of 1,229 landmarks. The 26 that survived did so only
+  // because their names are long enough to push the sentence past forty.
+  //
+  // So the test is now whether the message IS the choice: what the service
+  // word matched must be the whole of what they wrote. "taxi" is an answer;
+  // "taxi from Beterverwagting" names a service while saying something else,
+  // which is `namesOneService`' job and carries on to the agent intact.
+  const pared = bareChoice(trimmed);
+  const matches = ORDERED.filter((s) => {
+    const hit = s.spoken.exec(pared);
+    return hit !== null && hit[0].length === pared.length;
+  });
   // Ambiguity is not a selection: "food shopping or restaurant?" is a question.
   return matches.length === 1 ? (matches[0]!.key as Service) : null;
+}
+
+/**
+ * What is left of a message once the politeness is off.
+ *
+ * Short and exact on purpose. This is not a parser of English; it is the
+ * handful of things people put either side of a one-word answer, so that
+ * "taxi please" and "I need a taxi" are still the answer they plainly are.
+ */
+function bareChoice(said: string): string {
+  return said
+    .toLowerCase()
+    .replace(/[.!?,;:]+$/u, '')
+    .replace(/^(?:hi|hello|good\s+(?:morning|afternoon|evening|day))\b[\s,]*/u, '')
+    .replace(/^(?:please|i(?:'d| would)? (?:want|need|like)|can i (?:get|have))\b\s*/u, '')
+    .replace(/^(?:an?|some|the)\s+/u, '')
+    .replace(/[\s,]*\b(?:please|pls|thanks|thank you|ty)\s*$/u, '')
+    .replace(/[.!?,;:]+$/u, '')
+    .trim();
 }
 
 /**

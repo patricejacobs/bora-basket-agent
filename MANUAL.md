@@ -3072,7 +3072,7 @@ the one the coordinate method would have filled in with Young Street.
 
 Six ministries give their address as plain **Brickdam**, which is what
 everybody in Georgetown calls that road. `dam` *is* in the street-word list;
-`dam` simply cannot see one glued inside a single word, so
+`\bdam\b` simply cannot see one glued inside a single word, so
 `streetKey('Brickdam')` returned nothing and the gate refused all six.
 
 **The street book was not at fault and needed no row**, which is the
@@ -6799,6 +6799,104 @@ this encoder picks the lower-scoring mask in both (1000 against 1011, and
 cannot affect scanning: the format bits say which mask was used, and ZBar read
 both.
 
+
+### The cold start: one message that has to do two jobs
+
+The **cold start** is the very first message of a conversation, when nothing
+is set and nobody is waiting for an answer. Every other message is warm — the
+shop asked something and is expecting a particular kind of reply.
+
+Warm works, and always did:
+
+> **them:** taxi
+> *shop: service = taxi.* "A car it is. 🚕 Where are we collecting you from?"
+>
+> **them:** Beterverwagting
+> *shop: pickup = **Beterverwagting**.* "*Beterverwagting* — got it."
+
+Cold did not:
+
+> **them:** Taxi from Beterverwagting, please.
+> *shop: service = taxi, pickup = **empty**.* "A car it is. 🚕 Where are we
+> collecting you from?"
+
+It took the taxi, threw the village away, and asked for the thing it had just
+been told — over the answer to its own question.
+
+**This matters most for printed codes, because a scan is always cold.** The
+sticker *is* the first message. The one path that was broken is the only path
+a QR code ever uses, which is why nobody had hit it: a person who types
+"taxi", waits, then types where they are never goes near it.
+
+#### A length was standing in for a meaning
+
+`parseServiceChoice` reads a menu answer. It used to decide with a character
+count:
+
+> Only treat words as a choice when the whole message is short… **if
+> (trimmed.length > 40) return null;**
+
+*"Taxi from Beterverwagting, please."* is thirty-four characters. So it
+counted as somebody tapping **1**, the service opened with the place picker,
+and every word after "Taxi" was discarded.
+
+Measured over the shop's own books, in exactly the shape a printed taxi code
+writes:
+
+| | names tried | pickup kept | pickup **lost** | **no service at all** |
+| --- | --- | --- | --- | --- |
+| priced places | 440 | 26 | **413** | 1 |
+| landmarks | 1,229 | 681 | **503** | **45** |
+
+**916 of 1,669.** The 26 tariff places that survived did so only because
+their names are long enough to push the sentence past forty characters — the
+rule was not protecting anything, it was dividing places by the length of
+their names.
+
+The test is now whether the message **is** the choice: what the service word
+matches must be the whole of what they wrote, once a greeting and a politeness
+are off. `taxi`, `Taxi!`, `a taxi please`, `I need a taxi`, `hi taxi` are all
+answers. `taxi from Kitty` names a service while saying something else, which
+is a different function's job and carries on to the agent with every word
+intact.
+
+#### A place name is not a service word
+
+The second fault, underneath the first. The books hold **Bourda Market**,
+**Andrews Supermarket**, **Asian Restaurant** and **Blue Sky Shopping Mall**.
+*"Taxi from Bourda Market, please."* matched **taxi** and **grocery** at once,
+counted as ambiguous, and came back as the four-service menu — no taxi, no
+pickup, nothing at all. 46 names did this.
+
+So the service is now decided on the words that are **not** a place.
+`withoutNamedPlaces` removes any span the reader actually settles to a priced
+place or a landmark, and leaves everything else alone, so a sentence it cannot
+place is still judged on every word it has.
+
+It never removes the whole message. A single word can be read as a place by
+the reader's own fallback — "parcel" was — and taking it all away left nothing
+to judge, so a bare "parcel" stopped opening anything.
+
+**After the fix, over the same 1,669 names: 440 of 440 priced places and 1,228
+of 1,229 landmarks keep their pickup.** The one that does not is "the new
+double happiness chinese restaurant", which still names two services after its
+place is removed.
+
+#### Two checks that could not fail
+
+Worth recording, because both were found by sabotage rather than by reading.
+
+The first guard check was written against the literal word `parcel`. Nothing
+in the scratch tariff resolves "parcel" to a place, so the guard was never
+reached and **removing the guard broke nothing**. It now uses a place the
+suite actually holds, and removing the guard fails it.
+
+Separately, a regex elsewhere in the suite had a **literal backspace
+character** where `\b` was meant — `/\$ ?800<BS>/` — so it could never match
+and the check around it passed whatever happened. Restoring the word boundary
+left the check passing, so it had been right all along; it simply had no
+teeth. Both came from edits where an escape was eaten before it reached the
+file, which is now something to grep for after any generated edit.
 
 ## 5. What a customer sees
 

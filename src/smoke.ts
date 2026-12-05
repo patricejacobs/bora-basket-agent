@@ -3847,6 +3847,77 @@ section('Service menu');
   check('a long message is not a menu pick', parseServiceChoice('I need help with a grocery order I placed last Tuesday and nobody called me back about it') === null);
   check('empty is not a choice', parseServiceChoice('   ') === null);
 
+  /* --- a choice is a choice, not a message under forty characters ----- */
+
+  // THE COLD START. The very first message of a conversation is the only one
+  // where nothing is set and nobody is waiting for an answer - and it is the
+  // ONLY message a printed QR code ever produces, because the sticker IS the
+  // first message.
+  //
+  // This used to be a LENGTH TEST: under forty characters counted as a bare
+  // menu answer. "Taxi from Beterverwagting, please." is thirty-four, so it
+  // opened the place picker and threw the village away, then asked where to
+  // collect them from - over the answer to that very question.
+  //
+  // Measured over the shop's own books before the fix, in the shape a taxi
+  // code writes: 413 of 440 priced places lost their pickup, and 503 of
+  // 1,229 landmarks. The 26 that survived did so only because their names
+  // are long enough to push the sentence past forty characters.
+  check('a service word with a place after it is NOT a bare choice',
+    parseServiceChoice('Taxi from Beterverwagting, please.') === null,
+    String(parseServiceChoice('Taxi from Beterverwagting, please.')));
+  check('nor with a short place after it',
+    parseServiceChoice('taxi from Kitty') === null &&
+      parseServiceChoice('taxi to Grove') === null,
+    `${parseServiceChoice('taxi from Kitty')} / ${parseServiceChoice('taxi to Grove')}`);
+  // AND THE BARE ANSWERS ARE STILL ANSWERS, which is what the length test was
+  // protecting and what a meaning test has to protect better.
+  for (const [said, want] of [
+    ['taxi', 'taxi'], ['Taxi', 'taxi'], ['taxi.', 'taxi'], ['taxi!', 'taxi'],
+    ['a taxi please', 'taxi'], ['I need a taxi', 'taxi'], ['hi taxi', 'taxi'],
+    ['cab', 'taxi'], ['groceries', 'grocery'], ['shopping', 'grocery'],
+    ['restaurant', 'restaurant'], ['parcel', 'parcel'], ['Parcel, please.', 'parcel'],
+  ] as const) {
+    check(`"${said}" is still a plain answer`, parseServiceChoice(said) === want,
+      String(parseServiceChoice(said)));
+  }
+
+  // A PLACE NAME IS NOT A SERVICE WORD. The books hold Bourda Market, Andrews
+  // Supermarket and Asian Restaurant, so a taxi message naming one matched
+  // two services, counted as ambiguous, and came back as the four-service
+  // menu - no taxi, no pickup, nothing. 46 names did this.
+  {
+    const { withoutNamedPlaces } = await import('./taxi-ends.ts');
+    const { namesOneService } = await import('./services.ts');
+    for (const place of ['Bourda Market', 'Stabroek Market', 'Diamond Market']) {
+      const said = `Taxi from ${place}, please.`;
+      check(`"${said}" is a taxi, not an ambiguity`,
+        namesOneService(withoutNamedPlaces(said)) === 'taxi',
+        String(namesOneService(withoutNamedPlaces(said))));
+      check(`and ${place} is still not a bare menu answer`,
+        parseServiceChoice(withoutNamedPlaces(said)) === null,
+        String(parseServiceChoice(withoutNamedPlaces(said))));
+    }
+    // NEVER THE WHOLE MESSAGE. A single word can be read as a place by the
+    // reader's own fallback - "parcel" was, on the live data - and taking it
+    // all away left nothing to judge, so a bare "parcel" stopped opening
+    // anything at all.
+    //
+    // EXERCISED WITH A PLACE THIS SUITE ACTUALLY HOLDS. Written against the
+    // literal word "parcel" it was a check that could not fail: nothing in
+    // the scratch tariff resolves it, so the guard was never reached and
+    // removing the guard broke nothing. A bare place name is the case that
+    // reaches it every time.
+    const { zones } = await import('./zones.ts');
+    const anyPlace = zones()[0]?.place ?? '';
+    check('a bare place name is a place, so stripping would empty the message',
+      anyPlace !== '' && withoutNamedPlaces(anyPlace) === anyPlace,
+      `${JSON.stringify(anyPlace)} -> ${JSON.stringify(withoutNamedPlaces(anyPlace))}`);
+    check('and a bare service word is left alone either way',
+      withoutNamedPlaces('taxi') === 'taxi' && withoutNamedPlaces('parcel') === 'parcel',
+      `${JSON.stringify(withoutNamedPlaces('taxi'))} / ${JSON.stringify(withoutNamedPlaces('parcel'))}`);
+  }
+
   check('"menu" asks to go back', wantsServiceMenu('menu') && wantsServiceMenu('Back'));
   check('a sentence is not a request for the menu', !wantsServiceMenu('what is on the menu today'));
 }
@@ -3870,6 +3941,49 @@ section('Service routing');
 
   const nudge = await send('I want 2kg rice');
   check('an unchosen service re-shows the menu', /^1\. /m.test(nudge[0] ?? ''), nudge[0]?.slice(0, 40));
+
+  /* --- the cold start, through the whole conversation ----------------- */
+
+  // THE UNIT CHECKS ABOVE WOULD NOT HAVE CAUGHT THIS. Every reader in the
+  // chain - `asksForACar`, `readEnds`, `resolveEnd`, `resolveEnds` - placed
+  // "Beterverwagting" perfectly when asked directly. The fault was that the
+  // turn returned before any of them were consulted, so only a measurement
+  // through the real conversation finds it. A scan is always a cold start,
+  // because the sticker IS the first message.
+  {
+    const { endsKnown } = await import('./place-picker.ts');
+    for (const [place, label] of [
+      ['Beterverwagting', 'a priced village'],
+      ['Stabroek Market', 'a landmark whose name holds a service word'],
+    ] as const) {
+      const cold = `59200092${String(place.length).padStart(2, '0')}`;
+      repo.chooseLanguage(cold, 'en');
+      repo.setService(cold, null);
+      repo.clearTaxiPicks(cold);
+      const out = await handleIncoming({
+        phone: cold, text: `Taxi from ${place}, please.`, channel: 'smoke',
+      } as never);
+      const said = (out as { text?: string }[]).map((m) => m.text ?? '').join(' ');
+      check(`a cold "Taxi from ${place}" opens a taxi (${label})`,
+        repo.getService(cold) === 'taxi', String(repo.getService(cold)));
+      check(`and the pickup is WRITTEN DOWN, not asked for again`,
+        endsKnown(cold).from === place, JSON.stringify(endsKnown(cold).from));
+      check(`and it is read back to them rather than taken in silence`,
+        said.includes(place), said.slice(0, 80));
+      check(`and they are NOT asked where we are collecting them from`,
+        !/collecting you from/i.test(said), said.slice(0, 80));
+    }
+    // BOTH ENDS IN ONE BREATH still works, which is the shape that used to
+    // be the only one that did.
+    const two = '5920009250';
+    repo.chooseLanguage(two, 'en');
+    repo.setService(two, null);
+    repo.clearTaxiPicks(two);
+    await handleIncoming({ phone: two, text: 'Taxi from Kitty to Grove, please.', channel: 'smoke' } as never);
+    check('a cold message naming both ends keeps both',
+      endsKnown(two).from === 'Kitty' && endsKnown(two).to === 'Grove',
+      JSON.stringify(endsKnown(two)));
+  }
 
   const picked = await send('2');
   check('a number selects the service', repo.getService(phone) === 'grocery', String(repo.getService(phone)));
@@ -16725,7 +16839,7 @@ section('What a taxi driver is told about waiting');
   // that fails one run in ten teaches people to re-run it rather than read
   // it, which costs more than the check is worth.
   check('the passenger is told none of it',
-    !/waiting/i.test(toPassenger) && !/\$ ?800/.test(toPassenger),
+    !/waiting/i.test(toPassenger) && !/\$ ?800\b/.test(toPassenger),
     toPassenger.slice(0, 120));
   check('and still no fare at all', !toPassenger.includes('$'), toPassenger.slice(0, 120));
 
@@ -23975,7 +24089,7 @@ section('A landmark knows what street it stands on, where the map said so');
 
   // A STREET WRITTEN WITHOUT ITS STREET WORD, which is how people say the
   // ones they know. Six ministries give their address as plain `Brickdam`,
-  // and `dam` IS in the street-word list — `dam` just cannot see one
+  // and `dam` IS in the street-word list — `dam` just cannot see one
   // glued inside a single word, so `streetKey` refused all six.
   //
   // THE STREET BOOK IS NOT AT FAULT AND NEEDS NO ROW. The map names the road

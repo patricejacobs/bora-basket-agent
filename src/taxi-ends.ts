@@ -1379,6 +1379,45 @@ function throughTheTariff(words: string): string | null {
  * Only consulted when no place was found, to tell "come for me" — which
  * wants an answer — from "thanks" and "ok", which do not.
  */
+/**
+ * The message with its named places taken out, for deciding what SERVICE it
+ * is about.
+ *
+ * A PLACE NAME IS NOT A SERVICE WORD, however much it looks like one. The
+ * shop's own books hold Bourda Market, Andrews Supermarket, Asian Restaurant
+ * and Blue Sky Shopping Mall, so "Taxi from Bourda Market, please." matched
+ * BOTH taxi and grocery, counted as ambiguous, and came back as the
+ * four-service menu - no taxi, no pickup, nothing. Measured across the books
+ * in the one shape a printed taxi code writes: 46 names did this.
+ *
+ * Only places that actually RESOLVE are removed. A span that settles to a
+ * priced place or a landmark is a place; anything else is left alone, so a
+ * sentence the reader cannot place is judged on every word it has.
+ */
+export function withoutNamedPlaces(text: string): string {
+  const said = String(text ?? '');
+  if (!said) return '';
+  const ends = readEnds(said);
+  let out = said;
+  for (const side of ['from', 'to'] as const) {
+    const named = ends[side];
+    if (!named) continue;
+    const end = resolveEnd(named);
+    if (!end || end.kind !== 'settled') continue;
+    const at = out.toLowerCase().indexOf(named.toLowerCase());
+    if (at < 0) continue;
+    out = `${out.slice(0, at)} ${out.slice(at + named.length)}`;
+  }
+  // NEVER THE WHOLE MESSAGE. A single word can be read as a place by the
+  // reader's own documented fallback - "parcel" resolved to something that
+  // sounds like it - and taking the whole message away left nothing to judge,
+  // so a bare "parcel" stopped opening the parcel service at all. If the
+  // places were all there was, there was no service word among them and the
+  // original is the honest thing to judge.
+  const left = out.replace(/\s+/gu, ' ').trim();
+  return left === '' ? said.trim() : left;
+}
+
 export function asksForACar(text: string): boolean {
   const said = String(text ?? '');
 

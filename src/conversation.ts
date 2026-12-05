@@ -1,4 +1,6 @@
-import { asksForACar, endsNote, readEnds, resolveEnd, resolveEnds } from './taxi-ends.ts';
+import {
+  asksForACar, endsNote, readEnds, resolveEnd, resolveEnds, withoutNamedPlaces,
+} from './taxi-ends.ts';
 import {
   runAgent,
   friendlyErrorMessage,
@@ -1228,7 +1230,11 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // or the single word "taxi": nothing was said beyond the choice, so the
     // service opens the way it always has — the place picker for a taxi, the
     // aisles for groceries.
-    const answered = parseServiceChoice(text);
+    // JUDGED ON THE WORDS THAT ARE NOT A PLACE. The shop's books hold Bourda
+    // Market and Asian Restaurant, so a message naming one matched two
+    // services at once and came back as the menu - see `withoutNamedPlaces`.
+    const forChoosing = withoutNamedPlaces(text);
+    const answered = parseServiceChoice(forChoosing);
 
     // A REQUEST names its service in passing while saying something else.
     // "I need a car from Regent Street to Timehri" is 42 characters, so it
@@ -1236,7 +1242,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // sending the menu back to it threw away both ends of a trip the
     // customer had already given, making them say it twice to a shop that
     // had just proved it was not listening.
-    const picked = answered ?? namesOneService(text);
+    const picked = answered ?? namesOneService(forChoosing);
 
     if (!picked) {
       // COUNTED BEFORE IT IS ANSWERED, because the answer is the thing in
