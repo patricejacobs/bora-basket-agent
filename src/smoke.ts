@@ -24164,7 +24164,7 @@ section('A QR code that takes a customer straight to a menu');
   const { encodeQr, decodeQr, qrSvg, MAX_VERSION } = await import('./qr.ts');
   const {
     outletFromWords, openOutletFromWords, qrMessageFor, qrLinkFor, waLinkFor, QR_PATH,
-    languageWayOut,
+    languageWayOut, menuIntro,
   } = await import('./outlet-qr.ts');
   const { shouldAskLanguage } = await import('./language-choice.ts');
 
@@ -24530,6 +24530,37 @@ section('A QR code that takes a customer straight to a menu');
     check('and that nothing goes between the welcome and the menu',
       note !== null && /Nothing goes between the welcome and the menu/.test(note),
       (note ?? '').slice(0, 60));
+
+    // THE LINE THAT INTRODUCES THE LIST IS THE SHOP'S, NOT THE MODEL'S. Left
+    // to it, it came out differently every scan - "what we've got", "what we
+    // do", and once "here's what our menu's split into", which is a sentence
+    // about a filing system put in front of somebody who wants food.
+    check('the note pins the line that introduces the list',
+      note !== null && /INTRODUCE THE LIST WITH THIS LINE, EXACTLY/.test(note) &&
+        note.includes("Here's what we're cooking:"),
+      (note ?? '').slice(0, 60));
+    // A KITCHEN COOKS AND A SHOP STOCKS, which is the only thing it decides.
+    const kitchen = repo.getOutlet('KFH');
+    const aisles = repo.listOutlets().find((o) => o.kind !== 'restaurant');
+    check('a kitchen is cooking',
+      kitchen !== null && menuIntro(kitchen, scans) === "Here's what we're cooking:",
+      kitchen ? menuIntro(kitchen, scans) : 'no outlet');
+    check('and a grocery is stocking, never cooking',
+      aisles !== undefined && menuIntro(aisles, scans) === "Here's what we stock:",
+      aisles ? menuIntro(aisles, scans) : 'no grocery');
+    // IN THEIR OWN LANGUAGE, because the line is the base's and the base has
+    // all four. A pinned English line read to a Spanish speaker is worse than
+    // no pin at all.
+    {
+      const abroad = '5920009904';
+      const said: string[] = [];
+      for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+        repo.chooseLanguage(abroad, lang);
+        said.push(kitchen ? menuIntro(kitchen, abroad) : '');
+      }
+      check('and in the customer’s own language, four different lines',
+        new Set(said).size === 4 && said.every((l) => l.length > 0), said.join(' | '));
+    }
 
     /* --- the opening screen a scan must not meet --------------------- */
 

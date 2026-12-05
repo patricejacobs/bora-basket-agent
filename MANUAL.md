@@ -6575,6 +6575,40 @@ What a scan gives now, measured:
 >
 > _Para español escriba **español** · Para português escreva **português**_
 
+#### One line introduces the list, and the shop owns it
+
+Left to the model, the sentence above the categories came out differently
+every scan — *"here's what we've got"*, *"here's what we do"*, and once:
+
+> Here's what our menu's split into.
+
+Which is a sentence about a **filing system**, put in front of somebody who
+wants food. The line is now the shop's and is the same on every scan, so it
+can go on a sign:
+
+| the outlet | the line |
+| --- | --- |
+| a restaurant | **Here's what we're cooking:** |
+| a grocery | **Here's what we stock:** |
+
+A kitchen cooks and a shop stocks, and that is the only thing the code
+decides. *"What we're cooking"* over a grocery's aisles would be wrong in a
+way nobody should have to think about to notice.
+
+It is held in all four languages, because a pinned English line read to a
+Spanish speaker is worse than no pin at all:
+
+| | |
+| --- | --- |
+| es | Esto es lo que estamos cocinando: |
+| pt | Isto é o que estamos a cozinhar: |
+| zh | 这是我们现做的菜： |
+
+Measured over six consecutive scans, the model used the exact line **6 of 6**
+times. The welcome around it is still the model's to word — the greeting, the
+time of day, what it says after the list — which is the usual division: the
+shop decides, the model words it.
+
 #### The delivery notice goes after the food
 
 That last paragraph used to sit **between** the welcome and the menu, because

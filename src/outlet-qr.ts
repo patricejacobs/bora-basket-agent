@@ -38,6 +38,8 @@ import { config } from './config.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { plain, soundalike } from './zones.ts';
+import { t } from './language.ts';
+import { languageFor } from './services.ts';
 
 /** Where `/r/<code>` lives, so one spelling of the path serves everything. */
 export const QR_PATH = '/r';
@@ -221,6 +223,18 @@ export function outletFromWords(said: string): Outlet | null {
 }
 
 /**
+ * The one line that introduces a shop's list, in the customer's language.
+ *
+ * A KITCHEN COOKS AND A SHOP STOCKS, which is the only thing this decides.
+ * "What we're cooking" in front of a grocery's aisles would be wrong in a way
+ * nobody would have to think about to notice.
+ */
+export function menuIntro(outlet: Pick<Outlet, 'kind'>, phone: string): string {
+  const lang = languageFor(phone);
+  return t(outlet.kind === 'restaurant' ? 'menu_intro_food' : 'menu_intro_shop', lang);
+}
+
+/**
  * The way out of a language nobody chose.
  *
  * Somebody who arrives by scanning does not meet the opening screen - they
@@ -290,6 +304,13 @@ export function openOutletFromWords(phone: string, said: string): string | null 
     `OPEN WITH A WELCOME IN THEIR NAME — "👋 *Welcome to ${outlet.name}.*" or your own ` +
     `words for it — and then the menu, straight away: a few categories, or the mains if ` +
     `there are few enough to list. Nothing goes between the welcome and the menu. ` +
+    // THE LINE THAT INTRODUCES THE LIST IS THE SHOP'S, NOT YOURS. Left to the
+    // model it came out differently every scan - "what we've got", "what we
+    // do", and once "here's what our menu's split into", which is a sentence
+    // about a filing system put in front of somebody who wants food. One
+    // wording, every scan, so it can go on a sign.
+    `INTRODUCE THE LIST WITH THIS LINE, EXACTLY, and nothing else in its place: ` +
+    `"${menuIntro(outlet, phone)}" ` +
     `Do NOT ask which restaurant they want — they have just told you.` +
     `${paused}]`
   );
