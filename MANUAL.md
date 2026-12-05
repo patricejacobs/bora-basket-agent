@@ -6834,6 +6834,32 @@ rather than something typed and guessed at.
 This only works because of the cold start fix below. Before it, the very same
 message set the service and threw the place away.
 
+#### The suite never started the server
+
+The first version of the taxi route was written `` `${QR_PATH}/:code/:place?` ``
+— one path with an optional segment. Express 5 parses paths with
+path-to-regexp v8, which **throws on `:thing?`** rather than ignoring it, so
+the service died on the way up:
+
+```
+PathError: Unexpected ? at index 15: /r/:code/:place?
+```
+
+`tsc` passed. **4,986 checks passed.** It was pushed, the deploy failed, and
+the previous build kept serving — so nothing broke for a customer, and
+nothing told me either. It was found only by starting the thing by hand after
+the live commit refused to change for ten minutes.
+
+The gap: not one check had ever **run** `server.ts`. Every check about
+routing read the file as text, and text cannot tell you what a library will
+accept. So the suite now **spawns the real server** on a scratch database
+with every credential blanked, waits for `/health`, and asks it for the paths
+a sticker uses. Putting the optional parameter back fails it with the real
+error, not a guess at one.
+
+The route is now two plain paths. They say the same thing and cannot be
+parsed wrongly.
+
 ### The cold start: one message that has to do two jobs
 
 The **cold start** is the very first message of a conversation, when nothing

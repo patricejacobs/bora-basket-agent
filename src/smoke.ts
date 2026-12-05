@@ -24779,8 +24779,20 @@ section('A QR code that takes a customer straight to a menu');
       /app\.get\(`\$\{QR_PATH\}\/:code/.test(server));
     // AND IT TAKES A PLACE AS WELL AS A CODE, because a taxi sticker is AT
     // somewhere: the passenger should not have to type what the wall knows.
+    // Two plain routes, never one optional parameter - see below.
     check('and it carries the place a taxi code is stuck to',
-      /:code\/:place\?/.test(server), 'no optional place segment');
+      /\$\{QR_PATH\}\/:code\/:place`/.test(server), 'no place segment');
+    // NO OPTIONAL PARAMETERS, ANYWHERE. Express 5 parses paths with
+    // path-to-regexp v8, which THROWS on `:thing?` rather than ignoring it -
+    // so one character kills the service on the way up. Shipped once: the
+    // deploy failed, the previous build kept serving, and `tsc` and 4,986
+    // checks all passed. The boot check at the end of this suite is the real
+    // guard; this one names the hazard where somebody is editing routes.
+    const optional = [...server.matchAll(/app\.(?:get|post|put|delete)\(`([^`]*)`/gu)]
+      .map((m) => m[1] ?? '')
+      .filter((route) => /:[A-Za-z_]+\?/.test(route));
+    check('and no route uses an optional parameter, which Express 5 refuses',
+      optional.length === 0, optional.join(', '));
     // A SCAN NEVER MEETS A 404. A printed code is out of the shop's hands, so
     // an unknown one still goes to WhatsApp, where a person can be answered.
     check('an unknown code still sends them to the shop',
@@ -24822,6 +24834,84 @@ section('A QR code that takes a customer straight to a menu');
     check('with no token it gives up quietly rather than throwing',
       asked === null || typeof asked === 'string', String(asked));
   }
+}
+
+section('The server actually boots');
+{
+  // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
+  // `server.ts`, so a route path Express refuses - `:place?`, which
+  // path-to-regexp v8 throws on rather than ignores - passed the whole suite,
+  // passed `tsc`, and killed the service on the way up. The deploy failed,
+  // the previous build kept serving, and the only reason it was caught was
+  // running the thing by hand.
+  //
+  // Reading the file for route patterns would not do it: the fault is in what
+  // a LIBRARY accepts, and the only authority on that is the library. So this
+  // starts the real file, on a scratch database, with no credentials, and
+  // asks it a question.
+  const { spawn } = await import('node:child_process');
+  const port = 3900 + Math.floor(Math.random() * 90);
+  const bootDb = path.join(RUN_DIR, 'boot.db');
+  const child = spawn(process.execPath, ['src/server.ts'], {
+    env: {
+      ...process.env,
+      DATABASE_PATH: bootDb,
+      PORT: String(port),
+      // No keys, no tokens, no outbound anything. A boot check must not be
+      // able to send a message or reach Meta.
+      ANTHROPIC_API_KEY: '',
+      WHATSAPP_ACCESS_TOKEN: '',
+      WHATSAPP_PHONE_NUMBER_ID: '',
+      WHATSAPP_APP_SECRET: '',
+      BACKUP_TO: '',
+      STORE_WHATSAPP_NUMBER: '5920000000',
+      PUBLIC_BASE_URL: `http://127.0.0.1:${port}`,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  child.stdout.on('data', (d: Buffer) => { log += String(d); });
+  child.stderr.on('data', (d: Buffer) => { log += String(d); });
+
+  const ask = async (urlPath: string) => {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}${urlPath}`, { redirect: 'manual' });
+      return { status: res.status, location: res.headers.get('location') ?? '' };
+    } catch (err) {
+      return { status: 0, location: `(${(err as Error).message})` };
+    }
+  };
+
+  // Up to 30s: the first boot migrates a fresh database and reads the books.
+  let health = { status: 0, location: '' };
+  for (let i = 0; i < 60 && health.status !== 200; i += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (child.exitCode !== null) break;
+    health = await ask('/health');
+  }
+  check('the server starts and answers', health.status === 200,
+    `exit=${child.exitCode} status=${health.status} ${log.slice(-300)}`);
+
+  if (health.status === 200) {
+    // AND THE ROUTES A STICKER USES ARE REALLY MOUNTED, asked of the running
+    // server rather than of the source text.
+    const bare = await ask('/r/TAXI');
+    check('a service code redirects to WhatsApp',
+      bare.status === 302 && /wa\.me\/\d+\?text=/.test(bare.location), JSON.stringify(bare));
+    const stamped = await ask('/r/TAXI/stabroek-market');
+    check('and a taxi code carrying a place names it in the message',
+      stamped.status === 302 && /Stabroek/i.test(decodeURIComponent(stamped.location)),
+      JSON.stringify(stamped));
+    const unknown = await ask('/r/TAXI/nowhere-at-all-ever');
+    check('and a place nobody knows still opens a taxi',
+      unknown.status === 302 && /wa\.me\//.test(unknown.location), JSON.stringify(unknown));
+    const nobody = await ask('/r/NO-SUCH-CODE');
+    check('and an unknown code still reaches the shop',
+      nobody.status === 302 && /wa\.me\//.test(nobody.location), JSON.stringify(nobody));
+  }
+
+  child.kill();
+  await new Promise((r) => setTimeout(r, 300));
 }
 
 db.close();

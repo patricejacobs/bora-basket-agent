@@ -304,7 +304,13 @@ app.use(
  * WhatsApp anyway where there is any way to - the agent can answer a person,
  * and a browser error cannot.
  */
-app.get(`${QR_PATH}/:code/:place?`, (req: Request, res: Response) => {
+// TWO ROUTES AND NOT ONE OPTIONAL PARAMETER. Express 5 parses paths with
+// path-to-regexp v8, which REFUSES `:place?` outright - it throws on the way
+// up, so the whole service fails to boot rather than serving one route badly.
+// Shipped once and caught only by starting the server: the deploy failed, the
+// previous build kept serving, and nothing in the suite had ever booted this
+// file. Two plain paths say the same thing and cannot be parsed wrongly.
+const qrRedirect = (req: Request, res: Response): void => {
   const code = String(req.params.code ?? '').trim();
   const slug = String(req.params.place ?? '').trim();
   const outlet = code ? getOutlet(code) : null;
@@ -359,7 +365,10 @@ app.get(`${QR_PATH}/:code/:place?`, (req: Request, res: Response) => {
     return;
   }
   res.redirect(302, link);
-});
+};
+
+app.get(`${QR_PATH}/:code`, qrRedirect);
+app.get(`${QR_PATH}/:code/:place`, qrRedirect);
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
