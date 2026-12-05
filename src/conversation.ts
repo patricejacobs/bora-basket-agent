@@ -60,6 +60,7 @@ import {
   areaId,
 } from './taxi-pickup.ts';
 import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
+import { openOutletFromWords } from './outlet-qr.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -1123,6 +1124,43 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   }
 
   const chosen = repo.getService(msg.phone);
+
+  // A RESTAURANT NAMED IS A RESTAURANT OPENED.
+  //
+  // This is what a QR code on a counter does: the scan writes "Menu for A
+  // Taste of Guyana, please." into the customer's WhatsApp and they tap send.
+  // The words are ordinary, which is the point - the same sentence typed by
+  // hand works, and so does the restaurant's bare name.
+  //
+  // MEASURED BEFORE IT WAS BUILT. Typing a restaurant's own name got the
+  // GROCERY aisles. A whole sentence asking for its menu did reach the right
+  // menu, by the model's judgment, with nothing written down - which is the
+  // shape of three faults this file has a paragraph about each. A printed
+  // sticker is the worst place for an answer that depends on judgment,
+  // because it is the same words every time and nobody can rephrase their
+  // way out of a wrong one.
+  //
+  // So the base decides, off its own outlet book, and hands the model a note.
+  // `outlet-qr.ts` holds the matching rule: the message must BE the name once
+  // a lead-in and a "please" are off it, never merely contain it.
+  //
+  // BEFORE `wantsServiceMenu`, which reads the bare word "menu" as a request
+  // for the four services. "Menu for A Taste of Guyana" is not that, and the
+  // service menu would have swallowed it.
+  //
+  // NOT DURING A TAXI OR A PARCEL. A restaurant is also a place to be driven
+  // to, and "A Taste of Guyana" typed while a car is being booked is a
+  // destination. Only a visit with nothing chosen, or one already in a shop,
+  // can be sent to a menu by a name.
+  if (text && !msg.location && (!chosen || chosen === 'grocery' || chosen === 'restaurant')) {
+    const opened = repo.checkoutStep(msg.phone) ? null : openOutletFromWords(msg.phone, text);
+    if (opened) {
+      // Straight to the model with the note in place of their words: the menu
+      // is the model's to word, in their language, and the base has already
+      // written down which kitchen it comes from.
+      return thenTheAgent(msg, [], opened);
+    }
+  }
 
   if (chosen && wantsServiceMenu(text)) {
     repo.setService(msg.phone, null);

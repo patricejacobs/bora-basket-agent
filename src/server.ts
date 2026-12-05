@@ -11,6 +11,7 @@ import { startStallWatch } from './stalls.ts';
 import { startDutyWatch } from './duty-check-in.ts';
 import { deliveryFault } from './delivery-watch.ts';
 import { learnStreetsFromHistory, loadStreetsFromMap, sweepRenamedStreets } from './db/repo.ts';
+import { getOutlet, whatsappNumber } from './db/repo.ts';
 import {
   ordersCsv,
   ordersJson,
@@ -21,6 +22,7 @@ import {
 } from './backup.ts';
 import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
+import { QR_PATH, waLinkFor } from './outlet-qr.ts';
 import { sendStats, deliveryStats } from './channels/whatsapp-send.ts';
 import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
@@ -281,6 +283,68 @@ app.use(
  * diagnose a half-configured deploy from outside without leaking anything. The
  * commit hash comes from Render and confirms which build is actually serving.
  */
+/**
+ * Where a restaurant's QR code lands, and the only thing it does is send the
+ * phone into WhatsApp with the message already typed.
+ *
+ * THE REDIRECT IS THE POINT. The printed code holds this path and not the
+ * WhatsApp link, so the number and the wording of the prompt live here, where
+ * they can change without anybody reprinting a sticker. `outlet-qr.ts` has
+ * the whole argument.
+ *
+ * 302 and not 301: a permanent redirect is cached by the phone, and the whole
+ * reason this hop exists is to be able to change where it goes.
+ *
+ * NO CUSTOMER EVER SEES AN ERROR PAGE if it can be helped. A code that has
+ * been printed is out of the shop's hands, so an unknown code, a paused
+ * kitchen or a number the base does not know yet all send the scanner into
+ * WhatsApp anyway where there is any way to - the agent can answer a person,
+ * and a browser error cannot.
+ */
+app.get(`${QR_PATH}/:code`, (req: Request, res: Response) => {
+  const code = String(req.params.code ?? '').trim();
+  const outlet = code ? getOutlet(code) : null;
+  const number = whatsappNumber();
+
+  // No number means no link to send them to, and that is the shop's fault
+  // rather than the customer's. Say so in a sentence a person can act on.
+  if (!number) {
+    console.error(
+      `[qr] ${code || '(no code)'} scanned, but the shop does not know its own WhatsApp ` +
+        `number yet. It is learned from the first inbound message, or set ` +
+        `STORE_WHATSAPP_NUMBER.`,
+    );
+    res.status(503).type('html').send(
+      `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">` +
+        `<body style="font:16px/1.5 system-ui;margin:2rem;max-width:30rem">` +
+        `<h1 style="font-size:1.2rem">${escapeHtml(config.store.name)}</h1>` +
+        `<p>Sorry — this code is not ready yet. Please message us on WhatsApp instead.</p>`,
+    );
+    return;
+  }
+
+  // An unknown code still goes to WhatsApp, with no outlet named: somebody
+  // standing in a restaurant holding a phone is better served by a shop that
+  // answers than by a 404. Logged, because a code nobody recognises is either
+  // a typo on a sticker or a sticker from a build that no longer runs.
+  if (!outlet) {
+    console.error(`[qr] no outlet has the code ${JSON.stringify(code)} — scan sent to the shop`);
+    res.redirect(302, `https://wa.me/${number}`);
+    return;
+  }
+
+  const link = waLinkFor(outlet, number);
+  if (!link) {
+    res.redirect(302, `https://wa.me/${number}`);
+    return;
+  }
+  res.redirect(302, link);
+});
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 app.get('/health', (_req: Request, res: Response) => {
   const wa = config.whatsapp;
   const whatsapp = {

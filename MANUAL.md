@@ -6404,6 +6404,219 @@ has accepted is to leave the button off until then.
 
 ---
 
+### A QR code that takes a customer straight to the menu
+
+Asked for: *"i want a QR code that takes the customer straight to their
+menu."* One code per restaurant. Scan it and WhatsApp opens with the message
+already typed; tap send and the menu arrives. Two taps from a sticker on a
+counter to a list of food.
+
+```powershell
+npm run qr
+```
+
+One SVG per restaurant into `data/qr/`, the link each one holds printed
+beside it. `npm run qr -- KFH` for one of them, `-- --all` to include
+groceries, `-- --show` to see the code in the terminal before printing it.
+
+#### What the code holds, and why it is not the WhatsApp link
+
+The obvious contents is `wa.me/<number>?text=<message>`, which needs no server
+at all. It is the wrong thing to print, for two reasons.
+
+**A sticker cannot be edited.** The number in it is the number for as long as
+it is on the wall, and so is the wording. Put the shop's own short address in
+it instead and both move to the server: a new number, a reworded prompt, a
+restaurant that renames itself — one deploy rather than a round of reprints.
+
+**And it is shorter, which matters in print.** The redirect URL is 44
+characters and fits a **version 4** code, 33 modules across. The WhatsApp link
+with its message is 120 or more and needs **version 7**, which is 45 modules
+in the same square of paper — so every module is two thirds the size and the
+code has to be held closer. The shorter code scans from further away, which is
+the whole job of one on a counter.
+
+So the printed square holds this:
+
+```
+https://bora-basket-agent.onrender.com/r/KFH
+```
+
+and `/r/:code` redirects, 302, to WhatsApp with the message typed. 302 and not
+301 on purpose: a permanent redirect is cached by the phone, and being able to
+change where it goes is the entire reason the hop exists.
+
+**No customer ever meets an error page.** A printed code is out of the shop's
+hands, so an unknown code, a paused kitchen, or a number the base does not
+know yet all send the scanner into WhatsApp anyway where there is any way to.
+The agent can answer a person; a browser error cannot.
+
+#### The shop did not know its own telephone number
+
+A `wa.me` link needs the number in the form you would dial.
+`WHATSAPP_PHONE_NUMBER_ID` is Meta's internal id for that number and cannot be
+dialled or linked to, and nothing in this codebase had ever needed the other
+form — so there was no setting for it, and adding one means a setting that
+goes stale the day the number changes.
+
+It turned out to be arriving on every single message. Meta puts it in the
+webhook payload at `entry[].changes[].value.metadata.display_phone_number`,
+and `channels/whatsapp.ts` was not reading it. So the base now learns its own
+number from the first message anybody sends it, writes it to `meta`, and logs
+it if it ever changes. `STORE_WHATSAPP_NUMBER` still wins where it is set, for
+a shop that has just moved numbers and cannot wait for traffic.
+
+**The printed artwork does not depend on it either way** — the number lives
+behind the redirect, not in the square.
+
+#### The message names the restaurant, so typing it works too
+
+The prefilled text is a sentence a person would write:
+
+> Menu for Kingston Fried Hut, please.
+
+A secret token would have been easier to read at this end and would have
+bought nothing. Naming the restaurant means **the same words typed by hand
+work as well as the scan** — and that was a real fault, measured on the live
+outlets before any of this was built:
+
+| what they send | before | after |
+| --- | --- | --- |
+| *"I would like to see the menu for A Taste of Guyana Roti Shop & Bakery"* | reached the menu, by the model's judgment, nothing written down | the base opens it and writes it down |
+| *"A Taste of Guyana"* — the bare name | the **grocery** aisles | the restaurant's menu |
+| *"Menu TOG"* / *"TOG"* | the welcome menu | the restaurant's menu |
+
+The sentence already worked, by reasoning rather than by rule, with nothing
+recorded — the shape of three faults this manual has a section about each. A
+printed sticker is the worst possible place for an answer that depends on
+judgment, because it is the same words every time and nobody can rephrase
+their way out of a wrong one. So the base decides, off its own outlet book,
+and hands the model a note; the menu stays the model's to word, in the
+customer's language.
+
+**And a brand-new customer keeps the text.** Scanned by somebody who has never
+messaged the business, the language screen comes first, their message is
+parked, and choosing English replays it onto the menu. That is the thing that
+usually breaks a deep link, and it already worked.
+
+#### It must BE the name, never merely contain it
+
+`outletFromWords` strips one lead-in and one piece of politeness and then
+requires what is left to be the whole of a name or a code. Three ways to
+match, in order of how much they give away: the code, the name as written, the
+name as it sounds — the last with the same six-letter floor the place book
+uses, and only where exactly one outlet sounds like it.
+
+What it takes, and what it refuses:
+
+| message | reads as |
+| --- | --- |
+| `Menu for Kingston Fried Hut, please.` | KFH |
+| `Kingston Fried Hut` | KFH |
+| `Kingston Fried Hutt` | KFH — a letter wrong, typed from memory |
+| `KFH` / `kfh` | KFH |
+| `i want to order from Kingston Fried Hut` | KFH |
+| `do you have kingston fried hut sauce` | **nothing** — a question about a jar on a shelf |
+| `is kingston fried hut open` | **nothing** |
+| `take me to kingston fried hut` | **nothing** — a restaurant is also somewhere to be driven to |
+| `Kingston Fried` | **nothing** — half a name is not a name |
+| `menu` | **nothing** — that is the service menu |
+
+Measured against the whole catalogue: **0 of 74 product names** read as an
+outlet. And it does not run during a taxi or a parcel, for the reason in that
+table: a restaurant is a place as well as a kitchen.
+
+A part-built order of somebody else's food is asked about rather than thrown
+away, which is the same refusal `open_outlet` already makes.
+
+### The QR encoder is this project's own
+
+Four hundred lines of ISO/IEC 18004 in `src/qr.ts`, byte mode, error
+correction level **M**, versions 1 to 10. This project carries two
+dependencies and hand-writes everything else it needs, from
+Damerau-Levenshtein to its own CSV reader; a QR encoder is arithmetic that has
+not changed since 2006, and a sticker on a restaurant counter is a bad place
+to find out that a transitive dependency has been republished.
+
+Level M recovers about 15% of a damaged code. It is what printed codes are
+normally made at: a counter sticker gets fingerprints and a coffee ring, not a
+logo stamped through the middle of it, and the next level up costs modules,
+which costs scanning distance for the same printed size.
+
+SVG rather than PNG, because a sticker gets printed at whatever size the shop's
+printer and the shop's wall agree on, and a vector file is the same code at
+40 mm and at 400 mm. It is also plain text, so it lives in the repository and a
+diff shows when it changed.
+
+#### How it is proved, and the fault the proof caught
+
+`decodeQr` reads a matrix back — undoes the mask the format bits name, walks
+the same data path, de-interleaves the blocks, checks every Reed-Solomon
+syndrome is zero. The suite round-trips every code the shop prints, and
+`npm run qr` reads each code back before it writes the file: a code that does
+not decode is never written, because the last moment to catch a bad one is
+before it goes on a wall.
+
+**A round-trip test cannot do the whole job**, and saying so is the point. The
+encoder and the decoder share every table, so a wrong constant is read back
+through the same wrong constant and agrees with itself perfectly while being
+unscannable. So three things are checked against something that is *not* this
+code:
+
+**The published version 1 vector.** Sixteen known data codewords have ten
+known check codewords. This caught the one real arithmetic fault here: the
+generator polynomial was built lowest-degree-first and divided
+highest-degree-first, so every code the encoder made was unreadable, with no
+symptom but a failed check byte. Sabotaging it back fails **10** checks.
+
+**The capacity table against itself.** Data codewords plus check codewords
+must come to the version's total, and the total is an independent column of
+the same table.
+
+**The two BCH codes by their minimum distance** — 7 bits for the format
+information, 8 for the version information — rather than by transcribing
+thirty-six bit strings from a table. Both are computed from their generators
+for the same reason.
+
+That last check is also what found the **second** real fault, and this one
+would have shipped. The version information sits in two blocks of eighteen
+modules on versions 7 and up, and **the two are not the same shape**: the
+top-right block is three wide and six tall, the bottom-left six wide and three
+tall. Written as though they were the same, both ran into the finder patterns
+beside them, only nine modules of each were new, and the data region came out
+eighteen modules too large — so every code from version 7 up was wrong.
+Nothing else would have noticed: the link the shop prints is a version 4 code
+and never goes near it. The length check in `encodeQr` is there precisely for
+this, and the suite now round-trips versions 7, 8, 9 and 10 as well.
+Sabotaging it back fails **2** checks, and the error names the fault exactly.
+
+#### Scanned by something that is not this code
+
+The three checks above are properties of the standard. They still cannot say
+whether the printed file reads on a phone. So the SVG was rendered to pixels
+and decoded by **ZBar**, an independent C library, through `pyzbar`:
+
+```
+ZBar found 1 symbol(s)
+  ZBAR DECODED: QRCODE -> https://bora-basket-agent.onrender.com/r/TOG
+```
+
+Eight codes were scanned this way — the real link, the real prefilled message,
+a single character, and one at each of versions 7, 8, 9 and 10, plus a UTF-8
+string with an accent and an emoji. All eight read back byte for byte. The
+SVG was parsed into pixels by a separate script that knows nothing about the
+encoder, so the rendering is proved as well as the matrix.
+
+Every module was also compared against the Python `qrcode` library, a second
+independent encoder. Four of six cases are identical module for module,
+including the real link and the real message. The two that differ differ only
+in which mask was chosen — and scored by the standard's own penalty rules,
+this encoder picks the lower-scoring mask in both (1000 against 1011, and
+1541 against 1563), which is what the standard says to do. A mask difference
+cannot affect scanning: the format bits say which mask was used, and ZBar read
+both.
+
+
 ## 5. What a customer sees
 
 ### Languages

@@ -387,6 +387,76 @@ export function getService(phone: string): string | null {
   return row?.service ?? null;
 }
 
+/* -------------------------------------------------------- what the shop is */
+
+/**
+ * A fact the shop remembers about itself, in the `meta` table.
+ *
+ * Not a setting and not a customer's: one row, one key, the sort of thing
+ * that is discovered at runtime rather than configured. `reset.ts` has used
+ * this table since the beginning for whether a reset has run.
+ */
+export function rememberMeta(key: string, value: string): void {
+  db.prepare(
+    `INSERT INTO meta (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  ).run(key, value, nowIso());
+}
+
+export function readMeta(key: string): string | null {
+  const row = db.prepare(`SELECT value FROM meta WHERE key = ?`).get(key) as
+    | { value: string }
+    | undefined;
+  return row?.value ?? null;
+}
+
+const WHATSAPP_NUMBER_KEY = 'whatsapp_display_number';
+
+/**
+ * The shop's OWN WhatsApp number, in the form a customer would dial.
+ *
+ * Needed for one thing: a `wa.me` link, which is what a QR code on a counter
+ * redirects to. Nothing else in this codebase has ever needed it, which is
+ * why it was never configured - `WHATSAPP_PHONE_NUMBER_ID` is Meta's internal
+ * id for the number and cannot be dialled or linked to.
+ *
+ * LEARNED RATHER THAN CONFIGURED. Every inbound webhook carries it, in
+ * `entry[].changes[].value.metadata.display_phone_number`, and it was sitting
+ * there unread. So the shop finds out its own number from the first message
+ * anybody sends it, and there is no setting for somebody to get wrong, forget
+ * when the number changes, or paste with a space in it.
+ *
+ * `STORE_WHATSAPP_NUMBER` still wins where it is set, because a shop that has
+ * just moved numbers should be able to say so without waiting for traffic.
+ */
+export function whatsappNumber(): string | null {
+  const configured = config.store.whatsappNumber.replace(/[^0-9]/g, '');
+  if (configured) return configured;
+  const learned = (readMeta(WHATSAPP_NUMBER_KEY) ?? '').replace(/[^0-9]/g, '');
+  return learned || null;
+}
+
+/**
+ * Writes down the number a webhook says this is.
+ *
+ * Only when it CHANGES, so an ordinary message does not write to the database
+ * for no reason, and loudly when it changes to something else: a number that
+ * has moved is either a migration somebody meant or a webhook arriving from
+ * an account nobody expected, and both are worth a line in the log.
+ */
+export function noteWhatsappNumber(number: string): void {
+  const digits = (number ?? '').replace(/[^0-9]/g, '');
+  if (!digits) return;
+  const had = readMeta(WHATSAPP_NUMBER_KEY);
+  if (had === digits) return;
+  rememberMeta(WHATSAPP_NUMBER_KEY, digits);
+  console.log(
+    had
+      ? `[shop] its own WhatsApp number changed from ${had} to ${digits}`
+      : `[shop] learned its own WhatsApp number: ${digits}`,
+  );
+}
+
 /* ------------------------------------------------------- taxi place picker */
 
 export type TaxiPicks = { from: string; to: string };

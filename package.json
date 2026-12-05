@@ -28,7 +28,8 @@
     "coast": "node scripts/coast-villages.mjs coast",
     "linden": "node scripts/coast-villages.mjs linden",
     "distances": "node scripts/road-distances.mjs",
-    "berbice": "node --env-file-if-exists=.env src/berbice.ts"
+    "berbice": "node --env-file-if-exists=.env src/berbice.ts",
+    "qr": "node --env-file-if-exists=.env src/qr-print.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",

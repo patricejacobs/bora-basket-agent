@@ -3,6 +3,7 @@ import { readButtonId } from '../button-ids.ts';
 import { isPickerId } from '../place-picker.ts';
 import express, { type Request, type Response } from 'express';
 import { config } from '../config.ts';
+import * as repo from '../db/repo.ts';
 import { claimEvent } from '../db/repo.ts';
 import { handleIncoming } from '../conversation.ts';
 import { deliver, markReadAndTyping, deliveryStats } from './whatsapp-send.ts';
@@ -211,6 +212,23 @@ export function parseWebhook(body: unknown): ParsedInbound[] {
 
       const contacts = value?.contacts as { profile?: { name?: string } }[] | undefined;
       const profileName = contacts?.[0]?.profile?.name;
+
+      // THE SHOP'S OWN NUMBER, which was in every one of these all along.
+      //
+      // Meta puts the number the message was sent TO in the payload's
+      // metadata, and nothing read it - so the base knew the id Meta files
+      // its number under and not the number itself, which is the one form a
+      // `wa.me` link needs. A QR code on a restaurant counter redirects to
+      // such a link, and the number in it had nowhere to come from but a
+      // setting somebody would have to maintain.
+      //
+      // Read here rather than asked for: it arrives with the first message
+      // anybody sends, free and already correct. `repo.noteWhatsappNumber`
+      // writes it only when it changes.
+      const metadata = value?.metadata as { display_phone_number?: string } | undefined;
+      if (metadata?.display_phone_number) {
+        repo.noteWhatsappNumber(String(metadata.display_phone_number));
+      }
 
       for (const raw of messages) {
         const m = raw as Record<string, any>;

@@ -1,0 +1,100 @@
+/**
+ * `npm run qr` — a QR code for every restaurant the shop represents.
+ *
+ * Writes one SVG per outlet into `data/qr/`, prints the link each one holds,
+ * and reads every code back through the decoder before saying it is done. A
+ * code that does not decode is not written: a sticker is printed once and
+ * goes on a wall, so the last moment to catch a bad one is here.
+ *
+ *   npm run qr                 every restaurant
+ *   npm run qr -- TOG          just that one
+ *   npm run qr -- --all        groceries as well as restaurants
+ *   npm run qr -- --base https://example.com
+ *
+ * `--base` is for printing before the service is deployed anywhere. Normally
+ * the address comes from `PUBLIC_BASE_URL`, which Render fills in by itself.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.ts';
+import * as repo from './db/repo.ts';
+import { encodeQr, decodeQr, qrSvg, qrText } from './qr.ts';
+import { qrLinkFor, qrMessageFor, waLinkFor } from './outlet-qr.ts';
+
+const args = process.argv.slice(2);
+const wantAll = args.includes('--all');
+const show = args.includes('--show');
+const baseAt = args.indexOf('--base');
+const base = baseAt >= 0 ? (args[baseAt + 1] ?? '') : config.publicBaseUrl;
+const only = args.filter((a) => !a.startsWith('--') && a !== args[baseAt + 1]);
+
+if (!base) {
+  console.error(
+    'No address to put in the codes. Set PUBLIC_BASE_URL, or pass --base https://your-host',
+  );
+  process.exit(1);
+}
+
+const outlets = repo
+  .listOutlets()
+  .filter((o) => (wantAll ? true : o.kind === 'restaurant'))
+  .filter((o) => (only.length === 0 ? true : only.some((c) => c.toUpperCase() === o.code.toUpperCase())));
+
+if (outlets.length === 0) {
+  console.error(
+    only.length > 0
+      ? `No outlet matches ${only.join(', ')}.`
+      : 'No restaurants on file. `npm run qr -- --all` includes groceries.',
+  );
+  process.exit(1);
+}
+
+const dir = path.resolve('./data/qr');
+fs.mkdirSync(dir, { recursive: true });
+
+const number = repo.whatsappNumber();
+console.log(`Address in the codes: ${base.replace(/\/+$/, '')}`);
+console.log(
+  number
+    ? `The shop's own WhatsApp number: ${number}`
+    : `The shop does not know its own WhatsApp number yet — it is learned from the first\n` +
+      `  inbound message, or set STORE_WHATSAPP_NUMBER. The CODES ARE STILL FINAL: the\n` +
+      `  number lives behind the redirect, not in the printed square.`,
+);
+console.log('');
+
+let written = 0;
+for (const outlet of outlets) {
+  const link = qrLinkFor(outlet, base);
+  const qr = encodeQr(link);
+
+  // READ BACK BEFORE IT IS WRITTEN. The encoder is this project's own, and
+  // the one thing worse than no QR code is a printed one that does not scan.
+  const back = decodeQr(qr.modules);
+  if (back.text !== link) {
+    console.error(`  ${outlet.code}: FAILED to decode back to its own link — not written.`);
+    console.error(`    wanted ${link}`);
+    console.error(`    got    ${back.text}`);
+    process.exitCode = 1;
+    continue;
+  }
+
+  const file = path.join(dir, `${outlet.code.toLowerCase()}.svg`);
+  fs.writeFileSync(file, qrSvg(qr, { moduleSize: 8, label: outlet.name }), 'utf8');
+  written += 1;
+
+  console.log(`  ${outlet.name}  [${outlet.code}]`);
+  console.log(`    the code holds   ${link}`);
+  console.log(`    which sends them ${waLinkFor(outlet, number) ?? '(nowhere yet — no number)'}`);
+  console.log(`    their message    ${JSON.stringify(qrMessageFor(outlet))}`);
+  console.log(`    version ${qr.version}, ${qr.size}x${qr.size} modules, read back ok`);
+  console.log(`    written to       ${path.relative(process.cwd(), file)}`);
+  console.log('');
+  if (show) console.log(qrText(qr));
+}
+
+console.log(`${written} code(s) written to ${path.relative(process.cwd(), dir)}.`);
+console.log(
+  'Print at 30 mm across or more. The white border is part of the code — do not trim it off.',
+);

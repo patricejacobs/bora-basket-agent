@@ -1,0 +1,229 @@
+/**
+ * A QR code per restaurant, and the words it puts in the customer's message.
+ *
+ * Asked for: "i want a QR code that takes the customer straight to their
+ * menu." A code on the counter, on a flyer, on the side of a box - scan it
+ * and WhatsApp opens with the message already typed, so the whole of getting
+ * to a menu is two taps.
+ *
+ * WHAT THE CODE HOLDS, and why it is not the WhatsApp link.
+ *
+ * The obvious contents is `wa.me/<number>?text=<message>`, which needs no
+ * server at all. It is the wrong thing to print. A sticker cannot be edited:
+ * the number in it is the number for as long as the sticker is on the wall,
+ * and so is the wording of the message. Put the shop's own short URL in it
+ * instead and both move to the server, where they can change without a
+ * reprint - a new number, a reworded prompt, a restaurant that renames
+ * itself, all of it is one deploy rather than a round of new stickers.
+ *
+ * It is also shorter, which is not a small thing in print. The redirect URL
+ * is 44 characters and fits a version 4 code - 33 modules across. The WhatsApp
+ * link with its message is 120 or more and needs version 7 at least, which is
+ * 45 modules in the same square of paper, so every module is two thirds the
+ * size and the code has to be held closer to read. The shorter code scans
+ * from further away, which is the whole job of one on a counter.
+ *
+ * WHAT THE MESSAGE SAYS, and why it is a sentence rather than a code.
+ *
+ * The prefilled text NAMES the restaurant, in words, the way a person would:
+ * "Menu for A Taste of Guyana, please." A secret token would have been easier
+ * to read at this end and would have bought nothing - and naming it means the
+ * SAME WORDS TYPED BY HAND work too. That was a real fault, measured before
+ * this was built: typing the restaurant's own name got you the grocery
+ * aisles. The QR is the reason this was written; the people who never scan
+ * anything are most of who it fixes.
+ */
+
+import { config } from './config.ts';
+import * as repo from './db/repo.ts';
+import type { Outlet } from './db/repo.ts';
+import { plain, soundalike } from './zones.ts';
+
+/** Where `/r/<code>` lives, so one spelling of the path serves everything. */
+export const QR_PATH = '/r';
+
+/**
+ * The message a scan puts in the customer's WhatsApp, ready to send.
+ *
+ * Under 140 characters on purpose. That is the cap Meta's own QR codes put on
+ * a prefilled message, and if these ever move from printed stickers to codes
+ * generated through the Business Management API the wording should not have
+ * to change to fit.
+ */
+export function qrMessageFor(outlet: Pick<Outlet, 'name'>): string {
+  return `Menu for ${outlet.name}, please.`;
+}
+
+/**
+ * What the printed code encodes.
+ *
+ * `PUBLIC_BASE_URL` is the one setting this needs, and it is the setting the
+ * shop already uses for anything a customer's phone has to reach. Without it
+ * there is nothing to print, and saying so is better than printing a code
+ * that goes to a path on nobody's server.
+ */
+export function qrLinkFor(outlet: Pick<Outlet, 'code'>, baseUrl = config.publicBaseUrl): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  if (!base) {
+    throw new Error(
+      'PUBLIC_BASE_URL is not set, so there is no address to put in a QR code. ' +
+        'Set it to the address this service answers on.',
+    );
+  }
+  return `${base}${QR_PATH}/${outlet.code}`;
+}
+
+/**
+ * Where a scan is sent on to: WhatsApp, with the message already typed.
+ *
+ * The number is the shop's own, and `repo.whatsappNumber()` holds where it
+ * comes from. Null when the shop does not know its own number yet, which the
+ * route turns into something a customer can read rather than a broken link.
+ */
+export function waLinkFor(outlet: Pick<Outlet, 'name'>, number: string | null): string | null {
+  const digits = (number ?? '').replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(qrMessageFor(outlet))}`;
+}
+
+/* ------------------------------------------------- reading it at this end */
+
+/**
+ * The lead-ins and trailing politeness a request for a menu is wrapped in.
+ *
+ * Kept short on purpose. This is not a parser of English; it is a list of the
+ * handful of things that sit either side of a restaurant's name in the one
+ * message the QR writes and in the way people actually type the same thing.
+ * Anything longer than these plus a name is somebody saying something else,
+ * and goes to the model as it always did.
+ */
+const LEAD = [
+  'menu for', 'the menu for', 'menu of', 'menu at', 'menu from', 'menu',
+  'i want the menu for', 'i want the menu of', 'can i see the menu for',
+  'can i see the menu of', 'see the menu for', 'show me the menu for',
+  'order from', 'i want to order from', 'food from', 'ordering from',
+  'hi', 'hello', 'good day', 'please',
+];
+
+const TRAIL = ['please', 'thanks', 'thank you', 'pls', 'ty'];
+
+/** Punctuation and filler gone, so the comparison is about words. */
+function bare(said: string): string {
+  return plain(said).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Strips one lead-in and one piece of politeness, and no more.
+ *
+ * ONE OF EACH, not as many as match. Peeling repeatedly would let a long
+ * sentence be whittled down to a name that happens to be inside it, and
+ * "have you got anything like the menu at A Taste of Guyana or somewhere
+ * cheaper" is a question for the model, not a tap on a QR code.
+ */
+function pare(said: string): string {
+  let out = bare(said);
+  // Longest first, so "i want the menu for" is not eaten as "menu".
+  for (const lead of [...LEAD].sort((a, b) => b.length - a.length)) {
+    if (out === lead) return '';
+    if (out.startsWith(`${lead} `)) {
+      out = out.slice(lead.length + 1);
+      break;
+    }
+  }
+  for (const tail of [...TRAIL].sort((a, b) => b.length - a.length)) {
+    if (out === tail) return '';
+    if (out.endsWith(` ${tail}`)) {
+      out = out.slice(0, -(tail.length + 1));
+      break;
+    }
+  }
+  return out.trim();
+}
+
+/**
+ * The outlet a message NAMES, or null.
+ *
+ * IT MUST BE THE WHOLE OF WHAT THEY SAID, once the lead-in and the politeness
+ * are off - not something the message merely contains. "Do you have taste of
+ * guyana sauce" contains the name and is a question about a jar on a shelf;
+ * answering it with a restaurant menu would be the confident wrong answer
+ * this shop keeps a manual section about.
+ *
+ * Three ways to match, in order of how much they give away: the code, the
+ * name as written, and the name as it sounds. The third is there because a
+ * person typing a restaurant's name from memory gets a letter wrong, and the
+ * tariff has forgiven that for villages since the beginning.
+ */
+export function outletFromWords(said: string): Outlet | null {
+  const words = pare(said ?? '');
+  if (!words) return null;
+
+  const outlets = repo.listOutlets();
+  if (outlets.length === 0) return null;
+
+  // THE CODE, which is what a staff member or a printed label uses. Exact and
+  // case-insensitively, and never as part of a longer phrase: a three-letter
+  // code loose inside a sentence would match half the catalogue.
+  const byCode = outlets.find((o) => plain(o.code) === words);
+  if (byCode) return byCode;
+
+  const asWritten = outlets.find((o) => bare(o.name) === words);
+  if (asWritten) return asWritten;
+
+  // AND AS IT SOUNDS, but only for a name long enough to be worth guessing
+  // at. The floor is the same one the place book uses, measured on the
+  // soundalike form rather than the spelling.
+  const heard = soundalike(words);
+  if (heard.length < 6) return null;
+  const bySound = outlets.filter((o) => soundalike(bare(o.name)) === heard);
+  // EXACTLY ONE. Two restaurants that sound alike is a question, not an
+  // answer, and sending somebody to the wrong kitchen's menu is worse than
+  // asking which they meant.
+  return bySound.length === 1 ? bySound[0]! : null;
+}
+
+/**
+ * What the shop does about an outlet somebody has just named.
+ *
+ * The base writes it down and the model words it, which is the division this
+ * codebase keeps everywhere: a tool call the model might not make, or a
+ * sentence it might phrase as a question, is how a customer ends up being
+ * asked which restaurant they want immediately after telling it.
+ *
+ * Returns the note the model reads in place of the message, or null where
+ * there is nothing to do.
+ */
+export function openOutletFromWords(phone: string, said: string): string | null {
+  const outlet = outletFromWords(said);
+  if (!outlet) return null;
+
+  // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST SILENTLY. `open_outlet`
+  // refuses the same swap for the same reason, and a QR code scanned halfway
+  // through an order must not throw the order away.
+  const cart = repo.cartOutletId(phone);
+  if (cart !== null && cart !== outlet.id) {
+    const from = repo.outletById(cart);
+    return (
+      `[The customer named *${outlet.name}*, but the cart still holds a ` +
+      `${from?.name ?? 'different shop'} order. Ask whether to drop that first, and only ` +
+      `call clear_cart if they say yes. Do not switch shops behind their back.]`
+    );
+  }
+
+  if (!outlet.active) return null;
+
+  const paused = !outlet.accepting
+    ? ` They are not taking new orders just now, so say so plainly and offer something else.`
+    : '';
+
+  repo.setService(phone, outlet.kind === 'restaurant' ? 'restaurant' : 'grocery');
+  repo.setBrowsingOutlet(phone, outlet.id);
+
+  return (
+    `[The customer named *${outlet.name}* — most likely by scanning its QR code, which ` +
+    `writes exactly these words. They are now ordering from it and searches return its ` +
+    `menu only. Read the name back and show the menu: a few categories, or the mains if ` +
+    `there are few enough to list. Do NOT ask which restaurant they want — they have ` +
+    `just told you.${paused}]`
+  );
+}

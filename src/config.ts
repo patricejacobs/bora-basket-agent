@@ -491,6 +491,16 @@ export const config = {
 
   store: {
     name: str('STORE_NAME', 'Our Delivery Service'),
+    /**
+     * The shop's own WhatsApp number, if it is worth saying out loud.
+     *
+     * Almost never needed: the base learns its number from the first inbound
+     * webhook, which carries `display_phone_number` on every message. This is
+     * for the case that cannot wait for traffic - a number that has just
+     * changed, or a QR code to be printed before the service has had a single
+     * message. See `repo.whatsappNumber`.
+     */
+    whatsappNumber: str('STORE_WHATSAPP_NUMBER'),
     hours: str('STORE_HOURS', 'Mon-Sat 8:00am - 8:00pm'),
     /** IANA zone, so the agent can greet by time of day and warn before closing. */
     timezone: str('STORE_TIMEZONE', 'America/Guyana'),

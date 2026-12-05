@@ -24143,6 +24143,379 @@ section('A landmark knows what street it stands on, where the map said so');
     JSON.stringify(pin('St Joseph Mercy Hospital')?.street));
 }
 
+/* ------------------------------------------- a QR code per restaurant */
+
+section('A QR code that takes a customer straight to a menu');
+{
+  const { encodeQr, decodeQr, qrSvg, MAX_VERSION } = await import('./qr.ts');
+  const {
+    outletFromWords, openOutletFromWords, qrMessageFor, qrLinkFor, waLinkFor, QR_PATH,
+  } = await import('./outlet-qr.ts');
+
+  /* --- the arithmetic, checked against something that is not itself --- */
+
+  // THE PUBLISHED VECTOR, and it is here because a round-trip test cannot do
+  // this job. The encoder and the decoder in `qr.ts` share their tables, so
+  // a wrong constant is read back through the same wrong constant and agrees
+  // with itself perfectly while being unscannable.
+  //
+  // This is the version 1, level M example every QR tutorial works through:
+  // these sixteen data codewords have these ten check codewords, and no
+  // implementation that gets them right has its field arithmetic wrong. It
+  // caught the real fault in this encoder - the generator polynomial was
+  // built lowest-degree-first and divided highest-degree-first, so every
+  // code it made was unreadable with no symptom but a failed check byte.
+  {
+    const { remainderForSmoke } = (await import('./qr.ts')) as unknown as {
+      remainderForSmoke?: (d: number[], n: number) => number[];
+    };
+    const data = [0x20, 0x5b, 0x0b, 0x78, 0xd1, 0x72, 0xdc, 0x4d,
+                  0x43, 0x40, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11];
+    const want = [0xc4, 0x23, 0x27, 0x77, 0xeb, 0xd7, 0xe7, 0xe2, 0x5d, 0x17];
+    check('the error correction bytes match the published version 1 vector',
+      remainderForSmoke !== undefined &&
+        JSON.stringify(remainderForSmoke(data, 10)) === JSON.stringify(want),
+      remainderForSmoke ? JSON.stringify(remainderForSmoke(data, 10)) : 'not exported');
+  }
+
+  // AND THE CAPACITY TABLE AGAINST ITSELF. Data codewords plus check
+  // codewords must come to the version's total, and the total is an
+  // independent number from a different column of the same table - so a
+  // mistyped block size shows up as arithmetic that does not add up.
+  {
+    const { tablesForSmoke } = (await import('./qr.ts')) as unknown as {
+      tablesForSmoke?: Record<number, { total: number; ec: number; g1: number; d1: number; g2: number; d2: number }>;
+    };
+    let bad = '';
+    for (let v = 1; v <= MAX_VERSION; v += 1) {
+      const t = tablesForSmoke?.[v];
+      if (!t) { bad = `v${v} missing`; break; }
+      const data = t.g1 * t.d1 + t.g2 * t.d2;
+      const ec = (t.g1 + t.g2) * t.ec;
+      if (data + ec !== t.total) bad = `v${v}: ${data} + ${ec} != ${t.total}`;
+    }
+    check('every version\'s blocks add up to its codeword count', bad === '', bad);
+  }
+
+  // THE BCH CODES, by the property that makes them worth using rather than by
+  // transcribing thirty-six bit strings from a table. The format information
+  // is a BCH(15,5) code, whose minimum distance is 7: any two of the eight
+  // level M strings differ in at least seven bits. Transcribe one wrongly and
+  // that stops being true.
+  {
+    const { formatBitsForSmoke, versionBitsForSmoke } = (await import('./qr.ts')) as unknown as {
+      formatBitsForSmoke?: (mask: number) => number;
+      versionBitsForSmoke?: (v: number) => number;
+    };
+    const bits = (n: number): number => { let c = 0; while (n) { c += n & 1; n >>>= 1; } return c; };
+    let worst = 99;
+    for (let a = 0; a < 8; a += 1) {
+      for (let b = a + 1; b < 8; b += 1) {
+        worst = Math.min(worst, bits(formatBitsForSmoke!(a) ^ formatBitsForSmoke!(b)));
+      }
+    }
+    check('no two format strings are within 7 bits of each other', worst >= 7, String(worst));
+    let vworst = 99;
+    for (let a = 7; a <= MAX_VERSION; a += 1) {
+      for (let b = a + 1; b <= MAX_VERSION; b += 1) {
+        vworst = Math.min(vworst, bits(versionBitsForSmoke!(a) ^ versionBitsForSmoke!(b)));
+      }
+    }
+    check('nor any two version strings within 8', vworst >= 8, String(vworst));
+  }
+
+  /* --- the whole code, there and back --------------------------------- */
+
+  const roundTrip = [
+    'https://bora-basket-agent.onrender.com/r/TOG',
+    'Menu for A Taste of Guyana, please.',
+    'https://wa.me/5926000000?text=Menu%20TOG',
+    'A',
+    'HELLO WORLD',
+    'x'.repeat(16),
+    'y'.repeat(51),
+    // VERSION 7 AND UP, which is where the version information blocks appear
+    // and where the one real placement fault in this encoder lived. Without a
+    // case in this range the whole of versions 7 to 10 was untested, and the
+    // link the shop actually prints is a version 4.
+    'w'.repeat(120),
+    'v'.repeat(150),
+    'u'.repeat(180),
+    'z'.repeat(213),
+    'A Taste of Guyana \u2014 m\u00e9nu \u2615',
+  ];
+  for (const text of roundTrip) {
+    let got = '';
+    let qrv = 0;
+    try {
+      const qr = encodeQr(text);
+      qrv = qr.version;
+      got = decodeQr(qr.modules).text;
+    } catch (err) {
+      got = `threw: ${(err as Error).message}`;
+    }
+    check(`reads back what it encoded: ${JSON.stringify(text).slice(0, 34)}`,
+      got === text, `v${qrv} ${JSON.stringify(got).slice(0, 60)}`);
+  }
+
+  // The top of the tables, and one byte past it. A code that silently made
+  // something unreadable would be worse than one that refuses.
+  // Wrapped, because a fault in the tables throws here rather than returning
+  // a wrong answer - and a suite that dies on the way is a suite that does not
+  // report the other sixty checks in this section.
+  check('213 bytes is the most a version 10 code takes',
+    (() => { try { return encodeQr('q'.repeat(213)).version === 10; } catch { return false; } })());
+  check('and 214 is refused rather than mangled',
+    (() => { try { encodeQr('q'.repeat(214)); return false; } catch { return true; } })());
+
+  /* --- the structure a scanner looks for ------------------------------ */
+
+  {
+    const qr = encodeQr('https://bora-basket-agent.onrender.com/r/TOG');
+    check('the real link fits a version 4 code', qr.version === 4 && qr.size === 33,
+      `v${qr.version} ${qr.size}`);
+
+    const want = [
+      [1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,0,1,1,1,0,1],[1,0,1,1,1,0,1],
+      [1,0,1,1,1,0,1],[1,0,0,0,0,0,1],[1,1,1,1,1,1,1],
+    ];
+    const finder = (ox: number, oy: number): boolean => {
+      for (let y = 0; y < 7; y += 1) {
+        for (let x = 0; x < 7; x += 1) {
+          if (qr.modules[oy + y]![ox + x] !== (want[y]![x] === 1)) return false;
+        }
+      }
+      return true;
+    };
+    const n = qr.size;
+    check('three finder patterns, exactly as drawn',
+      finder(0, 0) && finder(n - 7, 0) && finder(0, n - 7));
+
+    let timing = true;
+    for (let i = 8; i < n - 8; i += 1) {
+      if (qr.modules[6]![i] !== (i % 2 === 0)) timing = false;
+      if (qr.modules[i]![6] !== (i % 2 === 0)) timing = false;
+    }
+    check('both timing lines alternate from the finders', timing);
+
+    // THE LONE DARK MODULE, which was being cleared by the format strip
+    // reservation beside it. A code with that module light is a code no
+    // scanner reads, and nothing else in this file would have noticed.
+    check('the dark module below the format strip is dark', qr.modules[n - 8]![8] === true);
+
+    // Near half dark, which is what the mask is chosen for. Badly off would
+    // mean the mask penalty is not being applied.
+    let dark = 0;
+    for (const row of qr.modules) for (const m of row) if (m) dark += 1;
+    const percent = (dark / (n * n)) * 100;
+    check('and the code is near half dark', percent > 42 && percent < 58, percent.toFixed(1));
+  }
+
+  /* --- the SVG, which is the thing that actually gets printed --------- */
+
+  {
+    const qr = encodeQr('https://bora-basket-agent.onrender.com/r/TOG');
+    const svg = qrSvg(qr, { moduleSize: 8, label: 'A Taste of Guyana' });
+
+    check('it is an svg with its size on it', /^<svg [^>]*width="\d+" height="\d+"/.test(svg));
+    check('the label a person reads is on it', svg.includes('A Taste of Guyana'));
+    check('and the whole thing is painted white first',
+      /<rect width="\d+" height="\d+" fill="#fff"\/>/.test(svg));
+
+    // THE QUIET ZONE. Four light modules on every side, which a scanner uses
+    // to find the code's edge - a code trimmed flush to its dark modules does
+    // not read against a dark counter. Checked by arithmetic rather than by
+    // eye: the drawing is 33 modules across and the picture is 41.
+    const width = Number(/width="(\d+)"/.exec(svg)![1]);
+    check('with four modules of quiet zone on each side',
+      width === (qr.size + 8) * 8, `${width} for a ${qr.size}-module code at 8px`);
+
+    // AND THE RECTANGLES REBUILD THE CODE. The renderer coalesces each run of
+    // dark modules into one rectangle, which is a second place for an
+    // off-by-one to live. So the SVG is parsed back into a matrix and
+    // compared with the one it was drawn from.
+    const rebuilt: boolean[][] = Array.from({ length: qr.size }, () =>
+      new Array<boolean>(qr.size).fill(false));
+    for (const m of svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"\/>/g)) {
+      const x = Number(m[1]) / 8 - 4;
+      const y = Number(m[2]) / 8 - 4;
+      const w = Number(m[3]) / 8;
+      for (let i = 0; i < w; i += 1) rebuilt[y]![x + i] = true;
+    }
+    let same = true;
+    for (let y = 0; y < qr.size; y += 1) {
+      for (let x = 0; x < qr.size; x += 1) {
+        if (rebuilt[y]![x] !== qr.modules[y]![x]) same = false;
+      }
+    }
+    check('and the rectangles drawn rebuild the code exactly', same);
+  }
+
+  /* --- the words a scan sends, and reading them back ----------------- */
+
+  {
+    // THE SAMPLE OUTLETS, not whatever is on the machine this runs on. The
+    // suite has its own scratch database and imports `sample-outlets.csv`
+    // into it; reading the dev box's outlets here made the section pass or
+    // fail on data nobody committed.
+    const tog = repo.getOutlet('KFH');
+    check('the suite has a restaurant to print a code for', tog !== null,
+      String(repo.listOutlets().map((o) => o.code).join(',')));
+    if (tog) {
+      const message = qrMessageFor(tog);
+      check('the prefilled message names the restaurant', message.includes(tog.name), message);
+      // 140 is the cap Meta's own generated QR codes put on a prefilled
+      // message. These are printed rather than generated through that API,
+      // and the wording should not have to change if they ever move.
+      check('and fits the 140 characters Meta allows', message.length <= 140,
+        String(message.length));
+
+      const link = qrLinkFor(tog, 'https://example.com');
+      check('the code holds the shop\'s own short address',
+        link === `https://example.com${QR_PATH}/KFH`, link);
+      check('a trailing slash on the base does not double up',
+        qrLinkFor(tog, 'https://example.com/') === `https://example.com${QR_PATH}/KFH`);
+      check('and with no address there is nothing to print, loudly',
+        (() => { try { qrLinkFor(tog, ''); return false; } catch { return true; } })());
+
+      check('the redirect goes to WhatsApp with the message already typed',
+        waLinkFor(tog, '5926001234') ===
+          `https://wa.me/5926001234?text=${encodeURIComponent(message)}`,
+        String(waLinkFor(tog, '5926001234')));
+      check('a number with spaces and a plus still makes one link',
+        waLinkFor(tog, '+592 600 1234') === waLinkFor(tog, '5926001234'));
+      check('and no number means no link rather than a broken one',
+        waLinkFor(tog, null) === null && waLinkFor(tog, '') === null);
+    }
+  }
+
+  /* --- which messages name an outlet, and which do not --------------- */
+
+  // MEASURED BEFORE THIS WAS BUILT, on the live outlets: a whole sentence
+  // asking for the menu reached the right menu by the model's judgment, with
+  // nothing written down - and the restaurant's BARE NAME got the grocery
+  // aisles. A printed sticker is the worst place for an answer that depends
+  // on judgment, because it is the same words every time.
+  {
+    const tog = repo.getOutlet('KFH');
+    const takes: [string, string | null][] = [
+      ['Menu for Kingston Fried Hut, please.', 'KFH'],
+      ['Kingston Fried Hut', 'KFH'],
+      ['kingston fried hut', 'KFH'],
+      // A letter wrong, typed from memory. The place book has forgiven this
+      // for villages since the beginning.
+      ['Kingston Fried Hutt', 'KFH'],
+      ['KFH', 'KFH'],
+      ['kfh', 'KFH'],
+      ['menu for kingston fried hut', 'KFH'],
+      ['i want to order from Kingston Fried Hut', 'KFH'],
+      ['Sheriff Street Chinese', 'SSC'],
+      // AND THE REFUSALS, which are the better evidence.
+      ['menu', null],
+      ['hi', null],
+      ['2', null],
+      // It CONTAINS the name and is a question about a jar on a shelf.
+      ['do you have kingston fried hut sauce', null],
+      ['how much is a kingston fried hut burger', null],
+      ['is kingston fried hut open', null],
+      // A restaurant is also somewhere to be driven to.
+      ['take me to kingston fried hut', null],
+      // Half a name is not a name.
+      ['Kingston Fried', null],
+    ];
+    if (tog) {
+      for (const [said, want] of takes) {
+        const got = outletFromWords(said);
+        check(`${JSON.stringify(said).slice(0, 40)} -> ${want ?? 'nothing'}`,
+          (got?.code ?? null) === want, String(got?.code ?? null));
+      }
+    }
+
+    // AND NOTHING THE SHOP SELLS READS AS A SHOP. The rule has to live
+    // alongside a catalogue of food, and a product name swallowed as an
+    // outlet would send somebody to a menu instead of to the thing they
+    // asked for.
+    const everything = repo.searchProducts('', undefined, 500) as { name: string }[];
+    const swallowed = everything.filter((p) => outletFromWords(p.name) !== null);
+    check('no product name reads as an outlet',
+      swallowed.length === 0,
+      `${swallowed.length} of ${everything.length}: ${swallowed.slice(0, 3).map((p) => p.name).join(', ')}`);
+  }
+
+  /* --- and what the shop does about it -------------------------------- */
+
+  {
+    const scans = '5920009901';
+    repo.chooseLanguage(scans, 'en');
+    repo.resetConversation(scans);
+    repo.setService(scans, null);
+    repo.setBrowsingOutlet(scans, null);
+    const tog = repo.getOutlet('KFH');
+    const note = openOutletFromWords(scans, 'Menu for Kingston Fried Hut, please.');
+    check('a scan is written down, not left to the model',
+      repo.getService(scans) === 'restaurant' &&
+        repo.getBrowsingOutlet(scans)?.code === 'KFH',
+      `${repo.getService(scans)} / ${repo.getBrowsingOutlet(scans)?.code}`);
+    check('and the model is told what happened and what not to ask',
+      note !== null && /Kingston Fried Hut/.test(note) && /Do NOT ask which restaurant/.test(note),
+      (note ?? '').slice(0, 90));
+    check('the note says the menu is the model\'s to word',
+      note !== null && /show the menu/i.test(note), (note ?? '').slice(0, 60));
+
+    // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST. `open_outlet`
+    // refuses the same swap for the same reason: switching shops silently
+    // throws away a part-built order.
+    if (tog) {
+      const held = '5920009902';
+      repo.chooseLanguage(held, 'en');
+      repo.setService(held, 'grocery');
+      const grocery = repo.defaultGrocery();
+      const item = (repo.searchProducts('', undefined, 1, grocery?.id) as { id: number }[])[0];
+      if (grocery && item) {
+        repo.setBrowsingOutlet(held, grocery.id);
+        repo.setCartQty(held, item.id, 1);
+        const asked = openOutletFromWords(held, 'Kingston Fried Hut');
+        check('a part-built order is asked about rather than thrown away',
+          asked !== null && /cart still holds/.test(asked), (asked ?? '').slice(0, 80));
+        check('and the shop was not switched behind their back',
+          repo.getBrowsingOutlet(held)?.id === grocery.id,
+          String(repo.getBrowsingOutlet(held)?.code));
+        repo.clearCart(held);
+      }
+    }
+  }
+
+  /* --- the route, and the number it needs ----------------------------- */
+
+  {
+    const server = fs.readFileSync('./src/server.ts', 'utf8');
+    check('the redirect route is mounted on the path the codes hold',
+      /app\.get\(`\$\{QR_PATH\}\/:code`/.test(server));
+    // A SCAN NEVER MEETS A 404. A printed code is out of the shop's hands, so
+    // an unknown one still goes to WhatsApp, where a person can be answered.
+    check('an unknown code still sends them to the shop',
+      /no outlet has the code/.test(server) && /res\.redirect\(302, `https:\/\/wa\.me\/\$\{number\}`\)/.test(server));
+    check('and 302 rather than 301, because the whole point is to be able to change it',
+      !/res\.redirect\(301/.test(server));
+
+    // THE NUMBER IS LEARNED, NOT CONFIGURED. It was in every inbound webhook
+    // all along, in `value.metadata.display_phone_number`, and nothing read
+    // it - so the one form a wa.me link needs had nowhere to come from.
+    const hook = fs.readFileSync('./src/channels/whatsapp.ts', 'utf8');
+    check('the webhook reads the shop\'s own number off every message',
+      /display_phone_number/.test(hook) && /noteWhatsappNumber/.test(hook));
+
+    const had = repo.readMeta('whatsapp_display_number');
+    repo.noteWhatsappNumber('+592 600 9999');
+    check('which is stored as digits, however it arrives',
+      repo.whatsappNumber() === '5926009999', String(repo.whatsappNumber()));
+    repo.noteWhatsappNumber('5926009999');
+    check('and writing the same number again changes nothing',
+      repo.whatsappNumber() === '5926009999');
+    if (had) repo.rememberMeta('whatsapp_display_number', had);
+  }
+}
+
 db.close();
 // The whole folder, since everything scratch is inside it — and only when the
 // suite named it. A folder somebody asked for with SMOKE_DIR is theirs to
