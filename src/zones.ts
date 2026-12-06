@@ -161,6 +161,7 @@ export function stretchOfBand(band: string): string {
 export function loadZones(text: string): number {
   tried = true;
   TARIFF = parseZones(text);
+  WHERE_WORDS = null;
   return TARIFF.length;
 }
 
@@ -662,6 +663,66 @@ const expandAliases = (said: string): string =>
  * BV. See asTariffPlace, which is where that matters.
  */
 export function findZone(text: string): ZoneLookup {
+  return atMostFour(lookedUp(text));
+}
+
+/**
+ * The tariff's answer for a place a BAG is going to, which is not the
+ * question a car asks.
+ *
+ * A name a car has to ask about is often perfectly settled for a delivery.
+ * "Queenstown" is two places — Queenstown Georgetown at $500 and Queenstown
+ * Corentyne, a taxi fare of $17,400 — so a car is owed the question and a
+ * bag is not: only one of the two can take a delivery. Of the 37 names this
+ * tariff calls ambiguous, 21 have exactly one meaning a delivery could use.
+ *
+ * HERE RATHER THAN IN THE CALLER, and that is the whole reason this function
+ * exists. `findZone` cuts its candidates to four, because four is what fits
+ * on a screen as buttons — so a caller that narrowed the four itself would
+ * be deciding MONEY from a list that had already been cut for a screen, and
+ * would answer confidently with the one deliverable place it could still
+ * see. Narrowing belongs where the whole list is.
+ */
+export function findZoneForDelivery(text: string): ZoneLookup {
+  const found = lookedUp(text);
+  if (found.kind !== 'ambiguous') return atMostFour(found);
+
+  const canCarry = found.candidates.filter((c) => !c.taxiOnly);
+  // EXACTLY ONE, never the cheapest of several: the name goes on the card
+  // and an associate drives to it, so two places a bag could reach is still
+  // a question even when the two cost the same.
+  //
+  // AND ONLY WHEN THE ONE LEFT IS REALLY WHAT THEY SAID. Dropping the taxi
+  // fares out of a question answers it, and some of those questions were
+  // worth asking: a bare "Adventure" is Bachelor's Adventure and Adventure
+  // Corentyne, and taking the Corentyne away left the base saying Bachelor's
+  // Adventure on its own authority. Bachelor's Adventure is not Adventure.
+  // So the survivor has to be the words with nothing on it but where it is.
+  const said = plain(expandAliases(plain(text)));
+  const only =
+    canCarry.length === 1 && onlyQualifiedByWhere(said, canCarry[0]!.place) ? canCarry[0] : null;
+  if (only) return { kind: 'found', match: { ...only, exact: false, distance: 0 } };
+  if (canCarry.length === 0) return { kind: 'unknown' };
+  return atMostFour({ kind: 'ambiguous', candidates: canCarry });
+}
+
+/**
+ * Four, because four buttons fit on a telephone.
+ *
+ * The matcher used to cut the list at each of the places it builds one,
+ * which put a screen's limit inside the tariff — and then `priceDelivery`
+ * came to ask which of the places a bag could reach, and got an answer off
+ * a list that had been shortened before it arrived. The cut is one thing
+ * and belongs in one place: here, on the way out, after everything that
+ * decides anything has seen the whole list.
+ */
+function atMostFour(found: ZoneLookup): ZoneLookup {
+  return found.kind === 'ambiguous'
+    ? { kind: 'ambiguous', candidates: found.candidates.slice(0, 4) }
+    : found;
+}
+
+function lookedUp(text: string): ZoneLookup {
   const said = plain(text);
 
   // The short form ON ITS OWN is the place, and is not what the place is
@@ -753,7 +814,7 @@ function asOneWord(said: string): ZoneLookup {
   if (hits.length > 1 && new Set(hits.map((z) => z.fee)).size > 1) {
     return {
       kind: 'ambiguous',
-      candidates: hits.slice(0, 4).map((z) => ({ ...z, exact: false, distance: 0 })),
+      candidates: hits.map((z) => ({ ...z, exact: false, distance: 0 })),
     };
   }
   return { kind: 'found', match: { ...hits[0]!, exact: false, distance: 0 } };
@@ -863,7 +924,7 @@ function lookupZone(raw: string): ZoneLookup {
     }
     return {
       kind: 'ambiguous',
-      candidates: wider.slice(0, 4).map((z) => ({ ...z, exact: false, distance: 0 })),
+      candidates: wider.map((z) => ({ ...z, exact: false, distance: 0 })),
     };
   }
 
@@ -992,7 +1053,10 @@ function lookupZone(raw: string): ZoneLookup {
   }
 
   const all = [...found.values()];
-  if (all.length === 0) return asOneWord(said);
+  if (all.length === 0) {
+    const squeezed = asOneWord(said);
+    return squeezed.kind === 'unknown' ? namedInside(said) : squeezed;
+  }
 
   // The most specific name wins before the closest spelling does. A name that
   // accounts for more of what the customer wrote beats one that accounts for
@@ -1011,9 +1075,161 @@ function lookupZone(raw: string): ZoneLookup {
     (c) => c.words === top.words && c.distance === top.distance && c.exact === top.exact,
   );
   if (tied.length > 1 && new Set(tied.map((t) => t.fee)).size > 1) {
-    return { kind: 'ambiguous', candidates: tied.slice(0, 4) };
+    return { kind: 'ambiguous', candidates: tied };
   }
   return { kind: 'found', match: top };
+}
+
+/**
+ * The words the tariff uses to say WHERE a village is, read off the tariff.
+ *
+ * Every word of every band and every corridor. `Queenstown Georgetown` is a
+ * village plus the band it is in; `Canal Number One` is a village whose name
+ * happens to be three words long. Nothing but the tariff itself can tell
+ * those apart, and this is the tariff telling.
+ */
+let WHERE_WORDS: Set<string> | null = null;
+
+function whereWords(): Set<string> {
+  if (WHERE_WORDS) return WHERE_WORDS;
+  const set = new Set<string>(['east', 'west', 'north', 'south']);
+  for (const z of zones()) {
+    for (const w of plain(z.zone).split(' ')) if (w) set.add(w);
+    for (const w of plain(z.corridor).split(' ')) if (w) set.add(w);
+  }
+  WHERE_WORDS = set;
+  return set;
+}
+
+/**
+ * Is this tariff name the words somebody wrote with nothing on it but the
+ * tariff's own way of saying WHERE?
+ *
+ * The question the whole of the rest of this reads, and it took three
+ * measurements to get right.
+ *
+ * `Queenstown Georgetown` is a village the tariff qualified by the band it
+ * stands in, and nobody writes the band. `Canal Number One` is a village
+ * whose name is three words. `Two Friends` and `Bachelor's Adventure` are
+ * villages that merely END with a word somebody wrote. Reading only that
+ * the words appear SOMEWHERE in the tariff name answered "Canal 2" with
+ * Canal Number One; reading only that the leftover words say where
+ * answered "Friends" with Two Friends and "Hope" with New Hope.
+ *
+ * A PREFIX, then, and the rest geography — because the tariff appends where
+ * a place is and never prefixes it. Everything it appends is read off the
+ * tariff's own band and corridor columns, so a tariff that is repriced
+ * repriced this with it.
+ */
+function onlyQualifiedByWhere(said: string, place: string): boolean {
+  const own = plain(place).split(' ');
+  const where = whereWords();
+  for (let span = own.length; span >= 1; span -= 1) {
+    if (!own.slice(span).every((w) => where.has(w))) continue;
+    if (holds(said, own.slice(0, span).join(' '))) return true;
+  }
+  return false;
+}
+
+/**
+ * A tariff name that is only PART of what the tariff calls the place, named
+ * INSIDE a longer address.
+ *
+ * `lookupZone` already knows a name can be the short form of a longer one -
+ * "Golden Grove" against "Golden Grove East Bank" - but it only reads that
+ * when the short form is the WHOLE of what was said. Nobody writes the whole
+ * of it. A kitchen writes `12 Lamaha Street, Queenstown`, and the tariff's
+ * name for that is Queenstown Georgetown; every pass above wants the
+ * tariff's full name somewhere in the address, so the address reached
+ * NOTHING and `findZone` answered `unknown`.
+ *
+ * Unknown is the one answer that loses the fare. A bare "Queenstown" was
+ * never unknown - it is a question, because Queenstown Corentyne is a
+ * $17,400 taxi fare 58 km the other way - and the street number in front of
+ * it was LOSING that question. So the base told the kitchen to put the area
+ * on the end, where the area already was, and it went round again forever
+ * with the food in the window.
+ *
+ * REACHED ONLY where the answer would otherwise be unknown, after the
+ * squeezed-together pass has also given up. It can turn nothing into an
+ * answer or into a question; it can never change an answer that existed.
+ *
+ * THE WINDOW HAS TO BE THE VILLAGE, and that is the whole difficulty.
+ *
+ * The first version asked only that the span be part of a tariff name, and
+ * the suite caught it inside a minute: "Canal 2" was answered *Canal Number
+ * One* and "Belle West" was answered *Belle Vue*. Both are the confident
+ * wrong answer this file exists to refuse - `canal` and `belle` are not
+ * villages, they are the first words of compound ones, and a different
+ * canal is a different place.
+ *
+ * What separates them from Queenstown is not length and not spelling: it is
+ * WHAT THE TARIFF ADDED. Queenstown Georgetown is a village the tariff
+ * qualified by the band it stands in, and a kitchen does not write the band.
+ * Canal Number One is a village whose name is three words. So a candidate is
+ * only kept when every word it adds beyond the span says WHERE - a band, a
+ * corridor or a direction, all of it read off the tariff's own columns.
+ *
+ * And the main loop's guard is kept too: what is LEFT OVER of the address
+ * must not itself name somewhere, or "Canvas City" finds `city` inside
+ * Rainbow City and books the wrong town.
+ */
+function namedInside(said: string): ZoneLookup {
+  const words = said.split(' ').filter(Boolean);
+  const table = zones();
+
+  // The whole string was already asked, twice, above. Longest span first: a
+  // span that accounts for more of the address names the place better than
+  // one that accounts for less.
+  for (let span = words.length - 1; span >= 1; span -= 1) {
+    for (let i = 0; i + span <= words.length; i += 1) {
+      const window = words.slice(i, i + span);
+      if (!window.some(namesSomething)) continue;
+
+      const rest = [...words.slice(0, i), ...words.slice(i + span)];
+      if (rest.some(namesSomething)) continue;
+
+      const want = window.join(' ');
+
+      // Everything that answers to the span, before any of it is judged. A
+      // KIND of thing left over refuses a name that does not own that word:
+      // "Republic Bank" finds `republic` inside Republic Park, and `bank` is
+      // filler, so the leftover rule alone lets it through.
+      const sayable = table.filter(
+        (z) =>
+          holds(plain(z.place), want) &&
+          !rest.some((w) => KIND_WORD.has(w) && !plain(z.place).split(' ').includes(w)),
+      );
+      // And of those, the ones the tariff merely qualified by WHERE.
+      const kept = sayable.filter((z) => onlyQualifiedByWhere(want, z.place));
+      if (kept.length === 0) continue;
+
+      // A NAMESAKE THE TARIFF DID NOT MERELY QUALIFY makes the span a
+      // question rather than an answer, and it goes into the question.
+      //
+      // `Hope` is Hope East Coast — the tariff's Hope, qualified by its band
+      // — and it is also Hope Lowlands, Better Hope and Good Hope, which are
+      // their own names and not Hope at all. Answering Hope East Coast on
+      // the strength of being the only qualified one would send a car to one
+      // village out of four with nothing on the screen to say so. A bare
+      // "Hope" has always asked; an address with Hope in it now asks the
+      // same question rather than a different one.
+      const answer = kept.length === sayable.length ? kept : sayable;
+
+      const fees = new Set(answer.map((c) => c.fee));
+      if (answer.length === 1 || fees.size === 1) {
+        // The shortest, being the nearest to what they actually said.
+        const nearest = [...answer].sort((a, b) => a.place.length - b.place.length)[0]!;
+        return { kind: 'found', match: { ...nearest, exact: true, distance: 0 } };
+      }
+      return {
+        kind: 'ambiguous',
+        candidates: answer.map((z) => ({ ...z, exact: false, distance: 0 })),
+      };
+    }
+  }
+
+  return { kind: 'unknown' };
 }
 
 /** The fee for an address, or null when the tariff cannot answer. */

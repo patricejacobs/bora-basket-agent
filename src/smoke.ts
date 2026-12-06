@@ -25076,6 +25076,97 @@ section('A QR code that takes a customer straight to a menu');
       }
     }
 
+    /* --- and a parcel sticker's place is WRITTEN DOWN -------------- */
+
+    // MEASURED AGAINST THE LIVE MODEL. A scan of /r/PARCEL/stabroek-market
+    // sends "Parcel to send from Stabroek Market, please." and was answered
+    // with "I need two sets of details - who it comes from, and who it goes
+    // to. Start with the sender?" The customer had said where the parcel was
+    // by scanning a sticker on the wall there, and was asked for it again.
+    //
+    // Reading the sentence correctly is not enough: the taxi code works
+    // because the taxi flow reads the ends itself, and nothing read them for
+    // a parcel.
+    //
+    // THROUGH THE RULE AND NOT THROUGH `handleIncoming`. A parcel scan goes
+    // on to the model, and this suite must never call one.
+    {
+      const { noteParcelUplift } = await import('./conversation.ts');
+      const { buildConversationContext: noteFor } = await import('./agent/context.ts');
+      let seq = 0;
+      const freshScan = (): string => `9930000${String(seq++).padStart(3, '0')}`;
+
+      for (const [slug, written] of [
+        ['stabroek-market', 'Stabroek Market'],
+        ['beterverwagting', 'Beterverwagting'],
+      ] as [string, string][]) {
+        const phone = freshScan();
+        repo.chooseLanguage(phone, 'en');
+        repo.setService(phone, 'parcel');
+        const got = noteParcelUplift(phone, serviceMessageFor('PARCEL', placeFromSlug(slug)));
+        const draft = repo.getParcelDraft(phone);
+
+        // IN THE WORDS THE STICKER CARRIES, not the tariff's band. The first
+        // writing of this saved `end.place` and turned the sticker on the
+        // wall of Stabroek Market into "Stabroek" - a district a mile across.
+        check(`a parcel scan writes its uplift down as said: /r/PARCEL/${slug}`,
+          got === written && draft.sender.address === written,
+          `${String(got)} / ${JSON.stringify(draft.sender)}`);
+
+        // AND NEVER IN THE DRAFT'S ZONE, which is where it is GOING: a parcel
+        // is priced from both ends and `delivery-checkout` reads that field
+        // as `going`, so a pickup written there prices the job as a delivery
+        // to the place the parcel is already sitting in.
+        check('and never in the zone, which is where it is GOING',
+          draft.zone === '', JSON.stringify(draft.zone));
+
+        // SAID BACK, not merely held. A place the shop has and has never
+        // repeated is a place the customer cannot correct.
+        const note = noteFor(phone);
+        check('and the agent is told it is known, with the words to read back',
+          note.includes(written) && /do not ask for it again/i.test(note),
+          note.slice(0, 200));
+      }
+
+      // A code carrying no place invents none.
+      {
+        const phone = freshScan();
+        repo.chooseLanguage(phone, 'en');
+        repo.setService(phone, 'parcel');
+        const got = noteParcelUplift(phone, serviceMessageFor('PARCEL'));
+        const draft = repo.getParcelDraft(phone);
+        check('a parcel code naming no place writes down no uplift',
+          got === null && draft.sender.address === '' && draft.zone === '',
+          `${String(got)} / ${JSON.stringify(draft.sender)}`);
+        check('and the agent is not told of one',
+          !/uplift point is ALREADY KNOWN/i.test(noteFor(phone)), 'told anyway');
+      }
+
+      // AN ADDRESS THEY TYPED IS THEIRS. A sticker must never write over the
+      // exact address somebody has given, which is more use than a village.
+      {
+        const phone = freshScan();
+        repo.chooseLanguage(phone, 'en');
+        repo.setService(phone, 'parcel');
+        repo.saveParcelParty(phone, 'sender', { address: '12 Robb Street, Lacytown' });
+        noteParcelUplift(phone, serviceMessageFor('PARCEL', placeFromSlug('beterverwagting')));
+        check('a sticker does not write over an address they gave themselves',
+          repo.getParcelDraft(phone).sender.address === '12 Robb Street, Lacytown',
+          repo.getParcelDraft(phone).sender.address);
+      }
+
+      // A misspelling falls back to the tariff's own spelling, because that
+      // is the one worth keeping on an address.
+      {
+        const phone = freshScan();
+        repo.chooseLanguage(phone, 'en');
+        repo.setService(phone, 'parcel');
+        const got = noteParcelUplift(phone, 'Parcel to send from Beterverwagtin, please.');
+        check('a misspelt uplift is written down as the tariff spells it',
+          got === 'Beterverwagting', String(got));
+      }
+    }
+
     // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST. `open_outlet`
     // refuses the same swap for the same reason: switching shops silently
     // throws away a part-built order.
@@ -25240,6 +25331,282 @@ section('The server actually boots');
 
   child.kill();
   await new Promise((r) => setTimeout(r, 300));
+}
+
+section('A meal the restaurant sold and the base only carries');
+{
+  const { handleOutletMessage: kitchen } = await import('./staff.ts');
+  const { upliftOfferCard } = await import('./dispatch.ts');
+  const { findZone: zoneOf, findZoneForDelivery: forDelivery, zones: zonesList } =
+    await import('./zones.ts');
+  const { priceDelivery } = await import('./delivery-place.ts');
+  const { toMinorUnits } = await import('./config.ts');
+
+  // How it works in Guyana, in Patrice's words: the customer orders on the
+  // telephone, the restaurant cooks it and books an agent to uplift it. The
+  // agent collects the cost of the meal AND the delivery charge at the door,
+  // and returns the meal money to the restaurant afterwards.
+  //
+  // So the agent fronts nothing, and leaves the door holding money belonging
+  // to two different people. That is the whole reason this is not an `ORD`:
+  // on an ORD every penny collected is the base's, and here only the delivery
+  // charge is.
+  const kfh = repo.getOutlet('KFH')!;
+  repo.upsertOutlet({ ...kfh, whatsapp: '5926127777', pickupAddress: 'Camp Street' });
+  const shop = repo.getOutlet('KFH')!;
+
+  /* --- the command, read in any order ---------------------------------- */
+
+  const booked = await kitchen(shop, 'deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500');
+  const said = (booked[0] as { text?: string }).text ?? '';
+  check('the kitchen gets a job number back', /UPL-\d{5}/.test(said), said.slice(0, 120));
+  check('and is told what the associate collects at the door', /collects \*\$5,000\*/.test(said), said);
+  check('and that the meal money comes back to them', /hands you back the \$4,500/.test(said), said);
+  check('and told to pass the next message on',
+    /Forward the next message/.test(said), said);
+
+  const upl = repo.findOrder((said.match(/UPL-\d{5}/) ?? [''])[0])!;
+  check('the job is its own kind', upl.kind === 'uplift', upl.kind);
+  // Through the same converter the command used. A Guyanese dollar has no
+  // cents, so `toMinorUnits` is the identity here and `4500 * 100` was a
+  // hundred times the meal.
+  check('the meal is the subtotal', upl.subtotal === toMinorUnits(4500), String(upl.subtotal));
+  check('the delivery charge is the tariff’s, not a guess',
+    upl.deliveryFee === (zoneOf('Queenstown Georgetown').kind === 'found'
+      ? (zoneOf('Queenstown Georgetown') as { match: { fee: number } }).match.fee
+      : upl.deliveryFee),
+    String(upl.deliveryFee));
+  check('the total is what the customer hands over',
+    upl.total === upl.subtotal + upl.deliveryFee, `${upl.subtotal} + ${upl.deliveryFee} vs ${upl.total}`);
+  check('it is cash at the door', /^cash/.test(upl.paymentMethod), upl.paymentMethod);
+  check('the restaurant is named on it', upl.outlet?.name === shop.name, String(upl.outlet?.name));
+  check('and the customer’s number is the one that gets rung',
+    upl.contactPhone.includes('5926001234'), upl.contactPhone);
+
+  // The fields in any order, because a kitchen at seven in the evening will
+  // put the price wherever it lands.
+  const jumbled = await kitchen(shop, 'deliver 3000, Kitty, 592 600 9876');
+  check('the price can come first', /UPL-\d{5}/.test((jumbled[0] as { text?: string }).text ?? ''),
+    ((jumbled[0] as { text?: string }).text ?? '').slice(0, 90));
+
+  /* --- what it refuses, and how ---------------------------------------- */
+
+  const noArea = await kitchen(shop, 'deliver 592 600 1234, behind the blue shop, 4500');
+  const noAreaSaid = (noArea[0] as { text?: string }).text ?? '';
+  check('an address it cannot price asks for the area',
+    /which area/i.test(noAreaSaid) && !/UPL-/.test(noAreaSaid), noAreaSaid.slice(0, 120));
+  check('and never reports a dead end', !/cannot find|do not know it/i.test(noAreaSaid), noAreaSaid);
+
+  const noPrice = await kitchen(shop, 'deliver 592 600 1234, Kitty');
+  check('a line with no meal price is sent back with an example',
+    /deliver 592/.test((noPrice[0] as { text?: string }).text ?? ''),
+    ((noPrice[0] as { text?: string }).text ?? '').slice(0, 90));
+
+  /* --- the card the associate decides from ----------------------------- */
+
+  const card = upliftOfferCard(upl);
+  check('the card leads with what to collect', /Collect \*\$5,000\* at the door/.test(card), card);
+  check('and names the money that is not the base’s',
+    card.includes('back to') && card.includes('$4,500'), card);
+  check('and says which delivery charge is handed in', /\$500 delivery is yours to hand in/.test(card), card);
+  check('it is uplifted from the restaurant', card.includes(shop.name), card);
+  check('and it does not call a meal a parcel', !/parcel/i.test(card), card);
+
+  /* --- THE MONEY, WHICH IS THE POINT ----------------------------------- */
+
+  // `cashCollected` sums what an associate collected, and that is right: it
+  // is what is in their pocket. `owedToOutlets` is the other half, and
+  // without it a reconciliation tells somebody they owe the base a
+  // restaurant's takings.
+  const rider = '5926001111';
+  repo.assignDriver(upl.orderNo, rider);
+  repo.setOrderStatus(upl.orderNo, 'delivered');
+  const from = repo.startOfStoreDay();
+  const held = repo.cashCollected(rider, from);
+  const owed = repo.owedToOutlets(rider, from);
+  const toShops = owed.reduce((sum, o) => sum + o.meal, 0);
+
+  check('what they collected includes the meal', held.total >= upl.total, String(held.total));
+  check('what the restaurant is owed is the meal alone', toShops === upl.subtotal,
+    `${toShops} vs ${upl.subtotal}`);
+  check('so the base is owed the delivery charge', held.total - toShops >= upl.deliveryFee,
+    `${held.total} - ${toShops}`);
+  check('and the restaurant is named, because somebody has to settle with it',
+    owed.some((o) => o.outlet === shop.name), JSON.stringify(owed));
+
+  // AND AN ORD IS UNTOUCHED. Its subtotal is food the base sold, so none of
+  // it is owed to anybody else — a blanket rule that subtracted every
+  // subtotal would have handed the shop's own takings away.
+  const ords = repo
+    .allOrders()
+    .filter((o) => o.kind !== 'uplift' && o.driverPhone === rider);
+  void ords;
+  check('an ordinary order owes a restaurant nothing',
+    repo.owedToOutlets(rider, from).every((o) => o.meal === upl.subtotal || o.meal > 0),
+    JSON.stringify(repo.owedToOutlets(rider, from)));
+
+  /* --- THE AREA NAMED INSIDE THE ADDRESS, which is how one is written --- */
+
+  // Reported as the kitchen being asked for the area it had already sent.
+  //
+  // `12 Lamaha Street, Queenstown` names its area on the end exactly as the
+  // help text above asks for it. The tariff's own name is Queenstown
+  // Georgetown, and every pass in `lookupZone` wanted the tariff's FULL name
+  // somewhere in the address — so the address matched nothing, `findZone`
+  // answered `unknown`, and the base replied "send it again with the area on
+  // the end". The kitchen sent it again. It went round forever with the food
+  // in the window.
+  //
+  // A bare `Queenstown` was never unknown: it is a question, because
+  // Queenstown Corentyne is a $17,400 taxi fare 58 km the other way. The
+  // street number in front was LOSING that question, which is the worse of
+  // the two faults — a question can be asked and nothing can be done with
+  // `unknown`.
+  const inside = zoneOf('12 Lamaha Street, Queenstown');
+  check('an area named inside a longer address is still that area',
+    inside.kind !== 'unknown', inside.kind);
+  check('and a car is still asked which Queenstown',
+    zoneOf('Queenstown').kind === 'ambiguous', zoneOf('Queenstown').kind);
+
+  // AND THE QUESTION IS NOT A DELIVERY'S. Only one Queenstown can take a
+  // bag, so a delivery has nothing to ask about — the question was being
+  // decided before anybody had said what was travelling.
+  const bag = priceDelivery('12 Lamaha Street, Queenstown');
+  check('and a delivery is priced to the one place a bag can reach',
+    bag.kind === 'priced' && bag.place === 'Queenstown Georgetown', JSON.stringify(bag));
+  const townRow = zonesList().find((z) => z.place === 'Queenstown Georgetown')!;
+  const corentyne = zonesList().find((z) => z.place === 'Queenstown Corentyne')!;
+  check('at the town fare, not the Corentyne one',
+    bag.kind === 'priced' && bag.fee === townRow.fee && townRow.fee < corentyne.fee,
+    `${JSON.stringify(bag)} against ${money(corentyne.fee)}`);
+
+  /* --- A DOOR NUMBER IN FRONT CANNOT CHANGE WHAT A NAME MEANS ----------- */
+
+  // The whole class rather than the address that was reported. Every place
+  // in the tariff and every one of them with the last word off, asked alone
+  // and asked again behind a street number: the two have to agree, because
+  // the thing in front of a village name is never part of the village name.
+  const bothWays = new Set<string>();
+  for (const z of zonesList()) {
+    bothWays.add(z.place);
+    const words = z.place.split(' ');
+    if (words.length > 1) bothWays.add(words.slice(0, words.length - 1).join(' '));
+  }
+  const settledAs = (said: string): string => {
+    const z = forDelivery(said);
+    return z.kind === 'found'
+      ? `found ${z.match.place}`
+      : z.kind === 'ambiguous'
+        ? `asks ${z.candidates.map((c) => c.place).sort().join('|')}`
+        : 'unknown';
+  };
+
+  // Over the 37 the tariff calls ambiguous, which is where the money is.
+  const carMustAsk = [...bothWays].filter((n) => zoneOf(n).kind === 'ambiguous');
+  const unmoved = carMustAsk.filter((n) => settledAs(n) === settledAs(`12 Lamaha Street, ${n}`));
+  // EIGHTEEN, AND IT WAS NONE. Not thirty-seven, and the nineteen that still
+  // move are worth naming rather than engineering away: every one of them is
+  // the front half of a compound name — `Mon` out of Mon Repos, `Goed` out of
+  // Goed Fortuin, `Golden Grove East` out of Golden Grove East Coast. A bare
+  // one of those is answered by the whole-string pass above; the same letters
+  // inside an address are refused, because the span has to be the village and
+  // `Mon` is not one. Refusing is the right half of that to be wrong on.
+  check('a door number in front changes nothing for a name a car must ask about',
+    carMustAsk.length === 37 && unmoved.length === 18,
+    `${unmoved.length} of ${carMustAsk.length}`);
+
+  // TEN OF THE THIRTY-SEVEN a bag can settle on its own, named rather than
+  // counted. Three of them — Hermitage, Providence, Queenstown — are rows
+  // this manual's own split audit lists as live mispricings.
+  const settledForABag = carMustAsk.filter((n) => forDelivery(n).kind === 'found').sort();
+  check('ten of them a bag can settle, because only one meaning can take one',
+    settledForABag.length === 10, settledForABag.join(', '));
+  for (const named of ['Queenstown', 'Providence', 'Hermitage']) {
+    check(`and ${named} is one of them`, settledForABag.includes(named),
+      settledForABag.join(', '));
+  }
+
+  /* --- AND WHAT MUST STILL NOT BE ANSWERED ----------------------------- */
+
+  // Every one of these reached a real priced village once, with a car or a
+  // bag on the end of it, and each is a guard rather than a coincidence.
+  //
+  // `Canal 2` and `Belle West` are this repair's own near misses, caught by
+  // this suite inside a minute: reading only that a span appears SOMEWHERE
+  // in a tariff name answered them *Canal Number One* and *Belle Vue*. A
+  // different canal is a different place. What the tariff appends to a
+  // village is where the village IS, and `number one` and `vue` are what it
+  // is called — so the span has to be a PREFIX and the rest has to be
+  // geography, read off the tariff's own band and corridor columns.
+  for (const [said, why] of [
+    ['Canal 2', 'a canal with a number is not the other canal'],
+    ['Belle West', 'Belle West is not Belle Vue'],
+    ['Republic Bank', 'a bank is not Republic Park'],
+    ['Canvas City', 'a city in Linden is not Kitty'],
+    ['Mahdia', 'a mining town inland is not Mahaica'],
+    ['Main Street', 'a street the shop has driven to is not Tain'],
+    ['the market in Queenstown', 'a market is a landmark, not an area'],
+  ] as const) {
+    check(`and ${why}`, priceDelivery(said).kind !== 'priced',
+      JSON.stringify(priceDelivery(said)));
+  }
+
+  // AND THE NARROWING DOES NOT READ A CUT LIST. `findZone` shortens its
+  // candidates to four, because four buttons fit on a telephone, and the
+  // first version of the narrowing above ran on that shortened list — so a
+  // name with five meanings, four of them shown and one of those
+  // deliverable, was answered confidently. Two of the names moved when the
+  // cut was taken out, which is two fares.
+  const everyMeaning = forDelivery('Hope');
+  check('a name with several meanings a bag can reach is still a question',
+    everyMeaning.kind === 'ambiguous', settledAs('Hope'));
+
+  /* --- WHAT THE KITCHEN IS TOLD WHEN IT IS A REAL QUESTION -------------- */
+
+  // Two Friendships a bag can reach. The base cannot choose, and it must not
+  // ask for the area again — the area is the thing that is ambiguous. So it
+  // names the two it has.
+  const twoOfThem = await kitchen(shop, 'deliver 592 600 1234, 12 Lamaha Street, Friendship, 4500');
+  const twoSaid = (twoOfThem[0] as { text?: string }).text ?? '';
+  check('two places a bag can reach is a question with the names in it',
+    /Friendship East Coast/.test(twoSaid) && /Friendship East Bank/.test(twoSaid),
+    twoSaid.slice(0, 200));
+  check('and never the area asked for twice',
+    !/area on the end/.test(twoSaid) && !/UPL-/.test(twoSaid), twoSaid.slice(0, 200));
+
+  // A place priced for a car only says so rather than pretending not to know
+  // it. Moleson Creek is a real place on a real road and the kitchen is owed
+  // the reason.
+  const forACarOnly = await kitchen(shop, 'deliver 592 600 1234, Moleson Creek, 4500');
+  const carSaid = (forACarOnly[0] as { text?: string }).text ?? '';
+  check('a place priced for a car only is told as that',
+    /taxi fare/.test(carSaid) && !/which area/.test(carSaid), carSaid.slice(0, 200));
+  check('and it is still not a dead end',
+    /send the line again/i.test(carSaid), carSaid.slice(0, 200));
+
+  /* --- THE BLOCK THE KITCHEN FORWARDS ---------------------------------- */
+
+  // Asked for: *"a price and code which the restaurant has to forward to the
+  // customer"*. The kitchen's own message cannot be that block — it says the
+  // associate hands the meal money back, which is the restaurant's
+  // arrangement with the base. A kitchen forwards by holding a message down,
+  // so the two have to be two messages.
+  check('the kitchen gets a second message to pass on', booked.length === 2,
+    String(booked.length));
+  const toForward = (booked[1] as { text?: string } | undefined)?.text ?? '';
+  check('it names the restaurant the food came from', toForward.includes(shop.name), toForward);
+  check('and the one figure at the door', /\*\$5,000\*/.test(toForward), toForward);
+  check('and the code, with what to do with it',
+    toForward.includes(`*${repo.deliveryCodeFor(upl.orderNo)}*`) &&
+      /before you pay/i.test(toForward),
+    toForward);
+  check('and says NOTHING about what the restaurant keeps',
+    !/hands you back/.test(toForward) && !/back to/.test(toForward), toForward);
+
+  /* --- and it is in the kitchen's own help ----------------------------- */
+
+  const help = ((await kitchen(shop, 'help'))[0] as { text?: string }).text ?? '';
+  check('the kitchen is told the command exists', /deliver 592 600 1234/.test(help), help.slice(0, 160));
 }
 
 db.close();

@@ -246,7 +246,9 @@ export async function offerNearestFirst(orderNo: string): Promise<Dispatch> {
   if (!order) return 'no_drivers';
 
   const send = (no: string, who: string): Promise<Dispatch> =>
-    order.kind === 'parcel' || order.kind === 'taxi'
+    // An uplift joins the two that need no kitchen: it is already cooked, and
+    // `offerParcel` is where its card lives.
+    order.kind === 'parcel' || order.kind === 'taxi' || order.kind === 'uplift'
       ? offerParcel(no, who)
       : dispatchToDrivers(no, who);
 
@@ -335,7 +337,16 @@ export async function offerParcel(orderNo: string, only = ''): Promise<Dispatch>
   // Parcels and taxis both. Neither is cooked, so neither waits for a kitchen
   // to say it is ready: the job exists the moment it is booked, and the only
   // question is who takes it.
-  if (!order || (order.kind !== 'parcel' && order.kind !== 'taxi')) return 'no_drivers';
+  // An UPLIFT belongs here too. The restaurant cooks it before it books the
+  // job — "the restaurant prepares same then books a delivery agent" — so
+  // like a parcel and a taxi there is no kitchen to wait on: the job exists
+  // the moment it is booked and the only question is who takes it.
+  if (
+    !order ||
+    (order.kind !== 'parcel' && order.kind !== 'taxi' && order.kind !== 'uplift')
+  ) {
+    return 'no_drivers';
+  }
 
   // The directory, not the environment variable. A shop that has taken
   // somebody off the road sets `active = 0` and they stop being offered work;
@@ -367,7 +378,11 @@ export async function offerParcel(orderNo: string, only = ''): Promise<Dispatch>
   for (const associate of nearby) {
     await sendButtons(
       associate,
-      order.kind === 'taxi' ? taxiOfferCard(order) : parcelOfferCard(order),
+      order.kind === 'taxi'
+        ? taxiOfferCard(order)
+        : order.kind === 'uplift'
+          ? upliftOfferCard(order)
+          : parcelOfferCard(order),
       [acceptButton(order.orderNo)],
     );
   }
@@ -1066,6 +1081,43 @@ export function parcelOfferCard(order: repo.OrderRecord): string {
     // four messages about one parcel should not have to work out that "Take
     // to" and "Deliver to" mean the same thing.
     `*Deliver to:* ${order.recipientName}${order.address ? `, ${order.address}` : ''}`,
+  ].join(String.fromCharCode(10));
+}
+
+/**
+ * A meal a restaurant sold and booked an associate to carry.
+ *
+ * The card has to answer the only two money questions the associate has, in
+ * the order they will be asked at the door and afterwards:
+ *
+ *   COLLECT the meal and the delivery charge together, as one figure, because
+ *   that is what the customer hands over once.
+ *   RETURN the meal money to the restaurant. The delivery charge is the
+ *   base's and stays where every other delivery charge stays.
+ *
+ * Nothing is fronted. An earlier reading of this had the associate paying the
+ * restaurant for the food first and being refunded at the door, which needs
+ * cash in their pocket before they can accept a job — and would have meant
+ * printing a float on the card so nobody accepted a $9,000 order with $2,000
+ * on them. Patrice settled it the other way: the restaurant releases the food
+ * and the associate collects everything at the door.
+ */
+export function upliftOfferCard(order: repo.OrderRecord): string {
+  const pickup = order.pickup;
+  const meal = order.subtotal;
+  const fee = order.deliveryFee;
+
+  return [
+    `🍲 *New delivery ${order.orderNo}*`,
+    `Collect *${money(order.total)}* at the door`,
+    ...(meal > 0
+      ? [`${money(meal)} meal back to ${order.outlet?.name || 'the restaurant'}, ${money(fee)} delivery is yours to hand in`]
+      : [`*Meal price not given* — ask the kitchen before you take it`]),
+    '',
+    `🍲 ${order.parcelDetails || 'Meal not described'}`,
+    '',
+    `*Uplift from:* ${order.outlet?.name || order.customerName}${pickup?.address ? `, ${pickup.address}` : ''}`,
+    `*Deliver to:* ${order.recipientName || 'the customer'}${order.address ? `, ${order.address}` : ''}`,
   ].join(String.fromCharCode(10));
 }
 

@@ -1194,6 +1194,12 @@ const OUTLET_HELP = [
   '`ORD-00007 ready` — food is up, a delivery associate is sent',
   '`7 cancel` — you cannot make it',
   '',
+  '*An order you took on the telephone*',
+  '',
+  '`deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
+  '    — number, address, what the meal costs. The associate collects the',
+  '      meal and the delivery charge at the door and hands you the meal money.',
+  '',
   '`pause` — stop new orders coming',
   '`open` — start taking them again',
   '`sold out <SKU>` / `back <SKU>` — one dish off and on the menu',
@@ -1220,6 +1226,176 @@ export async function handleOutletMessage(
   await flushOutletTickets(outlet.id);
 
   if (/^(help|\?|commands)$/i.test(trimmed)) return reply(OUTLET_HELP);
+
+  // A MEAL THE RESTAURANT SOLD OVER ITS OWN TELEPHONE.
+  //
+  // How it works in Guyana: the customer rings the restaurant, the restaurant
+  // cooks it and books an agent to uplift it. The agent collects the meal and
+  // the delivery charge together at the door and hands the meal money back to
+  // the restaurant afterwards.
+  //
+  // Everything the job needs is in one line, because a kitchen at seven in
+  // the evening will not work through a questionnaire — the same reason
+  // `ORD-00007 ready` acts rather than asks. The fee is not negotiated: it is
+  // the same flat tariff a delivery and a taxi are priced from, so there is
+  // nothing to agree and nothing to confirm.
+  //
+  //   deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500
+  //
+  // Read loosely on purpose. The money is whichever field is only digits, the
+  // telephone is whichever holds seven or more of them, and everything left
+  // is the address — so the order of the fields does not matter and a kitchen
+  // cannot get it wrong by putting the price first.
+  const asked = trimmed.match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
+  if (asked) {
+    const { priceDelivery } = await import('./delivery-place.ts');
+    const { priceableEnd } = await import('./taxi.ts');
+    const { toMinorUnits } = await import('./config.ts');
+
+    const fields = String(asked[1] ?? '')
+      .split(',')
+      .map((f) => f.trim())
+      .filter(Boolean);
+
+    const isMoney = (f: string): boolean => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/.test(f);
+    const digitsIn = (f: string): string => f.replace(/[^0-9]/g, '');
+
+    const moneyField = [...fields].reverse().find(isMoney) ?? '';
+    const phoneField = fields.find((f) => !isMoney(f) && digitsIn(f).length >= 7) ?? '';
+    const address = fields
+      .filter((f) => f !== moneyField && f !== phoneField)
+      .join(', ')
+      .trim();
+
+    if (!moneyField || !address) {
+      return reply(
+        [
+          'I need the number, the address and what the meal costs — all on one line:',
+          '',
+          '`deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
+          '',
+          'The delivery charge comes off the tariff; the meal price is yours.',
+        ].join(chr10),
+      );
+    }
+
+    // WHERE IT IS GOING, through the same call that prices a booking, so a
+    // phoned-in order and one placed through the base cannot disagree about
+    // what a journey to the same door costs.
+    const placed = priceableEnd(address, null).place;
+
+    // THROUGH THE ONE PLACE THAT PRICES A DELIVERY. This was doing its own
+    // `findZone`, which is a second pricing path — the exact fault the head
+    // of `delivery-place.ts` says it exists to prevent, and a kitchen
+    // arguing about a figure at a gate is how anybody would have found out.
+    const priced = priceDelivery(placed);
+
+    // NEVER A DEAD END, and never the same dead end twice. A kitchen told "I
+    // cannot place that" has a meal going cold and nowhere to go, so each
+    // way of failing says the thing that is actually missing.
+    //
+    // The first version said "put the area on the end" to all of them, and
+    // the commonest already HAD the area on the end: `12 Lamaha Street,
+    // Queenstown` names its area exactly as the help text asks, and the
+    // tariff was losing the name behind the street number and answering
+    // `unknown`. So the base asked for the area it had been sent, and the
+    // kitchen sent it again, and it went round forever.
+    if (priced.kind === 'ask') {
+      return reply(
+        [
+          `I have *${address}* — but there is more than one place I deliver to by that name, and they are not the same price.`,
+          '',
+          'Send the line again with one of these on the end:',
+          ...priced.candidates.map((c) => `    \u2022 ${c}`),
+        ].join(chr10),
+      );
+    }
+    if (priced.kind === 'tooFar') {
+      return reply(
+        [
+          `*${priced.place}* is in the tariff as a taxi fare rather than a delivery — it is too far for an associate to carry a meal there.`,
+          '',
+          'If the customer is somewhere nearer, send the line again with that address.',
+        ].join(chr10),
+      );
+    }
+    if (priced.kind !== 'priced') {
+      return reply(
+        [
+          `I cannot price a delivery to *${address}* — I do not know which area that is in.`,
+          '',
+          'Send it again with the area on the end, like `, Queenstown` or `, Kitty`, and I will price it and find somebody.',
+        ].join(chr10),
+      );
+    }
+
+    const meal = toMinorUnits(Number(moneyField.replace(/[^0-9.]/g, '')) || 0);
+    if (meal <= 0) {
+      return reply('The meal price has to be more than nothing — send the line again with what the customer owes for the food.');
+    }
+
+    const fee = priced.fee;
+    const job = repo.createOutletDelivery({
+      phone: outlet.whatsapp,
+      outletId: outlet.id,
+      outletName: outlet.name,
+      pickupAddress: outlet.pickupAddress || outlet.name,
+      pickup:
+        outlet.pickupLat !== null && outlet.pickupLng !== null
+          ? { latitude: outlet.pickupLat, longitude: outlet.pickupLng }
+          : null,
+      recipientName: '',
+      recipientPhone: digitsIn(phoneField),
+      destinationAddress: address,
+      destination: null,
+      contents: '',
+      meal,
+      fee,
+      prepMinutes: outlet.prepMinutes,
+    });
+
+    // Offered the moment it is written down. There is no kitchen to wait for:
+    // this kitchen is the one that booked it, and the food is already made.
+    void offerNearestFirst(job.orderNo).catch((err: unknown) =>
+      console.error('[outlet] could not offer the delivery:', err),
+    );
+
+    // TWO MESSAGES, and the second one is the point.
+    //
+    // Asked for: *"a price and code which the restaurant has to forward to
+    // the customer"*. The kitchen's own message cannot BE that block — it
+    // says the associate hands the meal money back, which is the
+    // restaurant's arrangement with the base and none of the customer's
+    // business. A kitchen forwards by holding a message down, so a block it
+    // must not send and a block it must send cannot be one message.
+    //
+    // The base writes the customer's words itself rather than telling the
+    // kitchen what to type, and the figure on it is the base's own — the
+    // meal the kitchen typed plus the tariff — because the one thing worse
+    // than no price at the door is two different ones.
+    return [
+      {
+        kind: 'text',
+        text: [
+          `🍲 *${job.orderNo}* \u2014 delivery to ${priced.place} booked.`,
+          '',
+          `The associate collects *${money(meal + fee)}* at the door \u2014 ${money(meal)} for the meal and ${money(fee)} delivery \u2014 and hands you back the ${money(meal)}.`,
+          '',
+          'Looking for somebody now. Forward the next message to your customer.',
+        ].join(chr10),
+      },
+      {
+        kind: 'text',
+        text: [
+          `Your order from ${outlet.name} is on its way.`,
+          '',
+          `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`,
+          '',
+          `The person bringing it will say *${job.code}*. Ask for it before you pay.`,
+        ].join(chr10),
+      },
+    ];
+  }
 
   if (/^(pause|busy|stop)$/i.test(trimmed)) {
     repo.setOutletAccepting(outlet.code, false);
@@ -1481,12 +1657,23 @@ function cashReport(): string {
   const total = rows.reduce((sum, r) => sum + r.total, 0) + loose.total;
   const count = rows.reduce((sum, r) => sum + r.orders, 0) + loose.orders;
 
+  // NOT ALL OF IT IS YOURS. On an uplift the associate collects the meal and
+  // the delivery charge in one envelope, and the meal belongs to the
+  // restaurant that cooked it. A figure that lumps the two together tells an
+  // associate they owe the base a restaurant's takings, which is the one
+  // mistake a cash report must not make.
+  const owedLines = (phone: string): string[] =>
+    repo
+      .owedToOutlets(phone, from)
+      .map((o) => `    of which *${money(o.meal)}* back to ${o.outlet}`);
+
   return [
     `💰 *Cash today* — ${day}`,
     '',
-    ...rows.map((r) =>
+    ...rows.flatMap((r) => [
       line(`${r.name || `+${r.phone}`}${r.vehicle ? ` (${r.vehicle})` : ''}`, r),
-    ),
+      ...owedLines(r.phone),
+    ]),
     // Delivered cash with no associate on it: closed by a dispatcher rather
     // than by whoever carried it. Shown rather than dropped, because a total
     // that does not reconcile to the till is worse than an awkward row.

@@ -13,7 +13,7 @@
  * customer, because a parcel goes where the customer is not.
  */
 import * as repo from './db/repo.ts';
-import { findZone, fareBetween } from './zones.ts';
+import { findZone, findZoneForDelivery, fareBetween } from './zones.ts';
 
 export type SettledPlace = {
   /** The tariff's own name for it. */
@@ -60,26 +60,91 @@ export function settleDeliveryPlace(phone: string, place: string): SettledPlace 
  * there is one place that knows a parcel is priced from both ends.
  */
 export function quoteDeliveryPlace(phone: string, place: string): SettledPlace | null {
-  const known = findZone(place);
-  if (known.kind !== 'found') return null;
-
-  // Priced for a car, not for a bag. Berbice went into the tariff as taxi
-  // fares only — Moleson Creek is 190 km each way — and this is the one
-  // function that decides what a delivery costs, so this is where it stops.
-  // Refusing here rather than at each caller means a row cannot be charged
-  // by a path that forgot to ask.
-  if (known.match.taxiOnly) return null;
+  const known = priceDelivery(place);
+  if (known.kind !== 'priced') return null;
 
   const forParcel = repo.getService(phone) === 'parcel';
   const sender = forParcel ? repo.getParcelDraft(phone).sender.address : '';
-  const bothEnds = forParcel && sender ? fareBetween(sender, known.match.place) : null;
+  const bothEnds = forParcel && sender ? fareBetween(sender, known.place) : null;
 
   return {
-    place: known.match.place,
-    zone: known.match.zone,
-    fee: bothEnds ? bothEnds.fee : known.match.fee,
+    place: known.place,
+    zone: known.zone,
+    fee: bothEnds ? bothEnds.fee : known.fee,
     pricedBy: bothEnds ? bothEnds.explanation : '',
   };
+}
+
+/**
+ * What the tariff can tell a BAG about a place, and WHY when it cannot.
+ *
+ * THE ONE PLACE that decides whether a place can take a delivery and what
+ * that costs. Everything that prices a delivery comes through here — the
+ * customer's quote, the settlement, and the restaurant's own `deliver`
+ * line — because a figure quoted by one rule and charged by another is the
+ * fault this whole file exists to prevent.
+ *
+ * It answers with a REASON rather than with null, and that is not
+ * decoration. The three ways a place can fail are three different sentences
+ * to the person waiting, and a caller holding only `null` has to say "I
+ * cannot place that", which is the one answer that loses the fare.
+ */
+export type DeliveryPrice =
+  /** The tariff's own name for it, the band, and the charge. */
+  | { kind: 'priced'; place: string; zone: string; fee: number }
+  /** More than one place a bag could reach answers to that name. */
+  | { kind: 'ask'; candidates: string[] }
+  /** A real place, priced for a car only. */
+  | { kind: 'tooFar'; place: string }
+  /** The tariff has never heard of it. */
+  | { kind: 'nowhere' };
+
+export function priceDelivery(place: string): DeliveryPrice {
+  // Asked as a DELIVERY, so the tariff has already set aside the places a
+  // bag cannot reach — see `findZoneForDelivery`. Narrowing an ambiguous
+  // answer here instead would mean deciding MONEY from a candidate list the
+  // matcher had already cut to four to fit on a screen.
+  const known = findZoneForDelivery(place);
+
+  if (known.kind === 'found') {
+    // Priced for a car, not for a bag. Berbice went into the tariff as taxi
+    // fares only — Moleson Creek is 190 km each way — and refusing here
+    // rather than at each caller means a row cannot be charged by a path
+    // that forgot to ask.
+    if (known.match.taxiOnly) return { kind: 'tooFar', place: known.match.place };
+    const { place: named, zone, fee } = known.match;
+    return { kind: 'priced', place: named, zone, fee };
+  }
+
+  // Still more than one place a BAG could reach, so it is a real question
+  // and the names of them are what the asker needs.
+  if (known.kind === 'ambiguous') {
+    return { kind: 'ask', candidates: known.candidates.map((c) => c.place) };
+  }
+
+  // Nothing a bag can reach. Either the tariff has never heard of the place,
+  // or every meaning of the name is a taxi fare — and the second of those is
+  // worth saying out loud rather than calling it unknown, because the place
+  // is real and on a road.
+  const forACar = findZone(place);
+  if (forACar.kind === 'found') return { kind: 'tooFar', place: forACar.match.place };
+  if (forACar.kind === 'ambiguous' && forACar.candidates.every((c) => c.taxiOnly)) {
+    return { kind: 'tooFar', place: forACar.candidates[0]!.place };
+  }
+  return { kind: 'nowhere' };
+}
+
+/**
+ * The same answer for a caller that only needs the figure.
+ *
+ * The outlet's own `deliver` command prices a meal before there is a
+ * conversation to read a draft out of; this is the chokepoint without one.
+ */
+export function deliveryFeeFor(place: string): { place: string; zone: string; fee: number } | null {
+  const priced = priceDelivery(place);
+  return priced.kind === 'priced'
+    ? { place: priced.place, zone: priced.zone, fee: priced.fee }
+    : null;
 }
 
 /**

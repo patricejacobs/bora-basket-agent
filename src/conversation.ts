@@ -1,5 +1,5 @@
 import {
-  asksForACar, endsNote, readEnds, resolveEnd, resolveEnds, withoutNamedPlaces,
+  asksForACar, endsNote, isAName, readEnds, resolveEnd, resolveEnds, withoutNamedPlaces,
 } from './taxi-ends.ts';
 import {
   runAgent,
@@ -367,6 +367,51 @@ async function afterSettling(
   // shop's own message where there is one, which today is only the pickup
   // pin ask.
   return thenTheAgent(msg, step.before ?? [], step.note);
+}
+
+/**
+ * A parcel sticker's place, written down where an uplift point lives.
+ *
+ * IT HAS TO BE WRITTEN DOWN rather than left in the message for the model to
+ * notice. Measured against the live model: "Parcel to send from Stabroek
+ * Market, please." - the exact sentence /r/PARCEL/stabroek-market writes -
+ * was answered with "I need two sets of details: who it comes from, and who
+ * it goes to. Start with the sender?" The customer had said where the parcel
+ * was, by scanning a sticker on the wall there, and was asked for it again.
+ * Reading the sentence correctly was not enough: the taxi code works because
+ * the taxi flow reads the ends itself, and nothing read them for a parcel.
+ *
+ * THE SENDER'S ADDRESS, which is where an uplift point lives — and never the
+ * draft's `zone`. A parcel is priced from both ends and that field is the
+ * DESTINATION; `delivery-checkout.ts` reads it as `going`. A pickup written
+ * there would price the job as a delivery to the place the parcel is sitting
+ * in.
+ *
+ * A NAMED RULE AND NOT FOUR LINES INSIDE THE HANDLER, so the suite can
+ * measure it without running an agent turn. Written inline first, it could
+ * only be reached through `handleIncoming`, which for a parcel scan goes
+ * on to the model — and the suite, which must never call one, went from
+ * about a minute to over ten.
+ */
+export function noteParcelUplift(phone: string, said: string): string | null {
+  const named = readEnds(said).from;
+  const end = named ? resolveEnd(named) : null;
+  if (!end || end.kind !== 'settled') return null;
+
+  // Only where nothing is there yet, so a sender's address they have
+  // actually typed is never overwritten by a sticker.
+  if (repo.getParcelDraft(phone).sender.address) return null;
+
+  // IN THEIR OWN WORDS WHERE THOSE WORDS ARE A PLACE. `end.place` is the
+  // tariff BAND, and a band is not an address: the sticker on the wall of
+  // Stabroek Market said "Stabroek Market" and the shop wrote down
+  // "Stabroek", a district a mile across. What they said is always a name
+  // the books hold for a printed code, because the place it carries is read
+  // back out of those books. A misspelling falls back to the tariff's
+  // spelling, which is the one worth keeping.
+  const written = isAName(end.said) ? end.said : end.place;
+  repo.saveParcelParty(phone, 'sender', { address: written });
+  return written;
 }
 
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
@@ -1301,6 +1346,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     // Last trip's ends must never start this one.
     if (picked === 'taxi') repo.clearTaxiPicks(msg.phone);
+
+    if (picked === 'parcel') noteParcelUplift(msg.phone, text);
 
     if (answered) {
       const lang = languageFor(msg.phone);

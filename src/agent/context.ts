@@ -243,10 +243,36 @@ function serviceLine(phone: string): string | null {
   return serviceContextLine(service);
 }
 
+/**
+ * The uplift point, where the customer has already said it.
+ *
+ * The parcel duty note tells the model to ask for the uplift point, and that
+ * is right on a cold start and wrong the moment a sticker has named one.
+ * Measured against the live model: a scan of /r/PARCEL/stabroek-market was
+ * answered with "who it comes from, and who it goes to - start with the
+ * sender?", asking for the one thing the scan had just said.
+ *
+ * Said BACK and not merely known. A place the shop is holding and has never
+ * repeated is a place the customer cannot correct.
+ */
+function upliftLine(phone: string): string | null {
+  if (repo.getService(phone) !== 'parcel') return null;
+  const address = repo.getParcelDraft(phone).sender.address;
+  if (!address) return null;
+  return (
+    `The uplift point is ALREADY KNOWN: ${address}. They named it themselves, so ` +
+    'do not ask for it again — read it back to them in your first sentence, so they ' +
+    'can correct it if the shop has it wrong, and ask for where it is GOING instead. ' +
+    'Call save_parcel_party with a new sender address only if they give a different one.'
+  );
+}
+
 export function buildConversationContext(phone: string): string {
   const lines: string[] = [buildTimeContext()];
   const service = serviceLine(phone);
   if (service) lines.push(service);
+  const uplift = upliftLine(phone);
+  if (uplift) lines.push(uplift);
   const parked = parkedLine(phone);
   if (parked) lines.push(parked);
 

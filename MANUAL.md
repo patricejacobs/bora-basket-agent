@@ -6395,6 +6395,7 @@ Never the customer's address or telephone number.
 | `7 ready` | Food is up — an associate is sent |
 | `7 uplifted` | Note that it left your counter |
 | `7 cancel` | You cannot make it — you are asked why |
+| `deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500` | An order you took on your own telephone — number, address, meal price |
 | `pause` / `open` | Stop and restart new orders |
 | `sold out CHK-01` / `back CHK-01` | One dish off and on the menu |
 
@@ -7160,6 +7161,166 @@ and the check around it passed whatever happened. Restoring the word boundary
 left the check passing, so it had been right all along; it simply had no
 teeth. Both came from edits where an escape was eaten before it reached the
 file, which is now something to grep for after any generated edit.
+
+---
+
+### An order the restaurant took on its own telephone
+
+How it works here: the customer rings the restaurant, the restaurant cooks it
+and books an associate to uplift it. The associate collects the meal **and**
+the delivery charge together at the door and hands the meal money back to the
+restaurant afterwards. So the associate fronts nothing, and leaves the door
+holding money belonging to two different people — which is the whole reason
+this is a `UPL` and not an `ORD`. On an `ORD` every penny collected is the
+base's; here only the delivery charge is.
+
+Everything the job needs is one line, because a kitchen at seven in the
+evening will not work through a questionnaire:
+
+```
+deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500
+```
+
+Read loosely on purpose. The money is whichever field is only digits, the
+telephone is whichever holds seven or more of them, and everything left is the
+address — so the order of the fields does not matter and a kitchen cannot get
+it wrong by putting the price first. The delivery charge is not negotiated: it
+comes off the same tariff a delivery and a taxi are priced from. The meal
+price is the restaurant's.
+
+**Two messages come back, and the second one is the point.** The kitchen's own
+message says what the associate collects and what comes back to the kitchen —
+`hands you back the $4,500` — which is the restaurant's arrangement with the
+base and none of the customer's business. A kitchen forwards a message by
+holding it down, so a block it must not send and a block it must send cannot
+be the same message. The base writes the customer's words itself:
+
+> Your order from A Taste of Guyana Roti Shop & Bakery is on its way.
+>
+> **$5,000** at the door — $4,500 for the food and $500 delivery.
+>
+> The person bringing it will say **4821**. Ask for it before you pay.
+
+The figure on it is the base's own arithmetic, the meal the kitchen typed plus
+the tariff, because the one thing worse than no price at the door is two
+different ones. The code is the one already on the job: it tells the customer
+the right person is at the door, which is why it is given to them rather than
+to the kitchen alone.
+
+---
+
+### The kitchen was being asked for the area it had already sent
+
+`12 Lamaha Street, Queenstown` names its area on the end exactly as the help
+text asks for it. The reply was:
+
+> I cannot price a delivery to *12 Lamaha Street, Queenstown* — I do not know
+> which area that is in. Send it again with the area on the end, like
+> `, Queenstown`.
+
+The kitchen sends it again. **It goes round forever, with the food in the
+window.**
+
+The tariff's own name for the place is `Queenstown Georgetown`, and every pass
+in `lookupZone` wanted the tariff's *full* name somewhere in the address. A
+bare `Queenstown` was never unknown — it is a *question*, because Queenstown
+Corentyne is a $17,400 taxi fare 58 km the other way, and the matcher already
+knows how to ask it. The street number in front was **losing the question**,
+which is the worse of the two faults: a question can be asked, and nothing
+whatever can be done with `unknown`.
+
+So a last pass reads a tariff name that is only *part* of what the tariff
+calls the place, named inside a longer address. It is reached only where the
+answer would otherwise be `unknown`, after the squeezed-together pass has also
+given up, so it can turn nothing into an answer or into a question and can
+never change an answer that already existed.
+
+**Getting the window right took three measurements, and the suite caught two
+of them.** Reading only that a span appears *somewhere* in a tariff name
+answered `Canal 2` with **Canal Number One** and `Belle West` with **Belle
+Vue**. A different canal is a different place. Then reading only that the
+leftover words say *where* answered `Friends` with **Two Friends** and `Hope`
+with **New Hope**.
+
+What separates `Queenstown` from those is not length and not spelling. It is
+what the tariff **added**: `Queenstown Georgetown` is a village the tariff
+qualified by the band it stands in, and nobody writes the band, while `Canal
+Number One` is a village whose name is three words long and `Two Friends` is a
+village that merely ends with a word somebody wrote. The tariff appends where
+a place is and never prefixes it. So the span has to be a **prefix** of the
+tariff's name, and everything after it has to be geography — read off the
+tariff's own band and corridor columns, so a tariff that is repriced reprices
+this with it.
+
+And a namesake the tariff did *not* merely qualify makes the span a question
+rather than an answer. `Hope` is Hope East Coast — the tariff's Hope with its
+band on it — and it is also Hope Lowlands, Better Hope and Good Hope, which
+are their own names. Answering Hope East Coast on the strength of being the
+only qualified one would send a car to one village out of four with nothing on
+the screen to say so.
+
+| | before | after |
+|---|---|---|
+| A door number in front leaves the answer alone, over the 37 names a car must ask about | **0** | **18** |
+| Places a bag can reach, priced from a kitchen-shaped address | 208 of 208 | 208 of 208 |
+| Names a car must ask about that a **bag** can settle by itself | **0** | **10 of 37** |
+
+The nineteen that still move are worth naming rather than engineering away.
+Every one is the front half of a compound name — `Mon` out of Mon Repos,
+`Goed` out of Goed Fortuin, `Golden Grove East` out of Golden Grove East
+Coast. A bare one of those is answered by the whole-string pass; the same
+letters *inside* an address are refused, because the span has to be the
+village and `Mon` is not one. Refusing is the right half of that to be wrong
+on.
+
+---
+
+### A name a car must ask about is often settled for a bag
+
+The other half of the same repair, and it is a different question wearing the
+same clothes. `Queenstown` is two places and a passenger standing in one of
+them is owed the choice. A *parcel* is not: only one of the two can take a
+delivery at all, because Berbice went into the tariff as taxi fares only.
+**The question was being decided before anybody had said what was
+travelling.**
+
+Ten of the thirty-seven names the tariff calls ambiguous have exactly one
+meaning a delivery could use — Queenstown, Providence, Hermitage, Resource,
+Sisters, Union, Union West, Sans Souci West, Voorburg, Java. Three of those
+are rows this manual's own split audit lists as **live mispricings**.
+
+Exactly one, never the cheapest of several: the name goes on the card and an
+associate drives to it, so two places a bag could reach is still a question
+even when the two cost the same.
+
+**And the narrowing must not read a list that has already been cut.**
+`findZone` shortens its candidates to four, because four buttons fit on a
+telephone. The first version of this narrowed that shortened list — so a name
+with five meanings, four of them shown and one of those deliverable, was
+answered confidently from a list cut for a screen. Two of the ten moved when
+the cut was taken out, which is two fares. The cut now happens once, on the
+way out of `findZone`, after everything that decides anything has seen the
+whole list.
+
+**And it happens in one place.** `priceDelivery` in `delivery-place.ts` is the
+only thing that decides whether a place can take a delivery and what that
+costs — the customer's quote, the settlement and the restaurant's own
+`deliver` line all come through it. The `deliver` command was doing its own
+`findZone`, which is a second pricing path, and a kitchen arguing about a
+figure at a gate is how anybody would have found out.
+
+It answers with a **reason** rather than with null, and that is not
+decoration. The three ways a place can fail are three different sentences to
+the person waiting:
+
+| | What the kitchen is told |
+|---|---|
+| more than one place a bag can reach | *"there is more than one place I deliver to by that name"*, with the names listed |
+| a real place, priced for a car only | *"Moleson Creek is in the tariff as a taxi fare rather than a delivery"* |
+| the tariff has never heard of it | *"I do not know which area that is in"* — the original message, now only where it is true |
+
+A caller holding only `null` has to say "I cannot place that", which is the
+one answer that loses the fare.
 
 ## 5. What a customer sees
 

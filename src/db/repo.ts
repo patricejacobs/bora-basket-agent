@@ -1957,6 +1957,17 @@ export const ORDER_PREFIX: Record<string, string> = {
   grocery: 'GRO',
   parcel: 'PCL',
   taxi: 'TXI',
+  // A meal the base did not sell, only carried: a restaurant took the order
+  // over its own telephone and booked an associate to take it out.
+  //
+  // ITS OWN KIND BECAUSE THE MONEY IS NOT THE SHOP'S. On an ORD the subtotal
+  // is food the base sold, so every penny the associate collects is owed to
+  // the base. On an uplift the subtotal is the RESTAURANT's food: the
+  // associate collects the meal and the delivery charge together, keeps
+  // nothing, hands the meal money back to the restaurant and the delivery
+  // charge to the base. Two payees out of one envelope, which is the whole
+  // reason this cannot be an ORD with a flag on it.
+  uplift: 'UPL',
 };
 
 /** The number in a job reference, whatever is in front of it. */
@@ -6202,6 +6213,146 @@ export function cashCollected(phone: string, from: Date, to = new Date()): CashT
       to.toISOString(),
     ) as { orders: number; total: number };
   return { orders: row.orders, total: row.total };
+}
+
+/**
+ * A meal the restaurant sold and the base only carries.
+ *
+ * How it works in Guyana, in Patrice's words: the customer orders on the
+ * telephone, the restaurant cooks it and books an agent to uplift it. The
+ * agent collects the cost of the meal AND the delivery charge from the
+ * customer at the door, and returns the meal money to the restaurant
+ * afterwards.
+ *
+ * So the agent fronts nothing — no float, nothing of their own at risk — and
+ * walks away from the door holding money that belongs to two different people.
+ * That is what this job has to record, and it is why it is not an `ORD`:
+ *
+ *   subtotal      the meal. The RESTAURANT's money, collected on its behalf.
+ *   delivery_fee  the base's charge, from the same flat tariff a delivery and
+ *                 a taxi are priced from.
+ *   total         what the customer hands over, which is both.
+ *
+ * `cashCollected` sums `total`, which is right — it is what the associate is
+ * holding. What the BASE is owed is the delivery charge alone, and
+ * `owedToOutlets` is the other half of that sum. Report one without the other
+ * and the day's figures say an associate owes the shop the restaurant's money.
+ *
+ * A delivery code, for the same reason a parcel has one: the person at the
+ * door never spoke to the base, and the code is the only proof the meal
+ * reached the right hands.
+ */
+export function createOutletDelivery(args: {
+  /** The outlet's own WhatsApp number — who booked it. */
+  phone: string;
+  outletId: number | null;
+  outletName: string;
+  pickupAddress: string;
+  pickup: { latitude: number; longitude: number } | null;
+  recipientName: string;
+  recipientPhone: string;
+  destinationAddress: string;
+  destination: { latitude: number; longitude: number; label?: string } | null;
+  /** What the kitchen says is in the bag, for the associate's card. */
+  contents: string;
+  /** The meal, in minor units. The restaurant's money. */
+  meal: number;
+  /** The base's delivery charge, in minor units. */
+  fee: number;
+  prepMinutes?: number;
+}): { orderNo: string; code: string } {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const orderNo = nextOrderNumber('uplift');
+    const code = newDeliveryCode();
+
+    db.prepare(
+      `INSERT INTO orders
+         (order_no, kind, phone, customer_name, address, contact_phone, delivery_note,
+          latitude, longitude, location_label,
+          pickup_address, pickup_lat, pickup_lng,
+          outlet_id, outlet_name, prep_minutes,
+          recipient_name, recipient_phone, parcel_details, delivery_code, recipient_pin,
+          subtotal, delivery_fee, total, payment_method, status, created_at)
+       VALUES (?, 'uplift', ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+               'cash_on_delivery', 'pending', ?)`,
+    ).run(
+      orderNo,
+      args.phone,
+      // The restaurant is the sender, which is what every card calls the
+      // place a job is uplifted from.
+      args.outletName,
+      args.destinationAddress,
+      // The number that is rung at the door belongs to whoever is receiving,
+      // not to the kitchen that booked it.
+      args.recipientPhone,
+      args.destination?.latitude ?? null,
+      args.destination?.longitude ?? null,
+      args.destination?.label ?? '',
+      args.pickupAddress,
+      args.pickup?.latitude ?? null,
+      args.pickup?.longitude ?? null,
+      args.outletId,
+      args.outletName,
+      Math.max(0, args.prepMinutes ?? 0),
+      args.recipientName,
+      args.recipientPhone,
+      args.contents,
+      code,
+      args.destination ? 1 : 0,
+      args.meal,
+      args.fee,
+      args.meal + args.fee,
+      nowIso(),
+    );
+    db.exec('COMMIT');
+    recordEvent(
+      orderNo,
+      'booked',
+      '',
+      `${args.outletName} booked a delivery for ${args.recipientName || 'a customer'}`,
+    );
+    return { orderNo, code };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+/**
+ * Of the cash an associate is holding, how much belongs to restaurants.
+ *
+ * The companion to `cashCollected`, which answers what they collected. On an
+ * uplift the meal money is the restaurant's and only the delivery charge is
+ * the base's, so a reconciliation that reads the collected figure alone tells
+ * an associate they owe the shop a restaurant's takings.
+ *
+ * Broken out per outlet, because that is the figure somebody actually has to
+ * settle: "Aagman is owed $14,500 across six jobs" is a conversation, and one
+ * lumped total is not.
+ */
+export function owedToOutlets(
+  phone: string,
+  from: Date,
+  to = new Date(),
+): { outlet: string; orders: number; meal: number }[] {
+  const digits = phone.replace(/[^0-9]/g, '');
+  return db
+    .prepare(
+      `SELECT COALESCE(NULLIF(outlet_name, ''), 'a restaurant') AS outlet,
+              COUNT(*) AS orders, COALESCE(SUM(subtotal), 0) AS meal
+         FROM orders
+        WHERE kind = 'uplift' AND ${CASH_OWNER} = ? AND ${CASH_WINDOW}
+        GROUP BY outlet
+        ORDER BY meal DESC`,
+    )
+    .all(
+      digits,
+      from.toISOString(),
+      to.toISOString(),
+      from.toISOString(),
+      to.toISOString(),
+    ) as unknown as { outlet: string; orders: number; meal: number }[];
 }
 
 export type AssociateCash = CashTally & { phone: string; name: string; vehicle: string };

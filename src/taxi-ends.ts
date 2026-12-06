@@ -263,8 +263,21 @@ function pare(text: string): string {
  * GENERATION rather than its size, so a book swapped for another of the same
  * size cannot be served a stale index.
  */
+/**
+ * Whether a span is even the SHAPE of a name paring could spoil.
+ *
+ * Asked first because `isAName` runs on every round of every clause of every
+ * message, and the whole suite grew by a third when it was asked outright.
+ * Both shapes are what the measurement found and nothing else: ten names in
+ * the landmark book open with an article, two hold the word "to", and no
+ * name in any of the three books is spoiled any other way.
+ */
+function worthAskingIfAName(said: string): boolean {
+  return /^(?:the|an?|on\s+the)\s+/iu.test(said) || /\s+to\s+/iu.test(said);
+}
+
 let namesHeld: { born: number; set: Set<string> } | null = null;
-function isAName(said: string): boolean {
+export function isAName(said: string): boolean {
   const want = plain(said);
   if (!want) return false;
   const born = landmarkGeneration();
@@ -274,10 +287,17 @@ function isAName(said: string): boolean {
     for (const n of landmarkNames()) set.add(plain(n));
     namesHeld = { born, set };
   }
-  if (namesHeld.set.has(want)) return true;
-  // The street book lives in the database rather than in a list here, and
-  // `streetAsFiled` is its exact-name lookup.
-  return streetAsFiled(said) !== null;
+  return namesHeld.set.has(want);
+  // THE STREET BOOK IS DELIBERATELY NOT ASKED. `streetAsFiled` would answer
+  // for it, and asking cost a database query on every paring round of every
+  // clause of every message - this function runs in `pareClause`, which is
+  // as hot as anything here gets, and the suite went from about a minute to
+  // over ten.
+  //
+  // It buys nothing measurable. What this function exists for is names that
+  // fight the connective reader, and over all 1,183 street names: NONE
+  // begins with an article and none holds the word "to". The two books held
+  // in memory hold every name that needed it.
 }
 
 /** The same strip, on a phrase with no comma left in it. */
@@ -297,7 +317,7 @@ function pareClause(text: string): string {
     //
     // Asked BEFORE each strip rather than after the paring finishes, because
     // the answer has to stop the strip that would spoil it.
-    if (isAName(said)) return said;
+    if (worthAskingIfAName(said) && isAName(said)) return said;
     const was = said;
     const low = said.toLowerCase();
     for (const lead of LEADING) {
