@@ -28,7 +28,7 @@
  * every path through here degrades into the old behaviour rather than into
  * a wrong answer.
  */
-import { findZone, slackEarned, soundalike } from './zones.ts';
+import { findZone, slackEarned, soundalike, plain, zones } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 // The one copy of "which end does this sentence mean", which this module now
 // also asks whether a sentence names an end AT ALL. which-end.ts imports
@@ -37,6 +37,7 @@ import { changingTheirMind, endMeant } from './which-end.ts';
 import {
   areasForLandmark,
   landmarkNames,
+  landmarkGeneration,
   landmarkAsAName,
   placesOfTheFamily,
 } from './landmark-memory.ts';
@@ -253,10 +254,50 @@ function pare(text: string): string {
     .join(', ');
 }
 
+/**
+ * The names the books hold, exactly as written, for the one question paring
+ * has to ask before it strips another word: AM I ALREADY HOLDING A NAME?
+ *
+ * Built once and kept, because `pareClause` runs on every clause of every
+ * message, and rebuilt when the landmark book is replaced - keyed on its
+ * GENERATION rather than its size, so a book swapped for another of the same
+ * size cannot be served a stale index.
+ */
+let namesHeld: { born: number; set: Set<string> } | null = null;
+function isAName(said: string): boolean {
+  const want = plain(said);
+  if (!want) return false;
+  const born = landmarkGeneration();
+  if (!namesHeld || namesHeld.born !== born) {
+    const set = new Set<string>();
+    for (const z of zones()) set.add(plain(z.place));
+    for (const n of landmarkNames()) set.add(plain(n));
+    namesHeld = { born, set };
+  }
+  if (namesHeld.set.has(want)) return true;
+  // The street book lives in the database rather than in a list here, and
+  // `streetAsFiled` is its exact-name lookup.
+  return streetAsFiled(said) !== null;
+}
+
 /** The same strip, on a phrase with no comma left in it. */
 function pareClause(text: string): string {
   let said = text.trim().replace(/[?!.]+$/, '').replace(/^[,;:\-\s]+|[,;:\-\s]+$/g, '').trim();
   for (let round = 0; round < 12; round += 1) {
+    // A NAME IS NOT PARED FURTHER.
+    //
+    // `the` is a leading word, and rightly: "from the market" is somebody
+    // naming a market, not a place called "the market". But ten names in the
+    // landmark book OWN their article - The Bursary, The Bishops High
+    // School, The New Double Happiness Chinese Restaurant, On the Go Gas -
+    // and paring it off handed the reader a span the book that holds it does
+    // not recognise. Measured over every place a printed code can be stamped
+    // with: 10 of the 12 that failed failed for this, and the taxi sticker
+    // failed on them exactly as the parcel one did.
+    //
+    // Asked BEFORE each strip rather than after the paring finishes, because
+    // the answer has to stop the strip that would spoil it.
+    if (isAName(said)) return said;
     const was = said;
     const low = said.toLowerCase();
     for (const lead of LEADING) {
@@ -371,7 +412,25 @@ function readEndsReversed(said: string): { from: string; to: string } | null {
   if (!back) return null;
   const to = pare(said.slice(onward.after, onward.after + back.at));
   const from = pare(said.slice(onward.after + back.after));
-  if (!to || !from) return null;
+  // A `from` CONNECTIVE IS BELIEVED, even where nothing is left of the
+  // destination. `readEndsConveyed` already says this about a convey verb
+  // and this reading did not, so it gave up whenever the clause between the
+  // two connectives pared away to nothing - and the FORWARD reading then
+  // won and put the pickup in the destination slot.
+  //
+  // Measured, in the shape the shop's own /r/PARCEL sticker writes: "Parcel
+  // to send from Stabroek Market, please." came back as a pickup called
+  // "Parcel" and a destination of Stabroek Market, so the one place on the
+  // sticker became where the parcel was GOING. 1 of 440 priced places read
+  // correctly; "i have a parcel to send from X" and "package to send from
+  // X" were 0 of 440. It turned on nothing more than `send` being a word
+  // this module pares away and `go` not being one, which is why "i want to
+  // go from X" was right all along at 440 of 440.
+  //
+  // A destination of nothing is an honest answer: the message named one end
+  // with a connective that can only mean pickup, and the caller asks for the
+  // other separately.
+  if (!from) return null;
   return { from, to };
 }
 
@@ -528,7 +587,37 @@ export function readEnds(text: string): { from: string; to: string } {
   const reversed = readEndsReversed(said);
   if (reversed) return reversed;
 
+  // A PICKUP WHOSE NAME HOLDS THE WORD "TO".
+  //
+  // Two names in the landmark book do: `Bus To Lethem` and `High Commission
+  // of Belize To the Co Operative Republic of Guyana`. The forward split
+  // below takes the connective INSIDE the name, so "Taxi from Bus To
+  // Lethem, please." - a printed code stuck to that very stand - came back
+  // as a pickup of Bus and a destination of Lethem, a town 400 km up the
+  // trail. Measured over every place a code can be stamped with, those two
+  // were the last names of 3,338 still read wrongly.
+  //
+  // AFTER the reversed reading and not before it, which is where this was
+  // first put and what it cost: "to Clonbrook from Alexander Village" names
+  // a destination outright, and a rule that believes the whole of a `from`
+  // clause threw Clonbrook away. The reversed reading owns that shape, so
+  // this only ever sees a sentence it has already declined.
+  //
+  // Asked only where the whole of what follows a `from` is one name the
+  // books hold. "taxi from Kitty to Grove" is not, so it reads as it always
+  // did and the forward split below has it.
+  const wholeName = pickupNamedWhole(said);
+  if (wholeName) return { from: wholeName, to: '' };
+
   return readEndsForwards(said);
+}
+
+/** Everything after a `from`, where all of it is one name the books hold. */
+function pickupNamedWhole(said: string): string | null {
+  const back = markerAt(said.toLowerCase(), BACKWARD, false);
+  if (!back) return null;
+  const after = pare(said.slice(back.after));
+  return after && isAName(after) ? after : null;
 }
 
 /**
@@ -582,6 +671,27 @@ export function resolveEnd(said: string, pin: Pin = null): End | null {
       ? { kind: 'settled', said: '', place: zone.match.place, fromPin: true }
       : null;
   }
+
+  // A SPAN THAT IS NOTHING BUT A SERVICE WORD IS NOT A PLACE, whatever the
+  // books say about it.
+  //
+  // `data/streets.csv` holds `parcel avenue,Vryman's Erven,0.05` - a real
+  // street in New Amsterdam - and the street book matches on a leading word,
+  // so the bare word "Parcel" settled to Vryman's Erven. The shop's own
+  // /r/PARCEL sticker writes "Parcel to send, please." and that INVENTED a
+  // pickup a hundred kilometres from the customer, with a fare to match,
+  // from a message that named no place at all.
+  //
+  // It is the span being the WHOLE word, not merely containing one. Parcel
+  // Avenue, Bourda Market and Asian Restaurant are places and stay places;
+  // only a span that IS the choice is refused. Checked over all 2,852 names
+  // in the tariff, the landmark book and the street book: not one of them is
+  // exactly a service word, and `the books never name a service outright`
+  // in the suite fails if an import ever adds one.
+  //
+  // `unknown` rather than null, because that is what it is - a span the
+  // books do not place - and null here means "no words were said".
+  if (parseServiceChoice(words)) return { kind: 'unknown', said: words };
 
   // A LANDMARK standing in two villages. Asked about, never chosen between.
   const areas = areasForLandmark(words);
@@ -1403,20 +1513,12 @@ export function withoutNamedPlaces(text: string): string {
   for (const side of ['from', 'to'] as const) {
     const named = ends[side];
     if (!named) continue;
-    // A SPAN THAT IS NOTHING BUT A SERVICE WORD IS NOT A PLACE, whatever the
-    // books say about it. The street book holds `parcel avenue, Vryman's
-    // Erven` and matches on a leading word, so the bare word "Parcel"
-    // settled to Vryman's Erven - and this function, whose whole job is to
-    // clear the way for the service to be read, deleted the one word that
-    // named it. Measured: "Parcel to send, please." came out as "to send,
-    // please." and the shop's own parcel sticker chose no service at all.
-    //
-    // Narrow on purpose. It is the span being the WHOLE word, not merely
-    // containing one: Bourda Market, Andrews Supermarket and Asian
-    // Restaurant are places that contain service words, and they are the 46
-    // names this function was written for. `parseServiceChoice` answers only
-    // when the words ARE the choice, which is the distinction exactly.
-    if (parseServiceChoice(named)) continue;
+    // The rule that stops a bare service word being taken for a place now
+    // lives in `resolveEnd`, which every caller goes through rather than
+    // this one. It used to be a second copy here, written when only this
+    // function was known to be bitten by it - and the pickup a parcel
+    // sticker named was being invented in New Amsterdam at the same time,
+    // through the same reader, past the copy that was guarding this one.
     const at = out.toLowerCase().indexOf(named.toLowerCase());
     if (at < 0) continue;
 

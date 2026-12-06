@@ -60,6 +60,21 @@ let read = false;
  */
 let orphaned: string[] = [];
 
+/**
+ * How many times the book has been replaced.
+ *
+ * For anything that builds an index off the book and has to know when that
+ * index went stale. `landmarkNames()` spreads the whole map into a new array
+ * on every call, so it is the wrong thing to ask on a hot path, and the
+ * COUNT is not enough either: a test that swaps one book for another of the
+ * same size would be served a stale index with no way to tell.
+ */
+let generation = 0;
+export function landmarkGeneration(): number {
+  ensureBook();
+  return generation;
+}
+
 /** What the last load refused for having no priced village, and why. */
 export function orphanedLandmarks(): string[] {
   return [...orphaned];
@@ -271,6 +286,7 @@ export function loadLandmarks(text: string): number {
   }
 
   read = true;
+  generation += 1;
   book = rows;
   byName = new Map();
   bySound = new Map();

@@ -3883,6 +3883,36 @@ section('Service menu');
     check(`a qualified parcel is read as the choice: ${JSON.stringify(said)}`,
       parseServiceChoice(said) === 'parcel', String(parseServiceChoice(said)));
   }
+  // THE BOOKS NEVER NAME A SERVICE OUTRIGHT, which is what lets `resolveEnd`
+  // refuse a bare service word as a place. Read off the CSVs rather than
+  // through whatever book is loaded, so the answer is about the shop's real
+  // data and not about a fixture - and so an import that one day files a
+  // village called "Market" fails HERE, where the reason is written down,
+  // rather than by quietly shadowing that village.
+  {
+    const names = new Set<string>();
+    let files = 0;
+    for (const [file, column] of [
+      ['./data/delivery-zones.csv', 0],
+      ['./data/landmarks.csv', 0],
+      ['./data/landmarks-by-hand.csv', 0],
+      ['./data/streets.csv', 0],
+    ] as [string, number][]) {
+      if (!fs.existsSync(file)) continue;
+      files += 1;
+      for (const line of fs.readFileSync(file, 'utf8').split(String.fromCharCode(10))) {
+        const row = line.trim();
+        if (!row || row.startsWith('#')) continue;
+        const cell = row.split(',')[column]?.trim();
+        if (cell && cell !== 'street' && cell !== 'landmark' && cell !== 'place') names.add(cell);
+      }
+    }
+    const clash = [...names].filter((n) => parseServiceChoice(n));
+    check(`the books never name a service outright (${names.size} names, ${files} files)`,
+      files >= 3 && names.size > 2000 && clash.length === 0,
+      clash.slice(0, 5).join(' | ') || `${names.size} checked`);
+  }
+
   // And it has not become a net that catches a sentence with a place in it.
   check('but a parcel with a place named is still not a bare choice',
     parseServiceChoice('Parcel to send from Beterverwagting, please.') === null,
@@ -5221,6 +5251,12 @@ section('Reading both ends out of what a passenger wrote');
           // And a place that merely CONTAINS a service word, which is the
           // 46-name class this stripping was written for in the first place.
           'smoke bourda market,amenity=marketplace,Kitty,0.10',
+          // A NAME THAT HOLDS THE WORD "TO". The real book has two - Bus To
+          // Lethem, and High Commission of Belize To the Co Operative
+          // Republic of Guyana - and a code stuck to that stand read the
+          // connective inside the name: pickup "Bus", destination Lethem,
+          // a town 400 km up the trail.
+          'smoke bus to lethem,amenity=bus_station,Grove,0.10',
         ].join(String.fromCharCode(10)),
       );
 
@@ -5233,16 +5269,98 @@ section('Reading both ends out of what a passenger wrote');
         return chose(pared) ?? alsoNames(pared);
       };
 
-      // The collision is REAL in this book, so what follows can fail.
+      // THE STREET IS REALLY IN THIS BOOK, so what follows can fail: said in
+      // full it places somebody, which is what makes the bare word dangerous.
+      const asStreet = resolveEnd('Parcel Avenue');
+      check('the street itself still places somebody who names it',
+        asStreet?.kind === 'settled' && (asStreet as { place: string }).place === 'Kitty',
+        JSON.stringify(asStreet));
+
+      // AND THE BARE SERVICE WORD DOES NOT.
+      //
+      // It used to settle to the street's village, so "Parcel to send,
+      // please." - the shop's own sticker, naming no place at all - invented
+      // a pickup a hundred kilometres from the customer, with a fare to
+      // match. `unknown` is the honest answer and makes the shop ASK.
       const asPlace = resolveEnd('Parcel');
-      check('a street named after a service does settle to a place',
-        asPlace?.kind === 'settled' && (asPlace as { place: string }).place === 'Kitty',
-        JSON.stringify(asPlace));
+      check('but the bare service word is not a place',
+        asPlace?.kind === 'unknown', JSON.stringify(asPlace));
 
       // AND IS STILL NOT TAKEN OUT OF THE SENTENCE.
       check('and the service word is not stripped out of the message anyway',
         /parcel/i.test(strip('Parcel to send, please.')),
         JSON.stringify(strip('Parcel to send, please.')));
+
+      /* --- and the place on a parcel sticker is a PICKUP ------------- */
+
+      // A CODE IS WHERE THE CUSTOMER IS. Measured in the shape /r/PARCEL
+      // writes: the pickup came back as "Parcel" - resolving to the street's
+      // village - and the one place on the sticker became where the parcel
+      // was GOING. Both ends wrong from one sentence.
+      for (const words of [
+        'Parcel to send from Kitty, please.',
+        'parcel to send from Kitty',
+        'i have a parcel to send from Kitty',
+        'package to send from Kitty',
+        'something to send from Kitty',
+        // Not a parcel at all: the same shape, and it was wrong the same way
+        // whenever the clause between the connectives pared away to nothing.
+        'i need to book a taxi from Kitty',
+      ]) {
+        const ends = readEnds(words);
+        check(`the place named after \`from\` is the pickup: ${JSON.stringify(words)}`,
+          ends.from === 'Kitty' && !ends.to, JSON.stringify(ends));
+      }
+
+      // AND A PICKUP THAT IS NOT AN EXACT NAME, which is the half of this
+      // that the whole-name rule below cannot carry: a misspelling, or an
+      // address with the village on the end. Here the only thing saying
+      // which end it is, is the `from` itself - and the reading used to give
+      // up whenever the clause between the two connectives pared away to
+      // nothing, handing the sentence to the forward split, which put the
+      // pickup in the DESTINATION slot.
+      for (const [words, want] of [
+        ['Parcel to send from Kitti, please.', 'Kitti'],
+        ['i have a parcel to send from Beterverwagtin', 'Beterverwagtin'],
+        ['parcel to send from kitty market', 'kitty market'],
+      ] as [string, string][]) {
+        const ends = readEnds(words);
+        const end = resolveEnd(ends.from || '');
+        check(`a misread pickup still lands on the pickup: ${JSON.stringify(words)}`,
+          ends.from === want && !ends.to && end?.kind === 'settled',
+          `${JSON.stringify(ends)} ${JSON.stringify(end)}`);
+      }
+
+      // A name that owns its article, read off the sentence by `readEnds`
+      // rather than through the stripping above.
+      check('a pickup whose name owns its article is read whole',
+        readEnds('Taxi from The Smoke Happiness Restaurant, please.').from ===
+          'The Smoke Happiness Restaurant',
+        JSON.stringify(readEnds('Taxi from The Smoke Happiness Restaurant, please.')));
+
+      // A name that holds the connective is not cut in half by it.
+      for (const words of [
+        'Taxi from Smoke Bus To Lethem, please.',
+        'Parcel to send from Smoke Bus To Lethem, please.',
+      ]) {
+        const ends = readEnds(words);
+        check(`a name holding "to" is not split by it: ${JSON.stringify(words)}`,
+          ends.from === 'Smoke Bus To Lethem' && !ends.to, JSON.stringify(ends));
+      }
+
+      // AND A DESTINATION SAID OUTRIGHT IS STILL READ AS ONE, both ways
+      // round. This is what believing a bare `from` risks: a rule that takes
+      // the whole of a `from` clause as the pickup can throw away a
+      // destination that was named just as plainly.
+      for (const [words, from, to] of [
+        ['taxi from Kitty to Grove', 'Kitty', 'Grove'],
+        ['taxi to Grove from Kitty', 'Kitty', 'Grove'],
+        ['taxi from Smoke Bus To Lethem to Grove', 'Smoke Bus To Lethem', 'Grove'],
+      ] as [string, string, string][]) {
+        const ends = readEnds(words);
+        check(`both ends still read: ${JSON.stringify(words)}`,
+          ends.from === from && ends.to === to, JSON.stringify(ends));
+      }
       check('so the shop’s own parcel sticker chooses parcel, not a menu',
         read('Parcel to send, please.') === 'parcel',
         String(read('Parcel to send, please.')));

@@ -6557,6 +6557,109 @@ scanned a restaurant's code and asked for Spanish lost the restaurant, which
 is the exact fault the scan was built to stop. Somebody standing at a counter
 asking for Spanish wants that counter, in Spanish.
 
+#### The place on a parcel sticker is a PICKUP
+
+A code is where the customer **is**. `/r/PARCEL/stabroek-market` writes
+*"Parcel to send from Stabroek Market, please."* and the shop read it as a
+parcel travelling **to** Stabroek Market, from a pickup it invented:
+
+| the sticker says | pickup read as | destination read as |
+| --- | --- | --- |
+| `Parcel to send from Stabroek Market` | **Vryman's Erven** | **Stabroek Market** |
+| `Parcel to send from Beterverwagting` | **Vryman's Erven** | **Beterverwagting** |
+| `Parcel to send` (no place at all) | **Vryman's Erven** | — |
+
+Both ends wrong from one sentence, and the last row is the worst of the three:
+a sticker naming no place invented a pickup a hundred kilometres away, with a
+fare to match.
+
+**The pickup was invented by a street.** `data/streets.csv` holds `parcel
+avenue,Vryman's Erven,0.05` — a real street in New Amsterdam — and the street
+book matches on a leading word, so the bare word *"Parcel"* settled there. The
+guard written for this a commit earlier was in `withoutNamedPlaces`, one
+caller; the pickup was being invented through `resolveEnd`, which every caller
+goes through. So the rule moved to `resolveEnd` and the copy came out: **a span
+that is nothing but a service word is not a place**, and `unknown` is the
+honest answer, because it makes the shop ask.
+
+Checked over all 3,158 names in the tariff, the landmark book and the street
+book: not one of them is exactly a service word, and `the books never name a
+service outright` in the suite fails if an import ever files one — a village
+called "Market" would otherwise be quietly shadowed. Two accidents go with it:
+*"market"* used to settle on **New Market** and *"food shop"* on **Good Hope**,
+both of them a guess dressed as an answer. They are questions now.
+
+**The destination was stolen by the word "to" in "to send".** `readEnds` read
+the sentence forwards, split on ` to `, and put everything before it in the
+pickup slot. The reversed reading had already found the right answer and
+thrown it away: it requires *both* ends to survive paring, and `pare("send")`
+is empty because `send` is a word this module strips. It turned on nothing
+more than that — `go` is not stripped, which is the only reason *"i want to go
+from X"* was right all along at 440 of 440.
+
+So **a `from` connective is believed**, even where nothing is left of the
+destination. `readEndsConveyed` already said this about a convey verb; this
+reading did not. A destination of nothing is an honest answer: the message
+named one end with a connective that can only mean pickup.
+
+Measured over the tariff, eight ways of saying it:
+
+| | before | after |
+| --- | --- | --- |
+| `Parcel to send from X, please.` (the sticker) | 1/440 | **440/440** |
+| `parcel to send from X` | 1/440 | **440/440** |
+| `i have a parcel to send from X` | 0/440 | **440/440** |
+| `package to send from X` | 0/440 | **440/440** |
+| `something to send from X` | 0/440 | **440/440** |
+| `i want to go from X` | 440/440 | 440/440 |
+| `need a car to collect from X` | 440/440 | 440/440 |
+| `taxi from X` | 440/440 | 440/440 |
+| | **1,322/3,520** | **3,520/3,520** |
+
+#### Two kinds of name that fight the connective reader
+
+Over every place a code can be stamped with — 1,669 of them — twelve were
+still read wrongly, **and the taxi sticker failed on the same twelve**. Ten
+own their article and two hold the word "to":
+
+> On the Go Gas · The Bishops High School · The Bursary · The Christian
+> Missions · The Fellowship of Divine Metaphysical Church · The Guyana Oil
+> Company Limited · The Medicine Chest Pharmacy · The Medicine Hub Pharmacy ·
+> The New Double Happiness Chinese Restaurant · The Original Sheriff Bar
+>
+> Bus To Lethem · High Commission of Belize To the Co Operative Republic of
+> Guyana
+
+**A name is not pared further.** `the` is a leading word, and rightly — *"from
+the market"* is somebody naming a market, not a place called "the market" —
+but paring it off these ten handed the reader a span the book that holds them
+does not recognise. Paring now asks *am I already holding a name?* before each
+strip, because the answer has to stop the strip that would spoil it. The index
+it asks is built once and rebuilt on the landmark book's **generation** rather
+than its size, so a test that swaps one book for another of the same size
+cannot be served a stale one.
+
+**A name that holds the connective is not cut in half by it.** *"Taxi from Bus
+To Lethem, please."* came back as a pickup of *Bus* and a destination of
+*Lethem* — a town 400 km up the trail. Where a `from` says outright that what
+follows is a pickup and the whole of what follows is one name the books hold,
+that is the pickup and there is no destination.
+
+That rule went in **before** the reversed reading on its first writing, and it
+cost a destination: *"to Clonbrook from Alexander Village"* names one
+outright, and believing the whole of a `from` clause threw Clonbrook away.
+Seven checks caught it. It sits after the reversed reading now, which owns
+that shape, so it only ever sees a sentence that reading has already declined.
+
+Measured after, over every stamped place:
+
+| | pickup read correctly |
+| --- | --- |
+| `/r/TAXI/<place>` | 1,669 / 1,669 — was 1,657 |
+| `/r/PARCEL/<place>` | 1,669 / 1,669 — was 1 |
+
+Sabotaging the four repairs in turn fails 3, 4, 1 and 2 checks. 5,044 pass.
+
 #### Every code, not only a shop's
 
 The first version of that skip was keyed on the message naming an **outlet**,
