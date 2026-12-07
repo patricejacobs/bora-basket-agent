@@ -3078,8 +3078,18 @@ export function deliveryCodeState(orderNo: string): DeliveryCodeState {
 /**
  * The digits themselves, for the customer's own message and nowhere else.
  *
- * One caller: the on-its-way notification. If a second one ever appears it
- * wants reading very carefully.
+ * TWO callers, and both are the customer's own side of the exchange: the
+ * on-its-way notification, and the block a restaurant forwards to a customer
+ * who has never written to the base. A third wants reading very carefully,
+ * and THE DIRECTION is the thing to read. The customer holds these digits and
+ * READS THEM OUT at the door; the associate types what they hear, and typing
+ * it is the delivery. An operator message carrying them would prove nothing,
+ * which is why no card, queue, alert or export has them and why they are not
+ * on `OrderRecord` at all.
+ *
+ * This warning used to say "one caller", and the second caller was added
+ * without reading it - which is how the forwarded block came to tell a
+ * customer that the person bringing the food would say the code.
  */
 export function deliveryCodeFor(orderNo: string): string {
   return codeRow(orderNo)?.code ?? '';

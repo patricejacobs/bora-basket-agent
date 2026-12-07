@@ -1373,6 +1373,19 @@ export async function handleOutletMessage(
     // kitchen what to type, and the figure on it is the base's own — the
     // meal the kitchen typed plus the tariff — because the one thing worse
     // than no price at the door is two different ones.
+    //
+    // AND THE CODE GOES THE WAY IT HAS ALWAYS GONE, which the first draft of
+    // this block got backwards: it said the person bringing the food would
+    // say the digits and the customer should ask for them before paying.
+    //
+    // It is the other way round, and chapter 6 of the manual has said so all
+    // along. The CUSTOMER holds the code and reads it out at the door; the
+    // associate types what they hear, and typing it IS the delivery. No
+    // operator message anywhere in this shop carries these digits, because a
+    // code the person at the door can read off their own screen proves
+    // nothing. Written backwards it invites a customer to hand five thousand
+    // dollars to whoever says four digits first, which is the one thing the
+    // code exists to prevent.
     return [
       {
         kind: 'text',
@@ -1391,7 +1404,7 @@ export async function handleOutletMessage(
           '',
           `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`,
           '',
-          `The person bringing it will say *${job.code}*. Ask for it before you pay.`,
+          `Your delivery code is *${job.code}* — read it to the associate at the door, so we know your order reached the right hands.`,
         ].join(chr10),
       },
     ];

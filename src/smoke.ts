@@ -25596,10 +25596,17 @@ section('A meal the restaurant sold and the base only carries');
   const toForward = (booked[1] as { text?: string } | undefined)?.text ?? '';
   check('it names the restaurant the food came from', toForward.includes(shop.name), toForward);
   check('and the one figure at the door', /\*\$5,000\*/.test(toForward), toForward);
+  // THE DIRECTION OF THE CODE, which the first draft of that block got
+  // backwards and which was live for an afternoon. The customer HOLDS these
+  // digits and reads them out at the door; the associate types what they
+  // hear, and typing it is the delivery. Written the other way round it
+  // invites handing five thousand dollars to whoever says four digits first.
   check('and the code, with what to do with it',
     toForward.includes(`*${repo.deliveryCodeFor(upl.orderNo)}*`) &&
-      /before you pay/i.test(toForward),
+      /read it to the associate/i.test(toForward),
     toForward);
+  check('and never the other way round',
+    !/will say|ask for it/i.test(toForward), toForward);
   check('and says NOTHING about what the restaurant keeps',
     !/hands you back/.test(toForward) && !/back to/.test(toForward), toForward);
 

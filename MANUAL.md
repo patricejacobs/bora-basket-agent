@@ -7199,13 +7199,25 @@ be the same message. The base writes the customer's words itself:
 >
 > **$5,000** at the door — $4,500 for the food and $500 delivery.
 >
-> The person bringing it will say **4821**. Ask for it before you pay.
+> Your delivery code is **4821** — read it to the associate at the door, so
+> we know your order reached the right hands.
 
 The figure on it is the base's own arithmetic, the meal the kitchen typed plus
 the tariff, because the one thing worse than no price at the door is two
-different ones. The code is the one already on the job: it tells the customer
-the right person is at the door, which is why it is given to them rather than
-to the kitchen alone.
+different ones.
+
+**The code goes the way it has always gone**, and the first version of this
+block got it backwards — it said the person bringing the food would say the
+digits and the customer should ask for them before paying. It is the other way
+round, and [chapter 6](#6-delivery-codes) has said so all along: the customer
+**holds** the code and reads it out, the associate types what they hear, and
+typing it **is** the delivery. No operator message in this shop carries these
+digits, because a code the person at the door can read off their own screen
+proves nothing. Written backwards it invites a customer to hand five thousand
+dollars to whoever says four digits first.
+
+The code is the one already on the job, and it is given to the customer rather
+than to the kitchen alone because the customer is the one who has to say it.
 
 ---
 
