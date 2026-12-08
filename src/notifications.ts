@@ -402,7 +402,20 @@ export function thanksFor(order: repo.OrderRecord, lang: Language = 'en'): strin
  * out digits that no longer open anything, and makes the shop look confused
  * about its own delivery.
  */
-export function doorCodeLine(order: repo.OrderRecord, lang: Language): string {
+export function doorCodeLine(
+  order: repo.OrderRecord,
+  lang: Language,
+  /**
+   * True when the person being written to IS the one at the door.
+   *
+   * The two sentences are not interchangeable and the difference only
+   * appeared once a restaurant's order started carrying a recipient's name.
+   * "Give it to Sharon, who reads it to the associate" is right when the
+   * BUYER is being told; said to Sharon herself it is nonsense, and it
+   * arrives in the one reply she gets by writing in with her own code.
+   */
+  readerIsRecipient = false,
+): string {
   if (!config.deliveryCode) return '';
   const state = repo.deliveryCodeState(order.orderNo);
   if (!state.exists || state.verifiedAt) return '';
@@ -418,7 +431,7 @@ export function doorCodeLine(order: repo.OrderRecord, lang: Language): string {
   // Without this every third-party delivery ends with the associate tapping
   // "No code", and the unverified count stops meaning anything.
   const to = order.recipientName?.trim();
-  if (to && to !== order.customerName) {
+  if (!readerIsRecipient && to && to !== order.customerName) {
     return t('door_code_for', lang, { code, name: to });
   }
   return t('door_code', lang, { code });

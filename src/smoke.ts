@@ -25620,6 +25620,67 @@ section('A meal the restaurant sold and the base only carries');
   check('and tells them the four digits are a way in',
     /send those four digits to this number/i.test(toForward), toForward);
 
+  /* --- WHO TO ASK FOR, AND WHAT IS IN THE BAG -------------------------- */
+
+  // The card used to read `🍲 Meal not described` and `*Deliver to:* the
+  // customer`, because the command carried neither. The associate arrived at
+  // a door with no name to ask for and no idea what they were holding, and
+  // the kitchen knew both.
+  const full = await kitchen(
+    shop,
+    `deliver 592 600 7777 for Sharon, 12 Lamaha Street, Queenstown, 4500${String.fromCharCode(10)}2 chicken roti and a soda`,
+  );
+  const named = repo.findOrder(
+    ((full[0] as { text?: string }).text ?? '').match(/UPL-\d{5}/)?.[0] ?? '',
+  );
+  // THIS ONE FIRST, OR THE REST CRASH. A second line the command cannot read
+  // ends up glued to the price, the price stops being money, and nothing
+  // books at all - which a null dereference reports as a stack trace instead
+  // of a named failure. Found by sabotaging the line break.
+  check('a line with a name and a second line books',
+    named?.orderNo !== undefined, ((full[0] as { text?: string }).text ?? '').slice(0, 90));
+  check('the name after "for" is who to ask for', named?.recipientName === 'Sharon',
+    named?.recipientName);
+  check('and the second line is what is in the bag',
+    named?.parcelDetails === '2 chicken roti and a soda', named?.parcelDetails);
+  check('and neither is mistaken for the address',
+    named?.address === '12 Lamaha Street, Queenstown', named?.address);
+  check('and the price still reads 4500 with a name beside it',
+    named?.subtotal === toMinorUnits(4500), String(named?.subtotal));
+
+  const namedCard = named ? upliftOfferCard(named) : '';
+  check('the card says who to ask for', /\*Deliver to:\* Sharon/.test(namedCard), namedCard);
+  check('and what is being carried', /2 chicken roti and a soda/.test(namedCard), namedCard);
+  check('and no longer says the meal is not described',
+    !/Meal not described/.test(namedCard) && !/Deliver to:\* the customer/.test(namedCard),
+    namedCard);
+
+  // EVERY LINE THAT WORKED STILL DOES. No second line means no description,
+  // and the money is still allowed anywhere - `deliver 3000, Kitty, 592 600
+  // 9876` is a line this shop already took, which is why "after the price"
+  // could not be the rule for what is in the bag.
+  const bare = repo.findOrder(
+    (((await kitchen(shop, 'deliver 2500, Kitty, 592 600 8888'))[0] as { text?: string }).text ?? '')
+      .match(/UPL-\d{5}/)?.[0] ?? '',
+  )!;
+  check('a line with no name and no second line still books',
+    bare?.orderNo !== undefined && bare.subtotal === toMinorUnits(2500), String(bare?.subtotal));
+  check('and keeps its address', bare.address === 'Kitty', bare.address);
+  check('and carries no description rather than a wrong one',
+    bare.parcelDetails === '', JSON.stringify(bare.parcelDetails));
+
+  // BY INDEX, NOT BY VALUE, AND NOTHING TO MEASURE. The money and the
+  // telephone are now lifted out of the line by their position rather than by
+  // their text, so a field that merely READS the same as the price is no
+  // longer thrown away beside it. There is no check here, because the change
+  // turns out to alter no reachable answer: a field can only read the same as
+  // the money by being nothing but digits, and a digits-only address is not a
+  // place in the tariff, so `deliver 592 600 5555, 4500, 4500` is refused
+  // either way - by index for an address that names nowhere, by text for no
+  // address at all. The code is right round this way; it is not a fixed
+  // fault. A check asserting otherwise failed on the first green run, which
+  // is how this is known.
+
   /* --- THE CODE IS THE CUSTOMER'S WAY IN ------------------------------- */
 
   // A customer who ordered over the restaurant's telephone has never written
@@ -25664,6 +25725,19 @@ section('A meal the restaurant sold and the base only carries');
     `${letInSaid.slice(0, 160)} / wanted ${money(live.total)}`);
   check('and what the code is for, the right way round',
     /read it to the delivery associate/i.test(letInSaid), letInSaid.slice(0, 300));
+
+  // AND IT IS THEIR OWN CODE, not somebody else's to pass on. `doorCodeLine`
+  // has two sentences and picks between them on whether the order names a
+  // recipient - which a restaurant's order did not, until this commit. With
+  // a name on it the buyer's sentence won, so Sharon, writing in with her
+  // own four digits, was told to give them to Sharon.
+  const toSharon = saidBy(
+    await asACustomer({ phone: '5926007777', text: repo.deliveryCodeFor(named?.orderNo ?? '') ?? '',
+      channel: 'whatsapp' } as Parameters<typeof asACustomer>[0]),
+  );
+  check('and a recipient is never told to hand the code to herself',
+    /your delivery code/i.test(toSharon) && !/give it to Sharon/i.test(toSharon),
+    toSharon.slice(0, 300));
 
   // NOT A LANGUAGE SCREEN. A screen between somebody and their own order is
   // the screen doing the opposite of its job, which is the same finding as

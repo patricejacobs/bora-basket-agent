@@ -503,7 +503,10 @@ function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
     lines.push('', `I have the address as *${order.address.trim()}*.`);
   }
 
-  return lines.join(chr10) + doorCodeLine(order, lang);
+  // The reader IS the one at the door, so the code's sentence is theirs
+  // rather than a buyer's. Without this, somebody who wrote in with her own
+  // code was told to give it to herself.
+  return lines.join(chr10) + doorCodeLine(order, lang, true);
 }
 
 async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> {

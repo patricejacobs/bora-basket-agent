@@ -1196,9 +1196,13 @@ const OUTLET_HELP = [
   '',
   '*An order you took on the telephone*',
   '',
-  '`deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
-  '    — number, address, what the meal costs. The associate collects the',
-  '      meal and the delivery charge at the door and hands you the meal money.',
+  '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`',
+  '`2 chicken roti and a soda`',
+  '    — number, address, what the meal costs, and on a second line what is',
+  '      in the bag. `for <name>` and the second line are both optional, but',
+  '      the associate has nothing to ask for at the door without them.',
+  '      The associate collects the meal and the delivery charge at the door',
+  '      and hands you the meal money.',
   '',
   '`pause` — stop new orders coming',
   '`open` — start taking them again',
@@ -1252,18 +1256,81 @@ export async function handleOutletMessage(
     const { priceableEnd } = await import('./taxi.ts');
     const { toMinorUnits } = await import('./config.ts');
 
-    const fields = String(asked[1] ?? '')
+    const isMoney = (f: string): boolean => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/.test(f);
+    const digitsIn = (f: string): string => f.replace(/[^0-9]/g, '');
+
+    // WHAT IS IN THE BAG GOES ON A SECOND LINE, and it has to, because it
+    // cannot be told apart from an address by looking at it.
+    //
+    // Everything else on this line is recognised by its SHAPE - the money is
+    // digits, the telephone holds seven of them - so the order of the fields
+    // does not matter. A description of food has no shape: "2 chicken roti"
+    // and "12 Lamaha Street" are both words with a number in front. Another
+    // comma field was tried and could not work, because the money is allowed
+    // anywhere (`deliver 3000, Kitty, 592 600 9876` is a line this shop
+    // already takes), so "after the price" names no position at all.
+    //
+    // A line break can be got wrong by nobody, needs no marker to remember,
+    // and is how a kitchen pastes an order anyway. No second line means no
+    // description, exactly as before, so every line that worked still does.
+    const saidAll = String(asked[1] ?? '');
+    const broke = saidAll.indexOf(chr10);
+    const firstLine = broke < 0 ? saidAll : saidAll.slice(0, broke);
+    const contents =
+      broke < 0
+        ? ''
+        : saidAll
+            .slice(broke + 1)
+            .split(chr10)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .join(', ');
+
+    const written = firstLine
       .split(',')
       .map((f) => f.trim())
       .filter(Boolean);
 
-    const isMoney = (f: string): boolean => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/.test(f);
-    const digitsIn = (f: string): string => f.replace(/[^0-9]/g, '');
+    // WHO TO ASK FOR AT THE DOOR. `for Sharon` wherever the kitchen puts it:
+    // on the end of the number, on the end of the price, or on its own. A
+    // village is never called "for" anything, so the marker cannot be
+    // mistaken for part of an address - and it is taken off BEFORE the money
+    // is looked for, so `4500 for Sharon` is still a price of 4500.
+    let recipientName = '';
+    const fields: string[] = [];
+    for (const field of written) {
+      const named = /^(.*?)\bfor\s+(.+)$/i.exec(field);
+      if (named && !recipientName) {
+        recipientName = (named[2] ?? '').trim();
+        const before = (named[1] ?? '').trim();
+        if (before) fields.push(before);
+        continue;
+      }
+      fields.push(field);
+    }
 
-    const moneyField = [...fields].reverse().find(isMoney) ?? '';
-    const phoneField = fields.find((f) => !isMoney(f) && digitsIn(f).length >= 7) ?? '';
+    // BY INDEX, NOT BY VALUE. Matching on the text dropped both fields of
+    // `deliver 4500, Kitty, 4500`, because the address was filtered out for
+    // being equal to the money.
+    let moneyAt = -1;
+    for (let i = fields.length - 1; i >= 0; i -= 1) {
+      if (isMoney(fields[i]!)) {
+        moneyAt = i;
+        break;
+      }
+    }
+    let phoneAt = -1;
+    for (let i = 0; i < fields.length; i += 1) {
+      if (i !== moneyAt && digitsIn(fields[i]!).length >= 7) {
+        phoneAt = i;
+        break;
+      }
+    }
+
+    const moneyField = moneyAt >= 0 ? fields[moneyAt]! : '';
+    const phoneField = phoneAt >= 0 ? fields[phoneAt]! : '';
     const address = fields
-      .filter((f) => f !== moneyField && f !== phoneField)
+      .filter((_f, i) => i !== moneyAt && i !== phoneAt)
       .join(', ')
       .trim();
 
@@ -1344,11 +1411,11 @@ export async function handleOutletMessage(
         outlet.pickupLat !== null && outlet.pickupLng !== null
           ? { latitude: outlet.pickupLat, longitude: outlet.pickupLng }
           : null,
-      recipientName: '',
+      recipientName,
       recipientPhone: digitsIn(phoneField),
       destinationAddress: address,
       destination: null,
-      contents: '',
+      contents,
       meal,
       fee,
       prepMinutes: outlet.prepMinutes,

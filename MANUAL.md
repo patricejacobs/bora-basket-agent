@@ -6395,7 +6395,7 @@ Never the customer's address or telephone number.
 | `7 ready` | Food is up — an associate is sent |
 | `7 uplifted` | Note that it left your counter |
 | `7 cancel` | You cannot make it — you are asked why |
-| `deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500` | An order you took on your own telephone — number, address, meal price |
+| `deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500` | An order you took on your own telephone — number, who to ask for, address, meal price; a second line says what is in the bag |
 | `pause` / `open` | Stop and restart new orders |
 | `sold out CHK-01` / `back CHK-01` | One dish off and on the menu |
 
@@ -7174,19 +7174,50 @@ holding money belonging to two different people — which is the whole reason
 this is a `UPL` and not an `ORD`. On an `ORD` every penny collected is the
 base's; here only the delivery charge is.
 
-Everything the job needs is one line, because a kitchen at seven in the
-evening will not work through a questionnaire:
+Everything the job needs is what a kitchen at seven in the evening can type
+without working through a questionnaire — one line, and a second line if it
+wants to say what is in the bag:
 
 ```
-deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500
+deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500
+2 chicken roti and a soda
 ```
 
 Read loosely on purpose. The money is whichever field is only digits, the
 telephone is whichever holds seven or more of them, and everything left is the
 address — so the order of the fields does not matter and a kitchen cannot get
-it wrong by putting the price first. The delivery charge is not negotiated: it
-comes off the same tariff a delivery and a taxi are priced from. The meal
-price is the restaurant's.
+it wrong by putting the price first. Those two are then taken out of the line
+by their position and not by their text, so a field that merely reads the same
+as the price is not thrown away beside it. (No line is known that this
+changes the answer to: a field can only read the same as the money by being
+nothing but digits, and digits alone are not a place in the tariff, so such a
+line is refused whichever way the fields are picked out. It is the right way
+round, not a repaired fault — a check claiming otherwise failed the first time
+it ran.) The delivery charge is not negotiated: it comes off the same tariff a
+delivery and a taxi are priced from. The meal price is the restaurant's.
+
+**`for Sharon` goes wherever the kitchen puts it** — on the end of the number,
+on the end of the price, or on its own as a field. No village is called "for"
+anything, so the marker cannot be mistaken for part of an address, and the
+name is lifted out *before* the money is looked for, so `4500 for Sharon` is
+still a price of 4500. Without a name the associate's card reads **Deliver to:
+the customer**, which is no help at a gate with three doors on it. With one it
+reads **Deliver to: Sharon**, and the only person who ever sees that name is
+the associate carrying the bag.
+
+**The second line is what is in the bag.** A line break needs no marker to
+remember and a kitchen pastes an order that way anyway; no second line means
+no description, exactly as it was before, so every line that already worked
+still works untouched. Without it the card reads **Meal not described** and
+the person collecting cannot tell at the counter whether the right order has
+been handed over.
+
+One thing a name quietly changes: the message a customer gets back names who
+reads the code out, and it picks that wording by comparing the recipient to
+the customer on the order. On a `UPL` the customer *is* the restaurant, so
+once Sharon's name is on the job she would have been told to give her own code
+to Sharon. The line that writes the code now takes a flag saying the reader is
+the recipient, and the way in sets it.
 
 **Two messages come back, and the second one is the point.** The kitchen's own
 message says what the associate collects and what comes back to the kitchen —
