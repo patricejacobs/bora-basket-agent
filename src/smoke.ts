@@ -25341,6 +25341,10 @@ section('A meal the restaurant sold and the base only carries');
     await import('./zones.ts');
   const { priceDelivery } = await import('./delivery-place.ts');
   const { toMinorUnits } = await import('./config.ts');
+  const { handleIncoming: asACustomer } = await import('./conversation.ts');
+  const newline = String.fromCharCode(10);
+  const saidBy = (out: unknown[]): string =>
+    out.map((o) => (o as { text?: string }).text ?? '').join(newline);
 
   // How it works in Guyana, in Patrice's words: the customer orders on the
   // telephone, the restaurant cooks it and books an agent to uplift it. The
@@ -25609,6 +25613,112 @@ section('A meal the restaurant sold and the base only carries');
     !/will say|ask for it/i.test(toForward), toForward);
   check('and says NOTHING about what the restaurant keeps',
     !/hands you back/.test(toForward) && !/back to/.test(toForward), toForward);
+  // AND THAT THE DIGITS ARE A DOOR, which is the only thing telling this
+  // customer they may write in at all. Found by sabotage: the line could be
+  // deleted outright and the whole suite still passed, so the way in had a
+  // working handler and nothing at all inviting anybody through it.
+  check('and tells them the four digits are a way in',
+    /send those four digits to this number/i.test(toForward), toForward);
+
+  /* --- THE CODE IS THE CUSTOMER'S WAY IN ------------------------------- */
+
+  // A customer who ordered over the restaurant's telephone has never written
+  // to the base, and WhatsApp refuses a business-initiated message to a
+  // number that has never written in. So the base could not open the
+  // conversation either: the four digits the kitchen forwarded were the only
+  // thing the customer held, and they opened nothing.
+  //
+  // Four digits typed in by the CUSTOMER is a message the customer started.
+  // It is free, needs no template, and opens the twenty-four hours in which
+  // the base may answer at all.
+
+  // ITS OWN JOB, STILL LIVE. The order above was marked delivered by the cash
+  // checks, and a settled order is nobody's way in - which is one of the
+  // rules below, so reusing it would have measured that rule twice and this
+  // one never. Found by the suite: every check here failed with the welcome
+  // screen, which is exactly what a stranger should get.
+  const booked2 = await kitchen(shop, 'deliver 592 600 4321, 12 Lamaha Street, Kitty, 3000');
+  const live = repo.findOrder(
+    ((booked2[0] as { text?: string }).text ?? '').match(/UPL-\d{5}/)?.[0] ?? '',
+  )!;
+  check('a second order books for the way in', live?.orderNo !== undefined,
+    ((booked2[0] as { text?: string }).text ?? '').slice(0, 90));
+
+  const theirs = live.contactPhone.replace(/[^0-9]/g, '');
+  const fourDigits = repo.deliveryCodeFor(live.orderNo);
+
+  const letIn = await asACustomer({ phone: theirs, text: fourDigits, channel: 'whatsapp' } as
+    Parameters<typeof asACustomer>[0]);
+  const letInSaid = saidBy(letIn);
+
+  check('four digits from the number the order is going to reaches the order',
+    letInSaid.includes(live.orderNo), letInSaid.slice(0, 200));
+  check('and names the restaurant it came from', letInSaid.includes(shop.name),
+    letInSaid.slice(0, 200));
+  // ITS OWN TOTAL, not the first order's. This asked for $5,000 — the meal
+  // and fee of the job above — against a reply about a $3,000 meal to Kitty,
+  // and a figure written into a check by hand is a figure that can be the
+  // wrong one.
+  check('and the figure at the door',
+    letInSaid.includes(money(live.total)) && live.total > 0,
+    `${letInSaid.slice(0, 160)} / wanted ${money(live.total)}`);
+  check('and what the code is for, the right way round',
+    /read it to the delivery associate/i.test(letInSaid), letInSaid.slice(0, 300));
+
+  // NOT A LANGUAGE SCREEN. A screen between somebody and their own order is
+  // the screen doing the opposite of its job, which is the same finding as
+  // the QR scan further up this file.
+  check('and never a language screen first',
+    !/which language|choose a language/i.test(letInSaid), letInSaid.slice(0, 200));
+
+  // The roughest address in the shop is the one a kitchen types off a
+  // telephone call, and this is the first moment there has been anybody to
+  // ask. Tapped, never typed.
+  check('and asks for the exact spot, with a button',
+    letIn.some((o) => (o as { kind?: string }).kind === 'location_request'),
+    JSON.stringify(letIn.map((o) => (o as { kind?: string }).kind)));
+
+  // THE DIGITS ARE NOT THE PROOF - THE NUMBER IS. Four digits are guessable,
+  // which is why a wrong code tells an associate nothing about anybody
+  // else's order. The same four digits from any other phone must do nothing,
+  // and must not admit that such an order exists.
+  const stranger = saidBy(
+    await asACustomer({ phone: '5926009999', text: fourDigits, channel: 'whatsapp' } as
+      Parameters<typeof asACustomer>[0]),
+  );
+  check('the same digits from another number reach nothing',
+    !stranger.includes(live.orderNo) && !stranger.includes(shop.name), stranger.slice(0, 200));
+  check('and never say whether such an order exists',
+    !/\$5,000/.test(stranger) && !/delivery code/i.test(stranger), stranger.slice(0, 200));
+
+  // The lookup asked directly, because the handler above can only ever show
+  // one of the two answers at a time.
+  check('the lookup is scoped to the number the order is going to',
+    repo.orderByDoorCode(theirs, fourDigits)?.orderNo === live.orderNo &&
+      repo.orderByDoorCode('5926009999', fourDigits) === null,
+    String(repo.orderByDoorCode('5926009999', fourDigits)?.orderNo));
+
+  // A SETTLED ORDER IS NOBODY'S WAY IN. Re-answering a finished order makes
+  // the shop look confused about its own delivery, which is why
+  // `doorCodeLine` already refuses a code that has been verified.
+  const wasStatus = repo.findOrder(live.orderNo)!.status;
+  repo.setOrderStatus(live.orderNo, 'delivered');
+  check('a delivered order is no longer a way in',
+    repo.orderByDoorCode(theirs, fourDigits) === null,
+    String(repo.orderByDoorCode(theirs, fourDigits)?.orderNo));
+  repo.setOrderStatus(live.orderNo, wasStatus);
+
+  // AND IT TAKES A MEANING FROM NOBODY. Somebody halfway through an order has
+  // their own meanings for numbers - an aisle, a quantity, an order they are
+  // asking after - so the way in is open only when the conversation is not in
+  // the middle of anything.
+  repo.setService(theirs, 'grocery');
+  const busy = saidBy(
+    await asACustomer({ phone: theirs, text: fourDigits, channel: 'whatsapp' } as
+      Parameters<typeof asACustomer>[0]),
+  );
+  check('a conversation already in flight keeps its own meanings',
+    !/read it to the delivery associate/i.test(busy), busy.slice(0, 200));
 
   /* --- and it is in the kitchen's own help ----------------------------- */
 

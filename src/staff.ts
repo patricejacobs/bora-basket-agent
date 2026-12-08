@@ -1386,6 +1386,13 @@ export async function handleOutletMessage(
     // nothing. Written backwards it invites a customer to hand five thousand
     // dollars to whoever says four digits first, which is the one thing the
     // code exists to prevent.
+    //
+    // IT IS ALSO THEIR WAY IN. Four digits typed back to this number is a
+    // message the CUSTOMER started — free, no template, no approval — and it
+    // opens the twenty-four hours in which the base may answer them at all.
+    // Until that, the code was the only thing this customer held and it
+    // opened nothing: they could not ask where the food was, nor correct the
+    // address the kitchen typed off a telephone call.
     return [
       {
         kind: 'text',
@@ -1405,6 +1412,8 @@ export async function handleOutletMessage(
           `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`,
           '',
           `Your delivery code is *${job.code}* — read it to the associate at the door, so we know your order reached the right hands.`,
+          '',
+          'Send those four digits to this number and I can tell you where the order is, or take a better address.',
         ].join(chr10),
       },
     ];

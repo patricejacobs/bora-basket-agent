@@ -7221,6 +7221,64 @@ than to the kitchen alone because the customer is the one who has to say it.
 
 ---
 
+---
+
+### The code is the customer's way in
+
+A customer who ordered over the restaurant's telephone **has never written to
+the base**. WhatsApp refuses a business-initiated message to a number that has
+never written in, and no template can carry a code generated seconds ago — so
+the base cannot open that conversation either. The four digits the kitchen
+forwarded were the only thing the customer held, and they opened nothing. They
+could not ask where the food was, correct the address the kitchen typed off a
+telephone call, or say which gate.
+
+**Four digits typed in by the customer is a message the customer started.** It
+is free, it needs no template and no approval, and it opens the twenty-four
+hours in which the base may answer at all. The code was already in their hands.
+It simply was not a door.
+
+```
+customer ▸ "4821"
+
+✅ *UPL-00003* — your order from A Taste of Guyana Roti Shop & Bakery.
+
+*$5,000* at the door — $4,500 for the food and $500 delivery.
+
+Looking for somebody to bring it now.
+
+I have the address as *12 Lamaha Street, Queenstown*.
+
+Your delivery code is *4821* — read it to the delivery associate at the
+door, so we know your order reached the right hands.
+
+                                                      [ Send location ]
+```
+
+**The digits are not the proof — the number is.** Four digits are guessable,
+which is exactly why a wrong code attempt tells an associate nothing about
+somebody else's order (see [chapter 6](#6-delivery-codes)). So this answers only
+when the code belongs to an order **already addressed to the phone it came
+from**, which is the same scope an order number has always been kept to. The
+same digits from any other number reach nothing, and are not told whether such
+an order exists.
+
+It is matched on the order's *contact* number rather than the number that
+booked it, and that is the whole use of it: a restaurant's phoned-in order is
+booked by the **kitchen**, so the order's own number is the kitchen's. The same
+is true of every order a buyer places for somebody else — the case chapter 6
+already describes, where the buyer is the only route to the recipient. Those
+recipients are precisely the people with no way in.
+
+**Three things close the door again.** A delivered, cancelled or returned order
+is nobody's way in — re-answering a finished order makes the shop look confused
+about its own delivery. A conversation already in flight keeps its own meanings
+for numbers, so the way in is open only when no service is chosen and the cart
+is empty: somebody halfway through an order is quoting an aisle or a quantity.
+And no language screen goes up in front of it, for the same reason a scan skips
+one — a screen between somebody and their own order is the screen doing the
+opposite of its job.
+
 ### The kitchen was being asked for the area it had already sent
 
 `12 Lamaha Street, Queenstown` names its area on the end exactly as the help
@@ -8858,6 +8916,11 @@ over, so which digits you typed no longer decides anything.
 **When the delivery is for somebody else**, the buyer is told to pass the code
 on. WhatsApp will not let the base message a number that has never written in,
 so the buyer is the only route to the recipient.
+
+**And the code is that recipient's way back.** Typing those four digits to the
+base reaches the order — but only from the number the order is addressed to,
+because four digits are guessable and the number is the proof. See
+[chapter 4](#4-for-restaurants).
 
 Turn codes off with `DELIVERY_CODE=false`.
 

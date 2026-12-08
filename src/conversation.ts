@@ -66,6 +66,7 @@ import { openOutletFromWords, outletFromWords, scanMessage, languageWayOut } fro
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
+import { doorCodeLine } from './notifications.ts';
 import {
   ADDR_PIN,
   ADDR_SKIP,
@@ -460,6 +461,51 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
   return next;
 }
 
+/**
+ * What somebody who has only four digits is owed, in one message.
+ *
+ * Written here rather than left to the model, because every line of it is a
+ * fact the base holds and the model would have to be told: the order number,
+ * the figure at the door, what the code is for, and whether anybody is
+ * carrying it yet. The base resolves; the model words what needs wording.
+ *
+ * The code's own sentence comes from `doorCodeLine`, which is the one place
+ * that knows the DIRECTION of it — the customer reads these digits out at
+ * the door and the associate types what they hear. Saying it the other way
+ * round, as a draft of the restaurant's own block briefly did, invites
+ * somebody to hand over money to whoever says four digits first.
+ */
+function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
+  const from = order.outlet?.name?.trim();
+  const lines = [
+    from ? `✅ *${order.orderNo}* — your order from ${from}.` : `✅ *${order.orderNo}*.`,
+  ];
+
+  // At the door only when it is genuinely collected there. An order already
+  // paid for must not be asked for again.
+  if (/^cash/.test(order.paymentMethod) && order.total > 0) {
+    lines.push(
+      '',
+      order.subtotal > 0 && order.deliveryFee > 0
+        ? `*${money(order.total)}* at the door — ${money(order.subtotal)} for the food and ${money(order.deliveryFee)} delivery.`
+        : `*${money(order.total)}* at the door.`,
+    );
+  }
+
+  lines.push(
+    '',
+    order.status === 'on_the_way'
+      ? 'On the way to you now.'
+      : 'Looking for somebody to bring it now.',
+  );
+
+  if (order.address?.trim()) {
+    lines.push('', `I have the address as *${order.address.trim()}*.`);
+  }
+
+  return lines.join(chr10) + doorCodeLine(order, lang);
+}
+
 async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> {
   const logBody = msg.location
     ? `[pin] ${formatCoordinates(msg.location)}${msg.location.label ? ` ${msg.location.label}` : ''}`
@@ -575,10 +621,59 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       !repo.languageChosen(msg.phone) &&
       text &&
       !msg.location &&
-      (outletFromWords(text) || scanMessage(text))
+      // AND FOUR DIGITS FROM THE NUMBER AN ORDER IS GOING TO, for the same
+      // reason: somebody holding a code is not a stranger walking in, and a
+      // language screen between them and their own order is the screen doing
+      // the opposite of its job.
+      (outletFromWords(text) || scanMessage(text) || repo.orderByDoorCode(msg.phone, text))
     ) {
       repo.chooseLanguage(msg.phone, spoken ?? repo.customerLanguage(msg.phone) as Language ?? 'en');
       repo.markLanguageAssumed(msg.phone);
+    }
+
+    // FOUR DIGITS, FROM SOMEBODY THE BASE COULD NOT HAVE WRITTEN TO FIRST.
+    //
+    // A restaurant that takes an order on its own telephone sends the base
+    // one line and forwards the base's answer to the customer. That answer
+    // carries the delivery code — and until this, the code was the ONLY
+    // thing the customer had. They could not ask where the food was, or
+    // correct the address the kitchen typed, or say which gate: WhatsApp
+    // refuses a business-initiated message to a number that has never
+    // written in, so the base could not open the conversation either.
+    //
+    // Four digits, typed into WhatsApp by the customer, is a message the
+    // CUSTOMER initiated. It is free, it needs no template and no approval,
+    // and it opens the twenty-four hours in which the base may answer. The
+    // code was already in their hands. It was simply not a door.
+    //
+    // THE DIGITS ARE NOT THE PROOF — see `orderByDoorCode`. Four digits are
+    // guessable, which is why a wrong one tells an associate nothing about
+    // anybody else's order. The number is the proof: this answers only for
+    // an order already addressed to the phone it came from.
+    //
+    // AND IT TAKES A MEANING FROM NOBODY, which is the part worth gating
+    // rather than asserting. Only when this conversation is not in the
+    // middle of anything: no service chosen, nothing in the cart. Somebody
+    // halfway through an order has their own meanings for numbers — an
+    // aisle, a quantity, an order they are asking after — and a live
+    // delivery code of their own would otherwise jump the queue.
+    //
+    // NOT gated on the language question, which was the first draft and was
+    // wrong: a customer who ordered from the restaurant last week HAS a
+    // language on file and no open window at all, so they are exactly the
+    // person this is for, arriving for the second time.
+    const idle = !repo.getService(msg.phone) && repo.getCart(msg.phone).itemCount === 0;
+    const holding = idle && text && !msg.location ? repo.orderByDoorCode(msg.phone, text) : null;
+    if (holding) {
+      const lang = languageFor(msg.phone);
+      const out: OutboundMessage[] = [{ kind: 'text', text: orderTheyHold(holding, lang) }];
+      // Exactly where, not merely which road. The kitchen typed one line off
+      // a telephone call and it is the roughest address in the shop; this is
+      // the first moment there has been anybody to ask. Tapped, never typed.
+      if (!holding.location) {
+        out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
+      }
+      return shopAnswered(msg, out, text);
     }
 
     const asked = shouldAskLanguage(

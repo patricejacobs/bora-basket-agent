@@ -3096,6 +3096,62 @@ export function deliveryCodeFor(orderNo: string): string {
 }
 
 /**
+ * One order, found by the four digits the customer is holding, and only when
+ * those digits arrive FROM the number the order is going to.
+ *
+ * A way IN, which is not the same thing as a way to verify, and the two must
+ * never be confused. `verifyDeliveryCode` below is the ASSOCIATE typing what
+ * the customer read out at the door, and typing it IS the delivery. This is
+ * the customer themselves writing in. Nothing is delivered by it, no attempt
+ * is counted, and no code is spent.
+ *
+ * WHY IT IS NOT A LEAK, which is the only question worth asking here. Four
+ * digits are guessable, and this file says so plainly: a wrong attempt tells
+ * an associate nothing about somebody else's order, because an order number
+ * is four digits and sequential and anybody could type one. So the digits are
+ * NOT the proof. The NUMBER is. This answers only when the code belongs to an
+ * order already addressed to the phone it came from, which is exactly the
+ * scope `customerOrder` keeps for an order number.
+ *
+ * ON `contact_phone` RATHER THAN `phone`, and that is the whole use of it. A
+ * restaurant's phoned-in order is booked by the KITCHEN, so the order's
+ * `phone` is the kitchen's and the customer has never written to the base at
+ * all. The same is true of every order a buyer places for somebody else.
+ * Those recipients are precisely the people with no way in: WhatsApp refuses
+ * a business-initiated message to a number that has never written in, so
+ * until they write first the base cannot reach them, and the only thing they
+ * hold is four digits somebody passed on.
+ *
+ * Newest first, because a number that has ordered twice in a day holds two
+ * codes and the live one is the one they are asking about.
+ */
+export function orderByDoorCode(phone: string, typed: string): OrderRecord | null {
+  if (!config.deliveryCode) return null;
+
+  const digits = String(typed ?? '').replace(/[^0-9]/g, '');
+  const mine = String(phone ?? '').replace(/[^0-9]/g, '');
+  if (digits.length !== 4 || !mine) return null;
+
+  const rows = db
+    .prepare(`SELECT * FROM orders WHERE delivery_code = ? ORDER BY id DESC`)
+    .all(digits) as Parameters<typeof hydrateOrder>[0][];
+
+  for (const row of rows) {
+    const order = hydrateOrder(row);
+    // Settled orders are nobody's way in. A delivered or cancelled order has
+    // nothing left to say and its digits should stop opening anything.
+    if (order.status === 'delivered' || order.status === 'cancelled' || order.status === 'returned') {
+      continue;
+    }
+    const to = [order.contactPhone, order.recipientPhone, order.phone]
+      .map((n) => String(n ?? '').replace(/[^0-9]/g, ''))
+      .filter(Boolean);
+    if (to.includes(mine)) return order;
+  }
+  return null;
+}
+
+/**
  * A taxi's safety code, for the two messages that carry it and nowhere else.
  *
  * The opposite of `deliveryCodeFor` in who may read it: these digits go on the
