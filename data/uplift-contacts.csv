@@ -1,0 +1,22 @@
+# Who hands the parcel over, at a place the shop has printed a code for.
+#
+# A sticker on a wall says WHERE a parcel is. It cannot say who to ask for at
+# that gate, or what number to ring there, and the landmark book holds
+# neither: `npm run streets` writes that file from OpenStreetMap, which knows
+# buildings and not people. This is the shop's own knowledge of the person at
+# the places it has stuck a code on, so it is kept by hand — the same reason
+# data/landmarks-by-hand.csv is.
+#
+# place: as the shop's own books spell it, because that is what the code
+#        carries and what the uplift point is written down as. A row naming a
+#        place no book holds is refused loudly, not quietly ignored.
+# who:   the name an associate asks for at the gate. It becomes the parcel's
+#        SENDER, in place of the business's own name.
+# phone: the number to ring at the pickup. Seven digits is a local Guyanese
+#        number and the country code goes in front of it; anything longer is
+#        taken as already carrying one.
+#
+# Nothing here is written over what a customer types. Somebody standing at
+# the market who says the parcel is from their sister keeps their sister.
+place,who,phone
+Stabroek Market,Frank Sage,6497570

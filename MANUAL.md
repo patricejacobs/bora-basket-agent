@@ -7353,6 +7353,78 @@ and 45 unknown — but it is a repair to **money**, it moves the fare on about a
 thousand places, and that is not a change to make quietly. It is written here
 and not shipped.
 
+#### Who hands it over, and the number to ring there
+
+Asked for: *use Frank Sage as the name of the sender from Stabroek Market and
+tele no. 6497570.*
+
+The business's own name answers one of the two required sender fields and can
+never answer the other. `npm run streets` writes the landmark book from
+OpenStreetMap, which holds **buildings and not people** — so `sender_phone`
+stayed a question asked of whoever was standing at the counter with the
+parcel in their hand.
+
+So the shop keeps its own small book of who hands parcels over at the places
+it has stuck a code on, **data/uplift-contacts.csv**:
+
+```
+place,who,phone
+Stabroek Market,Frank Sage,6497570
+```
+
+| the code is at | sender's name | number to ring | uplift point |
+|---|---|---|---|
+| `Stabroek Market` — a row | Frank Sage | +592 649 7570 | Stabroek Market |
+| `Bourda Market` — no row | Bourda Market | *the model asks* | Bourda Market |
+
+**The person beats the building where the shop has named one.** "Uplift from:
+Frank Sage" with the market on the line beneath it is something an associate
+can act on at a gate; "Uplift from: Stabroek Market" names the place he is
+already standing in.
+
+**Kept by hand, for the reason data/landmarks-by-hand.csv is**: it is the
+shop's own knowledge of its own stickers and no import can produce it.
+Changing it needs a push, which is the right cost for a fact that changes when
+somebody moves a sticker.
+
+**A row naming a place no book holds is refused, counted and named at boot**,
+not skipped in silence. The place is how a row is found, so a typo in it is a
+row that never applies — and the sticker it was written for would go on asking
+a customer for the name the shop had been told. `findZone` is not used for that
+test: it says yes to "Stabrek Market" by matching Stabroek inside it, which is
+the kind of yes that hides a typo instead of reporting it.
+
+**Seven digits is a local number and takes the country code.** Two card lines
+print a `+` in front of whatever they hold — the job details and the desk's
+own copy — so `6497570` kept raw would print as "+6497570", which nothing can
+ring. It is stored as `5926497570`, and `sameNumber` compares two numbers by
+their ending, so a customer who later types the seven digits still matches.
+
+**And the card reads as a person at a place:**
+
+> \*Uplift from:\* Frank Sage
+> Stabroek Market
+> 📞 +5926497570
+> No pin from them — this is \*Stabroek Market\* itself, on Croal Street:
+> https://www.google.com/maps?q=6.809870,-58.167800
+
+The address line prints again here, and that is exactly what `addsToTheName`
+is for: it asks whether the address **adds** to the name, not which field it
+came from. Frank Sage is not the market, so the market is worth a line; the
+market is the market, so it was not.
+
+Nothing in that file is written over what a customer types. Somebody standing
+at the stall who says the parcel is from their sister keeps their sister, and
+the number they give keeps theirs.
+
+**The exactness of the name is measured on a misspelling and not on a
+sticker.** No sticker can tell the two rules apart: of the 1,669 places a code
+can be printed for, **not one** is reached only by sound, so that whole path
+answers the same whether the lookup is exact or loose. The rule is still worth
+holding — `noteParcelUplift` is a named rule and typed words reach it too — so
+it is checked on "Adams Pharmacie", which the book reaches by sound and the
+name rule refuses.
+
 ### An order the restaurant took on its own telephone
 
 How it works here: the customer rings the restaurant, the restaurant cooks it

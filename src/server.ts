@@ -32,6 +32,7 @@ import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
 import { applyScheduledReset } from './reset.ts';
 import { loadZonesFromDisk, zoneCount } from './zones.ts';
+import { loadUpliftContactsFromDisk } from './uplift-contacts.ts';
 import { simulatorRouter } from './channels/simulator.ts';
 import { placesLocated } from './place-coords.ts';
 import { landmarkCount } from './landmark-memory.ts';
@@ -230,6 +231,11 @@ function warnAboutUnreachableAssociates(): void {
 await applyScheduledReset();
 
 loadZonesFromDisk();
+// Said out loud at boot, and not on the first parcel of the day: a row in
+// data/uplift-contacts.csv naming a place no book holds would otherwise be
+// refused silently, and the sticker it was written for would go on asking a
+// customer for the name the shop was told.
+loadUpliftContactsFromDisk();
 loadCatalogue();
 loadMenus();
 loadAssociates();

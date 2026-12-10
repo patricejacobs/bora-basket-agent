@@ -25351,6 +25351,7 @@ section('A QR code that takes a customer straight to a menu');
       {
         const {
           nameForLandmark,
+          areasForLandmark: areasOf5,
           landmarkKey: keyOf,
           landmarkNames: inTheBook,
           landmarkAsAName: asAName5,
@@ -25367,8 +25368,12 @@ section('A QR code that takes a customer straight to a menu');
         // is the thing under test.
         const tapped = (place: string): string => tapSays(tapOn('delivery', place)) ?? '';
 
+        // A BUSINESS WITH NOBODY WRITTEN AGAINST IT, so this measures the
+        // business layer on its own: Stabroek Market has a row in
+        // data/uplift-contacts.csv naming Frank Sage, and belongs to the
+        // block below.
         for (const [place, who] of [
-          ['Stabroek Market', 'Stabroek Market'],
+          ['Adams Pharmacy', 'Adams Pharmacy'],
           // A business in TWO villages still has one name. `pinForLandmark`
           // refuses this one, and rightly - two villages is two points and a
           // pin is a point - but Bourda Market is called Bourda Market in
@@ -25504,6 +25509,152 @@ section('A QR code that takes a customer straight to a menu');
           addsToTheName('Stabroek Market, Croal Street', 'Stabroek Market'), 'dropped');
         check('and the same words spelled loosely do not',
           !addsToTheName('stabroek  market', 'Stabroek Market'), 'printed twice');
+
+        // THE NAME IS TAKEN EXACTLY, measured on the only kind of input that
+        // can tell the two rules apart.
+        //
+        // No STICKER can: of the 1,669 places a code can be printed for, not
+        // one is reached only by sound, so that whole path answers the same
+        // either way. The rule is still worth holding, because
+        // `noteParcelUplift` is a named rule and typed words reach it too -
+        // so it is measured on a misspelling the book reaches by sound and
+        // the name rule refuses.
+        check('a name the book reaches only by SOUND is refused as a sender',
+          nameForLandmark('Adams Pharmacie') === '' &&
+            areasOf5('Adams Pharmacie').length === 1,
+          `${nameForLandmark('Adams Pharmacie')} / ${areasOf5('Adams Pharmacie').length}`);
+      }
+
+      /* --- AND WHO TO ASK FOR, WHERE THE SHOP HAS WRITTEN IT DOWN -------- */
+      //
+      // The business's own name answers `sender_name` and can never answer
+      // `sender_phone`: `npm run streets` writes the landmark book from
+      // OpenStreetMap, which holds buildings and not people. Both are
+      // REQUIRED fields of `create_parcel_job`, so the number stayed a
+      // question asked of whoever was standing at the counter.
+      {
+        const uplift = await import('./uplift-contacts.ts');
+        const oneLine = String.fromCharCode(10);
+        const { hereButtonId: tapOn2, commandFromHereId: tapSays2 } =
+          await import('./outlet-qr.ts');
+        const { parcelUpliftCard: upliftCard2, parcelOfferCard: offerCard2 } =
+          await import('./dispatch.ts');
+        const tapped2 = (place: string): string => tapSays2(tapOn2('delivery', place)) ?? '';
+
+        // THE REAL FILE, because it is the shop's own note and a fixture
+        // would prove nothing about the row it actually holds.
+        const rows = uplift.loadUpliftContactsFromDisk();
+        check(`data/uplift-contacts.csv holds ${rows} place(s), and no row was refused`,
+          rows >= 1 && uplift.refusedUpliftRows().length === 0,
+          `${rows} / ${uplift.refusedUpliftRows().join(', ')}`);
+        check('and Stabroek Market is Frank Sage on 592 649 7570',
+          JSON.stringify(uplift.contactAtUplift('Stabroek Market')) ===
+            JSON.stringify({ place: 'Stabroek Market', who: 'Frank Sage', phone: '5926497570' }),
+          JSON.stringify(uplift.contactAtUplift('Stabroek Market')));
+
+        // A LOCAL NUMBER GETS THE COUNTRY CODE. Two card lines print a `+`
+        // in front of whatever they hold, so seven digits kept raw would
+        // print as "+6497570", which nothing can ring.
+        check('seven digits is a local number and takes 592',
+          uplift.asDialable('6497570') === '5926497570', uplift.asDialable('6497570'));
+        check('and punctuation in a written number is not part of it',
+          uplift.asDialable('649-7570') === '5926497570', uplift.asDialable('649-7570'));
+        check('a number already carrying a code is left alone',
+          uplift.asDialable('5926497570') === '5926497570', uplift.asDialable('5926497570'));
+        check('and nothing is not a number',
+          uplift.asDialable('') === '' && uplift.asDialable('x') === '', 'invented one');
+
+        // EXACT ONLY, like the name. A soundalike here would ring a
+        // stranger's telephone.
+        check('a misspelt place finds nobody to ask for',
+          uplift.contactAtUplift('Stabrek Market') === null,
+          JSON.stringify(uplift.contactAtUplift('Stabrek Market')));
+
+        // A row naming a place no book holds would never apply, so it is
+        // refused and counted rather than skipped in silence.
+        {
+          const n = uplift.loadUpliftContacts(
+            ['place,who,phone',
+             'Stabroek Market,Frank Sage,6497570',
+             'Frank Sage Hardware,Frank Sage,6497570'].join(oneLine),
+          );
+          check('a row naming a place no book holds is refused and named',
+            n === 1 && uplift.refusedUpliftRows().join('') === 'Frank Sage Hardware',
+            `${n} / ${uplift.refusedUpliftRows().join(', ')}`);
+          // And put back, because the checks below read the real file.
+          uplift.loadUpliftContactsFromDisk();
+        }
+
+        // THE TAP, end to end. The person beats the building where the shop
+        // has named one, and the building stands where it has not.
+        for (const [place, who, number] of [
+          ['Stabroek Market', 'Frank Sage', '5926497570'],
+          ['Bourda Market', 'Bourda Market', ''],
+        ] as [string, string, string][]) {
+          const phone = freshScan();
+          repo.chooseLanguage(phone, 'en');
+          repo.setService(phone, 'parcel');
+          noteParcelUplift(phone, tapped2(place));
+          const sender = repo.getParcelDraft(phone).sender;
+          check(`a Delivery tap at ${place} asks for ${who}${number ? ' on ' + number : ''}`,
+            sender.name === who && sender.phone === number && sender.address === place,
+            JSON.stringify(sender));
+
+          // AND THE MODEL IS TOLD WHAT IS STILL MISSING, which is a
+          // different first question in the two cases.
+          const note = noteFor(phone);
+          check(`and is told whether a number to ring is known: ${place}`,
+            number
+              ? note.includes(`${who} on +${number}`) &&
+                /do not ask for a number to ring at the pickup either/i.test(note)
+              : /number to ring at the pickup is still missing/i.test(note),
+            note.slice(0, 400));
+        }
+
+        // A NUMBER THEY TYPED IS THEIRS, the same guard the name has.
+        {
+          const phone = freshScan();
+          repo.chooseLanguage(phone, 'en');
+          repo.setService(phone, 'parcel');
+          repo.saveParcelParty(phone, 'sender', { phone: '5926000123' });
+          noteParcelUplift(phone, tapped2('Stabroek Market'));
+          const sender = repo.getParcelDraft(phone).sender;
+          check('a sticker does not write over a number they gave themselves',
+            sender.phone === '5926000123' && sender.name === 'Frank Sage',
+            JSON.stringify(sender));
+        }
+
+        // AND THE CARD READS AS A PERSON AT A PLACE. The address line prints
+        // again here, and that is the point of asking whether it ADDS to the
+        // name rather than which field it came from: Frank Sage is not the
+        // market, so the market is worth a line.
+        {
+          const job = repo.createParcelJob({
+            phone: '5926009933',
+            senderName: 'Frank Sage',
+            pickup: null,
+            pickupAddress: 'Stabroek Market',
+            destination: null,
+            destinationAddress: '12 Robb Street, Lacytown',
+            recipientName: 'Rose Persaud',
+            recipientPhone: '5926009944',
+            contents: 'A box of fabric',
+            fee: 1500,
+            contactPhone: '5926497570',
+          } as never);
+          const order = repo.findOrder(job.orderNo)!;
+          const card = upliftCard2(order);
+          check('the uplift card names the person, then the place, then the number',
+            card.includes(
+              ['*Uplift from:* Frank Sage', 'Stabroek Market', '📞 +5926497570'].join(oneLine),
+            ),
+            card);
+          check('and still pins the market off those same words',
+            card.includes('this is *Stabroek Market* itself, on Croal Street'), card);
+          check('and the offer card says both on one line',
+            offerCard2(order).includes('*Uplift from:* Frank Sage, Stabroek Market'),
+            offerCard2(order));
+        }
       }
     }
 

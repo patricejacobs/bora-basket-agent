@@ -67,6 +67,7 @@ import {
   nameForLandmark,
   placesOfTheFamily,
 } from './landmark-memory.ts';
+import { contactAtUplift } from './uplift-contacts.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
   hereScanPlace, hereButtonId,
@@ -440,12 +441,29 @@ export function noteParcelUplift(phone: string, said: string): string | null {
   // question instead of three.
   const business = nameForLandmark(written);
 
+  // AND WHO TO ASK FOR THERE, where the shop has written that down itself.
+  //
+  // The landmark book can name the building and never the person in it, and
+  // it never will: `npm run streets` writes it from OpenStreetMap. So the
+  // one thing left unanswered by the business's own name - a number to ring
+  // at the pickup, which `create_parcel_job` requires - comes out of
+  // data/uplift-contacts.csv, the shop's own note of who hands parcels over
+  // at the places it has stuck a code on.
+  //
+  // THE PERSON BEATS THE BUILDING where there is one. "Uplift from: Frank
+  // Sage" with the market on the line beneath it is what an associate can
+  // act on at a gate; "Uplift from: Stabroek Market" is a place he is
+  // already standing in.
+  const contact = contactAtUplift(written);
+  const whose = contact?.who || business;
+
   repo.saveParcelParty(phone, 'sender', {
     address: written,
-    // Same rule as the address above, for the same reason: a name they typed
+    // Same rule as the address above, for the same reason: what they typed
     // is theirs. `saveParcelParty` keeps what is there when a field is left
     // out, so leaving it out is the whole guard.
-    ...(business && !had.name ? { name: business } : {}),
+    ...(whose && !had.name ? { name: whose } : {}),
+    ...(contact?.phone && !had.phone ? { phone: contact.phone } : {}),
   });
   return written;
 }

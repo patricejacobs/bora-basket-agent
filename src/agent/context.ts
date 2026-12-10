@@ -277,10 +277,21 @@ function upliftLine(phone: string): string | null {
     // assumption: the sticker says where the parcel is, and whose it is
     // follows from that only because somebody printed the code at their gate.
     (sender.name
-      ? ` The sender is ALREADY KNOWN too: ${sender.name}, the business the code is printed at. ` +
-        'Read that back with the place and do not ask who it is from. Call ' +
-        'save_parcel_party with a new sender name if they say it is somebody else. ' +
-        'What is still missing is a number to ring at the pickup, so ask for that.'
+      ? ` The sender is ALREADY KNOWN too: ${sender.name}` +
+        (sender.phone ? ` on +${sender.phone}` : '') +
+        ', written against the place the code is printed at. Read the name back with ' +
+        'the place and do not ask who it is from. ' +
+        // AND WHAT IS STILL MISSING, in the same breath, because the two
+        // states lead to different first questions. The shop knows somebody
+        // to ring at a few of its own stickers and nobody at the rest, and a
+        // line that says only what is known leaves the model to guess which
+        // of those it is in.
+        (sender.phone
+          ? 'Do not ask for a number to ring at the pickup either — the shop has that too. ' +
+            'Ask what is in the parcel and where it is going.'
+          : 'A number to ring at the pickup is still missing, so ask for that.') +
+        ' Call save_parcel_party with a new sender name or number if they say it is ' +
+        'somebody else sending it.'
       : '')
   );
 }
