@@ -7258,6 +7258,101 @@ rather than printed.
 script that exits, with no seam found for it. It works, and nothing would
 catch it breaking.
 
+#### The business is who the parcel is from
+
+Asked for: *for the delivery option in this case, use the business landmark
+details as the sender details.*
+
+A tap on **Delivery** writes the collection point down — the rule a parcel
+sticker already had. It left the next field blank, and `sender_name` is a
+**required** field of `create_parcel_job`, so a blank one is a question: *who
+is sending it?*, asked of somebody standing inside the shop whose name is on
+the sticker they just scanned. The shop had stopped asking **where** the
+parcel was and gone on asking **whose** it was, which is the same fault one
+field along.
+
+So a code printed at a business fills both:
+
+| the code is at | sender's name | uplift point |
+|---|---|---|
+| `Stabroek Market` | Stabroek Market | Stabroek Market |
+| `Bourda Market` — two villages | Bourda Market | Bourda Market |
+| `Beterverwagting` — a village | *blank, and the model asks* | Beterverwagting |
+
+**Over all 1,669 places a code can be printed for: 1,200 name the business,
+431 leave it blank, and 38 write no uplift point at all.** The 431 are
+villages, and blank is right there — "Uplift from: Beterverwagting" gives an
+associate nobody to ask for at the gate. The 38 are **ambiguous names**, where
+`resolveEnd` answers `which` because the country holds two Good Hopes and two
+Kingstons: a code printed at one of them writes nothing down and asks which,
+of somebody standing in it. That is a separate fault, it predates this change,
+and it is not fixed here.
+
+**The book's own spelling, and exact only.** `nameForLandmark` does not reach
+by sound, for the same reason `pinForLandmark` does not: `areasForLandmark`
+allows a letter of difference per seven, which is right for settling which
+village a typed name is in and too loose for filling a field somebody will
+read as a fact. A soundalike here would put a stranger's name on a card.
+Measured over those 1,669: the book holds **1,229** of them exactly, the other
+**440** are tariff villages, **none** is reached only by sound, and the two
+kinds cannot overlap, because a landmark may not take a village's name.
+
+**Not the telephone number, which the book has not got.** The associate still
+needs somebody to ring at the pickup and the model still asks for it — one
+question instead of three.
+
+**Written down and read back.** Filling the field stops the tool refusing and
+does nothing about the model asking, so the context line now says the sender
+is known too and to read it back with the place. It *is* an assumption: the
+sticker says where the parcel is, and whose it is follows only because
+somebody printed the code at their gate. A name the customer typed themselves
+is never written over — the same guard the address has had since the first
+parcel sticker.
+
+**And the card says it once.** The sender *is* the uplift point here, so both
+fields hold the same words, and three cards printed them twice: `*Uplift
+from:* Stabroek Market, Stabroek Market` on the offer and the details, and the
+name again on a line of its own underneath itself on the uplift card.
+`addsToTheName` drops an address that only repeats the name, on the **same
+words** only — "Stabroek Market, Croal Street" is more than the name and still
+prints. The rule was already written a few hundred lines up in `whereItIs`,
+about a warning that printed twice: *the first line carries it, and a second
+line repeating it does not.*
+
+The desk's own copy in `notifications.ts` still prints both and is left alone:
+there the two lines are `Uplift from: ...` and `Sender ... +592...`, each
+labelled and the second one carrying the number, so neither is the other
+repeated back.
+
+The bare name in the address is what buys the rest. The uplift card looks the
+building up in the landmark book off those very words:
+
+> \*Uplift from:\* Stabroek Market
+> 📞 +592...
+> No pin from them — this is \*Stabroek Market\* itself, on Croal Street:
+> https://www.google.com/maps?q=6.809870,-58.167800
+
+An address enriched to "Stabroek Market, Croal Street, Lacytown" would add
+nothing that card does not already say, and it would change what the uplift
+end **prices** — so it was not written.
+
+**Because a parcel's uplift end is priced off that address, and the address is
+wrong far more often than it is right.** `quoteDeliveryPlace` reads the
+sender's address through `findZone`. Measured over the 1,186 landmarks the
+book can pin, the bare name is:
+
+| the uplift end prices as | out of 1,186 |
+|---|---|
+| nowhere the tariff knows, so the job is priced from one end only | 782 |
+| the village the book says it is in | 181 |
+| **a different village** | **223** |
+
+"Agricola Private School" prices from Agricola and the school is in McDoom.
+Writing the village in after the name would make that 1,077 right, 64 wrong
+and 45 unknown — but it is a repair to **money**, it moves the fare on about a
+thousand places, and that is not a change to make quietly. It is written here
+and not shipped.
+
 ### An order the restaurant took on its own telephone
 
 How it works here: the customer rings the restaurant, the restaurant cooks it

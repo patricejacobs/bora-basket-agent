@@ -25338,6 +25338,173 @@ section('A QR code that takes a customer straight to a menu');
         check('a misspelt uplift is written down as the tariff spells it',
           got === 'Beterverwagting', String(got));
       }
+
+      /* --- AND WHOSE PARCEL IT IS, WHERE THE CODE IS AT A BUSINESS ------- */
+      //
+      // The address alone stopped the shop asking WHERE the parcel was and
+      // left it asking WHOSE it was, which is the same fault one field along:
+      // `sender_name` is a REQUIRED field of `create_parcel_job`, so a blank
+      // one is a question, and the question is "who is sending it?" asked of
+      // somebody standing inside the shop whose name is on the sticker they
+      // just scanned. Over the 1,669 places a code can be printed for, the
+      // sender was named on 0 of them.
+      {
+        const {
+          nameForLandmark,
+          landmarkKey: keyOf,
+          landmarkNames: inTheBook,
+          landmarkAsAName: asAName5,
+        } = await import('./landmark-memory.ts');
+        const oneLine = String.fromCharCode(10);
+        const { hereButtonId: tapOn, commandFromHereId: tapSays } =
+          await import('./outlet-qr.ts');
+        const { zones: tariff5 } = await import('./zones.ts');
+        const { parcelOfferCard, jobDetailsCard, parcelUpliftCard, addsToTheName } =
+          await import('./dispatch.ts');
+
+        // THROUGH THE TAP, not through the sentence: the Delivery button is
+        // what a customer at a HERE code presses, and the sentence it becomes
+        // is the thing under test.
+        const tapped = (place: string): string => tapSays(tapOn('delivery', place)) ?? '';
+
+        for (const [place, who] of [
+          ['Stabroek Market', 'Stabroek Market'],
+          // A business in TWO villages still has one name. `pinForLandmark`
+          // refuses this one, and rightly - two villages is two points and a
+          // pin is a point - but Bourda Market is called Bourda Market in
+          // Alberttown and in Stabroek alike.
+          ['Bourda Market', 'Bourda Market'],
+          // AND A VILLAGE NAMES NOBODY. "Uplift from: Beterverwagting" gives
+          // an associate nobody to ask for at the gate, so this field stays
+          // empty and the model asks, which is the right question to leave.
+          ['Beterverwagting', ''],
+        ] as [string, string][]) {
+          const phone = freshScan();
+          repo.chooseLanguage(phone, 'en');
+          repo.setService(phone, 'parcel');
+          noteParcelUplift(phone, tapped(place));
+          const sender = repo.getParcelDraft(phone).sender;
+          check(`a Delivery tap at ${place} names the sender: ${who || 'nobody'}`,
+            sender.name === who && sender.address === place,
+            JSON.stringify(sender));
+
+          // SAID BACK AND NOT MERELY HELD, exactly as the place is. It is an
+          // assumption - the sticker says where the parcel is, and whose it
+          // is follows only because somebody printed the code at their gate -
+          // so a customer who is not the shop has to be able to say so.
+          const note = noteFor(phone);
+          check(`and the agent is told whose it is, or is not: ${place}`,
+            who
+              ? note.includes(`The sender is ALREADY KNOWN too: ${who}`) &&
+                /do not ask who it is from/i.test(note)
+              : !/sender is ALREADY KNOWN/i.test(note),
+            note.slice(0, 400));
+
+          // The book's own spelling and nothing else's.
+          check(`and it is the book's name for it: ${place}`,
+            nameForLandmark(place) === who, nameForLandmark(place));
+        }
+
+        // A NAME THEY TYPED IS THEIRS, the same rule the address has had.
+        {
+          const phone = freshScan();
+          repo.chooseLanguage(phone, 'en');
+          repo.setService(phone, 'parcel');
+          repo.saveParcelParty(phone, 'sender', { name: 'Rose Persaud' });
+          noteParcelUplift(phone, tapped('Stabroek Market'));
+          const sender = repo.getParcelDraft(phone).sender;
+          check('a sticker does not write over a sender they named themselves',
+            sender.name === 'Rose Persaud' && sender.address === 'Stabroek Market',
+            JSON.stringify(sender));
+        }
+
+        // THE WHOLE CLASS. 1,200 businesses named, 431 villages left for the
+        // model to ask about, and 38 that write no uplift point at all -
+        // every one of those an ambiguous name, where `resolveEnd` answers
+        // `which` because the country holds two Good Hopes and two
+        // Kingstons. A code printed at one of them still has to ask which,
+        // which is a separate fault and is named in the manual.
+        {
+          const held = new Set(inTheBook());
+          const stamped = [
+            ...tariff5().map((z) => z.place),
+            ...inTheBook().map((n: string) => asAName5(n)),
+          ].filter((place) => {
+            const slug = placeSlug(place);
+            return slug !== '' && placeFromSlug(slug) === place;
+          });
+          let named = 0;
+          let blank = 0;
+          let noUplift = 0;
+          const invented: string[] = [];
+          for (const place of stamped) {
+            const phone = freshScan();
+            repo.chooseLanguage(phone, 'en');
+            repo.setService(phone, 'parcel');
+            noteParcelUplift(phone, tapped(place));
+            const sender = repo.getParcelDraft(phone).sender;
+            if (!sender.address) noUplift += 1;
+            else if (!sender.name) blank += 1;
+            else {
+              named += 1;
+              // NOTHING THE BOOK DOES NOT HOLD EXACTLY. `areasForLandmark`
+              // reaches by sound, and a soundalike here would put a
+              // stranger's name on a card.
+              if (!held.has(keyOf(place))) invented.push(place);
+            }
+          }
+          check(`a Delivery tap names the business on ${named} of the 1,669 places`,
+            stamped.length === 1669 && named === 1200 && blank === 431 && noUplift === 38,
+            `${named} named / ${blank} blank / ${noUplift} no uplift of ${stamped.length}`);
+          check('and never a name the book does not hold exactly',
+            invented.length === 0, invented.slice(0, 4).join(' | '));
+        }
+
+        // AND THE CARD SAYS IT ONCE. The sender IS the uplift point here, so
+        // both fields hold the same words, and three cards printed them
+        // twice: "Uplift from: Stabroek Market, Stabroek Market", and the
+        // name again on a line of its own underneath itself.
+        {
+          const job = repo.createParcelJob({
+            phone: '5926009911',
+            senderName: 'Stabroek Market',
+            pickup: null,
+            pickupAddress: 'Stabroek Market',
+            destination: null,
+            destinationAddress: '12 Robb Street, Lacytown',
+            recipientName: 'Rose Persaud',
+            recipientPhone: '5926009922',
+            contents: 'A box of fabric',
+            fee: 1500,
+            contactPhone: '5926009911',
+          } as never);
+          const order = repo.findOrder(job.orderNo)!;
+          for (const [what, card] of [
+            ['the offer', parcelOfferCard(order)],
+            ['the details', jobDetailsCard(order)],
+            ['the uplift', parcelUpliftCard(order)],
+          ] as [string, string][]) {
+            check(`${what} card says the business once, not twice`,
+              card.includes('*Uplift from:* Stabroek Market') &&
+                !card.includes('Stabroek Market, Stabroek Market') &&
+                !card.includes(`Stabroek Market${oneLine}Stabroek Market`),
+              card);
+          }
+
+          // The pin is still read out of the book off those same words, which
+          // is what the address being the bare name buys: the street a driver
+          // can say out loud.
+          check('and the uplift card still pins the market and names its street',
+            parcelUpliftCard(order).includes('this is *Stabroek Market* itself, on Croal Street'),
+            parcelUpliftCard(order));
+        }
+
+        // MORE IS MORE, which is why the question is asked that way round.
+        check('an address that adds a street still prints',
+          addsToTheName('Stabroek Market, Croal Street', 'Stabroek Market'), 'dropped');
+        check('and the same words spelled loosely do not',
+          !addsToTheName('stabroek  market', 'Stabroek Market'), 'printed twice');
+      }
     }
 
     // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST. `open_outlet`

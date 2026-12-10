@@ -362,6 +362,38 @@ export function landmarkAsAName(key: string): string {
     .join(' ');
 }
 
+/**
+ * The book's own spelling of a landmark it holds, for anything that has to
+ * WRITE the name down rather than match it.
+ *
+ * EXACT ONLY, for the reason `pinForLandmark` is exact only: `areasForLandmark`
+ * reaches by sound, which is right for settling which village a typed name is
+ * in and too loose for filling in a field somebody will read as a fact. A
+ * parcel's sender is who the associate asks for at the gate, and a shop that
+ * answered a soundalike there would have put a stranger's name on the card.
+ *
+ * '' for anything the book does not hold, which is the ordinary answer and
+ * not a failure: a village is not a landmark, and 440 of the 1,669 places a
+ * code can be printed for are villages.
+ *
+ * Measured over those 1,669: the book holds 1,229 of them exactly, every one
+ * of the other 440 is a tariff village, and not one is reached only by sound.
+ * The two kinds do not overlap, because a landmark may not take a village's
+ * name — see `takesAVillagesName`, which refuses that at import.
+ */
+export function nameForLandmark(written: string): string {
+  ensureBook();
+  const key = landmarkKey(written);
+  if (!key) return '';
+  const rows = byName.get(key);
+  if (!rows || rows.length === 0) return '';
+  // Whatever the village, and however many. `pinForLandmark` needs one row
+  // because a pin is a point and two villages is two points; a NAME is the
+  // same name in both of them. Bourda Market stands in Alberttown and in
+  // Stabroek and is called Bourda Market in each.
+  return landmarkAsAName(rows[0]!.landmark);
+}
+
 /** Every name in the book, for anything that has to search it by spelling. */
 export function landmarkNames(): string[] {
   ensureBook();

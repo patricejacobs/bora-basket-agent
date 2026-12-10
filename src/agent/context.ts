@@ -257,13 +257,31 @@ function serviceLine(phone: string): string | null {
  */
 function upliftLine(phone: string): string | null {
   if (repo.getService(phone) !== 'parcel') return null;
-  const address = repo.getParcelDraft(phone).sender.address;
+  const sender = repo.getParcelDraft(phone).sender;
+  const address = sender.address;
   if (!address) return null;
   return (
     `The uplift point is ALREADY KNOWN: ${address}. They named it themselves, so ` +
     'do not ask for it again — read it back to them in your first sentence, so they ' +
     'can correct it if the shop has it wrong, and ask for where it is GOING instead. ' +
-    'Call save_parcel_party with a new sender address only if they give a different one.'
+    'Call save_parcel_party with a new sender address only if they give a different one.' +
+    // AND WHO IT IS FROM, where the code was printed at a business.
+    //
+    // Writing the name down is not enough on its own: `sender_name` being
+    // filled stops `create_parcel_job` refusing, and does nothing about the
+    // model asking. The uplift point needed this same line for the same
+    // reason, and the measurement is written above it.
+    //
+    // READ BACK, like the place. A business the shop has assumed and never
+    // repeated is a business the customer cannot correct — and it IS an
+    // assumption: the sticker says where the parcel is, and whose it is
+    // follows from that only because somebody printed the code at their gate.
+    (sender.name
+      ? ` The sender is ALREADY KNOWN too: ${sender.name}, the business the code is printed at. ` +
+        'Read that back with the place and do not ask who it is from. Call ' +
+        'save_parcel_party with a new sender name if they say it is somebody else. ' +
+        'What is still missing is a number to ring at the pickup, so ask for that.'
+      : '')
   );
 }
 

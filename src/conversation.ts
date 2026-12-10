@@ -61,7 +61,12 @@ import {
   placesByRegion,
   areaId,
 } from './taxi-pickup.ts';
-import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
+import {
+  areasForLandmark,
+  landmarkAsAName,
+  nameForLandmark,
+  placesOfTheFamily,
+} from './landmark-memory.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
   hereScanPlace, hereButtonId,
@@ -404,7 +409,8 @@ export function noteParcelUplift(phone: string, said: string): string | null {
 
   // Only where nothing is there yet, so a sender's address they have
   // actually typed is never overwritten by a sticker.
-  if (repo.getParcelDraft(phone).sender.address) return null;
+  const had = repo.getParcelDraft(phone).sender;
+  if (had.address) return null;
 
   // IN THEIR OWN WORDS WHERE THOSE WORDS ARE A PLACE. `end.place` is the
   // tariff BAND, and a band is not an address: the sticker on the wall of
@@ -414,7 +420,33 @@ export function noteParcelUplift(phone: string, said: string): string | null {
   // back out of those books. A misspelling falls back to the tariff's
   // spelling, which is the one worth keeping.
   const written = isAName(end.said) ? end.said : end.place;
-  repo.saveParcelParty(phone, 'sender', { address: written });
+
+  // AND WHO IT IS FROM, where the code is printed at a business.
+  //
+  // `sender_name` is a REQUIRED field of `create_parcel_job`, so a blank one
+  // is a question — and the question is "who is sending it?" asked of
+  // somebody standing inside the shop whose name is on the sticker they just
+  // scanned. The address alone stopped the shop asking WHERE the parcel was
+  // and left it asking WHOSE it was, which is the same fault one field along.
+  //
+  // THE BOOK'S OWN SPELLING AND ONLY FOR A NAME IT HOLDS. A village is where
+  // a parcel is, never who it is from: a card reading "Uplift from:
+  // Beterverwagting" names nobody to ask for. Measured over the 1,669 places
+  // a code can be printed for, that is 1,229 businesses named and 440
+  // villages left blank for the model to ask about, with no overlap.
+  //
+  // Not the phone, which the book has not got. The associate still needs a
+  // number to ring at the pickup and the model still asks for it — one
+  // question instead of three.
+  const business = nameForLandmark(written);
+
+  repo.saveParcelParty(phone, 'sender', {
+    address: written,
+    // Same rule as the address above, for the same reason: a name they typed
+    // is theirs. `saveParcelParty` keeps what is there when a field is left
+    // out, so leaving it out is the whole guard.
+    ...(business && !had.name ? { name: business } : {}),
+  });
   return written;
 }
 

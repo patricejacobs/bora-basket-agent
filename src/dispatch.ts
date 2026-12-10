@@ -40,7 +40,7 @@ import {
 import { notifyStaffOfNewOrder, warnStaff } from './notifications.ts';
 import { jobStartsAt, stagePool, standings, describeStage, type Stage } from './nearby.ts';
 import { waitingLine, taxiFare } from './taxi.ts';
-import { asTariffPlace, findZone } from './zones.ts';
+import { asTariffPlace, findZone, plain } from './zones.ts';
 import { languageFor } from './services.ts';
 import { t } from './language.ts';
 
@@ -1076,7 +1076,9 @@ export function parcelOfferCard(order: repo.OrderRecord): string {
     '',
     `📦 ${order.parcelDetails || 'Contents not described'}`,
     '',
-    `*Uplift from:* ${order.customerName}${pickup?.address ? `, ${pickup.address}` : ''}`,
+    `*Uplift from:* ${order.customerName}${
+      addsToTheName(pickup?.address ?? '', order.customerName) ? `, ${pickup?.address}` : ''
+    }`,
     // The same words as every other card for this job. An associate reading
     // four messages about one parcel should not have to work out that "Take
     // to" and "Deliver to" mean the same thing.
@@ -1416,6 +1418,31 @@ export function withoutPhone(address: string, phone: string): string {
     .trim();
 }
 
+/**
+ * Whether an uplift address says anything the sender's name has not.
+ *
+ * A parcel collected from a business holds THE SAME WORDS in both fields, and
+ * on purpose: the sender is the shop and the place to collect it is the shop.
+ * `noteParcelUplift` writes the sticker's business into both, so every card
+ * for one of those jobs had "Stabroek Market, Stabroek Market" on it, or the
+ * name on a line of its own underneath itself.
+ *
+ * The rule is already written in `whereItIs` a few hundred lines up, about a
+ * warning that printed twice: "THE FIRST LINE CARRIES IT, and a second line
+ * repeating it does not." A card read on a bike cannot afford a line that
+ * says nothing, and anything repeated on it is read twice and trusted less.
+ *
+ * Only on the SAME WORDS. "Stabroek Market, Croal Street" is more than the
+ * name and goes on, which is why this asks the question that way round.
+ */
+export function addsToTheName(address: string, name: string): boolean {
+  const written = plain(String(address ?? ''));
+  if (!written) return false;
+  const whose = plain(String(name ?? ''));
+  if (!whose) return true;
+  return written !== whose;
+}
+
 export function dropLines(order: repo.OrderRecord): string[] {
   const isParcel = order.kind === 'parcel';
   const isTaxi = order.kind === 'taxi';
@@ -1693,7 +1720,9 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
     ...(fromWho || pickup?.address
       ? [
           `*${isParcel ? 'Uplift from' : 'Pick up'}:* ${fromWho || pickup?.address}`,
-          ...(fromWho && pickup?.address ? [pickup.address] : []),
+          ...(fromWho && addsToTheName(pickup?.address ?? '', fromWho)
+            ? [pickup!.address]
+            : []),
           ...(senderPhone ? [`📞 ${dial(senderPhone)} — the sender`] : []),
           // The money, which belongs at this end of a parcel's journey.
           //
@@ -1771,7 +1800,7 @@ export function parcelUpliftCard(order: repo.OrderRecord): string {
     `*Uplift from:* ${order.customerName}`,
     ...(() => {
       const written = withoutPhone(pickup?.address ?? '', order.contactPhone || order.phone);
-      return written ? [written] : [];
+      return addsToTheName(written, order.customerName) ? [written] : [];
     })(),
     // The sender's own number, asked for when the job was booked and carried
     // on the order rather than on the customer.
