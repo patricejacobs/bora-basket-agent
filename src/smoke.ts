@@ -25510,7 +25510,7 @@ section('A meal the restaurant sold and the base only carries');
 {
   const { handleOutletMessage: kitchen } = await import('./staff.ts');
   const { upliftOfferCard } = await import('./dispatch.ts');
-  const { findZone: zoneOf, findZoneForDelivery: forDelivery, zones: zonesList } =
+  const { findZone: zoneOf, findZoneForDelivery: forDelivery, zones: zonesList, plain: flat } =
     await import('./zones.ts');
   const { priceDelivery } = await import('./delivery-place.ts');
   const { toMinorUnits } = await import('./config.ts');
@@ -25691,6 +25691,95 @@ section('A meal the restaurant sold and the base only carries');
   check('a door number in front changes nothing for a name a car must ask about',
     carMustAsk.length === 37 && unmoved.length === 18,
     `${unmoved.length} of ${carMustAsk.length}`);
+
+  /* --- AND NOT TO A DIFFERENT VILLAGE ---------------------------------- */
+
+  // THE SHORT FORM IS WHAT PEOPLE SAY. The tariff spells a place `Java West
+  // Coast`; a person says `Java`. The set above takes the LAST WORD off a
+  // name, which is a different thing and misses most of these - measured
+  // over the 440 tariff names alone, a door number moved exactly one answer,
+  // and the fault was nowhere near that number.
+  //
+  // Built from the tariff's own bands and corridors, because only the tariff
+  // can say which words are WHERE a place is rather than part of its name:
+  // `Queenstown Georgetown` is a village plus a band, `Canal Number One` is
+  // a three-word village.
+  const whereSaid = new Set<string>(['east', 'west', 'north', 'south']);
+  for (const z of zonesList()) {
+    for (const w of `${flat(z.zone)} ${flat(z.corridor)}`.split(' ')) if (w) whereSaid.add(w);
+  }
+  const shortForms = new Set<string>();
+  for (const z of zonesList()) {
+    const own = flat(z.place).split(' ');
+    for (let span = own.length - 1; span >= 1; span -= 1) {
+      if (own.slice(span).every((w: string) => whereSaid.has(w))) {
+        shortForms.add(own.slice(0, span).join(' '));
+      }
+    }
+  }
+  check(`the tariff qualifies 60 names people say the short way (${shortForms.size})`,
+    shortForms.size === 60, String(shortForms.size));
+
+  // A DIFFERENT VILLAGE IS THE FAULT. Not a question where there was an
+  // answer, nor an answer where there was a question - those are judgements.
+  // A door number that moves the answer to somewhere ELSE is a car sent to
+  // the wrong place with a fare on the screen, and it was happening to 14 of
+  // these 60: `hope west coast` to Hope EAST Coast ($2,800 against $7,100),
+  // `bush lot west` to Bush Lot Farm ($13,600 against $8,300), `java` to
+  // Jappa in another county at $14,700 where the bare word is a question.
+  const aFormOf = (got: string, said: string): boolean =>
+    flat(got) === said || flat(got).startsWith(`${said} `);
+  const sentElsewhere: string[] = [];
+  const movedAtAll: string[] = [];
+  for (const said of shortForms) {
+    const bare = settledAs(said);
+    const behindADoor = settledAs(`12 Lamaha Street, ${said}`);
+    if (bare === behindADoor) continue;
+    movedAtAll.push(said);
+    const z = forDelivery(`12 Lamaha Street, ${said}`);
+    if (z.kind === 'found' && !aFormOf(z.match.place, said)) {
+      sentElsewhere.push(`${said} -> ${z.match.place} $${z.match.fee}`);
+    }
+  }
+  check('a door number sends no short form to a different village',
+    sentElsewhere.length === 0, sentElsewhere.slice(0, 5).join(' | '));
+
+  // AND THE REST OF THEM DO NOT MOVE EITHER. Three still do, and all three
+  // are where-words with no village in them - `east`, `new`, `west` - which
+  // name nowhere behind a door number and a list of wards on their own.
+  // Both answers are safe; neither is a fare.
+  check(`57 of the 60 answer the same behind a door number (${60 - movedAtAll.length})`,
+    movedAtAll.length === 3 && movedAtAll.every((n) => ['east', 'new', 'west'].includes(n)),
+    movedAtAll.join(' | '));
+
+  // THE FIVE THAT COST MONEY, each by name and by fare, because a count can
+  // be right while the thing it counts has moved.
+  for (const [said, want] of [
+    ['hope west coast', 'Hope West Coast Berbice'],
+    ['bush lot west', 'Bush Lot West Coast Berbice'],
+    ['zeelugt west', 'Zeelugt West Coast Berbice'],
+    ['belle vue west', 'Belle Vue West Coast Berbice'],
+    ['noitgedacht linden', 'Noitgedacht Linden Highway'],
+  ] as const) {
+    const z = forDelivery(`12 Lamaha Street, ${said}`);
+    check(`${said} behind a door number is still ${want}`,
+      z.kind === 'found' && z.match.place === want,
+      z.kind === 'found' ? `${z.match.place} $${z.match.fee}` : z.kind);
+  }
+
+  // AND JAVA, WHICH IS A QUESTION RATHER THAN AN ANSWER. Three villages hold
+  // the word and the tariff qualifies two of them, so the honest answer is
+  // to ask - the same answer the bare word has always given, which is the
+  // whole rule of this section.
+  {
+    const asked = forDelivery('12 Lamaha Street, Java');
+    check('java behind a door number answers as the bare word does',
+      settledAs('12 Lamaha Street, Java') === settledAs('java'),
+      `${settledAs('12 Lamaha Street, Java')} / bare ${settledAs('java')}`);
+    check('and never Jappa, which is another county at $14,700',
+      !(asked.kind === 'found' && asked.match.place === 'Jappa'),
+      asked.kind === 'found' ? asked.match.place : asked.kind);
+  }
 
   // TEN OF THE THIRTY-SEVEN a bag can settle on its own, named rather than
   // counted. Three of them — Hermitage, Providence, Queenstown — are rows

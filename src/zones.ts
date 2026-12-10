@@ -1070,6 +1070,41 @@ function lookupZone(raw: string): ZoneLookup {
       b.place.length - a.place.length,
   );
 
+  // AN EXACT NAME INSIDE THE ADDRESS BEATS A NEAR SPELLING OF ANOTHER ONE.
+  //
+  // MEASURED over the 60 short forms the tariff qualifies - the way people
+  // actually say a place, `Java` for `Java West Coast` - with a door number
+  // in front of each: 14 went to a DIFFERENT VILLAGE. `hope west coast` to
+  // Hope EAST Coast, $2,800 against $7,100. `bush lot west` to Bush Lot
+  // Farm, $13,600 against $8,300. `java` to Jappa, another county, $14,700
+  // where the bare word is a question. Every one settled silently, with a
+  // car on the way and a fare on the screen.
+  //
+  // The cause is not the ranking, which already prefers the name that reads
+  // more of the address. It is that a qualified name can only be GATHERED
+  // from a window as long as itself: `Belle Vue West Coast Berbice` is five
+  // words and `12 belle vue west` is four, so the only candidate ever
+  // collected was the two-word `Belle Vue` - a different village.
+  //
+  // `namedInside` has read short forms correctly since they were first
+  // repaired, and ran only where nothing at all was found. A near spelling
+  // of some other village was enough to keep it from ever being asked.
+  //
+  // IT OVERRULES ON TWO GROUNDS AND NO OTHERS: it read MORE of the address
+  // than the gathering did, or it read the same amount without bending a
+  // spelling to do it. Where the gathering holds an exact name of the same
+  // length the gathering stands - there is a village called Belladrum and
+  // another called Belladrum Canje, and `12 ... belladrum` means the first,
+  // which is what the bare word answers too.
+  const best = all[0]!;
+  const inside = namedInsideSpan(said);
+  if (
+    inside.answer.kind !== 'unknown' &&
+    (inside.span > best.words || (inside.span === best.words && best.distance > 0))
+  ) {
+    return inside.answer;
+  }
+
   const top = all[0]!;
   const tied = all.filter(
     (c) => c.words === top.words && c.distance === top.distance && c.exact === top.exact,
@@ -1175,6 +1210,18 @@ function onlyQualifiedByWhere(said: string, place: string): boolean {
  * Rainbow City and books the wrong town.
  */
 function namedInside(said: string): ZoneLookup {
+  return namedInsideSpan(said).answer;
+}
+
+/**
+ * The same, with the number of words the name accounted for.
+ *
+ * The span is what lets the gathering below be overruled honestly: an answer
+ * that reads more of the address than the best near spelling did is a better
+ * answer, and an answer that reads the same words EXACTLY beats one that had
+ * to bend a spelling to get there.
+ */
+function namedInsideSpan(said: string): { answer: ZoneLookup; span: number } {
   const words = said.split(' ').filter(Boolean);
   const table = zones();
 
@@ -1220,16 +1267,22 @@ function namedInside(said: string): ZoneLookup {
       if (answer.length === 1 || fees.size === 1) {
         // The shortest, being the nearest to what they actually said.
         const nearest = [...answer].sort((a, b) => a.place.length - b.place.length)[0]!;
-        return { kind: 'found', match: { ...nearest, exact: true, distance: 0 } };
+        return {
+          answer: { kind: 'found', match: { ...nearest, exact: true, distance: 0 } },
+          span,
+        };
       }
       return {
-        kind: 'ambiguous',
-        candidates: answer.map((z) => ({ ...z, exact: false, distance: 0 })),
+        answer: {
+          kind: 'ambiguous',
+          candidates: answer.map((z) => ({ ...z, exact: false, distance: 0 })),
+        },
+        span,
       };
     }
   }
 
-  return { kind: 'unknown' };
+  return { answer: { kind: 'unknown' }, span: 0 };
 }
 
 /** The fee for an address, or null when the tariff cannot answer. */

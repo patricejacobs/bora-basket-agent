@@ -7470,6 +7470,77 @@ on.
 
 ---
 
+### The short form is what people say, and it went somewhere else
+
+A door number in front of a name was measured over the 440 tariff names and
+moved exactly one answer. The fault was nowhere near that number, because the
+tariff spells a place `Java West Coast` and a person says **Java**.
+
+Measured over the 60 short forms the tariff qualifies — a name with nothing
+but where-words after it — each asked alone and again behind a door number:
+
+| | before | after |
+|---|---|---|
+| short forms sent to a **different village** by a door number | **14 of 60** | **0** |
+| short forms whose answer a door number does not change | 43 | **57** |
+
+The fourteen, and what they cost:
+
+| said behind a door number | went to | fare | the tariff's answer |
+|---|---|---|---|
+| `hope west coast` | Hope **East** Coast | $2,800 | $7,100 |
+| `bush lot west` | Bush Lot **Farm** | $13,600 | $8,300 |
+| `zeelugt west` | Zeelugt | $4,200 | $9,500 |
+| `belle vue west` | Belle Vue | $3,500 | $7,400 |
+| `java` | **Jappa**, another county | $14,700 | a question |
+| `golden grove` | Grove | $2,000 | a question |
+| `rising sun new amsterdam` | New Amsterdam | $11,100 | $11,700 |
+
+Wrong coast, wrong county, fares out by 64% in both directions, every one
+settled silently with a car on the way.
+
+**The ranking was not the problem.** It already prefers the name that reads
+more of the address. The problem was that a qualified name can only be
+*gathered* from a window as long as itself: `Belle Vue West Coast Berbice` is
+five words and `12 belle vue west` is four, so the only candidate ever
+collected was the two-word `Belle Vue` — a different village. The right answer
+was never in the running.
+
+**`namedInside` had read short forms correctly since they were first
+repaired.** It ran only where nothing at all was found, so a near spelling of
+some other village — `Jappa` for `Java`, one letter on the sound — was enough
+to keep it from ever being asked. The repair is to let it overrule, on two
+grounds and no others:
+
+- it read **more** of the address than the gathering did, or
+- it read **the same** amount without bending a spelling to do it.
+
+Where the gathering holds an exact name of the same length, the gathering
+stands. There is a village called `Belladrum` and another called `Belladrum
+Canje`, and `12 ... belladrum` means the first — which is what the bare word
+answers too, and agreeing with the bare word is the whole rule of this
+section.
+
+**Three still move**, and all three are where-words with no village in them:
+`east`, `new` and `west`. Behind a door number they name nowhere; on their own
+they return a list of wards. Both answers are safe and neither is a fare.
+
+Two wrong turns on the way, both caught by measuring rather than by reading:
+
+- Gathering the qualified name as a candidate alongside the short one fixed
+  all fourteen and broke six others — `belladrum` began asking where it used
+  to answer, and `adventure` answering where it used to ask — because the new
+  branch ran *before* the namesake rule and hid it.
+- Gathering every namesake too fixed those and broke nine more, because the
+  `keep` that collects candidates does not weigh word counts: a one-word
+  namesake overwrote a three-word match, and `hope west coast` became a
+  four-way question.
+
+The version that shipped touches no candidate at all. It lets an existing rule
+be consulted, and the only new code is the span it reports.
+
+---
+
 ### A name a car must ask about is often settled for a bag
 
 The other half of the same repair, and it is a different question wearing the
