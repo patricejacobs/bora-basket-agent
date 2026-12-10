@@ -26661,13 +26661,30 @@ section('A meal the restaurant sold and the base only carries');
     // $0. Tap Confirm to accept" - for a meal the kitchen had cooked off its
     // own telephone call and sent an associate for. Nothing else had ever
     // messaged a kitchen straight after one of these was booked.
+    //
+    // ON THE ROW AND NOT ON THE QUEUE ALONE. The first writing of this asked
+    // `ordersAwaitingTicket` about the suite's oldest uplift, which had long
+    // since stopped being `pending` - so it passed whatever the row said, and
+    // a sabotage that put the column back the way it was failed nothing. The
+    // stamp is the thing that was wrong, so the stamp is what is read.
     {
       const job = repo.allOrders().find((o) => o.kind === 'uplift');
       check('there is an uplift to check', Boolean(job), String(job?.orderNo));
       if (job) {
-        check('an uplift is never owed a kitchen ticket',
+        const stamped = db
+          .prepare(`SELECT outlet_notified_at AS at, status FROM orders WHERE order_no = ?`)
+          .get(job.orderNo) as { at: string; status: string } | undefined;
+        check('an uplift is written down as already told',
+          Boolean(stamped?.at), `${String(stamped?.at)} / ${String(stamped?.status)}`);
+
+        // AND IT IS NOT IN THE QUEUE, asked of a job that is still pending so
+        // the queue's own `status` condition cannot answer this for us.
+        db.prepare(`UPDATE orders SET status = 'pending' WHERE order_no = ?`).run(job.orderNo);
+        check('and no kitchen is owed a ticket for it',
           !repo.ordersAwaitingTicket(shop.id).some((o) => o.orderNo === job.orderNo),
           repo.ordersAwaitingTicket(shop.id).map((o) => o.orderNo).join(','));
+        db.prepare(`UPDATE orders SET status = ? WHERE order_no = ?`).run(
+          stamped?.status ?? 'pending', job.orderNo);
       }
     }
   }
