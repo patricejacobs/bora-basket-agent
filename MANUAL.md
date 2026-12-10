@@ -7172,12 +7172,13 @@ file, which is now something to grep for after any generated edit.
 ### A code that knows where it is and asks what you want
 
 Asked for: *a QR code at a location which when scanned allows a client to
-select either taxi or delivery.*
+select either taxi or delivery* — where the delivery is **collected from the
+place the code was scanned at**.
 
 `/r/TAXI/<place>` and `/r/PARCEL/<place>` choose the job on the customer's
 behalf. A code on a hotel desk or a shop door cannot — the person holding the
-phone might want a car or might want lunch. So there is a third printed form
-that says only **where they are**:
+phone might want a car or might want something collected. So there is a third
+printed form that says only **where they are**:
 
 ```
 https://bora-basket-agent.onrender.com/r/HERE/stabroek-market
@@ -7188,52 +7189,62 @@ place read back and two taps:
 
 > 📍 You're at **Stabroek Market**.
 >
-> Do you want a car from there, or something delivered to you there?
+> Do you want a car from here, or something collected from here and delivered?
 >
 > [ Taxi ] [ Delivery ]
 
-**Measured before it was built**, over the 1,669 places a code can carry: a
-place-only sentence was recognised as a printed code **0 times out of 3,338**
-and chose a service **0 times**. A scanner standing at a named place met the
-language screen, then the five-service menu, and the place the sticker had
-already given was thrown away.
+**Both taps mean the same place, and it is where the person is standing.** A
+car comes *to* it; a parcel is collected *from* it. Neither is a destination —
+a code on a wall is *at* somewhere, and that is the whole of what it knows.
+It is the same rule as *a parcel sticker's place is where the parcel is*.
+
+**So each tap becomes the sentence a single-service sticker already writes**,
+exactly: `/r/TAXI/<place>` for the car, `/r/PARCEL/<place>` for the collection.
+Nothing new reads either one, nothing new prices anything, and the collection
+point is written down by the rule a parcel sticker has used since parcel
+stickers existed. This code adds a question and no second way of answering it.
+
+Proved for all 1,669 stampable places and not for the one tried by hand: every
+taxi tap becomes what `/r/TAXI` writes, every delivery tap becomes what
+`/r/PARCEL` writes, and each is then read back as that service.
+
+**Measured before it was built**, over those same 1,669 places: a place-only
+sentence was recognised as a printed code **0 times out of 3,338** and chose a
+service **0 times**. A scanner standing at a named place met the language
+screen, then the five-service menu, and the place the sticker had already
+given was thrown away.
 
 **The place rides in the button ids, because there is nothing to write down
-yet.** Until they tap, the shop does not know whether the place is a pickup or
-a destination, and those are different slots in different books.
+yet.** Until they tap, the shop does not know whether this place is a pickup
+or an uplift point, and those are different books.
 
 **`Delivery` names no service in this shop's reading of a message** — measured,
-not assumed. So that button cannot be driven by its title, and neither can the
-three behind it: *Groceries* is a word the shop reads, *Supermercado* is not,
-and a Spanish speaker tapping a translated title would have sent a word
-nothing matched. Every one of these five taps carries its meaning in its id,
-which is the lesson of the three dead buttons in `button-ids.ts`.
+not assumed. So that button cannot be driven by its title: *Groceries* is a
+word the shop reads, *Supermercado* is not, and a translated title would have
+sent a word nothing matched. Both taps carry their meaning in their ids, which
+is the lesson of the three dead buttons in `button-ids.ts`.
 
-**A tap on Taxi becomes the sentence a taxi sticker writes**, exactly, so
-everything behind it is the path a `/r/TAXI/<place>` scan already takes — read,
-priced and booked over all 1,669 places. Proved for every one of them rather
-than for the one that was tried by hand.
+#### The first version answered a question nobody asked
 
-**A tap on Delivery is priced through the landmark book, not only the tariff.**
-The tariff prices 480 of the stamped places by name and calls 377 taxi fares;
-the rest are landmarks — *Adams Pharmacy*, *Aagman Indian Restaurant* — which
-are not places in the tariff at all. Every one has a ward in the landmark book,
-and 629 more become priceable through it. Over the whole 1,669:
+It read *delivery* as something brought **to** the place. So the delivery tap
+priced a delivery to the sticker's own location — through the tariff and the
+landmark book, 1,109 places with a figure, 548 refused as taxi fares, 12 with
+wards that disagreed on the fee — wrote a delivery zone, and then asked a
+*second* question, which shop, because a delivery to somewhere still needs a
+shop to come from.
 
-| What the Delivery tap can say | Places |
-|---|---|
-| the place and what delivery there costs | 1,109 |
-| that a bag cannot reach it, with the car offered | 548 |
-| only where they are, because its wards disagree on the fee | 12 |
+All of it was built, measured, green and pushed before the one-line
+correction: *the delivery is to be collected from the place the code is
+scanned at.* Then the pricing, the zone, the second screen and six of the ten
+new strings deleted, and the tap became four words of existing machinery.
 
-The figure is printed in the message the three shop buttons sit under, which
-is what makes the tap an agreement to it: `settleDeliveryPlace` is the one
-chokepoint that writes the zone and records the fee as agreed, and its own
-rule is that a tap is the agreement where the figure is on the thing tapped.
-
-Quoting one of two fees would be the confident wrong answer; the 12 are told
-where they are and asked what they want, with the fee settled later where it
-always was.
+The lesson is not about the code. The question *"which job does the second
+button start?"* was asked and answered before any of it was written, and the
+answer taken was the one that sounded most like the words rather than the one
+the business does: this base's own principle has said since parcels began that
+a sticker's place is where the thing **is**. The taxi branch had it right from
+the start for exactly that reason, and the delivery branch should have been its
+mirror on the first pass.
 
 **Printing one.** `npm run qr -- HERE stabroek market` — and the same script
 now prints `TAXI` and `PARCEL` codes with a place, which it never could.
@@ -7242,6 +7253,10 @@ to print them: the taxi code on the wall at Stabroek Market was made by hand,
 outside the read-back check, which is the one check that matters on something
 printed once and put on a wall. A place the books do not hold is refused
 rather than printed.
+
+**The printer's refusal is not in the suite.** `qr-print.ts` is a top-level
+script that exits, with no seam found for it. It works, and nothing would
+catch it breaking.
 
 ### An order the restaurant took on its own telephone
 

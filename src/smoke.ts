@@ -25091,15 +25091,22 @@ section('A QR code that takes a customer straight to a menu');
     // measured, not assumed - so that button cannot be driven by its title.
     // Its id carries the place and its meaning; a title-driven one would be
     // the fourth dead button in `button-ids.ts`' history.
+    //
+    // AND BOTH TAPS MEAN THE SAME PLACE. A car comes TO where they are
+    // standing and a parcel is collected FROM it, so each tap becomes the
+    // sentence a single-service sticker already writes - `/r/TAXI/<place>`
+    // and `/r/PARCEL/<place>` - and nothing new reads either. The first
+    // version of this had the delivery tap taking an order TO the place,
+    // with its own pricing and its own second screen; it was answering a
+    // question nobody had asked.
     {
       const {
-        hereMessageFor, hereScanPlace, hereButtonId, hereServiceId,
-        serviceLinkFor, HERE_CODE,
+        hereMessageFor, hereScanPlace, hereButtonId, serviceLinkFor, HERE_CODE,
       } = await import('./outlet-qr.ts');
       const { readButtonId, idIsRead } = await import('./button-ids.ts');
-      const { deliveryBandFor } = await import('./conversation.ts');
       const { withoutNamedPlaces: strip } = await import('./taxi-ends.ts');
-      const { parseServiceChoice: chose } = await import('./services.ts');
+      const { parseServiceChoice: chose, namesOneService: alsoNames } =
+        await import('./services.ts');
       const { zones: tariff2 } = await import('./zones.ts');
       const { landmarkNames: marks2, landmarkAsAName: asAName2 } =
         await import('./landmark-memory.ts');
@@ -25148,47 +25155,57 @@ section('A QR code that takes a customer straight to a menu');
           idIsRead(hereButtonId(which, 'Stabroek Market')),
           hereButtonId(which, 'Stabroek Market'));
       }
-      for (const service of ['grocery', 'restaurant', 'parcel'] as const) {
-        check(`the ${service} tap is read, whatever its title was translated to`,
-          readButtonId(hereServiceId(service)) === service, String(readButtonId(hereServiceId(service))));
-        check(`and ${service} is still read back as that service`,
-          chose(strip(service)) === service, String(chose(strip(service))));
+
+      // EACH TAP BECOMES A STICKER'S OWN SENTENCE, over every place - which
+      // is what puts both on machinery already measured 1,669 times rather
+      // than on a second path that merely looks like it.
+      const asSticker = { taxi: 'TAXI', delivery: 'PARCEL' } as const;
+      for (const which of ['taxi', 'delivery'] as const) {
+        let became = 0;
+        const broke: string[] = [];
+        for (const place of stamped) {
+          const said = readButtonId(hereButtonId(which, place));
+          if (said === serviceMessageFor(asSticker[which], place)) became += 1;
+          else broke.push(`${place} -> ${said}`);
+        }
+        check(`every ${which} tap becomes the sentence /r/${asSticker[which]} writes (${became})`,
+          became === stamped.length, broke.slice(0, 3).join(' | '));
       }
 
-      // THE TAXI TAP BECOMES THE TAXI STICKER'S OWN SENTENCE, over every
-      // place - which is what puts it on machinery already measured 1,669
-      // times rather than on a second path that merely looks like it.
-      let became = 0;
-      const broke: string[] = [];
-      for (const place of stamped) {
-        const said = readButtonId(hereButtonId('taxi', place));
-        if (said === serviceMessageFor('TAXI', place)) became += 1;
-        else broke.push(`${place} -> ${said}`);
+      // AND WHAT IT BECOMES CHOOSES THE RIGHT SERVICE, over every place.
+      // Not inferred from the sentence being the same string: the taps are
+      // what a customer will actually be holding, so they are what is read.
+      const reads = (words: string): string | null => {
+        const pared = strip(words);
+        return chose(pared) ?? alsoNames(pared);
+      };
+      for (const [which, want] of [['taxi', 'taxi'], ['delivery', 'parcel']] as const) {
+        let chosen = 0;
+        const lost: string[] = [];
+        for (const place of stamped) {
+          const said = readButtonId(hereButtonId(which, place)) ?? '';
+          if (reads(said) === want) chosen += 1;
+          else lost.push(`${place} -> ${reads(said)}`);
+        }
+        check(`every ${which} tap chooses ${want} (${chosen})`,
+          chosen === stamped.length, lost.slice(0, 3).join(' | '));
       }
-      check(`every taxi tap becomes the sentence /r/TAXI writes (${became})`,
-        became === stamped.length, broke.slice(0, 3).join(' | '));
 
-      // WHAT THE DELIVERY TAP CAN ANSWER, counted over the whole class. The
-      // tariff alone prices 480 of these by name; the landmark book carries
-      // 629 more, because "Adams Pharmacy" is not a place in the tariff and
-      // its ward is.
-      let figure = 0, noBag = 0, placeOnly = 0;
-      for (const place of stamped) {
-        const band = deliveryBandFor(place);
-        if (band === 'noBag') noBag += 1;
-        else if (band === null) placeOnly += 1;
-        else figure += 1;
+      // THE COLLECTION POINT IS WRITTEN DOWN, through the rule a parcel
+      // sticker has used since parcel stickers existed. Nothing new writes
+      // it: that is the whole point of the tap becoming those words.
+      {
+        const { noteParcelUplift } = await import('./conversation.ts');
+        let seq = 0;
+        for (const place of ['Stabroek Market', 'Beterverwagting', 'Queenstown Georgetown']) {
+          const phone = `9950000${String(seq++).padStart(3, '0')}`;
+          const said = readButtonId(hereButtonId('delivery', place)) ?? '';
+          const wrote = noteParcelUplift(phone, said);
+          check(`a delivery tap at ${place} writes it down as where the parcel is`,
+            wrote !== null && repo.getParcelDraft(phone).sender.address === wrote,
+            `${wrote} / ${repo.getParcelDraft(phone).sender.address}`);
+        }
       }
-      check(`a delivery figure for 1,109 stamped places (${figure})`, figure === 1109, String(figure));
-      check(`a bag cannot reach 548 of them, and says so (${noBag})`, noBag === 548, String(noBag));
-      check(`and 12 are told only where they are (${placeOnly})`, placeOnly === 12, String(placeOnly));
-      check('the three outcomes account for every stamped place',
-        figure + noBag + placeOnly === stamped.length, `${figure}+${noBag}+${placeOnly}`);
-
-      check('a market stall is priced by the ward it stands in',
-        JSON.stringify(deliveryBandFor('Adams Pharmacy')) ===
-          JSON.stringify({ place: 'Ruimveldt', fee: 500 }),
-        JSON.stringify(deliveryBandFor('Adams Pharmacy')));
     }
 
     /* --- and the two taps, end to end from a new number ------------ */
@@ -25220,33 +25237,16 @@ section('A QR code that takes a customer straight to a menu');
       check('and offers exactly two taps',
         taps(scanned).length === 2, JSON.stringify(taps(scanned)));
 
-      // A TAP ON DELIVERY. The figure is in the message the three shop
-      // buttons sit under, which is what makes the tap an agreement to it.
-      const chose = await send(atMarket, hereButtonId('delivery', 'Stabroek Market'));
-      const toldThem = spoke(chose);
-      check('the delivery tap names the place and what the delivery costs',
-        /stabroek/i.test(toldThem) && /\$\s?\d/.test(toldThem), toldThem.slice(0, 200));
-      check('and offers the three a delivery can be', taps(chose).length === 3,
-        JSON.stringify(taps(chose)));
-      check('and the zone is written down, not merely said',
-        repo.getCustomer(atMarket).deliveryZone === 'Stabroek',
-        String(repo.getCustomer(atMarket).deliveryZone));
-
-      // A PLACE A BAG CANNOT REACH. 548 of the stamped places are taxi fares
-      // in this tariff; a sticker on one of their walls is a wall somebody is
-      // standing at, so the car is offered rather than a dead end.
-      const far = '9940000102';
-      const farPlace = 'Sans Souci West Coast Berbice';
-      await send(far, hereMessageFor(farPlace));
-      const refused = await send(far, hereButtonId('delivery', farPlace));
-      const why = spoke(refused);
-      check('a place a bag cannot reach is told as that, not as a dead end',
-        /taxi fare rather than a delivery/i.test(why), why.slice(0, 220));
-      check('and the car is offered in the same breath',
-        taps(refused).length === 1, JSON.stringify(taps(refused)));
-      check('and no zone was written for a place nothing can be carried to',
-        repo.getCustomer(far).deliveryZone === '' || repo.getCustomer(far).deliveryZone === null,
-        String(repo.getCustomer(far).deliveryZone));
+      // AND THE TAPS THEMSELVES ARE NOT SENT THROUGH HERE. Each becomes a
+      // sticker's own sentence, and a taxi or parcel scan goes on to the
+      // model - which this suite must never call. They are measured above,
+      // through the rules, over all 1,669 places rather than one.
+      check('the two taps say taxi and something collected',
+        taps(scanned).join(' ').toLowerCase().includes('taxi') &&
+          taps(scanned).join(' ').toLowerCase().includes('deliver'),
+        JSON.stringify(taps(scanned)));
+      check('and the question asks about collecting FROM there, not taking TO it',
+        /collected/i.test(said) && !/delivered to you/i.test(said), said.slice(0, 200));
     }
 
     /* --- and a parcel sticker's place is WRITTEN DOWN -------------- */

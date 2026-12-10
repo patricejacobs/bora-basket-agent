@@ -182,29 +182,20 @@ export function hereScanPlace(said: string): string {
  * of a message - measured - so a button driven by its title would be the
  * fourth dead button in this file's history.
  *
- * A TAP ON TAXI BECOMES THE SENTENCE THE TAXI STICKER WRITES, exactly, so
- * everything behind it is the path a `/r/TAXI/<place>` scan already takes -
- * which is read, priced and booked over all 1,669 places the books can
- * stamp. The delivery tap has no such sentence to become, so it stays an id
- * and the handler answers it.
+ * EACH TAP BECOMES THE SENTENCE A SINGLE-SERVICE STICKER WRITES, exactly, so
+ * everything behind either one is a path already measured over all 1,669
+ * places the books can stamp: `/r/TAXI/<place>` for the car, and
+ * `/r/PARCEL/<place>` for the collection. This code adds a question and no
+ * second way of answering it - which is why there is no handler here at all,
+ * and why the delivery tap writes the uplift point down through the same
+ * rule a parcel sticker has used since parcels had stickers.
+ *
+ * BOTH TAPS ARE THE SAME PLACE, AND IT IS WHERE THE PERSON IS. A car comes
+ * TO it and a parcel is collected FROM it; neither is a destination. A code
+ * on a wall is at somewhere, and that is the whole of what it knows.
  */
 const HERE_TAXI = 'here_taxi:';
 const HERE_DELIVERY = 'here_delivery:';
-const HERE_PICK = 'here_pick:';
-
-/**
- * The three the delivery tap leads to, as ids rather than titles.
- *
- * THEIR TITLES ARE TRANSLATED AND THEIR MEANINGS ARE NOT. "Groceries" is a
- * word this shop reads as a service; "Supermercado" is not, and a Spanish
- * speaker tapping it would have sent a word nothing matched - which is the
- * `duty_off` fault in this file's history, one translation away from a dead
- * button. The id carries the English word the reader already knows.
- */
-export function hereServiceId(service: 'grocery' | 'restaurant' | 'parcel'): string {
-  return `${HERE_PICK}${service}`;
-}
-
 export function hereButtonId(which: 'taxi' | 'delivery', place: string): string {
   return `${which === 'taxi' ? HERE_TAXI : HERE_DELIVERY}${placeSlug(place)}`;
 }
@@ -239,11 +230,10 @@ export function commandFromHereId(id: string): string | null {
   if (said.startsWith(HERE_TAXI)) {
     return serviceMessageFor('TAXI', hereButtonPlace(said));
   }
-  if (said.startsWith(HERE_PICK)) {
-    const named = said.slice(HERE_PICK.length);
-    return ['grocery', 'restaurant', 'parcel'].includes(named) ? named : null;
+  if (said.startsWith(HERE_DELIVERY)) {
+    return serviceMessageFor('PARCEL', hereButtonPlace(said));
   }
-  return said.startsWith(HERE_DELIVERY) ? said : null;
+  return null;
 }
 
 /**
