@@ -7456,17 +7456,25 @@ the screen to say so.
 
 | | before | after |
 |---|---|---|
-| A door number in front leaves the answer alone, over the 37 names a car must ask about | **0** | **18** |
+| A door number in front leaves the answer alone, over the 37 names a car must ask about | **0** | **20** |
 | Places a bag can reach, priced from a kitchen-shaped address | 208 of 208 | 208 of 208 |
 | Names a car must ask about that a **bag** can settle by itself | **0** | **10 of 37** |
 
-The nineteen that still move are worth naming rather than engineering away.
-Every one is the front half of a compound name — `Mon` out of Mon Repos,
-`Goed` out of Goed Fortuin, `Golden Grove East` out of Golden Grove East
-Coast. A bare one of those is answered by the whole-string pass; the same
-letters *inside* an address are refused, because the span has to be the
-village and `Mon` is not one. Refusing is the right half of that to be wrong
-on.
+Eighteen of them when this was written. Repairing the short forms — the
+section below — moved two more, `Golden Grove East` among them, which is why
+the figure is twenty.
+
+The seventeen that still move are worth naming rather than engineering away.
+Every one is a *fragment* of a compound name and not a village: `Mon` out of
+Mon Repos, `Goed` out of Goed Fortuin, `La` out of La Penitence, `Meer` out
+of Meer Zorg, `One` and `Two` out of Canal Number One and Canal Number Two.
+A bare one of those is answered by the whole-string pass; the same letters
+*inside* an address are refused, because the span has to be the village and
+`Mon` is not one.
+
+**And all seventeen fail safe**, which is the half of this worth being wrong
+on: sixteen name nowhere behind a door number, and `Cane` asks about Crane.
+Not one of them quotes a fare.
 
 ---
 

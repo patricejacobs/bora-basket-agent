@@ -25681,15 +25681,22 @@ section('A meal the restaurant sold and the base only carries');
   // Over the 37 the tariff calls ambiguous, which is where the money is.
   const carMustAsk = [...bothWays].filter((n) => zoneOf(n).kind === 'ambiguous');
   const unmoved = carMustAsk.filter((n) => settledAs(n) === settledAs(`12 Lamaha Street, ${n}`));
-  // EIGHTEEN, AND IT WAS NONE. Not thirty-seven, and the nineteen that still
-  // move are worth naming rather than engineering away: every one of them is
-  // the front half of a compound name — `Mon` out of Mon Repos, `Goed` out of
-  // Goed Fortuin, `Golden Grove East` out of Golden Grove East Coast. A bare
-  // one of those is answered by the whole-string pass above; the same letters
-  // inside an address are refused, because the span has to be the village and
-  // `Mon` is not one. Refusing is the right half of that to be wrong on.
+  // TWENTY, AND IT WAS NONE. Eighteen until the short forms were repaired
+  // below, which moved `Golden Grove East` and one other off this list.
+  //
+  // The seventeen that still move are worth naming rather than engineering
+  // away: every one is a FRAGMENT of a compound name and not a village —
+  // `Mon` out of Mon Repos, `Goed` out of Goed Fortuin, `La` out of La
+  // Penitence, `Meer` out of Meer Zorg, `One` and `Two` out of Canal Number
+  // One and Two. A bare one of those is answered by the whole-string pass
+  // above; the same letters inside an address are refused, because the span
+  // has to be the village and `Mon` is not one.
+  //
+  // AND ALL SEVENTEEN FAIL SAFE, which is the half worth being wrong on:
+  // sixteen name nowhere behind a door number and `Cane` asks about Crane.
+  // Not one of them quotes a fare.
   check('a door number in front changes nothing for a name a car must ask about',
-    carMustAsk.length === 37 && unmoved.length === 18,
+    carMustAsk.length === 37 && unmoved.length === 20,
     `${unmoved.length} of ${carMustAsk.length}`);
 
   /* --- AND NOT TO A DIFFERENT VILLAGE ---------------------------------- */
