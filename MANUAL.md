@@ -7515,6 +7515,111 @@ than to the kitchen alone because the customer is the one who has to say it.
 
 ---
 
+#### The sticker on the kitchen's own wall
+
+Asked for: *"it begins with anyone in the restaurant scanning the code to get
+a delivery associate to come and collect the items for delivery to a
+customer."*
+
+The job above already did all of that. What could not happen was a **scan**
+starting it. Measured over both outlets on file before this was built:
+
+| printed | read back as | recognised as a scan |
+|---|---|---|
+| `/r/HERE/a-taste-of-guyana` | `''` | no |
+| `/r/HERE/our-delivery-service` | `''` | no |
+
+because `placeFromSlug` searched the tariff and the landmark book and never
+the shop's own book — the one book that holds a restaurant's name, its pickup
+address and its pin. So:
+
+- the restaurant's **own number** scanning its own sticker was answered
+  *"Didn't catch an order number"* and then the whole kitchen help text,
+  because every message from a registered number goes to the kitchen commands
+  and nothing there had heard of a scan;
+- a **waiter on his own phone** got *"Please select your language"*, and the
+  Delivery tap after it carried no place at all — uplift written `null`,
+  sender blank. A man standing in the kitchen was asked where the food was.
+
+Now the shop book is searched too, **last**, and a restaurant is a place a
+code can carry. Last on purpose: the tariff prices journeys and the landmark
+book places them, so a restaurant that happened to be called Kitty must not
+shadow the village of that name — a fare is the thing that would move. A code
+for such a restaurant cannot be told apart by name, and the village wins.
+`ourOwnWall` is the rule that says so, and it refused `Beterverwagting` and
+`Stabroek Market` as "ours" in the checks.
+
+**The two taps mean something else at a kitchen.** A restaurant's wall is not
+a hotel desk:
+
+| tap | at Stabroek Market | at a restaurant of ours |
+|---|---|---|
+| Taxi | `Taxi from Stabroek Market, please.` | `Taxi from <the end the tariff can place>, please.` |
+| Delivery | `Parcel to send from Stabroek Market, please.` | `Order from <the kitchen> to collect, please.` |
+
+Delivery is **not** a parcel, and that is money and not wording: a parcel is
+paid by its sender at the pickup, while a restaurant's meal is collected with
+the delivery charge at the door and the meal money handed back afterwards.
+
+The taxi end is whichever of the address and the name the tariff can actually
+place, address first. Neither half of that is the obvious one — measured:
+
+| | resolves |
+|---|---|
+| `A Taste of Guyana` | unknown, prices nowhere |
+| `45 Sheriff Street, Campbellville` | settles in Campbellville, $500 |
+| `Kingston Fried Hut` | **settles** — it is in the landmark book |
+| `Camp Street` | unknown, prices nowhere |
+
+So "the address, not the name" is wrong half the time: a shop's address can be
+a bare street the tariff has never heard of while its name is on the map. All
+seven kitchens on file now resolve to somewhere the tariff places. The
+eighth outlet is the shop's own grocery, called Next Minute Delivery with no
+pickup address — nothing for the tariff to place — and it falls back to naming
+itself, which is no worse than the place-only sticker.
+
+**The tap ends at the kitchen's own one-liner, and never at a second way of
+booking.** Tapping Delivery replies with the `deliver ...` line to fill in,
+named for that kitchen and saying where the uplift is. The line itself is read
+by the one function that has always read it, priced by the one call that prices
+a delivery, and writes the one card. A second path to the same job would be two
+figures at one gate, which is the fault `delivery-place.ts` exists to prevent.
+
+**The scan buys one command, not the kitchen's keys.** A sticker on a wall can
+be photographed by anybody who walks past it, so a phone that tapped Delivery
+may send `deliver ...` for that restaurant and nothing else — `pause`, `open`,
+`orders`, `sold out <SKU>` and another order's confirmation all stay with the
+number the shop registered. The scan is written down with its time and is worth
+**12 hours**, about a shift; a restaurant withdrawn since the scan stops
+counting, exactly as a browsable one does.
+
+**And the kitchen is told when somebody else's phone books in its name** — a
+notice, not a gate. A gate would hold a cooked meal until somebody behind the
+counter answered a message, which is how a fare is lost. The notice names the
+job, where it is going, the number that sent it and the wall that was scanned.
+A gate instead of a notice is one line's difference and has not been asked for.
+
+#### No kitchen is asked to cook what it already cooked
+
+Pre-existing, and found by the scan above. An uplift left
+`outlet_notified_at` empty, so it sat in `ordersAwaitingTicket` and the next
+message from the restaurant flushed a ticket at it:
+
+```
+👨‍🍳 *Order UPL-00001* — please prepare
+Food total $0
+Tap *Confirm* to accept, then *UPL-00001 ready* when the food is up
+```
+
+— for a meal the kitchen had cooked off its own telephone call and sent an
+associate for. The figure is `$0` because an uplift has no basket: nothing was
+ordered through this shop, which is the whole shape of the job. It had never
+been seen because nothing had ever messaged a kitchen straight after one of
+these was booked, and a scan is exactly that. The job is now written down as
+already notified, because the kitchen is who booked it.
+
+---
+
 ### The code is the customer's way in
 
 A customer who ordered over the restaurant's telephone **has never written to

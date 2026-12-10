@@ -26383,6 +26383,295 @@ section('A meal the restaurant sold and the base only carries');
 
   /* --- and it is in the kitchen's own help ----------------------------- */
 
+
+  /* --- AND THE SCAN THAT STARTS IT, on the kitchen's own wall ----------- */
+
+  // Asked for: *"it begins with anyone in the restaurant scanning the code
+  // to get a delivery associate to come and collect the items."*
+  //
+  // MEASURED FIRST, over both outlets on file: `/r/HERE/a-taste-of-guyana`
+  // read back as '' and was not a scan at all, because `placeFromSlug`
+  // searched the tariff and the landmark book and never the shop's own -
+  // the one book holding a restaurant's name, address and pin. So the
+  // restaurant's own number scanning its own sticker got "Didn't catch an
+  // order number" and the whole kitchen help text; a waiter on his own
+  // phone got "Please select your language", and the Delivery tap after it
+  // carried no place: uplift written null, sender blank. A man standing in
+  // the kitchen was asked where the food was. 0 of 2 outlets could be
+  // stamped.
+  {
+    const {
+      placeFromSlug: fromSlug7, placeSlug: toSlug7, hereMessageFor: scanAt,
+      hereButtonId: tapAt, scanMessage: isAScan7, serviceMessageFor: stickerSays,
+    } = await import('./outlet-qr.ts');
+    const {
+      collectMessageFor: collectSays, collectAsked: whoseKitchen, ourOwnWall,
+      taxiEndAt: carFrom, upliftPromptFor: askFor, asksToBook, bookedElsewhereNotice,
+      UPLIFT_WINDOW_HOURS: WINDOW,
+    } = await import('./outlet-uplift.ts');
+    const { readButtonId: readTap } = await import('./button-ids.ts');
+    const { handleIncoming: asClient7 } = await import('./conversation.ts');
+    const { resolveEnd: placeEnd } = await import('./taxi-ends.ts');
+    const nl7 = String.fromCharCode(10);
+    const spoke7 = (out: unknown[]): string =>
+      out.map((o) => (o as { text?: string }).text ?? '').join(nl7);
+
+    /* --- every shop on file can be stamped now --------------------------- */
+
+    {
+      const all = repo.listOutlets();
+      const dead = all.filter((o) => fromSlug7(toSlug7(o.name)) !== o.name);
+      check(`every shop on file is a place a code can carry (${all.length})`,
+        all.length > 0 && dead.length === 0, dead.map((o) => o.name).join(' | '));
+      const notAScan = all.filter((o) => !isAScan7(scanAt(o.name)));
+      check('and scanning one is a scan, never a stranger walking in',
+        notAScan.length === 0, notAScan.map((o) => o.name).join(' | '));
+    }
+
+    /* --- the two taps at a restaurant ------------------------------------ */
+
+    // THE ADDRESS AND NOT THE NAME for the car, because the name prices
+    // nowhere: `Kingston Fried Hut` resolves unknown, `Camp Street` settles.
+    check('the taxi tap at a restaurant collects from its pickup address',
+      readTap(tapAt('taxi', shop.name)) === stickerSays('TAXI', carFrom(shop)),
+      String(readTap(tapAt('taxi', shop.name))));
+    // AND IT IS THE END THE TARIFF CAN PLACE, over every shop on file.
+    //
+    // Not the address by rule: measured, `Camp Street` is a bare street the
+    // tariff has never heard of while `Kingston Fried Hut` is on the map, so
+    // this shop's address prices nowhere and its name prices. Address first
+    // when both work, because it is the more precise of the two.
+    {
+      // THE KITCHENS, which is whose walls these codes go on. The shop's
+      // own grocery is the eighth outlet and is deliberately not among
+      // them: it is called Next Minute Delivery, which is no place, and it
+      // holds no pickup address - so there is nothing for the tariff to
+      // place and the fallback below is what it gets.
+      const shops = repo.listOutlets('restaurant');
+      const lost = shops.filter((o) => placeEnd(carFrom(o))?.kind !== 'settled');
+      check(`a car tapped at a kitchen is collected from somewhere the tariff places (${shops.length - lost.length}/${shops.length})`,
+        shops.length > 0 && lost.length === 0,
+        lost.map((o) => `${o.name} -> ${carFrom(o)}`).join(' | '));
+      // AND A SHOP WITH NEITHER STILL SAYS WHERE THEY ARE, which is no
+      // worse than the place-only sticker and better than an empty
+      // sentence.
+      check('a shop the tariff cannot place still names itself',
+        carFrom({ ...shop, name: 'Next Minute Delivery', pickupAddress: '' } as never) ===
+          'Next Minute Delivery',
+        carFrom({ ...shop, name: 'Next Minute Delivery', pickupAddress: '' } as never));
+      check('and the address wins where the address works',
+        carFrom({ ...shop, pickupAddress: '45 Sheriff Street, Campbellville' } as never) ===
+          '45 Sheriff Street, Campbellville' &&
+          carFrom({ ...shop, pickupAddress: 'Camp Street' } as never) === shop.name,
+        `${carFrom({ ...shop, pickupAddress: 'Camp Street' } as never)}`);
+    }
+
+    // AND THE DELIVERY TAP IS NOT A PARCEL. A parcel is paid by its sender
+    // at the pickup; a restaurant's meal is collected with the delivery
+    // charge at the door and handed back afterwards. Same words either way
+    // would have booked the wrong money.
+    check('the delivery tap at a restaurant asks for an order to collect',
+      readTap(tapAt('delivery', shop.name)) === collectSays(shop.name),
+      String(readTap(tapAt('delivery', shop.name))));
+    check('and never a parcel, whose money is the other way round',
+      readTap(tapAt('delivery', shop.name)) !== stickerSays('PARCEL', shop.name),
+      String(readTap(tapAt('delivery', shop.name))));
+    check('and the sentence names that kitchen and no other',
+      whoseKitchen(collectSays(shop.name))?.id === shop.id,
+      String(whoseKitchen(collectSays(shop.name))?.name));
+    check('and is itself a scan, so no cook meets the language screen',
+      isAScan7(collectSays(shop.name)), collectSays(shop.name));
+
+    /* --- A RESTAURANT NAMED AFTER A VILLAGE DOES NOT TAKE ITS STICKER ---- */
+
+    // A hazard this file created and had to close before it shipped: a plain
+    // name match would hand a restaurant called Beterverwagting the parcel
+    // sticker on the wall at Beterverwagting, because `placeFromSlug`
+    // rightly answers with the tariff's village. The fare is the thing that
+    // would move, so the village wins and the shop book is consulted only
+    // where the other books are silent.
+    {
+      repo.upsertOutlet({
+        code: 'BVX', name: 'Beterverwagting', kind: 'restaurant',
+        whatsapp: '5926123456', pickupAddress: 'Beterverwagting', accepting: 1, active: 1,
+      } as never);
+      check('a shop named after a village does not take the village sticker',
+        readTap(tapAt('delivery', 'Beterverwagting')) ===
+          stickerSays('PARCEL', 'Beterverwagting'),
+        String(readTap(tapAt('delivery', 'Beterverwagting'))));
+      check('and the books are asked in the order that keeps the fare right',
+        ourOwnWall('Beterverwagting') === null && ourOwnWall(shop.name)?.id === shop.id,
+        `${String(ourOwnWall('Beterverwagting')?.name)} / ${String(ourOwnWall(shop.name)?.name)}`);
+      // AND A LANDMARK IS NOT OURS EITHER, by the same rule.
+      check('nor one named after a landmark the map holds',
+        ourOwnWall('Stabroek Market') === null,
+        String(ourOwnWall('Stabroek Market')?.name));
+      repo.upsertOutlet({ code: 'BVX', name: 'Beterverwagting', active: 0 } as never);
+    }
+
+    /* --- a waiter on his own phone, the whole way through ---------------- */
+
+    const waiter = '5926009301';
+    {
+      const scanned = await asClient7({ phone: waiter, text: scanAt(shop.name), channel: 'whatsapp' } as never);
+      const said = spoke7(scanned);
+      check('a waiter scanning his own restaurant is told where he is',
+        said.includes(shop.name), said.slice(0, 120));
+      check('and never asked to select a language first',
+        !/select your language|elija su idioma/i.test(said), said.slice(0, 120));
+
+      const tapped = await asClient7(
+        { phone: waiter, text: readTap(tapAt('delivery', shop.name)) ?? '', channel: 'whatsapp' } as never,
+      );
+      const prompt = spoke7(tapped);
+      check('tapping Delivery asks for the customer, naming the kitchen',
+        prompt.includes(shop.name) && /deliver 592 600 1234/.test(prompt),
+        prompt.slice(0, 200));
+      check('and says where the uplift is, so nobody is asked for it',
+        prompt.includes(carFrom(shop)), prompt.slice(0, 300));
+      check('and the scan is written down against that phone',
+        repo.upliftOutletFor(waiter, WINDOW)?.id === shop.id,
+        String(repo.upliftOutletFor(waiter, WINDOW)?.name));
+    }
+
+    /* --- and the line that scan buys, read where it always was ----------- */
+
+    {
+      const before = repo.allOrders().length;
+      const out = await asClient7({
+        phone: waiter,
+        text: 'deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500' +
+          nl7 + '2 chicken roti and a soda',
+        channel: 'whatsapp',
+      } as never);
+      const said = spoke7(out);
+      check('a waiter who scanned can book the kitchen a delivery',
+        /UPL-\d{5}/.test(said), said.slice(0, 160));
+      check('and it is one job, through the one reader',
+        repo.allOrders().length === before + 1,
+        `${before} -> ${repo.allOrders().length}`);
+
+      const job = repo.allOrders().find((o) => o.kind === 'uplift' && /Sharon/.test(o.recipientName));
+      check('the job belongs to the restaurant, not to the waiter',
+        job?.phone === shop.whatsapp && job?.outlet?.id === shop.id,
+        `${String(job?.phone)} / ${String(job?.outlet?.name)}`);
+      const full = job ? repo.findOrder(job.orderNo) : null;
+      check('and is uplifted from the restaurant',
+        full?.pickup?.address === (shop.pickupAddress || shop.name),
+        String(full?.pickup?.address));
+      check('and the money is the restaurant shape: meal plus the fee',
+        job?.subtotal === toMinorUnits(4500) && job?.deliveryFee === toMinorUnits(500) &&
+          job?.total === toMinorUnits(5000),
+        `${String(job?.subtotal)} / ${String(job?.deliveryFee)} / ${String(job?.total)}`);
+      check('and what is in the bag reached the associate',
+        /chicken roti/i.test(String(job?.parcelDetails)), String(job?.parcelDetails));
+
+      // AND THE KITCHEN IS TOLD, because the sticker is on a wall anybody
+      // can photograph. A notice and not a gate: a gate holds a cooked meal
+      // until somebody behind the counter answers a message.
+      const notice = bookedElsewhereNotice(shop, 'UPL-00001', waiter, 'Queenstown Georgetown');
+      check('the restaurant is told a job went out in its name',
+        notice.includes('UPL-00001') && notice.includes(waiter) &&
+          notice.includes('Queenstown Georgetown'),
+        notice.slice(0, 200));
+      check('and told which wall was scanned to do it',
+        notice.includes(shop.name), notice.slice(0, 200));
+    }
+
+    /* --- AND THE SCAN BUYS ONE COMMAND, NOT THE KITCHEN'S KEYS ----------- */
+
+    // A sticker on a wall can be photographed by anybody who walks past it.
+    // The gate is this shape of message, that restaurant, and only while the
+    // scan is still worth something.
+    for (const command of ['pause', 'open', 'orders', 'sold out KFH-001', '1 confirm']) {
+      const out = spoke7(await asClient7({ phone: waiter, text: command, channel: 'whatsapp' } as never));
+      check(`a scanned phone is not the kitchen: ${JSON.stringify(command)}`,
+        !/no new orders will reach|is taking orders again|off the menu/i.test(out),
+        out.slice(0, 120));
+    }
+    check('the gate is the booking line and nothing else',
+      asksToBook('deliver 592 600 1234, Kitty, 4500') && asksToBook('deliver to 123, Kitty, 1') &&
+        !asksToBook('pause') && !asksToBook('delivered') && !asksToBook(''),
+      'gate');
+    check('and the restaurant is still accepting orders after all that',
+      repo.getOutlet(shop.code)?.accepting === 1,
+      String(repo.getOutlet(shop.code)?.accepting));
+
+    /* --- a phone that never scanned, and one whose scan ran out ---------- */
+
+    {
+      const stranger = '5926009302';
+      check('a phone that never scanned has no kitchen',
+        repo.upliftOutletFor(stranger, WINDOW) === null,
+        String(repo.upliftOutletFor(stranger, WINDOW)?.name));
+      const out = spoke7(await asClient7({
+        phone: stranger, text: 'deliver 592 600 1234, Kitty, 4500', channel: 'whatsapp',
+      } as never));
+      check('and books nothing with the kitchen line',
+        !/UPL-\d{5}/.test(out), out.slice(0, 120));
+
+      // THE TRUST RUNS OUT. Written down with its time for exactly this.
+      const stale = '5926009303';
+      repo.noteUpliftOutlet(stale, shop.id);
+      check('a scan this minute counts', repo.upliftOutletFor(stale, WINDOW)?.id === shop.id);
+      db.prepare(`UPDATE customers SET uplift_outlet_at = ? WHERE phone = ?`).run(
+        new Date(Date.now() - (WINDOW + 1) * 60 * 60 * 1000).toISOString(), stale);
+      check(`and one older than ${WINDOW} hours does not`,
+        repo.upliftOutletFor(stale, WINDOW) === null,
+        String(repo.upliftOutletFor(stale, WINDOW)?.name));
+
+      // AND A SHOP WITHDRAWN SINCE THE SCAN STOPS COUNTING, exactly as a
+      // browsable one does.
+      const gone = '5926009304';
+      repo.noteUpliftOutlet(gone, shop.id);
+      repo.upsertOutlet({ ...shop, active: 0 } as never);
+      check('a withdrawn restaurant cannot be booked for',
+        repo.upliftOutletFor(gone, WINDOW) === null,
+        String(repo.upliftOutletFor(gone, WINDOW)?.name));
+      repo.upsertOutlet({ ...shop, active: 1 } as never);
+    }
+
+    /* --- the kitchen's own number, scanning its own sticker -------------- */
+
+    {
+      const its = spoke7(await kitchen(shop, scanAt(shop.name)));
+      check('the kitchen scanning its own code is asked for the customer',
+        its.includes(shop.name) && /deliver 592 600 1234/.test(its), its.slice(0, 160));
+      check('and never "Didn\'t catch an order number"',
+        !/catch an order number/i.test(its), its.slice(0, 160));
+      const tapped = spoke7(await kitchen(shop, collectSays(shop.name)));
+      check('and its own Delivery tap says the same thing',
+        tapped.includes('an order to collect'), tapped.slice(0, 120));
+
+      // SOMEBODY ELSE'S STICKER IS SOMEBODY ELSE'S. A kitchen holding one is
+      // not somebody to book that other restaurant's jobs.
+      const other = repo.listOutlets().find((o) => o.id !== shop.id);
+      if (other) {
+        const wrong = spoke7(await kitchen(shop, collectSays(other.name)));
+        check('a kitchen scanning another shop\'s code is told whose it is',
+          wrong.includes(other.name) && /not at/i.test(wrong), wrong.slice(0, 160));
+      }
+    }
+
+    /* --- AND NO KITCHEN IS ASKED TO COOK WHAT IT ALREADY COOKED ---------- */
+
+    // Pre-existing, and found by this scan: an uplift left
+    // `outlet_notified_at` empty, so the next message from the restaurant
+    // flushed a ticket at it - "Order UPL-00001, please prepare. Food total
+    // $0. Tap Confirm to accept" - for a meal the kitchen had cooked off its
+    // own telephone call and sent an associate for. Nothing else had ever
+    // messaged a kitchen straight after one of these was booked.
+    {
+      const job = repo.allOrders().find((o) => o.kind === 'uplift');
+      check('there is an uplift to check', Boolean(job), String(job?.orderNo));
+      if (job) {
+        check('an uplift is never owed a kitchen ticket',
+          !repo.ordersAwaitingTicket(shop.id).some((o) => o.orderNo === job.orderNo),
+          repo.ordersAwaitingTicket(shop.id).map((o) => o.orderNo).join(','));
+      }
+    }
+  }
+
   const help = ((await kitchen(shop, 'help'))[0] as { text?: string }).text ?? '';
   check('the kitchen is told the command exists', /deliver 592 600 1234/.test(help), help.slice(0, 160));
 }

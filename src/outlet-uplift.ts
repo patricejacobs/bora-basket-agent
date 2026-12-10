@@ -1,0 +1,228 @@
+/**
+ * A code on a restaurant's OWN wall, scanned by whoever is standing there.
+ *
+ * Asked for: *"this application is intended for a restaurant that takes a
+ * call in order and is trying to get it delivered. It begins with anyone in
+ * the restaurant scanning the code to get a delivery associate to come and
+ * collect the items for delivery to a customer. The restaurant in this case
+ * will have to input the information for the customer into the system so
+ * that the delivery associate will have all information before making a
+ * decision."*
+ *
+ * THE JOB ALREADY EXISTED AND THE CODE COULD NOT REACH IT. A kitchen books
+ * an uplift by typing one line — `deliver <number>, <address>, <price>` —
+ * and that line, `createOutletDelivery` behind it and the associate's card
+ * are measured and in service. What could not happen was a SCAN starting it.
+ * Measured, before this was written, over both outlets on file:
+ *
+ *     /r/HERE/a-taste-of-guyana   -> hereScanPlace '' , not a scan at all
+ *     /r/HERE/our-delivery-service -> the same
+ *
+ * because `placeFromSlug` searched the tariff and the landmark book and
+ * never the shop's own book — the one book that knows the restaurant's name,
+ * its pickup address and its pin. So the restaurant's own number scanning
+ * its own sticker got the kitchen help text ("Didn't catch an order
+ * number"), and a waiter scanning on his own phone got "Please select your
+ * language", and the Delivery tap after it carried no place: uplift written
+ * `null`, sender blank. A man standing in the kitchen was asked where the
+ * food was.
+ *
+ * WHAT THIS ADDS IS A DOOR, NEVER A SECOND WAY OF BOOKING. The scan and the
+ * tap end at the kitchen's own one-liner, and that line is read by the one
+ * function that has always read it. A second path to the same job would be
+ * two prices at one gate, which is the fault `delivery-place.ts` exists to
+ * prevent.
+ *
+ * AND THE SCAN BUYS ONE COMMAND, not the kitchen's keys. A phone that has
+ * tapped Delivery at a restaurant may send `deliver ...` for that restaurant
+ * and nothing else — not `pause`, not `sold out`, not another order's
+ * confirmation. Those stay with the number the shop registered, because a
+ * sticker on a wall can be photographed by anybody who walks past it.
+ */
+
+import * as repo from './db/repo.ts';
+import { plain, zones } from './zones.ts';
+import { nameForLandmark } from './landmark-memory.ts';
+import { resolveEnd } from './taxi-ends.ts';
+
+/**
+ * How long a scan is worth, in hours.
+ *
+ * A shift, roughly. The phone that scanned is trusted to book FOR that
+ * kitchen, so the trust has to run out: a waiter who scanned on Monday
+ * should not be booking jobs in the restaurant's name on Friday, and the
+ * sticker is on a wall where anybody can photograph it.
+ */
+export const UPLIFT_WINDOW_HOURS = 12;
+
+/**
+ * The outlet whose name is exactly these words, or null.
+ *
+ * EXACT, by the same folding `plain()` does everywhere else — case and
+ * punctuation and nothing more. Not `soundalike`: a code's words are read
+ * back out of the books that wrote them, so there is nothing to forgive, and
+ * forgiving a letter here would let a sticker at one restaurant book a job
+ * in another one's name.
+ */
+export function outletNamed(place: string): repo.Outlet | null {
+  const want = plain(String(place ?? ''));
+  if (!want) return null;
+  for (const outlet of repo.listOutlets()) {
+    if (plain(outlet.name) === want) return outlet;
+  }
+  return null;
+}
+
+/**
+ * The outlet a code is stuck to, when the place is ITS OWN and nobody
+ * else's.
+ *
+ * A HAZARD THIS FILE CREATED, caught before it shipped. `outletNamed` alone
+ * would hand a restaurant called Beterverwagting the parcel sticker on the
+ * wall at Beterverwagting: `placeFromSlug` rightly answers with the tariff's
+ * village, and a plain name match then says "ours" and turns every delivery
+ * tap in that village into an order to collect from a kitchen a mile away.
+ *
+ * So the shop book is consulted only where the OTHER books are silent, which
+ * is the same order `placeFromSlug` searches them in and for the same
+ * reason: a fare is the thing that would move. A restaurant named after a
+ * village cannot be told apart by name, and the village wins.
+ */
+export function ourOwnWall(place: string): repo.Outlet | null {
+  const named = String(place ?? '').trim();
+  if (!named) return null;
+  const want = plain(named);
+  if (zones().some((z) => plain(z.place) === want)) return null;
+  if (nameForLandmark(named) === named) return null;
+  return outletNamed(named);
+}
+
+/**
+ * Where a taxi tapped at one of our own shops is collected from.
+ *
+ * WHICHEVER END THE TARIFF CAN ACTUALLY PLACE, address first.
+ *
+ * Both halves of that are measured, and neither is the obvious one:
+ *
+ *     A Taste of Guyana                 unknown, prices nowhere
+ *     45 Sheriff Street, Campbellville  settles in Campbellville, $500
+ *     Kingston Fried Hut                settles - it is in the landmark book
+ *     Camp Street                       unknown, prices nowhere
+ *
+ * So "the address, not the name" is wrong half the time: a shop's address
+ * can be a bare street the tariff has never heard of while its NAME is on
+ * the map. The address is tried first because it is the more precise of the
+ * two when both work, and the name catches the rest.
+ *
+ * When neither places, the address still goes out - it says where they are,
+ * and the base asks which area, which is what it does for any end it cannot
+ * place and is no worse than the place-only sticker.
+ */
+export function taxiEndAt(outlet: repo.Outlet): string {
+  const address = outlet.pickupAddress.trim();
+  const named = outlet.name.trim();
+  const placed = (end: string): boolean =>
+    end !== '' && resolveEnd(end)?.kind === 'settled';
+  if (placed(address)) return address;
+  if (placed(named)) return named;
+  return address || named;
+}
+
+/**
+ * What the Delivery tap at a restaurant says.
+ *
+ * A sentence a person would send, like every other code's, so THE SAME
+ * WORDS TYPED BY HAND DO THE SAME THING — a cook who never scans anything
+ * can type it, and that is who most of this fixes.
+ */
+export function collectMessageFor(name: string): string {
+  const named = String(name ?? '').trim();
+  return named ? `Order from ${named} to collect, please.` : '';
+}
+
+/**
+ * The outlet named in such a sentence, or null.
+ *
+ * READ OUT OF THE WRITER, never out of a second copy of its wording: the
+ * head and the tail come from `collectMessageFor` itself, written around a
+ * character no name can hold, so rewording the sentence changes what counts
+ * as one in the same edit.
+ */
+export function collectAsked(said: string): repo.Outlet | null {
+  const words = String(said ?? '').trim();
+  if (!words) return null;
+  const SLOT = '\u0000';
+  const parts = collectMessageFor(SLOT).split(SLOT);
+  if (parts.length !== 2) return null;
+  const [head, tail] = parts as [string, string];
+  if (words.length <= head.length + tail.length) return null;
+  if (!words.startsWith(head) || !words.endsWith(tail)) return null;
+  return outletNamed(words.slice(head.length, words.length - tail.length));
+}
+
+/**
+ * Whether this is the kitchen's booking line.
+ *
+ * The one command a scan buys. Deliberately narrow and deliberately NOT a
+ * reader: what the line MEANS is read where it has always been read, and
+ * this only says which messages are allowed through that door.
+ */
+export function asksToBook(said: string): boolean {
+  return /^deliver(?:\s+to)?\b/i.test(String(said ?? '').trim());
+}
+
+/**
+ * What the kitchen is asked for, once the scan has said which kitchen.
+ *
+ * ENGLISH, like every other message to an operator in this shop — the
+ * kitchen commands, the tickets and the help text are all English, and a
+ * half-translated set of instructions is worse than one language.
+ *
+ * The same example the help text carries, so there is one wording of the
+ * line in front of a kitchen and not two that drift apart.
+ */
+export function upliftPromptFor(outlet: repo.Outlet, bookedHere = true): string {
+  const nl = String.fromCharCode(10);
+  return [
+    `🍲 *${outlet.name}* — an order to collect.`,
+    '',
+    "Send the customer's number, the address and what the meal costs, all on one line:",
+    '',
+    '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`',
+    '`2 chicken roti and a soda`',
+    '',
+    'The second line says what is in the bag. Both the name and that line are ' +
+      'optional, but the associate has nothing to ask for at the door without them.',
+    '',
+    bookedHere
+      ? `Uplift is from ${taxiEndAt(outlet)}. The associate collects the meal and the ` +
+        'delivery charge at the door and hands you back the meal money.'
+      : `Uplift is from ${taxiEndAt(outlet)}.`,
+  ].join(nl);
+}
+
+/**
+ * What the restaurant is told when somebody else's phone books in its name.
+ *
+ * NOT A GATE, A NOTICE — and the difference matters at seven in the evening.
+ * A gate would hold a cooked meal until somebody behind the counter answered
+ * a message, which is how a fare is lost; a notice costs nothing and means
+ * the kitchen always knows a job went out in its name, which is the whole
+ * exposure of a sticker anybody can photograph.
+ */
+export function bookedElsewhereNotice(
+  outlet: repo.Outlet,
+  orderNo: string,
+  by: string,
+  going: string,
+): string {
+  const nl = String.fromCharCode(10);
+  const dialled = String(by ?? '').replace(/[^0-9]/g, '');
+  return [
+    `🍲 *${orderNo}* was booked in your name just now — a delivery to ${going}.`,
+    '',
+    `Sent from +${dialled}, which scanned the code at ${outlet.name}.`,
+    '',
+    'If that was not somebody of yours, tell the base and we will stop it.',
+  ].join(nl);
+}

@@ -10,6 +10,9 @@
  *   npm run qr -- TOG          just that one
  *   npm run qr -- TAXI stabroek market     a taxi code for one place
  *   npm run qr -- HERE stabroek market     a code that asks: taxi or delivery
+ *   npm run qr -- HERE a taste of guyana   the same code on a kitchen's wall,
+ *                                          where Delivery means "an order to
+ *                                          collect" and names that kitchen
  *   npm run qr -- PARCEL                   a parcel code with no fixed home
  *   npm run qr -- --all        groceries as well as restaurants
  *   npm run qr -- --base https://example.com
@@ -96,7 +99,7 @@ if (placed) {
   // searched. Nothing is written in this case.
   if (said && !place) {
     console.error(
-      `No place in the tariff or the landmark book is spelled ${JSON.stringify(said)}.\n` +
+      `No place in the tariff, the landmark book or the shop's own book is spelled ${JSON.stringify(said)}.\n` +
         `  A printed code can only carry a place the books hold, because the words it writes\n` +
         `  are read back out of them. Nothing written.`,
     );

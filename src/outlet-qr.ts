@@ -41,6 +41,9 @@ import { plain, soundalike, zones } from './zones.ts';
 import { t } from './language.ts';
 import { languageFor } from './services.ts';
 import { landmarkNames, landmarkAsAName } from './landmark-memory.ts';
+import {
+  outletNamed, ourOwnWall, taxiEndAt, collectMessageFor, collectAsked,
+} from './outlet-uplift.ts';
 
 /** Where `/r/<code>` lives, so one spelling of the path serves everything. */
 export const QR_PATH = '/r';
@@ -227,13 +230,34 @@ export function isHereDeliveryId(id: string): boolean {
  */
 export function commandFromHereId(id: string): string | null {
   const said = String(id ?? '');
+  if (!said.startsWith(HERE_TAXI) && !said.startsWith(HERE_DELIVERY)) return null;
+  const place = hereButtonPlace(said);
+
+  // AT ONE OF OUR OWN SHOPS, BOTH TAPS MEAN SOMETHING ELSE.
+  //
+  // A restaurant's wall is not a hotel desk. The person holding the phone is
+  // almost always staff with a cooked meal and a telephone order, and what
+  // they want is an associate sent - which is a job this shop has booked
+  // since before parcels had stickers, and is NOT a parcel: a parcel is paid
+  // by its sender at the pickup, and a restaurant's meal is collected with
+  // the delivery charge at the door and handed back afterwards.
+  //
+  // The taxi tap changes too, because a restaurant's NAME prices nowhere.
+  // Measured: `A Taste of Guyana` resolves unknown and prices nowhere, while
+  // `45 Sheriff Street, Campbellville` settles to Campbellville at $500. A
+  // diner wanting a car home is a real thing to want, and this is the only
+  // way to want it without being asked which area the building is in.
+  const ours = ourOwnWall(place);
+  if (ours) {
+    return said.startsWith(HERE_TAXI)
+      ? serviceMessageFor('TAXI', taxiEndAt(ours))
+      : collectMessageFor(ours.name);
+  }
+
   if (said.startsWith(HERE_TAXI)) {
-    return serviceMessageFor('TAXI', hereButtonPlace(said));
+    return serviceMessageFor('TAXI', place);
   }
-  if (said.startsWith(HERE_DELIVERY)) {
-    return serviceMessageFor('PARCEL', hereButtonPlace(said));
-  }
-  return null;
+  return serviceMessageFor('PARCEL', place);
 }
 
 /**
@@ -270,6 +294,11 @@ export function scanMessage(said: string): boolean {
   // AND THE PLACE-ONLY FORM, read out of its own writer for the same reason
   // as the rest: one wording, changed in one edit.
   if (hereScanPlace(words)) return true;
+  // AND THE KITCHEN'S OWN TAP. It is what the Delivery button at one of our
+  // restaurants becomes, so it arrives from a phone with no history behind
+  // it exactly as a scan does - and a cook who met "Please select your
+  // language" here would be answering a question about a meal going cold.
+  if (collectAsked(words)) return true;
   // The place's own slot, found by writing the message with a character no
   // place name can contain and splitting on it. What is left is the head and
   // the tail the writer puts around a place, whatever they happen to say.
@@ -312,6 +341,23 @@ export function placeFromSlug(slug: string): string {
   // market, please." is the shop writing badly on their behalf.
   for (const name of landmarkNames()) {
     if (placeSlug(name) === want) return landmarkAsAName(name);
+  }
+  // AND THE SHOP'S OWN BOOK, LAST.
+  //
+  // A restaurant is a place a code is stuck to, and it was the one place
+  // these two books could not name. Measured, over both outlets on file:
+  // `/r/HERE/a-taste-of-guyana` read back as '' and was not recognised as a
+  // scan at all, so the sticker on a kitchen wall could not be printed and
+  // would have done nothing if it had been. The shop book is the only book
+  // that holds a restaurant's name, its pickup address and its pin.
+  //
+  // LAST ON PURPOSE. The tariff prices journeys and the landmark book places
+  // them; a restaurant that happened to be called Kitty must not shadow the
+  // village of that name, because a fare is the thing that would move. A
+  // code for such a restaurant cannot be told apart by name - it is the
+  // village that answers - and that is the right way round.
+  for (const outlet of repo.listOutlets()) {
+    if (placeSlug(outlet.name) === want) return outlet.name;
   }
   return '';
 }

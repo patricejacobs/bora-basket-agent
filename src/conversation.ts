@@ -69,6 +69,11 @@ import {
 } from './landmark-memory.ts';
 import { contactAtUplift } from './uplift-contacts.ts';
 import {
+  collectAsked, upliftPromptFor, asksToBook, bookedElsewhereNotice,
+  UPLIFT_WINDOW_HOURS,
+} from './outlet-uplift.ts';
+import { sendText } from './channels/whatsapp-send.ts';
+import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
   hereScanPlace, hereButtonId,
 } from './outlet-qr.ts';
@@ -774,6 +779,62 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const spot = text && !msg.location ? hereScanPlace(text) : '';
     if (spot) {
       return shopAnswered(msg, whereTheyAre(spot, languageFor(msg.phone)), text);
+    }
+
+    // A STICKER ON A RESTAURANT'S OWN WALL, scanned by whoever is standing
+    // there - which is almost never the number the shop registered.
+    //
+    // Measured before this was written: a waiter scanning the code at his own
+    // restaurant got "Please select your language", and the Delivery tap
+    // after it carried no place at all - uplift written `null`, sender blank
+    // - so a man standing in the kitchen was asked where the food was. Both
+    // because `placeFromSlug` had never heard of a restaurant.
+    //
+    // THE SCAN IS WRITTEN DOWN AND BUYS ONE COMMAND. It is the only thing
+    // that says this phone is in that kitchen, and what it allows is
+    // `deliver ...` for that restaurant and nothing else - see
+    // `src/outlet-uplift.ts` for why that is narrow on purpose.
+    const kitchen = text && !msg.location ? collectAsked(text) : null;
+    if (kitchen) {
+      repo.noteUpliftOutlet(msg.phone, kitchen.id);
+      return shopAnswered(
+        msg,
+        [{ kind: 'text', text: upliftPromptFor(kitchen) }],
+        text,
+      );
+    }
+
+    // AND THE LINE THAT SCAN BUYS, read where it has always been read.
+    //
+    // Never a second way of booking the same job: `handleOutletMessage` holds
+    // the one reader of this line, the one pricing call behind it and the one
+    // card it writes, and a second path would be two figures at one gate.
+    // The gate here is narrow - this shape of message, that restaurant, and
+    // only while the scan is still worth something.
+    const booking =
+      text && !msg.location && asksToBook(text)
+        ? repo.upliftOutletFor(msg.phone, UPLIFT_WINDOW_HOURS)
+        : null;
+    if (booking) {
+      const out = await handleOutletMessage(booking, text);
+      // AND THE KITCHEN IS TOLD, when it was not the kitchen's own number
+      // that sent it. A notice and not a gate: a gate would hold a cooked
+      // meal until somebody behind the counter answered a message.
+      if (booking.whatsapp && booking.whatsapp !== msg.phone) {
+        const booked = out
+          .map((o) => (o as { text?: string }).text ?? '')
+          .join(chr10)
+          .match(/\*((?:UPL|PCL|ORD)-\d+)\*\s+—\s+delivery to (.+?) booked\./);
+        if (booked) {
+          void sendText(
+            booking.whatsapp,
+            bookedElsewhereNotice(booking, booked[1] ?? '', msg.phone, booked[2] ?? ''),
+          ).catch((err: unknown) =>
+            console.error('[uplift] could not tell the kitchen:', err),
+          );
+        }
+      }
+      return shopAnswered(msg, out, text);
     }
 
     const asked = shouldAskLanguage(

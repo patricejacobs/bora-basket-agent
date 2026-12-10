@@ -371,6 +371,46 @@ export function setBrowsingOutlet(phone: string, outletId: number | null): void 
   );
 }
 
+/**
+ * The restaurant whose code this phone scanned, while the scan is still worth
+ * something.
+ *
+ * ONE COMMAND, NOT THE KITCHEN'S KEYS. What this allows is `deliver ...` for
+ * that restaurant and nothing else — see `src/outlet-uplift.ts`. The window
+ * is why the time is stored at all: a sticker on a wall can be photographed
+ * by anybody who walks past it, so the phone that scanned is trusted for a
+ * shift and then is a stranger again.
+ *
+ * An outlet withdrawn since the scan stops counting, exactly as a browsable
+ * one does.
+ */
+export function noteUpliftOutlet(phone: string, outletId: number | null): void {
+  // Touch-insert first: whoever scanned may be a number this shop has never
+  // held a single detail about, and there would be no row to update.
+  db.prepare(
+    `INSERT INTO customers (phone, created_at, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(phone) DO NOTHING`,
+  ).run(phone, nowIso(), nowIso());
+  db.prepare(
+    `UPDATE customers SET uplift_outlet_id = ?, uplift_outlet_at = ?, updated_at = ?
+      WHERE phone = ?`,
+  ).run(outletId, outletId === null ? '' : nowIso(), nowIso(), phone);
+}
+
+export function upliftOutletFor(phone: string, withinHours: number): Outlet | null {
+  const row = db
+    .prepare(
+      `SELECT uplift_outlet_id AS id, uplift_outlet_at AS at FROM customers WHERE phone = ?`,
+    )
+    .get(phone) as { id: number | null; at: string } | undefined;
+  if (!row?.id || !row.at) return null;
+  const scanned = Date.parse(row.at);
+  if (!Number.isFinite(scanned)) return null;
+  if (Date.now() - scanned > withinHours * 60 * 60 * 1000) return null;
+  const outlet = outletById(row.id);
+  return outlet && outlet.active ? outlet : null;
+}
+
 /* ----------------------------------------------------------------- service */
 
 /**
@@ -6339,9 +6379,10 @@ export function createOutletDelivery(args: {
           pickup_address, pickup_lat, pickup_lng,
           outlet_id, outlet_name, prep_minutes,
           recipient_name, recipient_phone, parcel_details, delivery_code, recipient_pin,
-          subtotal, delivery_fee, total, payment_method, status, created_at)
+          subtotal, delivery_fee, total, payment_method, status, created_at,
+          outlet_notified_at)
        VALUES (?, 'uplift', ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-               'cash_on_delivery', 'pending', ?)`,
+               'cash_on_delivery', 'pending', ?, ?)`,
     ).run(
       orderNo,
       args.phone,
@@ -6369,6 +6410,18 @@ export function createOutletDelivery(args: {
       args.meal,
       args.fee,
       args.meal + args.fee,
+      nowIso(),
+      // ALREADY TOLD, BY DEFINITION — the kitchen is who booked it.
+      //
+      // Left empty, this job sat in `ordersAwaitingTicket` and the next
+      // message from the restaurant flushed a ticket at it: "Order UPL-00001
+      // — please prepare. Food total $0. Tap Confirm to accept", for a meal
+      // the kitchen had cooked off its own telephone call and sent an
+      // associate for. The figure is $0 because an uplift has no basket:
+      // nothing was ordered through this shop, which is the whole shape of
+      // the job. Found by scanning a restaurant's own sticker, which is the
+      // first thing that ever messaged the kitchen straight after one of
+      // these was booked.
       nowIso(),
     );
     db.exec('COMMIT');

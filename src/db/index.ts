@@ -1027,6 +1027,18 @@ addColumnIfMissing('orders', 'return_reason', "TEXT NOT NULL DEFAULT ''");
 // associate would end the shift short by exactly what he is carrying.
 addColumnIfMissing('orders', 'uplifted_by', "TEXT NOT NULL DEFAULT ''");
 
+// The restaurant whose code this phone scanned, and when.
+//
+// A sticker on a kitchen wall is scanned by whoever is standing there - a
+// cook, a waiter, the owner - and almost never by the number the shop
+// registered. The scan is the only thing that says this phone is in that
+// kitchen, so it is written down, and the WHEN is written with it because
+// the trust has to run out: a sticker can be photographed by anybody who
+// walks past, and a phone that scanned on Monday has no business booking in
+// the restaurant's name on Friday. See `UPLIFT_WINDOW_HOURS`.
+addColumnIfMissing('customers', 'uplift_outlet_id', 'INTEGER');
+addColumnIfMissing('customers', 'uplift_outlet_at', "TEXT NOT NULL DEFAULT ''");
+
 // What happened to an order, in order, with who did it.
 //
 // The order row holds the current state: who has it now, what it says now. It

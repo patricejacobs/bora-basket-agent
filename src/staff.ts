@@ -1231,6 +1231,32 @@ export async function handleOutletMessage(
 
   if (/^(help|\?|commands)$/i.test(trimmed)) return reply(OUTLET_HELP);
 
+  // THE KITCHEN SCANNING ITS OWN STICKER.
+  //
+  // Measured before this was written: the restaurant's own number scanning
+  // the code on its own wall was answered "Didn't catch an order number",
+  // then the whole kitchen help text - because every message from a
+  // registered number arrives here and nothing here had heard of a scan.
+  //
+  // Both forms, because the sticker asks before it acts: the place-only
+  // sentence a scan writes, and the sentence the Delivery tap becomes. Only
+  // for THIS restaurant: a kitchen holding somebody else's sticker is not
+  // somebody to book that other restaurant's jobs, and the code it scanned
+  // names a place this shop can simply say back.
+  if (trimmed) {
+    const { hereScanPlace } = await import('./outlet-qr.ts');
+    const { collectAsked, ourOwnWall, upliftPromptFor } = await import('./outlet-uplift.ts');
+    const scanned = collectAsked(trimmed) ?? ourOwnWall(hereScanPlace(trimmed));
+    if (scanned) {
+      return reply(
+        scanned.id === outlet.id
+          ? upliftPromptFor(outlet)
+          : `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
+            'Scan your own and I will take the order.',
+      );
+    }
+  }
+
   // A MEAL THE RESTAURANT SOLD OVER ITS OWN TELEPHONE.
   //
   // How it works in Guyana: the customer rings the restaurant, the restaurant
