@@ -34,6 +34,7 @@ import { isAisleId } from './aisles.ts';
 import { dutyCommandFor } from './duty-buttons.ts';
 import { isWaitingId } from './waiting-list.ts';
 import { isPickupId, isDestinationId } from './taxi-pickup.ts';
+import { commandFromHereId } from './outlet-qr.ts';
 
 /** Every id whose MEANING is in the id rather than in what it said. */
 const PASSED_THROUGH: ((id: string) => boolean)[] = [
@@ -75,6 +76,12 @@ export function readButtonId(id: string): string | null {
   // happens to match the typed form — one translated word from being dead.
   const asDuty = dutyCommandFor(said);
   if (asDuty !== null) return asDuty;
+  // The two taps a place-only sticker asks for. Taxi becomes the sentence a
+  // taxi sticker writes, so it meets machinery that already works; delivery
+  // stays an id, because `Delivery` names no service in this shop's reading
+  // of a message and a title could not have carried the place anyway.
+  const asHere = commandFromHereId(said);
+  if (asHere !== null) return asHere;
   return PASSED_THROUGH.some((reads) => reads(said)) ? said : null;
 }
 

@@ -104,7 +104,7 @@ export function serviceMessageFor(code: ServiceCode, place = ''): string {
  * sign-writer has to worry about.
  */
 export function serviceLinkFor(
-  code: ServiceCode,
+  code: ServiceCode | typeof HERE_CODE,
   place = '',
   baseUrl = config.publicBaseUrl,
 ): string {
@@ -117,6 +117,133 @@ export function serviceLinkFor(
   }
   const slug = placeSlug(place);
   return `${base}${QR_PATH}/${code}${slug ? `/${slug}` : ''}`;
+}
+
+/**
+ * The code that names a PLACE and no service at all.
+ *
+ * Asked for: "a QR code at a location which when scanned allows a client to
+ * select either taxi or delivery." A code on a hotel desk or a shop door
+ * knows where it is and does not know what the person holding the phone
+ * wants - so it says only where they are, and the base asks the one question
+ * it cannot answer.
+ *
+ * It is a third printed form, not a service: `TAXI` and `PARCEL` choose the
+ * job for the customer, and this one chooses the PLACE for them instead.
+ */
+export const HERE_CODE = 'HERE';
+
+export function isHereCode(code: string): boolean {
+  return String(code).toUpperCase() === HERE_CODE;
+}
+
+/**
+ * What a place-only code writes.
+ *
+ * A sentence a person would send, like the others, so the same words typed
+ * by hand do the same thing. Empty without a place: a code that knows
+ * neither the service nor the place has nothing to say that the welcome
+ * screen does not say better, and the route sends it there instead.
+ */
+export function hereMessageFor(place: string): string {
+  const named = place.trim();
+  return named ? `I'm at ${named}, please.` : '';
+}
+
+/**
+ * The place a place-only scan names, or '' when this is not one.
+ *
+ * Same tightness as a stamped service code: the place has to be one the
+ * books hold, spelled the way `placeFromSlug` reads it back, because that is
+ * the only spelling a printed code can carry. "I'm at my cousin's, please."
+ * is a customer talking, and a customer talking still gets the screen.
+ */
+export function hereScanPlace(said: string): string {
+  const words = String(said ?? '').trim();
+  if (!words) return '';
+  const SLOT = '\u0000';
+  const parts = hereMessageFor(SLOT).split(SLOT);
+  if (parts.length !== 2) return '';
+  const [head, tail] = parts as [string, string];
+  if (words.length <= head.length + tail.length) return '';
+  if (!words.startsWith(head) || !words.endsWith(tail)) return '';
+  const named = words.slice(head.length, words.length - tail.length);
+  return named && placeFromSlug(placeSlug(named)) === named ? named : '';
+}
+
+/* ------------------------------------------- the two taps it asks for */
+
+/**
+ * The ids the two buttons carry, and what a tap on one means.
+ *
+ * THE PLACE RIDES IN THE ID. Nothing is written down between the scan and
+ * the tap, because the id carries the place and the title carries nothing a
+ * title could hold: `Delivery` names no service in this shop's own reading
+ * of a message - measured - so a button driven by its title would be the
+ * fourth dead button in this file's history.
+ *
+ * A TAP ON TAXI BECOMES THE SENTENCE THE TAXI STICKER WRITES, exactly, so
+ * everything behind it is the path a `/r/TAXI/<place>` scan already takes -
+ * which is read, priced and booked over all 1,669 places the books can
+ * stamp. The delivery tap has no such sentence to become, so it stays an id
+ * and the handler answers it.
+ */
+const HERE_TAXI = 'here_taxi:';
+const HERE_DELIVERY = 'here_delivery:';
+const HERE_PICK = 'here_pick:';
+
+/**
+ * The three the delivery tap leads to, as ids rather than titles.
+ *
+ * THEIR TITLES ARE TRANSLATED AND THEIR MEANINGS ARE NOT. "Groceries" is a
+ * word this shop reads as a service; "Supermercado" is not, and a Spanish
+ * speaker tapping it would have sent a word nothing matched - which is the
+ * `duty_off` fault in this file's history, one translation away from a dead
+ * button. The id carries the English word the reader already knows.
+ */
+export function hereServiceId(service: 'grocery' | 'restaurant' | 'parcel'): string {
+  return `${HERE_PICK}${service}`;
+}
+
+export function hereButtonId(which: 'taxi' | 'delivery', place: string): string {
+  return `${which === 'taxi' ? HERE_TAXI : HERE_DELIVERY}${placeSlug(place)}`;
+}
+
+export function isHereButtonId(id: string): boolean {
+  const said = String(id ?? '');
+  return said.startsWith(HERE_TAXI) || said.startsWith(HERE_DELIVERY);
+}
+
+/** The place a tap carries, read back out of the books. */
+export function hereButtonPlace(id: string): string {
+  const said = String(id ?? '');
+  for (const head of [HERE_TAXI, HERE_DELIVERY]) {
+    if (said.startsWith(head)) return placeFromSlug(said.slice(head.length));
+  }
+  return '';
+}
+
+export function isHereDeliveryId(id: string): boolean {
+  return String(id ?? '').startsWith(HERE_DELIVERY);
+}
+
+/**
+ * What a tap is acted on as.
+ *
+ * Taxi becomes the taxi sticker's own sentence. Delivery stays itself, for
+ * the handler. Null for anything else, which is `readButtonId`'s way of
+ * saying "not mine".
+ */
+export function commandFromHereId(id: string): string | null {
+  const said = String(id ?? '');
+  if (said.startsWith(HERE_TAXI)) {
+    return serviceMessageFor('TAXI', hereButtonPlace(said));
+  }
+  if (said.startsWith(HERE_PICK)) {
+    const named = said.slice(HERE_PICK.length);
+    return ['grocery', 'restaurant', 'parcel'].includes(named) ? named : null;
+  }
+  return said.startsWith(HERE_DELIVERY) ? said : null;
 }
 
 /**
@@ -150,6 +277,9 @@ export function scanMessage(said: string): boolean {
   for (const code of SERVICE_CODES) {
     if (serviceMessageFor(code) === words) return true;
   }
+  // AND THE PLACE-ONLY FORM, read out of its own writer for the same reason
+  // as the rest: one wording, changed in one edit.
+  if (hereScanPlace(words)) return true;
   // The place's own slot, found by writing the message with a character no
   // place name can contain and splitting on it. What is left is the head and
   // the tail the writer puts around a place, whatever they happen to say.

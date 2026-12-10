@@ -6420,6 +6420,11 @@ One SVG per restaurant into `data/qr/`, the link each one holds printed
 beside it. `npm run qr -- KFH` for one of them, `-- --all` to include
 groceries, `-- --show` to see the code in the terminal before printing it.
 
+A code for a PLACE rather than a shop takes the code word first and the place
+after it — `npm run qr -- TAXI stabroek market`, `npm run qr -- PARCEL`, or
+`npm run qr -- HERE stabroek market` for the one that asks taxi or delivery.
+A place the books do not hold is refused rather than printed.
+
 #### What the code holds, and why it is not the WhatsApp link
 
 The obvious contents is `wa.me/<number>?text=<message>`, which needs no server
@@ -7163,6 +7168,80 @@ teeth. Both came from edits where an escape was eaten before it reached the
 file, which is now something to grep for after any generated edit.
 
 ---
+
+### A code that knows where it is and asks what you want
+
+Asked for: *a QR code at a location which when scanned allows a client to
+select either taxi or delivery.*
+
+`/r/TAXI/<place>` and `/r/PARCEL/<place>` choose the job on the customer's
+behalf. A code on a hotel desk or a shop door cannot — the person holding the
+phone might want a car or might want lunch. So there is a third printed form
+that says only **where they are**:
+
+```
+https://bora-basket-agent.onrender.com/r/HERE/stabroek-market
+```
+
+which writes **"I'm at Stabroek Market, please."** and is answered with the
+place read back and two taps:
+
+> 📍 You're at **Stabroek Market**.
+>
+> Do you want a car from there, or something delivered to you there?
+>
+> [ Taxi ] [ Delivery ]
+
+**Measured before it was built**, over the 1,669 places a code can carry: a
+place-only sentence was recognised as a printed code **0 times out of 3,338**
+and chose a service **0 times**. A scanner standing at a named place met the
+language screen, then the five-service menu, and the place the sticker had
+already given was thrown away.
+
+**The place rides in the button ids, because there is nothing to write down
+yet.** Until they tap, the shop does not know whether the place is a pickup or
+a destination, and those are different slots in different books.
+
+**`Delivery` names no service in this shop's reading of a message** — measured,
+not assumed. So that button cannot be driven by its title, and neither can the
+three behind it: *Groceries* is a word the shop reads, *Supermercado* is not,
+and a Spanish speaker tapping a translated title would have sent a word
+nothing matched. Every one of these five taps carries its meaning in its id,
+which is the lesson of the three dead buttons in `button-ids.ts`.
+
+**A tap on Taxi becomes the sentence a taxi sticker writes**, exactly, so
+everything behind it is the path a `/r/TAXI/<place>` scan already takes — read,
+priced and booked over all 1,669 places. Proved for every one of them rather
+than for the one that was tried by hand.
+
+**A tap on Delivery is priced through the landmark book, not only the tariff.**
+The tariff prices 480 of the stamped places by name and calls 377 taxi fares;
+the rest are landmarks — *Adams Pharmacy*, *Aagman Indian Restaurant* — which
+are not places in the tariff at all. Every one has a ward in the landmark book,
+and 629 more become priceable through it. Over the whole 1,669:
+
+| What the Delivery tap can say | Places |
+|---|---|
+| the place and what delivery there costs | 1,109 |
+| that a bag cannot reach it, with the car offered | 548 |
+| only where they are, because its wards disagree on the fee | 12 |
+
+The figure is printed in the message the three shop buttons sit under, which
+is what makes the tap an agreement to it: `settleDeliveryPlace` is the one
+chokepoint that writes the zone and records the fee as agreed, and its own
+rule is that a tap is the agreement where the figure is on the thing tapped.
+
+Quoting one of two fees would be the confident wrong answer; the 12 are told
+where they are and asked what they want, with the fee settled later where it
+always was.
+
+**Printing one.** `npm run qr -- HERE stabroek market` — and the same script
+now prints `TAXI` and `PARCEL` codes with a place, which it never could.
+Those three routes had been served since the routes existed with nothing able
+to print them: the taxi code on the wall at Stabroek Market was made by hand,
+outside the read-back check, which is the one check that matters on something
+printed once and put on a wall. A place the books do not hold is refused
+rather than printed.
 
 ### An order the restaurant took on its own telephone
 

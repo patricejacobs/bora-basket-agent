@@ -24,6 +24,7 @@ import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
 import {
   QR_PATH, waLinkFor, isServiceCode, serviceMessageFor, placeFromSlug,
+  isHereCode, hereMessageFor,
 } from './outlet-qr.ts';
 import type { ServiceCode } from './outlet-qr.ts';
 import { sendStats, deliveryStats, learnOwnNumber } from './channels/whatsapp-send.ts';
@@ -329,6 +330,24 @@ const qrRedirect = (req: Request, res: Response): void => {
         `<body style="font:16px/1.5 system-ui;margin:2rem;max-width:30rem">` +
         `<h1 style="font-size:1.2rem">${escapeHtml(config.store.name)}</h1>` +
         `<p>Sorry — this code is not ready yet. Please message us on WhatsApp instead.</p>`,
+    );
+    return;
+  }
+
+  // A PLACE AND NO SERVICE, which is a code that asks instead of choosing.
+  // It writes only where the person is standing; the two taps that follow
+  // are the base's, not the sticker's. Without a place it has nothing the
+  // welcome screen does not say better, so it goes there with no words
+  // typed - a code is allowed to know less than a customer.
+  if (!outlet && isHereCode(code)) {
+    const place = slug ? placeFromSlug(slug) : '';
+    if (slug && !place) {
+      console.error(`[qr] HERE code names a place nobody knows: ${JSON.stringify(slug)}`);
+    }
+    const text = hereMessageFor(place);
+    res.redirect(
+      302,
+      text ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : `https://wa.me/${number}`,
     );
     return;
   }

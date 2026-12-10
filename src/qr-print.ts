@@ -8,6 +8,9 @@
  *
  *   npm run qr                 every restaurant
  *   npm run qr -- TOG          just that one
+ *   npm run qr -- TAXI stabroek market     a taxi code for one place
+ *   npm run qr -- HERE stabroek market     a code that asks: taxi or delivery
+ *   npm run qr -- PARCEL                   a parcel code with no fixed home
  *   npm run qr -- --all        groceries as well as restaurants
  *   npm run qr -- --base https://example.com
  *
@@ -20,7 +23,11 @@ import path from 'node:path';
 import { config } from './config.ts';
 import * as repo from './db/repo.ts';
 import { encodeQr, decodeQr, qrSvg, qrText } from './qr.ts';
-import { qrLinkFor, qrMessageFor, waLinkFor } from './outlet-qr.ts';
+import {
+  qrLinkFor, qrMessageFor, waLinkFor, isServiceCode, isHereCode, serviceLinkFor,
+  serviceMessageFor, hereMessageFor, placeSlug, placeFromSlug, HERE_CODE,
+  SERVICE_CODES, type ServiceCode,
+} from './outlet-qr.ts';
 import { learnOwnNumber } from './channels/whatsapp-send.ts';
 
 const args = process.argv.slice(2);
@@ -37,12 +44,20 @@ if (!base) {
   process.exit(1);
 }
 
+// A PLACED CODE, which is not a shop's.
+//
+// `/r/TAXI/<place>`, `/r/PARCEL/<place>` and `/r/HERE/<place>` have been
+// served for as long as the routes have existed and nothing could print one.
+// The one on the wall at Stabroek Market was made by hand, outside this
+// script and outside its read-back check - which is the one check that
+// matters, because a sticker is printed once and goes on a wall.
+const placed = only.length > 0 && (isServiceCode(only[0]!) || isHereCode(only[0]!));
 const outlets = repo
   .listOutlets()
   .filter((o) => (wantAll ? true : o.kind === 'restaurant'))
   .filter((o) => (only.length === 0 ? true : only.some((c) => c.toUpperCase() === o.code.toUpperCase())));
 
-if (outlets.length === 0) {
+if (outlets.length === 0 && !placed) {
   console.error(
     only.length > 0
       ? `No outlet matches ${only.join(', ')}.`
@@ -68,6 +83,63 @@ console.log(
       `  number lives behind the redirect, not in the printed square.`,
 );
 console.log('');
+
+if (placed) {
+  const code = only[0]!.toUpperCase();
+  const said = only.slice(1).join(' ').trim();
+  const slug = placeSlug(said);
+  const place = slug ? placeFromSlug(slug) : '';
+
+  // A PLACE NOBODY KNOWS IS NOT PRINTED. The route forgives one, because a
+  // sticker already on a wall must still open a conversation - but there is
+  // no reason to put one on paper, and every reason to say which books were
+  // searched. Nothing is written in this case.
+  if (said && !place) {
+    console.error(
+      `No place in the tariff or the landmark book is spelled ${JSON.stringify(said)}.\n` +
+        `  A printed code can only carry a place the books hold, because the words it writes\n` +
+        `  are read back out of them. Nothing written.`,
+    );
+    process.exit(1);
+  }
+
+  const link = isHereCode(code)
+    ? serviceLinkFor(HERE_CODE, place, base)
+    : serviceLinkFor(code as ServiceCode, place, base);
+  const qr = encodeQr(link);
+  const back = decodeQr(qr.modules);
+  if (back.text !== link) {
+    console.error(`  ${code}: FAILED to decode back to its own link — not written.`);
+    console.error(`    wanted ${link}`);
+    console.error(`    got    ${back.text}`);
+    process.exit(1);
+  }
+
+  const words = isHereCode(code)
+    ? hereMessageFor(place)
+    : serviceMessageFor(code as ServiceCode, place);
+  const label = place ? `${code} — ${place}` : code;
+  const file = path.join(dir, `${code.toLowerCase()}${slug ? `-${slug}` : ''}.svg`);
+  fs.writeFileSync(file, qrSvg(qr, { moduleSize: 8, label }), 'utf8');
+
+  console.log(`  ${label}`);
+  console.log(`    the code holds   ${link}`);
+  console.log(
+    `    which sends them ${number ? `https://wa.me/${number}${words ? `?text=${encodeURIComponent(words)}` : ''}` : '(nowhere yet — no number)'}`,
+  );
+  console.log(
+    `    their message    ${words ? JSON.stringify(words) : '(none — the welcome screen, which asks)'}`,
+  );
+  console.log(`    version ${qr.version}, ${qr.size}x${qr.size} modules, read back ok`);
+  console.log(`    written to       ${path.relative(process.cwd(), file)}`);
+  console.log('');
+  if (show) console.log(qrText(qr));
+  console.log(`1 code written to ${path.relative(process.cwd(), dir)}.`);
+  console.log(
+    'Print at 30 mm across or more. The white border is part of the code — do not trim it off.',
+  );
+  process.exit(process.exitCode ?? 0);
+}
 
 let written = 0;
 for (const outlet of outlets) {

@@ -49,7 +49,7 @@ import {
   isAisleId,
   withWayOut,
 } from './aisles.ts';
-import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
+import { settleDeliveryPlace, streetNamesElsewhere, priceDelivery } from './delivery-place.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import {
   DEST_AGAIN,
@@ -62,7 +62,10 @@ import {
   areaId,
 } from './taxi-pickup.ts';
 import { areasForLandmark, landmarkAsAName, placesOfTheFamily } from './landmark-memory.ts';
-import { openOutletFromWords, outletFromWords, scanMessage, languageWayOut } from './outlet-qr.ts';
+import {
+  openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
+  hereScanPlace, hereButtonId, hereButtonPlace, isHereDeliveryId, hereServiceId,
+} from './outlet-qr.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -475,6 +478,128 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
  * round, as a draft of the restaurant's own block briefly did, invites
  * somebody to hand over money to whoever says four digits first.
  */
+/**
+ * The question a place-only sticker asks, and the two taps that answer it.
+ *
+ * READ BACK FIRST. They said where they were by scanning; the reply says it
+ * in words before asking anything, so nobody is asked what they have already
+ * told the shop - and so a sticker on the wrong wall is caught by the person
+ * holding the phone rather than by a driver sent to the wrong village.
+ *
+ * THE PLACE RIDES IN THE BUTTON IDS, because nothing is written down yet.
+ * There is nothing to write: until they tap, the shop does not know whether
+ * this place is a pickup or a destination, and those are different slots.
+ */
+function whereTheyAre(place: string, lang: Language): OutboundMessage[] {
+  return [
+    {
+      kind: 'buttons',
+      text: [t('here_at', lang, { place }), '', t('here_which', lang)].join(chr10),
+      buttons: [
+        { id: hereButtonId('taxi', place), title: t('here_taxi_btn', lang) },
+        { id: hereButtonId('delivery', place), title: t('here_delivery_btn', lang) },
+      ],
+    },
+  ];
+}
+
+/**
+ * What a tap on Delivery answers with.
+ *
+ * THE LANDMARK BOOK PRICES WHAT THE TARIFF CANNOT. Measured over the 1,669
+ * places a code can be stamped with: the tariff prices 480 of them by name
+ * and calls 377 taxi-only, and the rest are landmarks - "Adams Pharmacy",
+ * "Aagman Indian Restaurant" - which are not places in the tariff at all.
+ * Every one of them has an area in the landmark book, and 629 more become
+ * priceable through it. Asking the tariff alone would have answered "we do
+ * not know where that is" for a pharmacy whose ward this shop has on file.
+ *
+ * SETTLED, NOT MERELY QUOTED. `settleDeliveryPlace` is the one chokepoint
+ * that writes the zone and records the figure as agreed, and its own rule is
+ * that a tap IS the agreement where the figure is printed on what they tap.
+ * It is printed here, in this message, above the three buttons.
+ *
+ * A PLACE A BAG CANNOT REACH IS SAID PLAINLY, with the car offered in the
+ * same breath: 377 of the stamped places are taxi fares in this tariff, and
+ * a sticker on one of their walls is a sticker somebody is standing at.
+ */
+function deliveringHere(phone: string, place: string, lang: Language): OutboundMessage[] {
+  const shops: { id: string; title: string }[] = [
+    { id: hereServiceId('grocery'), title: t('here_groceries_btn', lang) },
+    { id: hereServiceId('restaurant'), title: t('here_restaurant_btn', lang) },
+    { id: hereServiceId('parcel'), title: t('here_parcel_btn', lang) },
+  ];
+
+  const settled = settleHere(phone, place);
+  if (settled === 'noBag') {
+    // The car, offered where the bag cannot go. One tap, and it is the same
+    // tap the sticker's own first button would have sent.
+    return [
+      {
+        kind: 'buttons',
+        text: t('here_no_bag', lang, { place }),
+        buttons: [{ id: hereButtonId('taxi', place), title: t('here_taxi_btn', lang) }],
+      },
+    ];
+  }
+
+  const heading =
+    settled === null
+      ? t('here_at', lang, { place })
+      : t('here_to', lang, { place, fee: money(settled.fee) });
+  return [
+    {
+      kind: 'buttons',
+      text: [heading, '', t('here_what', lang)].join(chr10),
+      buttons: shops,
+    },
+  ];
+}
+
+/**
+ * The place a sticker names, priced and written down, or why it could not be.
+ *
+ * `null` means the shop could not settle on one price for it and said only
+ * where they are - 35 of the 1,669 stamped places have several areas in the
+ * landmark book, and where those areas disagree on the fee there is a real
+ * question to ask later rather than a figure to pick now. Saying the place
+ * back without a figure is not a wrong answer; quoting one of two would be.
+ */
+export function deliveryBandFor(place: string): { place: string; fee: number } | 'noBag' | null {
+  const direct = priceDelivery(place);
+  if (direct.kind === 'priced') return { place: direct.place, fee: direct.fee };
+
+  // THE BAND BEHIND A LANDMARK. `areasForLandmark` is the same book the taxi
+  // flow reads a pickup out of, so a pharmacy and a market stall are priced
+  // by the ward they stand in.
+  const areas = areasForLandmark(place).map((a) => a.place);
+  const priced = areas
+    .map((area) => priceDelivery(area))
+    .filter((p): p is Extract<typeof p, { kind: 'priced' }> => p.kind === 'priced');
+  if (priced.length === 0) return direct.kind === 'tooFar' || areas.length > 0 ? 'noBag' : null;
+
+  const fees = new Set(priced.map((p) => p.fee));
+  if (fees.size > 1) return null;
+  return { place: priced[0]!.place, fee: priced[0]!.fee };
+}
+
+/**
+ * The same answer, written down.
+ *
+ * PURE ABOVE, WRITTEN HERE, so the suite can walk all 1,669 stamped places
+ * through the rule without leaving 1,669 customers with a zone on file - and
+ * so there is still only one copy of the rule to walk.
+ */
+function settleHere(
+  phone: string,
+  place: string,
+): { place: string; fee: number } | 'noBag' | null {
+  const band = deliveryBandFor(place);
+  if (band === null || band === 'noBag') return band;
+  const done = settleDeliveryPlace(phone, band.place);
+  return done ? { place: done.place, fee: done.fee } : null;
+}
+
 function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
   const from = order.outlet?.name?.trim();
   const lines = [
@@ -628,7 +753,12 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // reason: somebody holding a code is not a stranger walking in, and a
       // language screen between them and their own order is the screen doing
       // the opposite of its job.
-      (outletFromWords(text) || scanMessage(text) || repo.orderByDoorCode(msg.phone, text))
+      (outletFromWords(text) ||
+        scanMessage(text) ||
+        // A TAP ON A STICKER'S OWN BUTTON, which arrives as an id and not as
+        // words, so none of the readers above can see it is a scan at all.
+        isHereDeliveryId(text) ||
+        repo.orderByDoorCode(msg.phone, text))
     ) {
       repo.chooseLanguage(msg.phone, spoken ?? repo.customerLanguage(msg.phone) as Language ?? 'en');
       repo.markLanguageAssumed(msg.phone);
@@ -677,6 +807,36 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
       }
       return shopAnswered(msg, out, text);
+    }
+
+    // A STICKER THAT KNOWS WHERE IT IS AND NOT WHAT THEY WANT.
+    //
+    // `/r/TAXI/<place>` and `/r/PARCEL/<place>` choose the job for the
+    // customer. A code on a hotel desk cannot: the person holding the phone
+    // might want a car or might want lunch. So this code says only where
+    // they are, and the base asks the one question it cannot answer - in
+    // words, with the buttons alongside, which is how this shop asks
+    // everything it already knows the answers to.
+    //
+    // MEASURED FIRST: over the 1,669 places a code can be stamped with, a
+    // place-only sentence was recognised as a printed code 0 times out of
+    // 3,338 and chose a service 0 times, so a scanner at a known place met
+    // the language screen and then a five-service menu, with the place they
+    // had already given thrown away.
+    const spot = text && !msg.location ? hereScanPlace(text) : '';
+    if (spot) {
+      return shopAnswered(msg, whereTheyAre(spot, languageFor(msg.phone)), text);
+    }
+
+    // THE DELIVERY TAP. The taxi tap never reaches here: its id becomes the
+    // sentence a taxi sticker writes, so it meets the machinery that already
+    // reads, prices and books that sentence. Nothing reads "a delivery to
+    // here", so this one is answered.
+    if (text && isHereDeliveryId(text)) {
+      const place = hereButtonPlace(text);
+      if (place) {
+        return shopAnswered(msg, deliveringHere(msg.phone, place, languageFor(msg.phone)), text);
+      }
     }
 
     const asked = shouldAskLanguage(
