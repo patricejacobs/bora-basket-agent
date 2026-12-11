@@ -26412,6 +26412,7 @@ section('A meal the restaurant sold and the base only carries');
     const { readButtonId: readTap } = await import('./button-ids.ts');
     const { handleIncoming: asClient7 } = await import('./conversation.ts');
     const { resolveEnd: placeEnd } = await import('./taxi-ends.ts');
+    const { coordsFor: coordsOf } = await import('./place-coords.ts');
     const nl7 = String.fromCharCode(10);
     const spoke7 = (out: unknown[]): string =>
       out.map((o) => (o as { text?: string }).text ?? '').join(nl7);
@@ -26479,6 +26480,39 @@ section('A meal the restaurant sold and the base only carries');
         // does for any end it cannot place.
         check('a shop with neither words nor a pin still names itself',
           carFrom(unpinned) === nowhere, carFrom(unpinned));
+
+        // AND A PIN CAN ANSWER A PLACE THE TARIFF CANNOT PRICE, which is
+        // why the appended form is tried before it is trusted.
+        //
+        // Measured by sweeping a grid of pins over the whole country: of
+        // the 110 distinct places `nearestPlace` can answer, 17 are not in
+        // the tariff at all - `no. 53`, `silver hill`,
+        // `st. cuthbert's mission`, `number 45 village` - and appending one
+        // fails to settle in every single case. They are lower case because
+        // the gazetteer is keyed for matching rather than for reading, so an
+        // unguarded append would put a badly spelled place nobody can price
+        // in front of a customer, and the sentence would be worse than the
+        // bare words it replaced.
+        {
+          const offBook = ['no. 53', 'silver hill', "st. cuthbert's mission",
+            'number 45 village'];
+          const pinned2 = offBook
+            .map((key) => ({ key, at: coordsOf(key) }))
+            .filter((p): p is { key: string; at: { latitude: number; longitude: number } } =>
+              p.at !== null);
+          check(`there are pins the tariff cannot price (${pinned2.length}/${offBook.length})`,
+            pinned2.length > 0, offBook.join(' | '));
+          const kept: string[] = [];
+          for (const { key, at } of pinned2) {
+            const end = carFrom({
+              ...shop, name: nowhere, pickupAddress: '',
+              pickupLat: at.latitude, pickupLng: at.longitude,
+            } as never);
+            if (end !== nowhere) kept.push(`${key} -> ${end}`);
+          }
+          check('an area the tariff cannot price is never written on the end',
+            kept.length === 0, kept.join(' | '));
+        }
 
         // LAST, THOUGH, AND NOT FIRST. The pin answers the NEAREST place,
         // not the right one: this restaurant's address says Queenstown and

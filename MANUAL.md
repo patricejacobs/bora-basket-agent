@@ -7593,6 +7593,18 @@ where Alberttown is what `nearestPlace` answers for that shop's pin. The area
 is **appended** rather than used alone, so the street survives for the
 associate reading the card; every unplaceable form measured was rescued by it.
 
+**And a pin can answer a place the tariff cannot price**, which is why the
+appended form is tried before it is trusted. Measured by sweeping a grid of
+pins over the whole country: of the **110** distinct places `nearestPlace` can
+answer, **17 are not in the tariff at all** — `no. 53`, `silver hill`,
+`st. cuthbert's mission`, `number 45 village` — and appending one fails to
+settle in every single case. They are lower case because the gazetteer is
+keyed for matching rather than for reading, so an unguarded append would put a
+badly spelled place nobody can price in front of a customer, and the sentence
+would be worse than the bare words it replaced. The guard was doing this from
+the first commit and nothing measured it; a sabotage that removed it failed
+nothing, which is how it was found.
+
 **Last, though, and not first.** The pin answers the *nearest* place in the
 gazetteer, not the right one: this restaurant's address says Queenstown and
 its pin's nearest place is Alberttown, 390 metres off. Words a human wrote
