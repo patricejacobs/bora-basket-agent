@@ -7562,21 +7562,44 @@ paid by its sender at the pickup, while a restaurant's meal is collected with
 the delivery charge at the door and the meal money handed back afterwards.
 
 The taxi end is whichever of the address and the name the tariff can actually
-place, address first. Neither half of that is the obvious one — measured:
+place, address first, **and the shop's pin behind both of them**. None of the
+three steps is the obvious one. Measured against the real books, which is the
+only measurement worth having here — a street places only once `npm run
+streets` has filled the street book, so a scratch database and the live one
+disagree about half of these:
 
 | | resolves |
 |---|---|
-| `A Taste of Guyana` | unknown, prices nowhere |
-| `45 Sheriff Street, Campbellville` | settles in Campbellville, $500 |
+| `A Taste of Guyana Roti Shop & Bakery` | unknown |
+| `Lot 14 Lamaha Street, Queenstown, Georgetown` | settles in Queenstown Georgetown, $500 |
 | `Kingston Fried Hut` | **settles** — it is in the landmark book |
-| `Camp Street` | unknown, prices nowhere |
+| `Camp Street` | settles with the street book loaded; unknown without it |
 
 So "the address, not the name" is wrong half the time: a shop's address can be
-a bare street the tariff has never heard of while its name is on the map. All
-seven kitchens on file now resolve to somewhere the tariff places. The
-eighth outlet is the shop's own grocery, called Next Minute Delivery with no
-pickup address — nothing for the tariff to place — and it falls back to naming
-itself, which is no worse than the place-only sticker.
+a street nothing has heard of while its name is on the map. Both live shops
+resolve through their address — the restaurant to Queenstown Georgetown and
+the grocery to Meadow Bank, each priced at $500.
+
+**Then the pin, because the shop book holds one and a sentence cannot carry
+it.** When the words place nothing, the pin is the only thing in the book that
+still knows where the shop is:
+
+| | resolves |
+|---|---|
+| `The Blue Building` | unknown, prices nowhere |
+| `The Blue Building, Alberttown` | settles in Alberttown, priced |
+
+where Alberttown is what `nearestPlace` answers for that shop's pin. The area
+is **appended** rather than used alone, so the street survives for the
+associate reading the card; every unplaceable form measured was rescued by it.
+
+**Last, though, and not first.** The pin answers the *nearest* place in the
+gazetteer, not the right one: this restaurant's address says Queenstown and
+its pin's nearest place is Alberttown, 390 metres off. Words a human wrote
+beat a nearest neighbour whenever the tariff can place them, because what
+moves is the fare. With no words and no pin the sentence still names the shop,
+and the base asks which area — what it does for any end it cannot place, and
+no worse than the place-only sticker.
 
 **The tap ends at the kitchen's own one-liner, and never at a second way of
 booking.** Tapping Delivery replies with the `deliver ...` line to fill in,

@@ -44,6 +44,7 @@ import * as repo from './db/repo.ts';
 import { plain, zones } from './zones.ts';
 import { nameForLandmark } from './landmark-memory.ts';
 import { resolveEnd } from './taxi-ends.ts';
+import { nearestPlace } from './place-coords.ts';
 
 /**
  * How long a scan is worth, in hours.
@@ -100,21 +101,45 @@ export function ourOwnWall(place: string): repo.Outlet | null {
 /**
  * Where a taxi tapped at one of our own shops is collected from.
  *
- * WHICHEVER END THE TARIFF CAN ACTUALLY PLACE, address first.
+ * WHICHEVER END THE TARIFF CAN ACTUALLY PLACE, and the shop's PIN behind
+ * both of them.
  *
- * Both halves of that are measured, and neither is the obvious one:
+ * None of the three steps is the obvious one. Measured against the real
+ * books, which is the only measurement worth having here - a street places
+ * only once `npm run streets` has filled the street book, so a scratch
+ * database and the live one disagree about half of these:
  *
- *     A Taste of Guyana                 unknown, prices nowhere
- *     45 Sheriff Street, Campbellville  settles in Campbellville, $500
- *     Kingston Fried Hut                settles - it is in the landmark book
- *     Camp Street                       unknown, prices nowhere
+ *     A Taste of Guyana Roti Shop & Bakery            unknown
+ *     Lot 14 Lamaha Street, Queenstown, Georgetown    settles, Queenstown
+ *     Kingston Fried Hut                              settles - on the map
+ *     Camp Street                                     settles, with the
+ *                                                     street book loaded;
+ *                                                     unknown without it
  *
  * So "the address, not the name" is wrong half the time: a shop's address
- * can be a bare street the tariff has never heard of while its NAME is on
- * the map. The address is tried first because it is the more precise of the
- * two when both work, and the name catches the rest.
+ * can be a street nothing has heard of while its NAME is on the map. The
+ * address is tried first because it is the more precise of the two when both
+ * work, and the name catches the rest.
  *
- * When neither places, the address still goes out - it says where they are,
+ * AND THEN THE PIN, because the shop book holds one and a SENTENCE CANNOT
+ * CARRY IT. Both live shops have a pin, and when the words place nothing it
+ * is the only thing in the book that still knows where the shop is:
+ *
+ *     The Blue Building                unknown, prices nowhere
+ *     The Blue Building, Alberttown    settles in Alberttown, priced
+ *
+ * where Alberttown is what `nearestPlace` answers for that shop's pin. The
+ * area is APPENDED rather than used alone so the street survives for the
+ * associate reading the card, and every unplaceable form measured was
+ * rescued by it.
+ *
+ * LAST, THOUGH, AND NOT FIRST. The pin is the nearest place in the
+ * gazetteer, not the right one: this restaurant's address says Queenstown
+ * and its pin's nearest place is Alberttown, 390 metres off. Words a human
+ * wrote beat a nearest neighbour whenever the tariff can place them, because
+ * what moves is the fare.
+ *
+ * When even that fails the address still goes out - it says where they are,
  * and the base asks which area, which is what it does for any end it cannot
  * place and is no worse than the place-only sticker.
  */
@@ -125,6 +150,20 @@ export function taxiEndAt(outlet: repo.Outlet): string {
     end !== '' && resolveEnd(end)?.kind === 'settled';
   if (placed(address)) return address;
   if (placed(named)) return named;
+
+  // The pin's own area, written on the end of whatever words there are.
+  if (outlet.pickupLat !== null && outlet.pickupLng !== null) {
+    const near = nearestPlace({ latitude: outlet.pickupLat, longitude: outlet.pickupLng });
+    const words = address || named;
+    if (near?.place && words) {
+      const withArea = `${words}, ${near.place}`;
+      if (placed(withArea)) return withArea;
+    }
+    // Nothing to write it on the end of, so the area alone - which is still
+    // a place the tariff prices, and better than a sentence naming nowhere.
+    if (near?.place && !words && placed(near.place)) return near.place;
+  }
+
   return address || named;
 }
 

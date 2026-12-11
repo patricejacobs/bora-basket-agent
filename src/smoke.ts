@@ -26455,10 +26455,45 @@ section('A meal the restaurant sold and the base only carries');
       // AND A SHOP WITH NEITHER STILL SAYS WHERE THEY ARE, which is no
       // worse than the place-only sticker and better than an empty
       // sentence.
-      check('a shop the tariff cannot place still names itself',
-        carFrom({ ...shop, name: 'Next Minute Delivery', pickupAddress: '' } as never) ===
-          'Next Minute Delivery',
-        carFrom({ ...shop, name: 'Next Minute Delivery', pickupAddress: '' } as never));
+      // AND THE PIN BEHIND BOTH OF THEM, because the shop book holds one
+      // and a SENTENCE CANNOT CARRY IT. Measured against the real books:
+      // `The Blue Building` prices nowhere, `The Blue Building, Alberttown`
+      // settles in Alberttown - so the area is written on the END of
+      // whatever words there are, and the street survives for the associate
+      // reading the card.
+      {
+        const nowhere = 'The Blue Building';
+        const pinned = {
+          ...shop, name: nowhere, pickupAddress: '',
+          pickupLat: 6.8124, pickupLng: -58.1591,
+        } as never;
+        const unpinned = { ...shop, name: nowhere, pickupAddress: '',
+          pickupLat: null, pickupLng: null } as never;
+        check('words that place nothing fall back to the pin\'s own area',
+          placeEnd(carFrom(pinned))?.kind === 'settled',
+          `${carFrom(pinned)} -> ${JSON.stringify(placeEnd(carFrom(pinned)))}`);
+        check('and the words survive in front of it, for the card',
+          carFrom(pinned).startsWith(nowhere + ', '), carFrom(pinned));
+        // AND WITHOUT A PIN NOTHING IS INVENTED. The sentence still names
+        // where they are and the base asks which area, which is what it
+        // does for any end it cannot place.
+        check('a shop with neither words nor a pin still names itself',
+          carFrom(unpinned) === nowhere, carFrom(unpinned));
+
+        // LAST, THOUGH, AND NOT FIRST. The pin answers the NEAREST place,
+        // not the right one: this restaurant's address says Queenstown and
+        // that pin's nearest place is Alberttown, 390 metres off. Words a
+        // human wrote beat a nearest neighbour whenever the tariff can
+        // place them, because what moves is the fare.
+        const bothWays = {
+          ...shop, pickupAddress: '45 Sheriff Street, Campbellville',
+          pickupLat: 6.8124, pickupLng: -58.1591,
+        } as never;
+        check('a pin never overrules an address the tariff can place',
+          carFrom(bothWays) === '45 Sheriff Street, Campbellville',
+          carFrom(bothWays));
+      }
+
       check('and the address wins where the address works',
         carFrom({ ...shop, pickupAddress: '45 Sheriff Street, Campbellville' } as never) ===
           '45 Sheriff Street, Campbellville' &&
