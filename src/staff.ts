@@ -45,6 +45,8 @@ import {
   onTheWayCard,
   tellAssociatesCancelled,
   tellKitchenCancelled,
+  customerAtBooking,
+  customerOnTheWay,
 } from './dispatch.ts';
 import { summariseStored } from './menu-options.ts';
 import { mapsLink, type LocationPin } from './location.ts';
@@ -129,6 +131,79 @@ function terminalMessage(order: repo.OrderRecord, who: 'staff' | 'outlet' | 'dri
     return `${order.orderNo} was cancelled and cannot be changed. Do not prepare it.${reason ? ` Reason:${reason.replace(/^ — /, " ")}.` : ''}`;
   }
   return `${order.orderNo} was cancelled and cannot be changed.${reason ? ` Reason:${reason.replace(/^ — /, " ")}.` : ''}`;
+}
+
+/**
+ * What a kitchen hears about a delivery it telephoned in, and when.
+ *
+ * IT USED TO HEAR NOTHING AFTER THE BOOKING. Not when an associate accepted,
+ * not when one arrived, not if nobody took it at all. The cook typed a line,
+ * got a confirmation, and that was the last word from the base about a job
+ * they were standing over with a bag of food going cold.
+ *
+ * AND THE CUSTOMER WAS TOLD "ON ITS WAY" AT THE BOOKING. Both halves of their
+ * message went out the moment the line was typed, so a cook forwarded "your
+ * order is on its way" with the roti on the counter and nobody coming. Eleven
+ * minutes of an unclaimed job is eleven minutes of a customer believing
+ * something untrue, with no way to find out otherwise - they have never
+ * messaged this base in their life, so every word they get is one the kitchen
+ * holds down and forwards.
+ *
+ * Only on an uplift. An order placed through the base reaches a customer who
+ * wrote to us themselves and is answered directly.
+ */
+async function tellTheKitchen(
+  orderNo: string,
+  stage: 'accepted' | 'on_the_way',
+): Promise<void> {
+  const order = repo.findOrder(orderNo);
+  if (!order?.outlet || order.kind !== 'uplift') return;
+  const shop = repo.outletById(order.outlet.id);
+  if (!shop?.whatsapp) return;
+
+  // Said out loud rather than swallowed. Outside the twenty-four hours Meta
+  // refuses a plain message, and a customer never told their food is coming
+  // is the whole fault this exists to fix.
+  if (!repo.serviceWindowOpen(shop.whatsapp)) {
+    console.warn(
+      `[outlet] ${orderNo} reached ${stage} but ${shop.name} is outside the window \u2014 nothing forwarded`,
+    );
+    return;
+  }
+
+  const name = order.driverName || (stage === 'accepted' ? 'a delivery associate' : 'the associate');
+  if (stage === 'accepted') {
+    const who = [order.driverPhone ? `+${order.driverPhone}` : '', order.driverVehicle]
+      .filter(Boolean)
+      .join(' \u00b7 ');
+    await sendText(
+      shop.whatsapp,
+      [
+        `\u{1F372} *${orderNo}* \u2014 ${name} is coming for it.`,
+        ...(who ? [who] : []),
+        '',
+        'Have it bagged. I will send you the message for your customer when it leaves with them.',
+      ].join(chr10),
+    );
+    return;
+  }
+
+  await sendText(
+    shop.whatsapp,
+    [
+      `\u{1F372} *${orderNo}* \u2014 ${name} has it and is on the way.`,
+      '',
+      'Forward the next message to your customer.',
+    ].join(chr10),
+  );
+  await sendText(shop.whatsapp, customerOnTheWay(order));
+
+  // The code has now reached the customer, by the only route to them that
+  // exists. Recorded here because the message that used to carry it - and
+  // used to do this - is the one suppressed for an uplift: without it the
+  // base would believe nobody had been given the digits the associate is
+  // about to ask for.
+  repo.markCodeSent(orderNo);
 }
 
 async function applyStatus(
@@ -389,6 +464,22 @@ async function applyStatus(
       ].join(String.fromCharCode(10)),
     );
     notes.push('Shop told.');
+  }
+
+  // THE KITCHEN HEARS WHEN SOMEBODY IS COMING, AND WHEN THE FOOD HAS GONE.
+  //
+  // It used to hear neither. A phoned-in order was confirmed to the cook the
+  // moment they typed the line and then nothing, ever: not when an associate
+  // accepted, not when one arrived, not if nobody took it at all. The only
+  // party kept informed about a job the kitchen is standing over was the
+  // base.
+  //
+  // Only on an uplift. On an order placed through the base the customer wrote
+  // to us themselves and is told directly; here they have never messaged the
+  // base in their life, so every word they get is one a cook holds down and
+  // forwards.
+  if (order.kind === 'uplift' && order.status !== status && status === 'on_the_way') {
+    await tellTheKitchen(order.orderNo, 'on_the_way');
   }
 
   // A kitchen is not a dispatcher. After a tap it wants the fact and nothing
@@ -1811,23 +1902,28 @@ export async function handleOutletMessage(
             ? `The associate collects *${money(meal + fee)}* at the door \u2014 ${money(meal)} for the meal and ${money(fee)} delivery \u2014 and hands you back the ${money(meal)}.`
             : `The associate collects *${money(fee)}* at the door for the delivery. Whatever the customer owes you for the food is between you and them.`,
           '',
-          'Looking for somebody now. Forward the next message to your customer.',
+          // AND THE SECOND MESSAGE NO LONGER SAYS THE FOOD IS MOVING.
+          //
+          // It used to. Both halves of what the customer is told went out
+          // here, at the moment the kitchen typed the line - so a cook
+          // forwarded "your order is on its way" with the roti still on the
+          // counter, no associate having accepted, and nobody on the way at
+          // all. If the job then sat unclaimed for eleven minutes, the
+          // customer believed a thing that was not true for eleven minutes,
+          // and the base had said nothing since.
+          //
+          // The money news still belongs here, where there is time to find
+          // the cash. The words "on its way" now wait for the associate to
+          // have the bag in hand - see `applyStatus`, which sends the second
+          // message the moment the job goes on the way.
+          'Looking for somebody now. Forward the next message to your customer,',
+          'and I will send you the one that says it is on the way as soon as it is.',
         ].join(chr10),
       },
-      {
-        kind: 'text',
-        text: [
-          `Your order from ${outlet.name} is on its way.`,
-          '',
-          meal > 0
-            ? `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`
-            : `*${money(fee)}* at the door for the delivery.`,
-          '',
-          `Your delivery code is *${job.code}* — read it to the associate at the door, so we know your order reached the right hands.`,
-          '',
-          'Send those four digits to this number and I can tell you where the order is, or take a better address.',
-        ].join(chr10),
-      },
+      // Read back rather than rebuilt from the locals above: the figures the
+      // customer is shown have to be the ones the job was written down with,
+      // or the door is an argument. The row was created three lines ago.
+      { kind: 'text', text: customerAtBooking(repo.findOrder(job.orderNo)!) },
     ];
   }
 
@@ -2970,6 +3066,13 @@ export async function handleDriverMessage(
     const asOffered = repo.offerTo(order.orderNo, phone);
     if (!taken) repo.assignDriver(order.orderNo, phone);
     const fresh = repo.findOrder(order.orderNo) ?? order;
+
+    // THE KITCHEN LEARNS SOMEBODY IS COMING. Accepting a job does not move
+    // its status - it writes the associate against it - so this moment never
+    // passed through `applyStatus` and the cook heard nothing about it. They
+    // are the one party who can act on the news: a bag that gets packed when
+    // the bike is three minutes away is a bag that is still hot at the door.
+    if (!taken && fresh.kind === 'uplift') await tellTheKitchen(fresh.orderNo, 'accepted');
     const movedSince: string[] = [];
     if (asOffered) {
       const nowFrom = fresh.pickup?.address ?? '';
@@ -3399,7 +3502,21 @@ export async function handleDriverMessage(
   // tapping Uplifted on their own job card with "wait for the kitchen to
   // mark it ready",
   // about an order the kitchen had marked ready some minutes earlier.
-  if (status === 'on_the_way' && order.outlet && ['pending', 'confirmed'].includes(order.status)) {
+  //
+  // AND NOT ON A DELIVERY THE KITCHEN TELEPHONED IN, which this was refusing.
+  // Measured: an associate who accepted UPL-00062 and walked to the counter
+  // was answered "UPL-00062 is new, not yet confirmed - wait for the kitchen
+  // to mark it ready" about an order that same kitchen had booked minutes
+  // earlier, with the food already made. There is no kitchen to wait for and
+  // nothing in a fryer: the cook rang the base BECAUSE the meal was ready.
+  // The gate held the whole job shut - the associate could not collect it, so
+  // the customer could never be told it was moving.
+  if (
+    status === 'on_the_way' &&
+    order.outlet &&
+    order.kind !== 'uplift' &&
+    ['pending', 'confirmed'].includes(order.status)
+  ) {
     return reply(
       `${order.orderNo} is ${STATUS_LABEL[order.status]} — wait for the kitchen to mark it ready.`,
     );

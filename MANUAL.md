@@ -7950,6 +7950,102 @@ the pickup. The test is by name rather than by kind, because what makes it a
 repeat is the same party printed twice — and on an ordinary restaurant order
 the customer and the outlet are different people, so nothing changes there.
 
+##### "On its way" was a lie for eleven minutes
+
+A phoned-in order used to produce **both** of the customer's messages at the
+moment the cook typed the line. So at 7:14pm, with the roti on the counter, no
+associate having accepted and nobody on the way, a cook forwarded this:
+
+```
+Your order from A Taste of Guyana Roti Shop & Bakery is on its way.
+```
+
+If the job then sat unclaimed for eleven minutes, the customer believed
+something untrue for eleven minutes — and could not find out otherwise,
+because a customer on one of these has never messaged the base in their life.
+Every word they get is one the kitchen holds down and forwards.
+
+**The kitchen heard nothing either.** Not when an associate accepted, not when
+one arrived, not if nobody took it at all. The cook typed a line, got a
+confirmation, and that was the last word from the base about a job they were
+standing over.
+
+**It is now four moments.**
+
+**7:14pm — the cook types the line.** The kitchen gets its own confirmation,
+and one block to forward: the money, while there is still time to find the
+cash.
+
+```
+*A Taste of Guyana Roti Shop & Bakery* has your order.
+
+*$500* at the door for the delivery.
+
+I will message you again the moment it leaves with a delivery associate.
+```
+
+**7:17pm — an associate accepts.** The kitchen is told, for the first time
+ever:
+
+```
+🍲 *UPL-00088* — Rider One is coming for it.
++5926001111 · NEW 5678
+
+Have it bagged. I will send you the message for your customer when it
+leaves with them.
+```
+
+A bag packed when the bike is three minutes away is a bag still hot at the
+door. Accepting a job does not move its status — it writes the associate
+against it — so this moment passed through nothing that could tell anybody.
+
+**7:23pm — the associate taps Uplifted.** Now the forward goes, and now the
+words are true:
+
+```
+🍲 *UPL-00088* — Rider One has it and is on the way.
+
+Forward the next message to your customer.
+```
+
+```
+Your order from A Taste of Guyana Roti Shop & Bakery is on its way.
+
+*$500* at the door for the delivery.
+
+Your delivery code is *3925* — read it to the associate at the door, so we
+know your order reached the right hands.
+
+Send those four digits to this number and I can tell you where the order is,
+or take a better address.
+```
+
+The code travels with this one rather than with the booking: it is read out at
+the door, so it is worth most arriving shortly before the knock.
+
+**Two things had to be fixed for any of that to happen at all.**
+
+**An associate could not collect a job the kitchen had booked.** Tapping
+*Uplifted* was answered *"UPL-00062 is new, not yet confirmed — wait for the
+kitchen to mark it ready"* — about an order that same kitchen had booked
+minutes earlier, with the food already made. The gate exists so nothing is
+collected out of a fryer, which is right for an order placed *through* the
+base; on one the kitchen telephoned in there is no kitchen to wait for. It held
+the whole job shut, so the customer could never be told it was moving.
+
+**And the kitchen was being addressed as the customer.** On one of these the
+order's telephone number *is* the kitchen's, so the status notice arrived as
+*"A, your order UPL-00063 is on its way"* — the shop called by the first word
+of its own name, as though it were the person waiting for the food — followed
+by the code to hand to Shawn. That one message is now held back on an uplift,
+where the pair above says the same things in the right voices. The base records
+the code as sent when the forward goes, since that message is what carries it.
+
+What a kitchen should hear when one of these is **delivered** or **cancelled**
+is a question of its own, and still open. So is what it should hear when
+nobody takes the job at all: it is told *"looking for somebody now"* and then
+nothing.
+
 ##### A card that announced a nameless customer and then named them
 
 UPL-00087's card read *"Deliver to: the customer Shawn Jacobs, 12 Lamaha

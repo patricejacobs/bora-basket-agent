@@ -695,6 +695,22 @@ export async function notifyCustomerOfStatus(
   // Everything below is fixed text rather than something the model wrote, so
   // it is the one part of the conversation that would otherwise stay English
   // however the customer has been writing.
+  // NOT THE "ON ITS WAY" ON A TELEPHONED-IN DELIVERY, because on one of those
+  // `order.phone` is the KITCHEN'S number, not a customer's.
+  //
+  // Measured: the cook received "A, your order UPL-00063 is on its way" -
+  // addressed to the restaurant by the first word of its name, as though the
+  // shop were the person waiting for the food - and then the code to hand to
+  // Shawn. The customer on an uplift has never messaged this base, so every
+  // word they get is one the kitchen holds down and forwards, and that pair
+  // is written for the purpose in `tellTheKitchen`: news for the cook, and a
+  // separate block to forward. This one arrived alongside them saying the
+  // same thing in the wrong voice.
+  //
+  // Only this status. The others still go, and what a kitchen should hear
+  // when one of these is delivered or cancelled is a question of its own.
+  if (order.kind === 'uplift' && status === 'on_the_way') return 'skipped';
+
   const lang = languageFor(order.phone);
   const message = customerStatusMessage(order, status, lang);
   if (!message) return 'skipped';

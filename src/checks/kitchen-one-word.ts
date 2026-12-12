@@ -177,8 +177,14 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     check('and the money is split out for the kitchen',
       /\$4,500/.test(done) && /\$500/.test(done) && /\$5,000/.test(done),
       done.slice(0, 200));
-    check('with a code for the customer at the door',
-      /delivery code is \*\d{4}\*/.test(done), done.slice(-200, -60));
+    // THE CODE NO LONGER TRAVELS WITH THE BOOKING. It used to, alongside
+    // "your order is on its way" - both sent while the food was still on the
+    // counter. The digits now ride with the on-the-way block, which goes when
+    // an associate actually has the bag; the section further down follows a
+    // whole evening through and checks the code arrives there.
+    check('the booking promises the on-the-way message instead of the code',
+      !/delivery code is \*\d{4}\*/.test(done) && /on the way as soon as it is/.test(done),
+      done.slice(-200));
     /* --- the answer needs no word in front of it ----------------------- */
 
     // MEASURED FAULT. A kitchen that answered the prompt with the plain line
@@ -1012,6 +1018,74 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         to === '*Deliver to:* 12 Lamaha Street, Queenstown' && !to.includes(kitchen.name), to);
       check('and the heading is never left with nothing after it',
         to.trim() !== '*Deliver to:*', to);
+    }
+
+    /* --- "on its way" waits until it is true --------------------------- */
+
+    {
+      const { customerAtBooking, customerOnTheWay } = await import('../dispatch.ts');
+      const { notifyCustomerOfStatus } = await import('../notifications.ts');
+      const { handleDriverMessage } = await import('../staff.ts');
+      await handleOutletMessage(kitchen, 'delivery');
+      const out = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown'));
+      const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+      if (!job) {
+        check('a job to follow through the evening', false, out.slice(0, 60));
+        return;
+      }
+
+      // BOTH HALVES OF THE CUSTOMER'S MESSAGE USED TO GO OUT AT BOOKING, so a
+      // cook forwarded "your order is on its way" with the roti on the
+      // counter, nobody having accepted, and nobody coming. Eleven minutes of
+      // an unclaimed job is eleven minutes of a customer believing something
+      // untrue - and they cannot ask, having never messaged this base.
+      check('nothing at booking says the food is moving',
+        !/on its way/i.test(out), out.split(nl).find((l) => /on its way/i.test(l)));
+      check('and the code does not go out before anybody has it',
+        !/code is \*\d/.test(out), out.split(nl).find((l) => /code is/.test(l)));
+
+      // THE MONEY NEWS STILL COMES NOW, where there is time to find the cash.
+      const first = customerAtBooking(job);
+      check('the kitchen still gets a block to forward about the money',
+        /at the door/.test(first) && /has your order/.test(first),
+        first.split(nl)[0]);
+      check('and it promises the second message',
+        /I will message you again/.test(first), first.split(nl).at(-1));
+
+      // AND THE SECOND SAYS IT, with the code, at the first moment it is true.
+      const second = customerOnTheWay(job);
+      check('the on-the-way block says so and carries the code',
+        /is on its way/.test(second) && /code is \*\d{4}\*/.test(second),
+        second.split(nl)[0]);
+      check('and the two blocks agree about the money',
+        (first.match(/\$[\d,]+/g) ?? []).join() === (second.match(/\$[\d,]+/g) ?? []).join(),
+        `${first.match(/\$[\d,]+/g)} vs ${second.match(/\$[\d,]+/g)}`);
+
+      // THE KITCHEN WAS BEING ADDRESSED AS THE CUSTOMER. On an uplift the
+      // order's phone is the KITCHEN'S, so the status notice arrived as "A,
+      // your order is on its way" - the shop called by the first word of its
+      // own name, as though it were the person waiting for the food.
+      check('the old status notice no longer goes to the kitchen',
+        (await notifyCustomerOfStatus(job, 'on_the_way')) === 'skipped',
+        'it still sends');
+
+      // AND AN ASSOCIATE MAY COLLECT A JOB THE KITCHEN ITSELF BOOKED, which
+      // was refused: "wait for the kitchen to mark it ready", about an order
+      // that kitchen had booked minutes earlier with the food already made.
+      // The gate held the whole job shut.
+      const rider = repo.listAssociates()[0];
+      if (rider) {
+        await handleDriverMessage(`${job.orderNo} take`, rider.phone);
+        const took = said(await handleDriverMessage(`${job.orderNo} uplifted`, rider.phone));
+        check('an associate can uplift a telephoned-in delivery',
+          !/wait for the kitchen/i.test(took) &&
+            repo.findOrder(job.orderNo)?.status === 'on_the_way',
+          took.replace(/\n/g, ' ').slice(0, 70));
+        check('and the code is recorded as having reached them',
+          (repo.findOrder(job.orderNo) as { codeSentAt?: string } | null)?.codeSentAt !== '',
+          'not recorded');
+      }
     }
 
     /* --- a question does not take over the kitchen --------------------- */

@@ -1506,6 +1506,70 @@ function carrying(kind: repo.OrderRecord['kind']): string {
   return kind === 'restaurant' || kind === 'uplift' ? 'food' : 'goods';
 }
 
+/**
+ * What the customer owes at the door, in the one wording both their messages
+ * use.
+ *
+ * Said twice now - once when the kitchen books, once when the food leaves -
+ * and the one thing worse than no price at the door is two different ones.
+ */
+function dueAtTheDoor(order: repo.OrderRecord): string {
+  const meal = order.subtotal;
+  return meal > 0
+    ? `*${money(order.total)}* at the door \u2014 ${money(meal)} for the food and ${money(order.deliveryFee)} delivery.`
+    : `*${money(order.deliveryFee)}* at the door for the delivery.`;
+}
+
+/**
+ * The first of the customer's two messages, for the kitchen to forward the
+ * moment it books: the shop has the order, and this is what to have ready.
+ *
+ * SPLIT FROM THE SECOND BECAUSE "ON ITS WAY" WAS A LIE FOR ELEVEN MINUTES.
+ * Both halves used to go out together at booking, so a customer was told
+ * their food was moving while it sat on the counter and no associate had so
+ * much as accepted the job. Moving the whole thing to the uplift would have
+ * fixed the lie and cost them the money news: they would learn what to have
+ * ready while the bike was already on the road, which on a four-thousand
+ * dollar meal is somebody hunting for change at the gate.
+ *
+ * So the money comes now, when there is time to find it, and the words "on
+ * its way" wait until they are true.
+ */
+export function customerAtBooking(order: repo.OrderRecord): string {
+  const nl = String.fromCharCode(10);
+  return [
+    `*${order.outlet?.name || 'The shop'}* has your order.`,
+    '',
+    dueAtTheDoor(order),
+    '',
+    'I will message you again the moment it leaves with a delivery associate.',
+  ].join(nl);
+}
+
+/**
+ * The second, for the kitchen to forward when an associate has the bag in
+ * hand. This is the one that says the food is moving, and it says so at the
+ * first moment in the evening that it is true.
+ *
+ * The code travels with it rather than with the booking: it is read out at
+ * the door, so it is worth most when it arrives shortly before the knock -
+ * and four digits typed back to this number is a message the CUSTOMER
+ * started, which is what opens the twenty-four hours in which the base may
+ * answer them at all.
+ */
+export function customerOnTheWay(order: repo.OrderRecord): string {
+  const nl = String.fromCharCode(10);
+  return [
+    `Your order from ${order.outlet?.name || 'the shop'} is on its way.`,
+    '',
+    dueAtTheDoor(order),
+    '',
+    `Your delivery code is *${repo.deliveryCodeFor(order.orderNo)}* \u2014 read it to the associate at the door, so we know your order reached the right hands.`,
+    '',
+    'Send those four digits to this number and I can tell you where the order is, or take a better address.',
+  ].join(nl);
+}
+
 export function dropLines(order: repo.OrderRecord): string[] {
   const isParcel = order.kind === 'parcel';
   const isTaxi = order.kind === 'taxi';

@@ -26232,10 +26232,18 @@ section('A meal the restaurant sold and the base only carries');
   // digits and reads them out at the door; the associate types what they
   // hear, and typing it is the delivery. Written the other way round it
   // invites handing five thousand dollars to whoever says four digits first.
+  // AGAINST THE ON-THE-WAY BLOCK NOW, not the booking. The code used to go
+  // out with the booking beside "your order is on its way", both while the
+  // food sat on the counter and nobody had accepted. The digits ride with the
+  // block that goes when an associate has the bag - the property being
+  // checked is unchanged, only which message carries it.
+  const onTheWay = (await import('./dispatch.ts')).customerOnTheWay(
+    repo.findOrder(upl.orderNo)!,
+  );
   check('and the code, with what to do with it',
-    toForward.includes(`*${repo.deliveryCodeFor(upl.orderNo)}*`) &&
-      /read it to the associate/i.test(toForward),
-    toForward);
+    onTheWay.includes(`*${repo.deliveryCodeFor(upl.orderNo)}*`) &&
+      /read it to the associate/i.test(onTheWay),
+    onTheWay);
   check('and never the other way round',
     !/will say|ask for it/i.test(toForward), toForward);
   check('and says NOTHING about what the restaurant keeps',
@@ -26245,7 +26253,9 @@ section('A meal the restaurant sold and the base only carries');
   // deleted outright and the whole suite still passed, so the way in had a
   // working handler and nothing at all inviting anybody through it.
   check('and tells them the four digits are a way in',
-    /send those four digits to this number/i.test(toForward), toForward);
+    /send those four digits to this number/i.test(onTheWay), onTheWay);
+  check('and the booking block says the second message is coming',
+    /I will message you again/.test(toForward) && !/on its way/.test(toForward), toForward);
 
   /* --- WHO TO ASK FOR, AND WHAT IS IN THE BAG -------------------------- */
 
