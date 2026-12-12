@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { db, nowIso, HOUSE_GROCERY_CODE } from './index.ts';
 import { readFileSync } from 'node:fs';
-import { config, dutyLimits } from '../config.ts';
+import { config, dayAtTheShop, dutyLimits } from '../config.ts';
 import { searchCatalog, invalidateSearchIndex } from '../catalog/search.ts';
 import { parseOptionSpec, applySelection, summariseStored } from '../menu-options.ts';
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
@@ -3901,6 +3901,59 @@ export function clearParcelPin(phone: string, slot: 'pickup' | 'destination'): v
  * there rather than erasing it, so correcting a telephone number does not lose
  * the address that was already right.
  */
+/**
+ * Is this the first time today this restaurant has been greeted in full?
+ *
+ * Asking and marking in one call, deliberately: two steps invite a road that
+ * greets and forgets to write it down, and then every request of the evening
+ * is a first one.
+ *
+ * The day is the day WHERE THE SHOP IS. In UTC the date turns over at eight in
+ * the evening Guyana time, so a restaurant would be greeted afresh in the
+ * middle of its busiest hour and never greeted at all the following morning.
+ */
+export function greetingDueToday(outletId: number): number {
+  const today = dayAtTheShop();
+  if (!today) return 0;
+  const row = db
+    .prepare(`SELECT greeted_on, greeted_count FROM outlets WHERE id = ?`)
+    .get(outletId) as { greeted_on?: string; greeted_count?: number } | undefined;
+  if (row === undefined) return 0;
+  if ((row.greeted_on ?? '') === today) return 0;
+  const nth = Number(row.greeted_count ?? 0) + 1;
+  db.prepare(`UPDATE outlets SET greeted_on = ?, greeted_count = ? WHERE id = ?`).run(
+    today,
+    nth,
+    outletId,
+  );
+  return nth;
+}
+
+/** For the checks, which must be able to put a restaurant back to unmet. */
+export function forgetTheGreeting(outletId: number): void {
+  db.prepare(`UPDATE outlets SET greeted_on = '', greeted_count = 0 WHERE id = ?`).run(outletId);
+}
+
+/** Only the day, so the next greeting is due but the wording moves on. */
+export function forgetTodaysGreeting(outletId: number): void {
+  db.prepare(`UPDATE outlets SET greeted_on = '' WHERE id = ?`).run(outletId);
+}
+
+/**
+ * Has this restaurant ever had a job booked?
+ *
+ * Two of the openings claim a history - "always a pleasure" and "thank you
+ * for choosing us again" - and on a restaurant's very first request both are
+ * untrue. A shop that notices gets the impression nobody is really reading,
+ * so those two are held back until there is a history to speak of.
+ */
+export function outletHasHistory(outletId: number): boolean {
+  const row = db
+    .prepare(`SELECT COUNT(*) AS n FROM orders WHERE outlet_id = ?`)
+    .get(outletId) as { n?: number } | undefined;
+  return Number(row?.n ?? 0) > 0;
+}
+
 export function saveParcelParty(
   phone: string,
   side: 'sender' | 'recipient',

@@ -636,6 +636,22 @@ addColumnIfMissing('products', 'outlet_id', 'INTEGER REFERENCES outlets(id)');
 // A kitchen or a grocery. Defaulting to 'restaurant' is right for every row
 // that existed before this column did — the only outlets then were kitchens.
 addColumnIfMissing('outlets', 'kind', "TEXT NOT NULL DEFAULT 'restaurant'");
+// THE DAY THIS RESTAURANT WAS LAST GREETED IN FULL, where the shop is.
+//
+// A kitchen on a busy Friday sends `delivery` eight times, and the full
+// greeting eight times reads like a machine that does not remember them.
+// This shop already treats that as a fault: it once said "Good evening,
+// Shawn" six taps into a booking. So the greeting is spent once a day and
+// the rest of the evening opens short.
+addColumnIfMissing('outlets', 'greeted_on', "TEXT NOT NULL DEFAULT ''");
+// HOW MANY TIMES THIS RESTAURANT HAS BEEN GREETED, which picks the wording.
+//
+// A counter rather than a random pick, because random repeats: a shop can
+// draw the same opening three days running, which is worse than never
+// varying it at all - it looks like a machine pretending. Counting means no
+// restaurant ever sees the same opening twice in a row, and that can be
+// proved rather than hoped for.
+addColumnIfMissing('outlets', 'greeted_count', 'INTEGER NOT NULL DEFAULT 0');
 // Modifier groups, in the compact text form the menu CSV uses. Empty for
 // groceries: a bag of rice has no size, spice level or "no onions".
 addColumnIfMissing('products', 'options', "TEXT NOT NULL DEFAULT ''");

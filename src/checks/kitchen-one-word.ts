@@ -24,8 +24,9 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
   {
     const { handleOutletMessage } = await import('../staff.ts');
     const { asksForAnUplift, upliftPromptFor, asksToBook, taxiEndAt,
-      wasAskedForTheLine, looksLikeTheLine, noteAskedForTheLine, upliftQuestion, upliftDraftFor,
+      wasAskedForTheLine, looksLikeTheLine, noteAskedForTheLine, upliftQuestion, upliftDraftFor, openingLine,
       ASKED_WINDOW_MINUTES, UPLIFT_WINDOW_HOURS } = await import('../outlet-uplift.ts');
+    const { greetingForTheHour, dayAtTheShop } = await import('../config.ts');
     const nl = String.fromCharCode(10);
     const said = (out: unknown[]): string =>
       out.map((o) => (o as { text?: string }).text ?? '').join(nl);
@@ -56,7 +57,9 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     for (const word of ['delivery', 'pickup', 'pick-up']) {
       const out = said(await handleOutletMessage(kitchen, word));
       check(`\`${word}\` is answered with the job it is asking about`,
-        /an order to collect/.test(out), out.split(nl)[0]?.slice(0, 70));
+        out.includes(kitchen.name) &&
+          (/I need three things/.test(out) || /who is it for/i.test(out)),
+        out.replace(new RegExp(nl, 'g'), ' / ').slice(0, 110));
       // THE FAULT ITSELF, named so it cannot come back quietly.
       check(`and never again with "Didn't catch an order number" (\`${word}\`)`,
         !/Didn't catch an order number/.test(out), out.slice(0, 60));
@@ -85,10 +88,16 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     // sentence and an example to decode. It now names the four things, and
     // offers both ways of answering: all at once for a kitchen that knows the
     // line, one at a time for one that does not.
+    // PUT BACK TO UNMET FIRST, so this is the first request of its day and
+    // the full greeting is what comes back.
+    repo.forgetTheGreeting(kitchen.id);
     const typed = said(await handleOutletMessage(kitchen, 'delivery'));
+    check('and no longer offers one at a time, which was asked for',
+      !/one at a time/i.test(typed) && !/if you like, name first/.test(typed),
+      typed.replace(new RegExp(nl, 'g'), ' / ').slice(-110));
     check('the word is answered with the question, not a form to decode',
-      typed === upliftQuestion(kitchen, 'who'),
-      `${typed.length} vs ${upliftQuestion(kitchen, 'who').length}`);
+      typed === upliftQuestion(kitchen, 'who', 1),
+      `${typed.length} vs ${upliftQuestion(kitchen, 'who', 1).length}`);
     check('which names the restaurant asking',
       typed.includes(kitchen.name), typed.split(nl)[0]?.slice(0, 70));
     check('and asks for the three things the job needs, by name',
@@ -103,10 +112,15 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       !/meal/i.test(typed) && !/cost/i.test(typed) && !/4500/.test(typed),
       typed.replace(new RegExp(nl, 'g'), ' / ').slice(0, 200));
     check('offers the one line, name first',
-      /one line if you like, name first/.test(typed) && /`Sharon, 592 600 1234/.test(typed),
+      /All on one line, name first/.test(typed) && /`Sharon, 592 600 1234/.test(typed),
       typed.slice(0, 260));
-    check('and offers one at a time as well',
-      /one at a time/.test(typed) && /who is it for/i.test(typed), typed.slice(-120));
+    // THE GREETING GOES STRAIGHT INTO THE THREE THINGS. Nothing sits between
+    // them: no thanks for the business, and no offer of one question at a
+    // time, both of which were asked for and then asked to come out again.
+    check('and nothing sits between the greeting and the three things',
+      new RegExp(`your business\\.${nl}${nl}I need three things:`).test(typed) &&
+        !/one at a time/i.test(typed),
+      typed.replace(new RegExp(nl, 'g'), ' / ').slice(0, 140));
 
     // THE STICKER'S PROMPT STILL SAYS WHERE AND WHO HOLDS THE MONEY. A waiter
     // who scanned the wall is read somewhere the kitchen's question is not,
@@ -282,6 +296,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       `${ASKED_WINDOW_MINUTES} minutes vs ${UPLIFT_WINDOW_HOURS} hours`);
 
     noteAskedForTheLine(kitchen);
+    repo.forgetTheGreeting(kitchen.id);
     const told = said(await handleOutletMessage(kitchen, 'delivery'));
     // THE PROMISE IS NOW KEPT BY THE EXAMPLE ITSELF. The prompt used to say
     // "Leave `deliver` off if you like"; it now shows a line with no such
@@ -377,6 +392,147 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         String(job?.recipientPhone ?? '').replace(/[^0-9]/gu, '') !== kitchen.whatsapp,
         `${String(job?.recipientPhone)} vs ${kitchen.whatsapp}`);
     }
+    /* --- one business addressing another -------------------------------- */
+
+    // IT GREETS THEM BY THEIR TRADING NAME and thanks them for the work, and
+    // promises nothing about how soon somebody will arrive - on a quiet night
+    // there may be nobody on the road, and a promise this shop does not keep
+    // is worse than no promise.
+    {
+      repo.forgetTheGreeting(kitchen.id);
+      const first = said(await handleOutletMessage(kitchen, 'delivery'));
+      const hour = greetingForTheHour();
+      // TO YOU ALL, because a restaurant is not one person: the kitchen's own
+      // number is answered by whoever is nearest it, and a greeting addressed
+      // to the shop rather than to a name is right every time.
+      check('the first request of the day is greeted by the hour',
+        first.includes(`${hour} to you all at *${kitchen.name}*`),
+        first.split(nl)[0]?.slice(0, 100));
+      check('and thanked for the business in the same breath',
+        /and thank you for your business\./.test(first.split(nl)[0] ?? ''),
+        first.split(nl)[0]?.slice(-60));
+      check('and the greeting is the whole of the opening line',
+        first.split(nl)[0] ===
+          `\u{1F372} ${hour} to you all at *${kitchen.name}* and thank you for your business.`,
+        first.split(nl)[0]);
+      check('and promises nothing about how soon somebody arrives',
+        !/shortly|right away|minutes|on the way to you/i.test(first),
+        first.replace(new RegExp(nl, 'g'), ' / ').slice(0, 200));
+
+      // THE GREETING IS SPENT ONCE A DAY. A kitchen on a busy Friday sends
+      // the word eight times, and the full greeting eight times reads like a
+      // machine that does not remember them - a fault this shop already knows
+      // from the night it said "Good evening, Shawn" six taps into a booking.
+      const second = said(await handleOutletMessage(kitchen, 'delivery'));
+      check('the second request of the day opens short',
+        /— the next one/.test(second) && /who is it for/i.test(second),
+        second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 120));
+      check('with no greeting and no list to read again',
+        !second.includes(hour) && !/I need three things/.test(second) &&
+          !/Thank you for the business/.test(second),
+        second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 120));
+      check('and it still books',
+        /UPL-\d+/.test(said(await handleOutletMessage(
+          kitchen, 'Devika, 592 600 9876, 14 Light Street, Alberttown'))),
+        'the short opening takes the same line');
+
+      // ASKED AND MARKED IN ONE CALL, because two steps invite a road that
+      // greets and forgets to write it down - and then every request of the
+      // evening is a first one.
+      repo.forgetTheGreeting(kitchen.id);
+      check('the first greeting of the day happens once and once only',
+        repo.greetingDueToday(kitchen.id) >= 1 &&
+          repo.greetingDueToday(kitchen.id) === 0 &&
+          repo.greetingDueToday(kitchen.id) === 0,
+        'asking marks it');
+    }
+
+    /* --- twelve openings, so it is not the same sentence for ever ------- */
+
+    {
+      // EVERY ONE OF THEM CARRIES THE THREE THINGS that have to be there: the
+      // hour, the restaurant's own trading name, and the thanks. What varies
+      // is the shape of the sentence around them.
+      const hour = greetingForTheHour();
+      const all = Array.from({ length: 12 }, (_x, i) => openingLine(kitchen, i + 1));
+      check('every opening greets by the hour',
+        all.every((line) => line.startsWith(`\u{1F372} ${hour}`)),
+        all.find((line) => !line.startsWith(`\u{1F372} ${hour}`)) ?? 'all twelve');
+      check('every opening names the restaurant',
+        all.every((line) => line.includes(`*${kitchen.name}*`)),
+        all.find((line) => !line.includes(`*${kitchen.name}*`)) ?? 'all twelve');
+      check('and every opening thanks them for the business',
+        all.every((line) => /thank|appreciat|grateful|pleasure/i.test(line)),
+        all.find((line) => !/thank|appreciat|grateful|pleasure/i.test(line)) ?? 'all twelve');
+
+      // NO RESTAURANT SEES THE SAME OPENING TWICE RUNNING. This is the whole
+      // reason it is a counter and not a random pick: random can draw the
+      // same sentence three days together, which reads as a machine
+      // pretending to vary itself.
+      const consecutive = all.filter((line, i) => i > 0 && line === all[i - 1]);
+      check('no two in a row are the same sentence',
+        consecutive.length === 0, consecutive.join(' | '));
+      check('and the twelve are twelve different sentences',
+        new Set(all).size === 12, String(new Set(all).size));
+
+      // THE APPROVED WORDING IS STILL THE FIRST ONE a restaurant ever reads.
+      check('the first greeting a restaurant ever gets is the approved one',
+        openingLine(kitchen, 1) ===
+          `\u{1F372} ${hour} to you all at *${kitchen.name}* and thank you for your business.`,
+        openingLine(kitchen, 1));
+      check('and the thirteenth comes round to it again',
+        openingLine(kitchen, 13) === openingLine(kitchen, 1), openingLine(kitchen, 13));
+    }
+
+    // THE TWO THAT CLAIM A HISTORY ARE HELD BACK UNTIL THERE IS ONE. "always
+    // a pleasure" and "choosing us again" are untrue on a restaurant's very
+    // first request, and a shop that notices gets the impression nobody is
+    // really reading.
+    {
+      const fresh = repo.listOutlets().find((o) => !repo.outletHasHistory(o.id));
+      if (fresh) {
+        const theirs = Array.from({ length: 12 }, (_x, i) => openingLine(fresh, i + 1));
+        check('a restaurant with no history is never told "always" or "again"',
+          !theirs.some((line) => /always a pleasure|choosing us again/i.test(line)),
+          theirs.find((line) => /always a pleasure|choosing us again/i.test(line)) ?? 'none of ten');
+        check('and it still gets ten different openings',
+          new Set(theirs.slice(0, 10)).size === 10, String(new Set(theirs.slice(0, 10)).size));
+      } else {
+        check('a restaurant with no history is never told "always" or "again"',
+          repo.outletHasHistory(kitchen.id),
+          'every restaurant in the book has a history, so the gate cannot be read here');
+      }
+      check('and a restaurant that HAS a history can be told both',
+        repo.outletHasHistory(kitchen.id) &&
+          Array.from({ length: 12 }, (_x, i) => openingLine(kitchen, i + 1))
+            .some((line) => /always a pleasure/i.test(line)),
+        String(repo.outletHasHistory(kitchen.id)));
+    }
+
+    /* --- the shop's own clock, not the server's ------------------------- */
+
+    // Guyana runs four hours behind UTC. In UTC the date turns over at eight
+    // in the evening Guyana time, so a restaurant would be greeted afresh in
+    // the middle of its busiest hour and never greeted at all next morning.
+    {
+      // 01:00 UTC on the 13th is 21:00 on the 12th where the shop is.
+      const lateHere = new Date('2026-12-13T01:00:00Z');
+      check('nine in the evening is still the same day at the shop',
+        dayAtTheShop(lateHere) === '2026-12-12', dayAtTheShop(lateHere));
+      check('and it is still the evening, not the small hours',
+        greetingForTheHour(lateHere) === 'Good evening', greetingForTheHour(lateHere));
+      // Noon and five o'clock, which is where the wording turns.
+      check('the boundaries are noon and five',
+        greetingForTheHour(new Date('2026-12-12T15:30:00Z')) === 'Good morning' &&
+          greetingForTheHour(new Date('2026-12-12T16:30:00Z')) === 'Good afternoon' &&
+          greetingForTheHour(new Date('2026-12-12T21:30:00Z')) === 'Good evening',
+        [
+          greetingForTheHour(new Date('2026-12-12T15:30:00Z')),
+          greetingForTheHour(new Date('2026-12-12T16:30:00Z')),
+          greetingForTheHour(new Date('2026-12-12T21:30:00Z')),
+        ].join(' / '));
+    }
+
     /* --- one thing at a time, for a kitchen that does not know the line -- */
 
     // MEASURED TRAP. Asked for the recipient's name, number and address the

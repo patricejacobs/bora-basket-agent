@@ -7897,7 +7897,8 @@ The reply to `delivery` used to be one sentence and an example to decode. It now
 names the three things and offers both ways of answering:
 
 ```
-🍲 *A Taste of Guyana Roti Shop & Bakery* — an order to collect.
+🍲 Good evening to you all at *A Taste of Guyana Roti Shop & Bakery* and
+thank you for your business.
 
 I need three things:
 
@@ -7905,11 +7906,78 @@ I need three things:
   • their *telephone number*
   • the *address*
 
-All on one line if you like, name first:
+All on one line, name first:
 `Sharon, 592 600 1234, 12 Lamaha Street, Queenstown`
-
-Or one at a time — *who is it for, and what is their number?*
 ```
+
+**One business addressing another.** It greets them by the hour, names their
+trading name, and thanks them for the work — and it promises nothing about how
+soon somebody will arrive, because on a quiet night there may be nobody on the
+road and a promise this shop does not keep is worse than no promise.
+
+**The greeting is spent once a day.** A kitchen on a busy Friday sends the word
+eight times, and the full greeting eight times reads like a machine that does
+not remember them — a fault this shop already knows from the night it said
+*"Good evening, Shawn"* six taps into a booking. Every request after the first
+opens short:
+
+```
+🍲 *A Taste of Guyana Roti Shop & Bakery* — the next one.
+
+Who is it for, and what is their number?
+```
+
+Asking and marking are **one call**, because two steps invite a road that
+greets and forgets to write it down — and then every request of the evening is
+a first one.
+
+**Twelve openings, so it is not the same sentence for ever.** Each carries the
+three things that have to be there — the hour, the trading name, the thanks —
+and what varies is the shape around them:
+
+```
+ 1  Good evening to you all at *X* and thank you for your business.
+ 2  Good evening, *X* — and thank you for the business.
+ 3  Good evening to the team at *X*. Thanks as always for the business.
+ 4  Good evening *X* — good to hear from you, and thank you for the business.
+ 5  Good evening to everyone at *X*. We appreciate the business.
+ 6  Good evening to the kitchen at *X* — thank you for the business.
+ 7  Good evening *X*, and thank you for trusting us with your deliveries.
+ 8  Good evening to you all at *X*. Grateful for the business.
+ 9  Good evening to the good people at *X*, and thanks for the business.
+10  Good evening *X*. Thank you for the business — much appreciated.
+11  Good evening, *X* — always a pleasure to carry your orders.
+12  Good evening, *X* — thank you for choosing us again.
+```
+
+They are **written here, not by the model**: the base resolves and the model
+only words what the base cannot, and an opening the model invented would be a
+different sentence every time — including the times it decided to promise a
+driver in five minutes.
+
+They are **rotated by a counter, not picked at random.** Random repeats: a shop
+can draw the same opening three days running, which is worse than never varying
+it, because it reads as a machine pretending to vary itself. Counting means no
+restaurant ever sees the same sentence twice in a row, and that is provable
+rather than hopeful. The first of them is the wording that was approved, so a
+restaurant's very first greeting is always that one; the thirteenth comes round
+to it again.
+
+**The last two claim a history, so they are held back until there is one.**
+*"always a pleasure"* and *"choosing us again"* are untrue on a restaurant's
+very first request, and a shop that notices gets the impression nobody is
+really reading. A restaurant with no job yet booked is read the other ten.
+
+**The hour turns at noon and at five, on the shop's clock and not the
+server's.** Guyana runs four hours behind UTC, so in UTC the date turns over at
+eight in the evening here: a greeting worked out that way would wish a kitchen
+good morning in the middle of the dinner rush, and the once-a-day marker would
+reset mid-evening and greet them afresh. Measured: 01:00 UTC on the 13th is
+still the 12th at the shop, and still *"Good evening"*. The model is told which
+greeting the hour calls for from **the same boundaries**, because two copies of
+noon and five o'clock would drift — and the day they drifted, one half of this
+shop would say good afternoon at ten past five while the other said good
+evening.
 
 **One at a time, for a kitchen that does not know the line:**
 

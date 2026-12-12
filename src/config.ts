@@ -635,3 +635,60 @@ export function assertWhatsAppConfigured(): string[] {
   if (!config.whatsapp.appSecret) missing.push('WHATSAPP_APP_SECRET');
   return missing;
 }
+
+/**
+ * "Good morning", "Good afternoon", "Good evening" - the shop's own hour.
+ *
+ * ONE SET OF BOUNDARIES, because there were nearly two. The model is told
+ * which greeting the hour calls for by `partOfDay` in the agent's context,
+ * and the base now greets a restaurant in its own words as well. Two copies
+ * of noon and five o'clock would drift, and the day they drifted a kitchen
+ * would be wished good afternoon at ten past five by one half of this shop
+ * and good evening by the other.
+ *
+ * The store's timezone, not the server's. Guyana runs four hours behind UTC,
+ * so an order at nine in the evening is already tomorrow in London - and a
+ * greeting worked out in UTC would turn over to "Good morning" in the middle
+ * of the dinner rush.
+ */
+export function greetingForTheHour(when: Date = new Date()): string {
+  try {
+    const hour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: config.store.timezone,
+        hour: '2-digit',
+        hour12: false,
+      })
+        .formatToParts(when)
+        .find((part) => part.type === 'hour')?.value,
+    );
+    if (!Number.isFinite(hour)) return '';
+    // Some ICU builds render midnight as 24 rather than 00.
+    if (hour < 12 || hour === 24) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Today's date where the shop is, as YYYY-MM-DD.
+ *
+ * For anything that happens once a day. The timezone matters for the same
+ * reason as above: in UTC the day turns over at eight in the evening Guyana
+ * time, so a restaurant would be greeted afresh in the middle of its busiest
+ * hour and never greeted at all the following morning.
+ */
+export function dayAtTheShop(when: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: config.store.timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(when);
+  } catch {
+    return '';
+  }
+}

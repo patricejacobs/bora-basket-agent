@@ -1286,7 +1286,7 @@ export async function handleOutletMessage(
         noteAskedForTheLine(outlet);
         const { clearUpliftDraft, upliftQuestion } = await import('./outlet-uplift.ts');
         clearUpliftDraft(outlet);
-        return reply(upliftQuestion(outlet, 'who'));
+        return reply(upliftQuestion(outlet, 'who', repo.greetingDueToday(outlet.id)));
       }
       return reply(
         `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
@@ -1313,7 +1313,10 @@ export async function handleOutletMessage(
       // last night's address.
       const { clearUpliftDraft, upliftQuestion } = await import('./outlet-uplift.ts');
       clearUpliftDraft(outlet);
-      return reply(upliftQuestion(outlet, 'who'));
+      // IN FULL ONCE A DAY, short for the rest of the evening. Asking and
+      // marking are one call, so there is no road that greets and forgets to
+      // write it down - which would make every request of the night a first.
+      return reply(upliftQuestion(outlet, 'who', repo.greetingDueToday(outlet.id)));
     }
   }
 

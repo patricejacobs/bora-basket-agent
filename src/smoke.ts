@@ -26759,9 +26759,14 @@ section('A meal the restaurant sold and the base only carries');
         its.slice(0, 200));
       check('and never "Didn\'t catch an order number"',
         !/catch an order number/i.test(its), its.slice(0, 160));
+      // THE SAME QUESTION, WHICHEVER DOOR. "an order to collect" is no longer
+      // in this reply, so what proves the tap and the typed word agree is
+      // that both name the restaurant and ask for the customer.
       const tapped = spoke7(await kitchen(shop, collectSays(shop.name)));
-      check('and its own Delivery tap says the same thing',
-        tapped.includes('an order to collect'), tapped.slice(0, 120));
+      check('and its own Delivery tap asks the same thing',
+        tapped.includes(shop.name) &&
+          (/I need three things/.test(tapped) || /who is it for/i.test(tapped)),
+        tapped.slice(0, 140));
 
       // SOMEBODY ELSE'S STICKER IS SOMEBODY ELSE'S. A kitchen holding one is
       // not somebody to book that other restaurant's jobs.

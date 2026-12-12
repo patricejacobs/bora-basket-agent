@@ -40,6 +40,7 @@
  * sticker on a wall can be photographed by anybody who walks past it.
  */
 
+import { greetingForTheHour } from './config.ts';
 import * as repo from './db/repo.ts';
 import { plain, zones } from './zones.ts';
 import { nameForLandmark } from './landmark-memory.ts';
@@ -379,18 +380,103 @@ export function upliftDraftFor(outlet: repo.Outlet): {
   return { name: held.name, phone: held.phone, address: held.address, next };
 }
 
-/** The question for whatever is still wanted. */
-export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk): string {
+/**
+ * THE TWELVE OPENINGS, so a restaurant is not read the same sentence for ever.
+ *
+ * Every one of them carries the three things that have to be there: the hour,
+ * the restaurant's own trading name, and the thanks. What varies is the shape
+ * of the sentence around them.
+ *
+ * WRITTEN HERE AND NOT BY THE MODEL. The base resolves and the model only
+ * words what the base cannot - and an opening the model invented would be a
+ * different sentence every time, including the times it decided to promise a
+ * driver in five minutes.
+ *
+ * ROTATED BY A COUNTER, NOT PICKED AT RANDOM. Random repeats: a shop can draw
+ * the same opening three days running, which is worse than never varying it -
+ * it reads as a machine pretending to vary. Counting means no restaurant ever
+ * sees the same opening twice in a row, and that is provable rather than
+ * hopeful.
+ *
+ * THE LAST TWO CLAIM A HISTORY. "always a pleasure" and "choosing us again"
+ * are untrue on a restaurant's very first request, and a shop that notices
+ * gets the impression nobody is really reading. They are held back until that
+ * restaurant has had a job booked - see `outletHasHistory`.
+ */
+const OPENINGS: ((hour: string, name: string) => string)[] = [
+  (h, n) => `${h} to you all at *${n}* and thank you for your business.`,
+  (h, n) => `${h}, *${n}* — and thank you for the business.`,
+  (h, n) => `${h} to the team at *${n}*. Thanks as always for the business.`,
+  (h, n) => `${h} *${n}* — good to hear from you, and thank you for the business.`,
+  (h, n) => `${h} to everyone at *${n}*. We appreciate the business.`,
+  (h, n) => `${h} to the kitchen at *${n}* — thank you for the business.`,
+  (h, n) => `${h} *${n}*, and thank you for trusting us with your deliveries.`,
+  (h, n) => `${h} to you all at *${n}*. Grateful for the business.`,
+  (h, n) => `${h} to the good people at *${n}*, and thanks for the business.`,
+  (h, n) => `${h} *${n}*. Thank you for the business — much appreciated.`,
+  (h, n) => `${h}, *${n}* — always a pleasure to carry your orders.`,
+  (h, n) => `${h}, *${n}* — thank you for choosing us again.`,
+];
+
+/** How many of them a restaurant with no history behind it may be read. */
+const OPENINGS_NEEDING_HISTORY = 2;
+
+/**
+ * The opening line for the nth greeting this restaurant has ever had.
+ *
+ * `nth` counts from one. The first is the wording that was approved, so a
+ * restaurant's very first greeting is always that one and the rest follow
+ * behind it.
+ */
+export function openingLine(outlet: repo.Outlet, nth: number): string {
+  const hour = greetingForTheHour() || 'Hello';
+  const pool =
+    repo.outletHasHistory(outlet.id)
+      ? OPENINGS
+      : OPENINGS.slice(0, OPENINGS.length - OPENINGS_NEEDING_HISTORY);
+  const at = pool[(Math.max(1, Math.trunc(nth)) - 1) % pool.length]!;
+  return `\u{1F372} ${at(hour, outlet.name)}`;
+}
+
+/**
+ * The question for whatever is still wanted.
+ *
+ * `greetFully` is passed IN rather than worked out here, because working it
+ * out means writing down that the greeting is spent - and a function that
+ * quietly changes the world every time it is called cannot be compared
+ * against itself, which is how the checks read these words.
+ */
+export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk, nth = 0): string {
   const nl = String.fromCharCode(10);
   const held = upliftDraftFor(outlet);
+  if (ask === 'who' && nth < 1) {
+    // THE SHORT OPENING, for the second job of the evening and the eighth. A
+    // kitchen that has already been greeted and already read the three things
+    // today does not need either again - and a machine that greets afresh
+    // every time is a machine that does not remember you.
+    return [
+      `🍲 *${outlet.name}* — the next one.`,
+      '',
+      'Who is it for, and what is their number?',
+    ].join(nl);
+  }
   if (ask === 'who') {
     // IT ASKS FOR WHAT THE JOB NEEDS, BY NAME. The old prompt gave one
     // sentence and an example to decode; this names the four things and
     // offers both ways of answering - all at once for a kitchen that knows
     // the line, one at a time for one that does not. Either road ends at the
     // same reader.
+    // ONE BUSINESS ADDRESSING ANOTHER. It greets them by their trading name,
+    // thanks them for the work, and goes straight to it - and it promises
+    // nothing about how soon somebody will arrive, because on a quiet night
+    // there may be nobody on the road and a promise this shop does not keep
+    // is worse than no promise.
+    //
+    // TO YOU ALL, because a restaurant is not one person. The kitchen's own
+    // number is answered by whoever is nearest it, and a greeting addressed
+    // to the shop rather than to a name is the one that is right every time.
     return [
-      `🍲 *${outlet.name}* — an order to collect.`,
+      openingLine(outlet, nth),
       '',
       'I need three things:',
       '',
@@ -398,10 +484,8 @@ export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk): string {
       '  • their *telephone number*',
       '  • the *address*',
       '',
-      'All on one line if you like, name first:',
+      'All on one line, name first:',
       '`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown`',
-      '',
-      'Or one at a time — *who is it for, and what is their number?*',
     ].join(nl);
   }
   if (ask === 'where') {

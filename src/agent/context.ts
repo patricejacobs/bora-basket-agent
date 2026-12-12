@@ -1,4 +1,4 @@
-import { config, money } from '../config.ts';
+import { config, greetingForTheHour, money } from '../config.ts';
 import { LANGUAGE_NAME } from '../language.ts';
 import { languageFor } from '../services.ts';
 import * as repo from '../db/repo.ts';
@@ -408,15 +408,12 @@ function localTime(): string {
  * occasionally came back as "Good afternoon". Naming it removes the guess.
  */
 function partOfDay(): string {
-  const hour = Number(
-    formatter({ hour: '2-digit', hour12: false }).formatToParts(new Date()).find((p) => p.type === 'hour')
-      ?.value,
-  );
-  if (!Number.isFinite(hour)) return 'greet without naming the time of day';
-  // Some ICU builds render midnight as 24 rather than 00.
-  if (hour < 12 || hour === 24) return 'greet with "Good morning"';
-  if (hour < 17) return 'greet with "Good afternoon"';
-  return 'greet with "Good evening"';
+  // ONE SET OF BOUNDARIES, shared with the base's own greeting to a
+  // restaurant. Two copies of noon and five o'clock would drift, and the day
+  // they drifted a kitchen would be wished good afternoon at ten past five by
+  // one half of this shop and good evening by the other.
+  const greeting = greetingForTheHour();
+  return greeting ? `greet with "${greeting}"` : 'greet without naming the time of day';
 }
 
 /** "yesterday", "3 days ago", "on 14 August" — how a person would say it. */
