@@ -251,6 +251,66 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
     check('the old answers still survive the channel on it', WAIT_GO === 'wait:go', WAIT_GO);
     repo.clearWaiting(older);
 
+    /* --- 11. a shopper waiting on groceries who books a taxi ----------- */
+
+    // CAUGHT BY A SABOTAGE, which is the only reason this is here.
+    //
+    // A booked ride clears the waiting row, and it is deliberately only a
+    // RIDE's row: the list holds one row a phone, so clearing whatever is
+    // there would quietly drop a shopper off it for the unrelated act of
+    // booking a taxi. They would never hear about the basket again - no
+    // message, no error, and nothing to tell them the shop had stopped
+    // looking.
+    //
+    // That guard shipped with nothing to hold it in place. Removing the
+    // condition drew ZERO failures: every check here books a taxi for
+    // somebody whose row is a taxi's, so clearing the row unconditionally
+    // looked identical to clearing it carefully. The behaviour was asserted
+    // and the guard around it was not.
+    {
+      const shopper = '5926004710';
+      repo.chooseLanguage(shopper, 'en');
+      repo.saveCustomer(shopper, { name: 'Ann Persaud', contactPhone: shopper });
+      // On the list for a DELIVERY, which is the thing that must survive.
+      recordTurnedAway(shopper, 'grocery', '2 items, $5,500, delivery to Diamond');
+      check('a shopper is on the list for their groceries',
+        repo.waitingRow(shopper)?.service === 'grocery',
+        JSON.stringify(repo.waitingRow(shopper)));
+
+      // And in the meantime they want a car, which has nothing to do with it.
+      repo.setService(shopper, 'taxi');
+      repo.clearTaxiPicks(shopper);
+      const ctx2 = { phone: shopper, outbound: [] as unknown[] };
+      // THE FARE GATE FIRST. A car is booked only at a figure this passenger
+      // has been shown, so the first call quotes it and the second agrees it.
+      // Asking once and expecting a booking reads the quote as a failure.
+      executeTool(
+        'book_taxi',
+        { pickup_address: 'Kitty', destination_address: 'Diamond' },
+        ctx2 as never,
+      );
+      const ride = JSON.parse(
+        executeTool(
+          'book_taxi',
+          { pickup_address: 'Kitty', destination_address: 'Diamond', fare_confirmed: true },
+          ctx2 as never,
+        ),
+      ) as { booked?: boolean; error?: string };
+      check('and the car is booked',
+        ride.booked === true, JSON.stringify({ booked: ride.booked, error: ride.error?.slice(0, 50) }));
+
+      // THE WHOLE POINT.
+      check('their groceries are still on the waiting list afterwards',
+        repo.waitingRow(shopper) !== null, JSON.stringify(repo.waitingRow(shopper)));
+      check('and still the delivery they were waiting for, untouched',
+        repo.waitingRow(shopper)?.service === 'grocery' &&
+          repo.waitingRow(shopper)?.summary === '2 items, $5,500, delivery to Diamond',
+        JSON.stringify(repo.waitingRow(shopper)));
+      check('and still waiting to be told, not counted as told',
+        repo.waitingRow(shopper)?.toldAt === '', repo.waitingRow(shopper)?.toldAt);
+      repo.clearWaiting(shopper);
+    }
+
     // Put the road back.
     for (const p of [sharon, reeaz, ann, shawn, odd, busy]) repo.clearWaiting(p);
     repo.setDuty(CAR, false);

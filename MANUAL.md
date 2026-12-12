@@ -6441,6 +6441,14 @@ It is cleared where the job is created now — and only a **ride's** row,
 because the list holds one row a phone and a shopper waiting on groceries
 must not be dropped off it for booking a taxi.
 
+That last guard shipped with nothing holding it in place: removing the
+condition drew **zero** failures, because every check around it books a taxi
+for somebody whose row is a taxi's, so clearing the row carelessly looked
+identical to clearing it carefully. The behaviour was asserted and the guard
+around it was not. A shopper now goes on the list for their groceries, books
+a car in the meantime, and the suite checks the groceries are still there
+afterwards — which draws three failures the moment the condition goes.
+
 `/health` reports `waitingForACar`. A number that stays high while
 `associatesOnDuty` is 0 is the base losing work it already had in its hands.
 
