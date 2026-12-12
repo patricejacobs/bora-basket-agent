@@ -263,5 +263,86 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     check('but a waiter who scanned the wall is promised no such thing',
       !/Leave `deliver` off/.test(upliftPromptFor(kitchen, true)),
       upliftPromptFor(kitchen, true).slice(0, 80));
+    /* --- no job goes out with nobody to ring --------------------------- */
+
+    // MEASURED FAULT. `deliver 12 Lamaha Street Queenstown, 4500` booked
+    // UPL-00061 with NO NAME AND NO NUMBER on it. The gate asked for the
+    // money and the address and never for the telephone, so an associate was
+    // sent to a door with nobody to ring. If the door is locked, or the flat
+    // number is wrong, or nobody is in, the job is dead and a cooked meal is
+    // in a bag - and the one person who could fix it in ten seconds cannot be
+    // reached.
+    //
+    // It is the field the job least survives without. The address can be
+    // corrected by somebody standing at the door; the price is already agreed
+    // with the kitchen; the number is the only way to the customer at all,
+    // and the base cannot message them first either way - the kitchen
+    // forwards that first message - so it has to be right at the moment of
+    // booking rather than asked for afterwards.
+    {
+      const before = repo.allOrders().length;
+      const noNumber = said(await handleOutletMessage(
+        kitchen, 'deliver 12 Lamaha Street Queenstown, 4500'));
+      check('a line with no customer number books nothing',
+        repo.allOrders().length === before, `${before} -> ${repo.allOrders().length}`);
+      check('and says which field is missing, by name',
+        /I still need the customer's number/.test(noNumber), noNumber.split(nl)[0]?.slice(0, 100));
+      check('while reading back what it did understand',
+        /12 Lamaha Street Queenstown/.test(noNumber) && /4500/.test(noNumber),
+        noNumber.split(nl)[0]?.slice(0, 100));
+    }
+
+    // WHAT IS MISSING, NAMED - not all three demanded again. A kitchen that
+    // gave two of three and is told "I need the number, the address and what
+    // the meal costs" has to work out which one it left out, with a bag going
+    // cold on the counter.
+    {
+      const cases: [string, RegExp][] = [
+        ['deliver 592 600 1234', /still need the address and what the meal costs/],
+        ['deliver 592 600 1234, 12 Lamaha Street Queenstown', /still need what the meal costs/],
+        ['deliver 12 Lamaha Street Queenstown, 4500', /still need the customer's number/],
+      ];
+      const wrong: string[] = [];
+      for (const [line, want] of cases) {
+        const got = said(await handleOutletMessage(kitchen, line));
+        if (!want.test(got)) wrong.push(`${line.slice(8, 40)} -> ${got.split(nl)[0]?.slice(0, 50)}`);
+      }
+      check('every partial line is told exactly what it lacks',
+        wrong.length === 0, wrong.join(' | '));
+    }
+
+    // A TELEPHONE NUMBER HAS A CEILING. E.164 stops at fifteen digits, so a
+    // longer field is a line somebody forgot the commas in. Without it,
+    // `592 600 1234 12 Lamaha Street Queenstown 4500` as one field was read
+    // back as "I have the number *592 600 1234 12 Lamaha Street Queenstown
+    // 4500*" - nonsense, said confidently.
+    {
+      const run = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 12 Lamaha Street Queenstown 4500'));
+      check('a run-together line is not read back as a telephone number',
+        !/the number \*592 600 1234 12/.test(run), run.split(nl)[0]?.slice(0, 90));
+      check('and it is still not booked', /still need/.test(run), run.split(nl)[0]?.slice(0, 90));
+      check('the shape test agrees there is no number in it',
+        !looksLikeTheLine('592 600 1234 12 Lamaha Street Queenstown 4500, 4500'),
+        'sixteen digits in one field is not a telephone');
+    }
+
+    // AND THE WHOLE LINE STILL BOOKS, which is the thing none of this may
+    // break.
+    {
+      const before = repo.allOrders().length;
+      const good = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown, 4500'));
+      check('the complete line books exactly as it always did',
+        /UPL-\d+/.test(good) && repo.allOrders().length === before + 1,
+        good.split(nl)[0]?.slice(0, 70));
+      const job = repo.allOrders().at(-1);
+      check('and the associate has a number to ring',
+        String(job?.recipientPhone ?? '').replace(/[^0-9]/gu, '').length >= 7,
+        String(job?.recipientPhone));
+      check('which is the customer\'s and not the kitchen\'s',
+        String(job?.recipientPhone ?? '').replace(/[^0-9]/gu, '') !== kitchen.whatsapp,
+        `${String(job?.recipientPhone)} vs ${kitchen.whatsapp}`);
+    }
   }
 }

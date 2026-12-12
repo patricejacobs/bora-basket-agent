@@ -312,7 +312,9 @@ export function looksLikeTheLine(said: string): boolean {
     .filter(Boolean);
   if (fields.length < 2) return false;
   const digitsIn = (f: string): string => f.replace(/[^0-9]/gu, '');
-  const hasPhone = fields.some((f) => digitsIn(f).length >= 7);
+  // Seven to fifteen, in step with the reader: E.164 stops at fifteen, so a
+  // longer field is a line missing its commas rather than a telephone.
+  const hasPhone = fields.some((f) => digitsIn(f).length >= 7 && digitsIn(f).length <= 15);
   const hasMoney = fields.some((f) => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/u.test(f));
   return hasPhone && hasMoney;
 }

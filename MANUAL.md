@@ -7848,6 +7848,48 @@ the restaurant is withdrawn. One timestamp, read short here and long there —
 and a waiter's phone and a kitchen's own number are different phones, so the
 two readings never meet.
 
+##### No job goes out with nobody to ring
+
+**Measured.** `deliver 12 Lamaha Street Queenstown, 4500` booked **UPL-00061**
+with no name and no number on it. The gate asked for the money and the address
+and **never for the telephone**, so an associate was sent to a door with nobody
+to ring. If that door is locked, or the flat number is wrong, or nobody is in,
+the job is dead and a cooked meal is in a bag — and the one person who could
+fix it in ten seconds cannot be reached.
+
+It is the field the job least survives without. The address can be corrected by
+somebody standing at the door; the price is already agreed with the kitchen; the
+number is the only way to the customer at all, and the base cannot message them
+first either way — the kitchen forwards that first message — so it has to be
+right at the moment of booking rather than asked for afterwards.
+
+**And what is missing is now named, rather than all three demanded again:**
+
+```
+▸ deliver 592 600 1234
+◂ I have the number *592 600 1234*. I still need the address and what the
+  meal costs.
+
+▸ deliver 592 600 1234, 12 Lamaha Street Queenstown
+◂ I have the number *592 600 1234* and *12 Lamaha Street Queenstown*. I
+  still need what the meal costs.
+
+▸ deliver 12 Lamaha Street Queenstown, 4500
+◂ I have *12 Lamaha Street Queenstown* and *4500* for the meal. I still
+  need the customer's number.
+```
+
+A kitchen told *"I need the number, the address and what the meal costs"* has
+to work out for itself which one it left out, with a bag going cold on the
+counter.
+
+**A telephone number has a ceiling: seven to fifteen digits.** E.164 stops at
+fifteen, so a longer field is a line somebody forgot the commas in. Without the
+ceiling, `592 600 1234 12 Lamaha Street Queenstown 4500` as a single field was
+read back as *"I have the number \*592 600 1234 12 Lamaha Street Queenstown
+4500\*"* — nonsense, said confidently. The shape test that recognises a line
+carries the same ceiling, so what is recognised and what is read cannot drift.
+
 #### The code on the table, which gets a patron a car and nothing else
 
 The sticker above is behind the counter, for staff with a telephone order. A

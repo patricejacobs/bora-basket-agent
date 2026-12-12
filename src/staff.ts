@@ -1394,7 +1394,14 @@ export async function handleOutletMessage(
     }
     let phoneAt = -1;
     for (let i = 0; i < fields.length; i += 1) {
-      if (i !== moneyAt && digitsIn(fields[i]!).length >= 7) {
+      // SEVEN TO FIFTEEN DIGITS, which is a telephone number and not a line
+      // somebody forgot the commas in. E.164 stops at fifteen, so a field
+      // with more than that is never a number - and without the ceiling,
+      // `592 600 1234 12 Lamaha Street Queenstown 4500` typed as one field
+      // was read back to the kitchen as "I have the number *592 600 1234 12
+      // Lamaha Street Queenstown 4500*", which is nonsense said confidently.
+      const howMany = digitsIn(fields[i]!).length;
+      if (i !== moneyAt && howMany >= 7 && howMany <= 15) {
         phoneAt = i;
         break;
       }
@@ -1407,14 +1414,51 @@ export async function handleOutletMessage(
       .join(', ')
       .trim();
 
-    if (!moneyField || !address) {
+    // THE NUMBER IS NOT OPTIONAL, AND IT USED TO BE.
+    //
+    // Measured: `deliver 12 Lamaha Street Queenstown, 4500` booked UPL-00061
+    // with no name and no number on it. This gate asked for the money and the
+    // address and never for the telephone, so an associate was sent to a door
+    // with nobody to ring. If the door is locked, or the flat number is wrong,
+    // or nobody is in, the job is dead and a cooked meal is in a bag - and
+    // the one person who could fix it in ten seconds cannot be reached.
+    //
+    // It is the field the job least survives without. The address can be
+    // corrected at the door by somebody standing there; the price is already
+    // agreed with the kitchen; the number is the only way to reach the
+    // customer at all, and the base cannot message them first either way -
+    // the kitchen forwards that first message, which is why the number has to
+    // be right at the moment of booking rather than asked for later.
+    const lacking: string[] = [];
+    if (!phoneField) lacking.push("the customer's number");
+    if (!address) lacking.push('the address');
+    if (!moneyField) lacking.push('what the meal costs');
+
+    if (lacking.length > 0) {
+      // WHAT IS MISSING, NAMED - not all three demanded again. A kitchen that
+      // gave two of the three and is told "I need the number, the address and
+      // what the meal costs" has to work out for itself which one it left
+      // out, with a bag going cold on the counter.
+      const held: string[] = [];
+      if (phoneField) held.push(`the number *${phoneField.trim()}*`);
+      if (address) held.push(`*${address}*`);
+      if (moneyField) held.push(`*${moneyField.trim()}* for the meal`);
+      const list = (parts: string[]): string =>
+        parts.length <= 1
+          ? (parts[0] ?? '')
+          : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`;
+
       return reply(
         [
-          'I need the number, the address and what the meal costs — all on one line:',
+          held.length > 0
+            ? `I have ${list(held)}. I still need ${list(lacking)}.`
+            : 'I need the number, the address and what the meal costs — all on one line:',
           '',
           '`deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
           '',
-          'The delivery charge comes off the tariff; the meal price is yours.',
+          held.length > 0
+            ? 'Send the line again with that in it.'
+            : 'The delivery charge comes off the tariff; the meal price is yours.',
         ].join(chr10),
       );
     }
