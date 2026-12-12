@@ -1109,18 +1109,54 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
   const meal = order.subtotal;
   const fee = order.deliveryFee;
 
+  // IN THE ORDER THE ASSOCIATE ACTS, which this card had backwards.
+  //
+  // It opened with the money and finished with the address, so the first
+  // thing read was the sum to collect and the last was the one thing needed
+  // first - which kitchen, which counter. Reported from the road on
+  // UPL-00084: "the card looks back to front".
+  //
+  // Go here, ask for this, take it there, collect this much. The bag's
+  // description sits under the uplift because it is what they say at the
+  // counter, not something they need on the way.
+  const nl = String.fromCharCode(10);
+  const from = order.outlet?.name || order.customerName;
+
+  // THE NUMBER FOR THE DOOR, AND NEVER THE KITCHEN'S BY ACCIDENT.
+  //
+  // On an uplift `order.phone` is the number that BOOKED the job - the
+  // restaurant's own. The usual fallback chain ends there, so a job with no
+  // customer number would print the kitchen's digits under the customer's
+  // name and send an associate to ring the people they just collected from.
+  // No job should reach here without a number since the booking gate began
+  // requiring one, but old jobs predate that gate.
+  const door = order.recipientPhone || order.contactPhone || '';
+  const toRing = door && !sameNumber(door, order.phone) ? dial(door) : '';
+
   return [
     `🍲 *New delivery ${order.orderNo}*`,
-    `Collect *${money(order.total)}* at the door`,
-    ...(meal > 0
-      ? [`${money(meal)} meal back to ${order.outlet?.name || 'the restaurant'}, ${money(fee)} delivery is yours to hand in`]
-      : [`*Meal price not given* — ask the kitchen before you take it`]),
     '',
+    `*Uplift from:* ${from}${pickup?.address ? ',' : ''}`,
+    ...(pickup?.address ? [pickup.address] : []),
     `🍲 ${order.parcelDetails || 'Meal not described'}`,
     '',
-    `*Uplift from:* ${order.outlet?.name || order.customerName}${pickup?.address ? `, ${pickup.address}` : ''}`,
     `*Deliver to:* ${order.recipientName || 'the customer'}${order.address ? `, ${order.address}` : ''}`,
-  ].join(String.fromCharCode(10));
+    toRing ? `📞 ${toRing}` : '📞 *No number for the door* — ring the restaurant',
+    '',
+    // THE MONEY LAST, and it says which kind of money it is.
+    //
+    // "Meal price not given - ask the kitchen before you take it" was right
+    // when a missing price meant the kitchen forgot. No price is asked for any
+    // more, so it now means a DELIVERY-ONLY job and there is nothing to ask
+    // about - and that line was sending associates to interrogate a busy
+    // kitchen over money nobody is collecting.
+    ...(meal > 0
+      ? [
+          `Collect *${money(order.total)}* at the door`,
+          `${money(meal)} meal back to ${order.outlet?.name || 'the restaurant'}, ${money(fee)} delivery is yours to hand in`,
+        ]
+      : [`Collect *${money(order.total)}* at the door as delivery charge.`]),
+  ].join(nl);
 }
 
 export async function announceNewOrder(orderNo: string): Promise<void> {

@@ -504,9 +504,15 @@ export function upliftQuestion(
     // kitchen that has already been greeted and already read the three things
     // today does not need either again - and a machine that greets afresh
     // every time is a machine that does not remember you.
-    return [againLine(outlet, which.again ?? 1), '', 'Who is it for, and what is their number?'].join(
-      nl,
-    );
+    // ALL THREE ASKED AT ONCE, for a kitchen that has already read the list
+    // today. A full line answers it in one message and books; a bare name and
+    // number answers it too, and the address is asked for after - so neither
+    // kind of reply is turned away.
+    return [
+      againLine(outlet, which.again ?? 1),
+      '',
+      'Who is it for, and what is their address and number?',
+    ].join(nl);
   }
   if (ask === 'who') {
     // IT ASKS FOR WHAT THE JOB NEEDS, BY NAME. The old prompt gave one

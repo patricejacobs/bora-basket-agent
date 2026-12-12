@@ -7849,6 +7849,66 @@ the restaurant is withdrawn. One timestamp, read short here and long there —
 and a waiter's phone and a kitchen's own number are different phones, so the
 two readings never meet.
 
+##### The associate's card was back to front
+
+**Reported from the road on UPL-00084.** The card opened with the money and
+finished with the address, so the first thing an associate read was the sum to
+collect and the last was the one thing they needed first — which kitchen,
+which counter.
+
+```
+🍲 *New delivery UPL-00059*
+Collect *$1,200* at the door
+$700 meal back to A Taste of Guyana Roti Shop & Bakery, $500 delivery is yours to hand in
+
+🍲 2 chicken roti and a soda
+
+*Uplift from:* A Taste of Guyana Roti Shop & Bakery, Lot 14 Lamaha Street, Queenstown, Georgetown
+*Deliver to:* Sharon, 12 Lamaha Street, Queenstown
+```
+
+**It now reads in the order they act in** — go here, ask for this, take it
+there, collect this much:
+
+```
+🍲 *New delivery UPL-00084*
+
+*Uplift from:* A Taste of Guyana Roti Shop & Bakery,
+Lot 14 Lamaha Street, Queenstown, Georgetown
+🍲 2 chicken roti and a soda
+
+*Deliver to:* Sharon, 12 Lamaha Street, Queenstown
+📞 +5926001234
+
+Collect *$500* at the door as delivery charge.
+```
+
+The bag's description sits under the uplift because it is what they say at the
+counter, not something they need on the road.
+
+**The customer's number is on it, which it never was.** It was on the card
+*after* accepting and nowhere before, so an associate deciding whether to take
+a job could not see how to reach the door.
+
+**And the kitchen's number can never stand in for it.** On an uplift the
+order's own phone is the number that *booked* the job — the restaurant's own —
+and the usual fallback chain ends there. A job with no customer number would
+have printed the kitchen's digits under the customer's name and sent an
+associate to ring the people they had just collected from. It now says so
+plainly instead:
+
+```
+*Deliver to:* the customer, 14 Light Street, Alberttown
+📞 *No number for the door* — ring the restaurant
+```
+
+**"Meal price not given — ask the kitchen before you take it" is gone.** That
+was right when a missing price meant the kitchen forgot. No price is asked for
+any more, so a missing one means a *delivery-only job* and there is nothing to
+ask about — and that line was sending associates to interrogate a busy kitchen
+over money nobody is collecting. A job that does carry a price still splits it
+two ways, unchanged.
+
 ##### No job goes out with nobody to ring
 
 **Measured.** `deliver 12 Lamaha Street Queenstown, 4500` booked **UPL-00061**
@@ -7924,8 +7984,14 @@ opens short:
 ```
 🍲 Hello again, *A Taste of Guyana Roti Shop & Bakery*.
 
-Who is it for, and what is their number?
+Who is it for, and what is their address and number?
 ```
+
+**All three asked at once there**, because a kitchen that has already read the
+list today does not need it again. Both kinds of reply are taken: a whole line
+answers it in one message and books, and a bare name and number is taken too
+with the address asked for after — or the base would be demanding an address
+the kitchen had just given it.
 
 Asking and marking are **one call**, because two steps invite a road that
 greets and forgets to write it down — and then every request of the evening is

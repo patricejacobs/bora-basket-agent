@@ -427,6 +427,30 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('the second request of the day opens short',
         /Hello again, \*/.test(second) && /who is it for/i.test(second),
         second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 120));
+      // ALL THREE ASKED AT ONCE, for a kitchen that has already read the list
+      // today - and BOTH kinds of reply have to be taken, or the base would
+      // ask for an address the kitchen had just given it.
+      check('the short question asks for the address as well',
+        /Who is it for, and what is their address and number\?/.test(second),
+        second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 130));
+      {
+        const before = repo.allOrders().length;
+        const whole = said(await handleOutletMessage(
+          kitchen, 'Sharon, 592 600 1234, 12 Lamaha Street, Queenstown'));
+        check('a whole line answers it in one message and books',
+          /UPL-\d+/.test(whole) && repo.allOrders().length === before + 1,
+          whole.split(nl)[0]?.slice(0, 70));
+
+        await handleOutletMessage(kitchen, 'delivery');
+        const partly = said(await handleOutletMessage(kitchen, 'Devika 592 600 9876'));
+        check('and a bare name and number is still taken',
+          /Got it — \*Devika\*/.test(partly) && /Where is it going/i.test(partly),
+          partly.replace(new RegExp(nl, 'g'), ' / ').slice(0, 90));
+        const finished = said(await handleOutletMessage(kitchen, '14 Light Street, Alberttown'));
+        check('with the address asked for after, not before',
+          /UPL-\d+/.test(finished), finished.split(nl)[0]?.slice(0, 70));
+      }
+
       check('with no greeting and no list to read again',
         !second.includes(hour) && !/I need three things/.test(second) &&
           !/Thank you for the business/.test(second),
@@ -741,6 +765,83 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and it stays in the address rather than vanishing',
         l?.subtotal === 0 && l?.address === '14, Queenstown',
         JSON.stringify({ m: l?.subtotal, a: l?.address }));
+    }
+
+    /* --- the associate's card, the right way round --------------------- */
+
+    // REPORTED FROM THE ROAD on UPL-00084: "the card looks back to front".
+    // It opened with the money and finished with the address, so the first
+    // thing read was the sum to collect and the last was the one thing needed
+    // first - which kitchen, which counter.
+    //
+    // Go here, ask for this, take it there, collect this much.
+    {
+      const { upliftOfferCard } = await import('../dispatch.ts');
+      await handleOutletMessage(kitchen, 'delivery');
+      const out = said(await handleOutletMessage(
+        kitchen, `deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown${nl}2 roti`));
+      const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+      check('the job booked, so there is a card to read', job !== null, out.slice(0, 60));
+      if (!job) return;
+      const card = upliftOfferCard(job);
+      const line = (what: RegExp): number => card.split(nl).findIndex((l) => what.test(l));
+
+      check('the card opens with the order number',
+        /^\u{1F372} \*New delivery UPL-\d{5}\*$/u.test(card.split(nl)[0] ?? ''),
+        card.split(nl)[0]);
+      check('then where to uplift from, before anything else',
+        line(/\*Uplift from:\*/) > 0 && line(/\*Uplift from:\*/) < line(/\*Deliver to:\*/),
+        `uplift at ${line(/\*Uplift from:\*/)}, deliver at ${line(/\*Deliver to:\*/)}`);
+      check('with the bag under it, which is what they say at the counter',
+        line(/roti/) > line(/\*Uplift from:\*/) && line(/roti/) < line(/\*Deliver to:\*/),
+        `bag at ${line(/roti/)}`);
+      check('and the money LAST, not first',
+        line(/at the door/) > line(/\*Deliver to:\*/),
+        `money at ${line(/at the door/)}, deliver at ${line(/\*Deliver to:\*/)}`);
+
+      // THE CUSTOMER'S NUMBER IS ON IT, which it never was.
+      check("the customer's number is on the card",
+        /\u{1F4DE} \+5926001234/u.test(card), card.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+      check('under the name and address it belongs to',
+        line(/\u{1F4DE}/u) === line(/\*Deliver to:\*/) + 1,
+        `number at ${line(/\u{1F4DE}/u)}, deliver at ${line(/\*Deliver to:\*/)}`);
+
+      // A DELIVERY-ONLY JOB SAYS WHAT KIND OF MONEY IT IS. "Meal price not
+      // given - ask the kitchen before you take it" was right when a missing
+      // price meant the kitchen forgot. No price is asked for any more, so it
+      // now means a delivery-only job and there is nothing to ask about -
+      // that line was sending associates to interrogate a busy kitchen over
+      // money nobody is collecting.
+      check('a delivery-only job names the delivery charge',
+        /Collect \*\$500\* at the door as delivery charge\./.test(card),
+        card.split(nl).at(-1));
+      check('and never sends them to ask the kitchen for a price',
+        !/Meal price not given/.test(card) && !/ask the kitchen/.test(card),
+        card.split(nl).slice(-2).join(' / '));
+
+      // AND A JOB THAT CARRIES A PRICE STILL SPLITS THE MONEY TWO WAYS.
+      const paid = repo.findOrder(
+        said(await handleOutletMessage(
+          kitchen, 'deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown, 700'))
+          .match(/UPL-\d{5}/)?.[0] ?? '');
+      const paidCard = paid ? upliftOfferCard(paid) : '';
+      check('a job with a meal price says what goes back to the kitchen',
+        /Collect \*\$1,200\* at the door/.test(paidCard) &&
+          /\$700 meal back to/.test(paidCard) && /\$500 delivery is yours/.test(paidCard),
+        paidCard.split(nl).slice(-2).join(' / '));
+
+      // THE KITCHEN'S OWN NUMBER NEVER STANDS IN FOR THE DOOR. On an uplift
+      // `order.phone` is the number that BOOKED the job - the restaurant's
+      // own - and the usual fallback chain ends there. A job with no customer
+      // number would print the kitchen's digits under the customer's name and
+      // send an associate to ring the people they just collected from.
+      const blanked = upliftOfferCard({ ...job, recipientPhone: '', contactPhone: '' });
+      check("a job with no customer number does not print the kitchen's",
+        !blanked.includes(String(kitchen.whatsapp)) && !/\u{1F4DE} \+/u.test(blanked),
+        blanked.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+      check('and says plainly there is none',
+        /No number for the door/.test(blanked),
+        blanked.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
     }
 
     /* --- a question does not take over the kitchen --------------------- */
