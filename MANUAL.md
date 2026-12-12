@@ -7720,6 +7720,67 @@ counter answered a message, which is how a fare is lost. The notice names the
 job, where it is going, the number that sent it and the wall that was scanned.
 A gate instead of a notice is one line's difference and has not been asked for.
 
+##### One word, for a kitchen that will not walk to the wall
+
+**Measured before this was written.** A Taste of Guyana's own number sending
+`delivery` was answered:
+
+> Didn't catch an order number.
+
+followed by 798 characters of kitchen help. So were `pickup`, `pick-up`, `pick
+up` and a bare `deliver` — all five. The restaurant had said, in the plainest
+word available, that it has a cooked order needing an associate, and the base
+asked for an order number it **cannot have**: the meal was sold over the
+restaurant's own telephone and has no number in this shop at all.
+
+It is the same fault the sticker-scan block was written for, arriving by a
+different door. A kitchen at seven in the evening is not walking to the wall to
+photograph a square when a word would do.
+
+**Now any of these, alone, asks for the job:** `delivery`, `deliver`, `deliver
+to`, `pickup`, `pick up`, `pick-up`, `collect`, `collection` — shouted,
+padded or with a full stop after it. Eight and not the three that were
+reported, because a kitchen that typed any of them and got the help text would
+have hit exactly the fault above, and fixing three of eight leaves the same bad
+evening waiting for somebody else.
+
+```
+A Taste of Guyana ▸ delivery
+
+◂ 🍲 *A Taste of Guyana Roti Shop & Bakery* — an order to collect.
+
+  Send the customer's number, the address and what the meal costs, all
+  on one line:
+
+  `deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`
+  `2 chicken roti and a soda`
+
+  Uplift is from Lot 14 Lamaha Street, Queenstown, Georgetown. The
+  associate collects the meal and the delivery charge at the door and
+  hands you back the meal money.
+```
+
+**The word opens the ask; it does not book.** A delivery needs the customer's
+number, where it is going and what the meal costs, and no single word carries
+any of them. The alternative is a questionnaire, and the whole reason `deliver
+...` is one line is that a kitchen in the evening rush will not work through
+one.
+
+**It is answered with the scan's own prompt, not a second wording of it.** Two
+promptings of the same line would drift apart, and which one a kitchen saw
+would depend on whether it had walked to the wall.
+
+**Only when the word is the whole message.** `deliver 592 600 1234, Kitty,
+4500` carries the job and is read where it has always been read. *"No pickup
+today"* is a kitchen telling us something, and *"delivery to Kitty please"* is
+a sentence — neither is a bare request, and the other kitchen commands
+(`orders`, `pause`, `open`, `7 confirm`) are untouched.
+
+The whole round trip, measured end to end: `pick-up`, then the line, gives
+`UPL-00059` — **$5,000** at the door, $4,500 for the meal and $500 delivery,
+the meal money handed back to the kitchen, and a four-digit code for the
+customer to read to the associate.
+
 #### The code on the table, which gets a patron a car and nothing else
 
 The sticker above is behind the counter, for staff with a telephone order. A

@@ -1196,6 +1196,8 @@ const OUTLET_HELP = [
   '',
   '*An order you took on the telephone*',
   '',
+  '`delivery` / `pickup` — one word, and I will ask for what the job needs',
+  '',
   '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`',
   '`2 chicken roti and a soda`',
   '    — number, address, what the meal costs, and on a second line what is',
@@ -1245,7 +1247,8 @@ export async function handleOutletMessage(
   // names a place this shop can simply say back.
   if (trimmed) {
     const { hereScanPlace } = await import('./outlet-qr.ts');
-    const { collectAsked, ourOwnWall, upliftPromptFor } = await import('./outlet-uplift.ts');
+    const { collectAsked, ourOwnWall, upliftPromptFor, asksForAnUplift } =
+      await import('./outlet-uplift.ts');
     const scanned = collectAsked(trimmed) ?? ourOwnWall(hereScanPlace(trimmed));
     if (scanned) {
       return reply(
@@ -1255,6 +1258,19 @@ export async function handleOutletMessage(
             'Scan your own and I will take the order.',
       );
     }
+
+    // THE SAME ASK IN ONE WORD, which is how a kitchen actually asks.
+    //
+    // `delivery`, `pickup` and `pick-up` were reported; `asksForAnUplift`
+    // says why all seven words of that shape are here and why the word opens
+    // the ask rather than booking anything. The answer is the scan's own
+    // prompt, deliberately: there must be one wording of the line in front of
+    // a kitchen, not a second that drifts from it.
+    //
+    // AFTER THE SCAN AND BEFORE THE BOOKING LINE. A sticker's sentence is
+    // more specific than a bare word, and `deliver 592 600 1234, Kitty, 4500`
+    // is not a bare word at all - it carries the job and is read below.
+    if (asksForAnUplift(trimmed)) return reply(upliftPromptFor(outlet));
   }
 
   // A MEAL THE RESTAURANT SOLD OVER ITS OWN TELEPHONE.

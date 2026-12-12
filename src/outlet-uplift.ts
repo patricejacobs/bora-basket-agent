@@ -200,6 +200,48 @@ export function collectAsked(said: string): repo.Outlet | null {
 }
 
 /**
+ * The one word a kitchen types instead of walking to the sticker.
+ *
+ * MEASURED BEFORE THIS WAS WRITTEN. A Taste of Guyana's own number sending
+ * `delivery` was answered "Didn't catch an order number", followed by 798
+ * characters of kitchen help - and so were `pickup`, `pick-up`, `pick up` and
+ * a bare `deliver`. Every one of them. The restaurant had said, in the
+ * plainest word available, that it has a cooked order needing an associate,
+ * and the base replied by asking for an order number it does not have: the
+ * meal was sold over the restaurant's own telephone and has no number in this
+ * shop at all.
+ *
+ * It is the same fault the sticker-scan block above was written for, arriving
+ * by a different door. A kitchen at seven in the evening is not walking to the
+ * wall to photograph a square when a word would do.
+ *
+ * THE WORD OPENS THE ASK, IT DOES NOT BOOK. A delivery needs the customer's
+ * number, where it is going and what the meal costs, and no single word
+ * carries any of them - so the word is answered with the same prompt the
+ * scan gives, which asks for the line and shows one. The alternative is a
+ * questionnaire, and the whole reason `deliver ... ` is one line is that a
+ * kitchen in the evening rush will not work through one.
+ *
+ * EVERY WORD OF THE SHAPE, not the three that were reported. `delivery`,
+ * `deliver`, `pickup`, `pick up`, `pick-up`, `collect`, `collection`, and
+ * `deliver to` - because a kitchen that typed one of these and got the help
+ * text would have hit exactly the fault above, and fixing three of seven
+ * leaves the same bad evening waiting for somebody.
+ *
+ * ONLY WHEN THE WORD IS THE WHOLE MESSAGE. `deliver 592 600 1234, Kitty,
+ * 4500` is the booking line and is read where it has always been read; this
+ * is the empty-handed version of the same request.
+ */
+export function asksForAnUplift(said: string): boolean {
+  const words = String(said ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?\u3002\uff1f]+$/u, '')
+    .replace(/\s+/gu, ' ');
+  return /^(?:deliver(?:y)?(?: to)?|pick[ -]?up|collect(?:ion)?)$/u.test(words);
+}
+
+/**
  * Whether this is the kitchen's booking line.
  *
  * The one command a scan buys. Deliberately narrow and deliberately NOT a

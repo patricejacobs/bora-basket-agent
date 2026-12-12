@@ -25769,6 +25769,10 @@ await (await import('./checks/patron-taxi.ts')).patronTaxiChecks(section, check)
 // holds what was reported: the fare arriving one message late.
 await (await import('./checks/ride-callback.ts')).rideCallbackChecks(section, check);
 
+// And the one word a kitchen types instead of walking to its own sticker.
+// `src/checks/kitchen-one-word.ts` holds what was measured before it.
+await (await import('./checks/kitchen-one-word.ts')).kitchenOneWordChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
@@ -26643,7 +26647,12 @@ section('A meal the restaurant sold and the base only carries');
         repo.allOrders().length === before + 1,
         `${before} -> ${repo.allOrders().length}`);
 
-      const job = repo.allOrders().find((o) => o.kind === 'uplift' && /Sharon/.test(o.recipientName));
+      // THE JOB THIS BLOCK JUST BOOKED, which is the last of that name and
+      // not the first. `find` reads forwards, so any earlier section that
+      // books an uplift for a Sharon was answering these four checks on its
+      // behalf - which one did, and they failed a long way from the cause.
+      const job = repo.allOrders().filter((o) => o.kind === 'uplift' &&
+        /Sharon/.test(o.recipientName)).at(-1);
       check('the job belongs to the restaurant, not to the waiter',
         job?.phone === shop.whatsapp && job?.outlet?.id === shop.id,
         `${String(job?.phone)} / ${String(job?.outlet?.name)}`);
