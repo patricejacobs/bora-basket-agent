@@ -7875,6 +7875,7 @@ there, collect this much:
 
 *Uplift from:* A Taste of Guyana Roti Shop & Bakery,
 Lot 14 Lamaha Street, Queenstown, Georgetown
+https://www.google.com/maps?q=6.812400,-58.159100
 🍲 2 chicken roti and a soda
 
 *Deliver to:* Sharon, 12 Lamaha Street, Queenstown
@@ -7885,6 +7886,12 @@ Collect *$500* at the door as delivery charge.
 
 The bag's description sits under the uplift because it is what they say at the
 counter, not something they need on the road.
+
+**And the pin sits straight under the address it belongs to.** The offer used
+to carry none at all, so somebody deciding whether to take a job could read the
+name of a kitchen and not know whether it was two streets away or across the
+river. The card they get *after* accepting has always had one, which is too
+late to decide by.
 
 **The customer's number is on it, which it never was.** It was on the card
 *after* accepting and nowhere before, so an associate deciding whether to take
@@ -7929,6 +7936,40 @@ all of it the delivery charge
 **A cooked meal is also food, not goods.** A meal collected from a kitchen was
 being called "goods", which is what a crate of groceries is. A job that carries
 a price now reads *"$700 food + $500 delivery"*.
+
+**And the restaurant was on it twice, with its number above the customer's.**
+UPL-00084's card read *"Pick up: A Taste of Guyana Roti Shop & Bakery"* at the
+top and then *"Ordered by: A Taste of Guyana Roti Shop & Bakery"* with its
+number in the middle — the same restaurant under two headings, and the first
+number an associate's eye reached on a card about delivering to Sharon was the
+kitchen they were collecting *from*.
+
+This is the reasoning the card already used for a parcel, where the sender is
+the *Uplift from:* block. On an uplift the restaurant that booked the job **is**
+the pickup. The test is by name rather than by kind, because what makes it a
+repeat is the same party printed twice — and on an ordinary restaurant order
+the customer and the outlet are different people, so nothing changes there.
+
+**Its number moved up to the counter it belongs to**, because taking the
+heading away would otherwise have left no way at all to ring the kitchen. One
+party, one number, each labelled by where it is used:
+
+```
+*Pick up:* A Taste of Guyana Roti Shop & Bakery
+Lot 14 Lamaha Street, Queenstown, Georgetown
+📞 +5926767471 — the restaurant
+Click the link below for the pickup:
+https://www.google.com/maps?q=6.812400,-58.159100
+
+⚠️ *NO PIN FOR THE DOOR* — ring before you set off
+
+*Deliver to:* Sharon
+12 Lamaha Street, Queenstown
+📞 +5926001234 — ring at the door
+
+*Collect $500 cash* from Sharon
+all of it the delivery charge
+```
 
 ##### Back on the offer card
 

@@ -1138,6 +1138,15 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
     '',
     `*Uplift from:* ${from}${pickup?.address ? ',' : ''}`,
     ...(pickup?.address ? [pickup.address] : []),
+    // THE PIN, RIGHT AFTER THE ADDRESS IT BELONGS TO.
+    //
+    // The offer carried no pin at all: an associate deciding whether to take
+    // a job could read the name of a kitchen and not know whether it was two
+    // streets away or across the river. The card they get AFTER accepting has
+    // always had one, which is too late to decide by.
+    ...(pickup && pickup.latitude !== null && pickup.longitude !== null
+      ? [mapsLink({ latitude: pickup.latitude, longitude: pickup.longitude })]
+      : []),
     `🍲 ${order.parcelDetails || 'Meal not described'}`,
     '',
     `*Deliver to:* ${order.recipientName || 'the customer'}${order.address ? `, ${order.address}` : ''}`,
@@ -1517,7 +1526,25 @@ export function dropLines(order: repo.OrderRecord): string[] {
   // the same person twice; on a self-delivery it would be the same name and
   // number already on screen, pushing the address further down a card that is
   // read on a bike.
-  const orderedBy = toSomebodyElse && !isParcel;
+  // AND NOT WHEN THE ORDERER IS THE PICKUP, which is every uplift.
+  //
+  // Measured on UPL-00084's card: "*Pick up:* A Taste of Guyana Roti Shop &
+  // Bakery" at the top, and then "*Ordered by:* A Taste of Guyana Roti Shop &
+  // Bakery" with its number in the middle. The same restaurant under two
+  // headings, and - worse - its number printed ABOVE the customer's, so the
+  // first number an associate's eye reaches on a card about delivering to
+  // Sharon is the kitchen they are collecting from.
+  //
+  // This is the reasoning the line above already used for a parcel, where the
+  // sender is the *Uplift from:* block. On an uplift the restaurant that
+  // booked the job IS the pickup: `customerName` holds the outlet's own name
+  // and `phone` its own number. By name rather than by kind, because what
+  // makes it a repeat is that the same party is printed twice - and on an
+  // ordinary restaurant order the customer and the outlet are different
+  // people, so nothing changes there.
+  const ordererIsThePickup =
+    order.outlet !== null && order.customerName === order.outlet.name;
+  const orderedBy = toSomebodyElse && !isParcel && !ordererIsThePickup;
 
   // Two numbers on one card is exactly where a wrong call comes from, so each
   // says what it is for rather than leaving the associate to work it out at a
@@ -1782,7 +1809,17 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
   // it would be the same digits under two different names. And only when it
   // differs from the number the drop block is about to print.
   const doorPhone = order.recipientPhone || order.contactPhone || order.phone;
-  const senderPhone = isParcel && order.phone !== doorPhone ? order.phone : '';
+  // WHOEVER IS AT THE PICKUP, AND THEIR NUMBER THERE.
+  //
+  // On an uplift the restaurant's number used to arrive under "Ordered by" in
+  // the middle of the card, above the customer's. Taking that heading away
+  // would have left no way at all to ring the kitchen - so the number comes
+  // up here instead, beside the counter it belongs to. One party, one number,
+  // each labelled by where it is used.
+  const atThePickup =
+    (isParcel || order.kind === 'uplift') && !sameNumber(order.phone, doorPhone)
+      ? order.phone
+      : '';
 
   const body = [
     head,
@@ -1793,7 +1830,9 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
           ...(fromWho && addsToTheName(pickup?.address ?? '', fromWho)
             ? [pickup!.address]
             : []),
-          ...(senderPhone ? [`📞 ${dial(senderPhone)} — the sender`] : []),
+          ...(atThePickup
+            ? [`📞 ${dial(atThePickup)} — ${isParcel ? 'the sender' : 'the restaurant'}`]
+            : []),
           // The money, which belongs at this end of a parcel's journey.
           //
           // The drop block says "nothing to collect — the sender paid at the

@@ -795,6 +795,24 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('with the bag under it, which is what they say at the counter',
         line(/roti/) > line(/\*Uplift from:\*/) && line(/roti/) < line(/\*Deliver to:\*/),
         `bag at ${line(/roti/)}`);
+      // THE PIN, RIGHT AFTER THE ADDRESS IT BELONGS TO. The offer carried no
+      // pin at all: somebody deciding whether to take a job could read the
+      // name of a kitchen and not know whether it was two streets away or
+      // across the river. The card they get AFTER accepting has always had
+      // one, which is too late to decide by.
+      // THE BORROWED KITCHEN'S OWN ADDRESS, not a literal - this section
+      // books through whichever restaurant in the book has a number, and its
+      // street is not A Taste of Guyana's.
+      const onCard = card.split(nl);
+      const addressAt = onCard.findIndex((l) => l === (job.pickup?.address ?? '\u0000'));
+      check('the pickup pin is on the offer, under the uplift address',
+        addressAt > 0 && line(/google\.com\/maps\?q=/) === addressAt + 1,
+        `address at ${addressAt}, pin at ${line(/google\.com\/maps\?q=/)}`);
+      check('and above the bag, not buried under the money',
+        line(/google\.com\/maps\?q=/) < line(/roti|Meal not described/) &&
+          line(/google\.com\/maps\?q=/) < line(/at the door/),
+        `pin at ${line(/google\.com\/maps\?q=/)}`);
+
       check('and the money LAST, not first',
         line(/at the door/) > line(/\*Deliver to:\*/),
         `money at ${line(/at the door/)}, deliver at ${line(/\*Deliver to:\*/)}`);
@@ -887,6 +905,55 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('a meal collected from a kitchen is called food, not goods',
         /\$700 food \+ \$500 delivery/.test(paidCard) && !/goods/.test(paidCard),
         paidCard.split(nl).find((l) => /food|goods/.test(l)));
+
+      // THE SAME RESTAURANT UNDER TWO HEADINGS. Measured on UPL-00084:
+      // "*Pick up:* A Taste of Guyana" at the top and "*Ordered by:* A Taste
+      // of Guyana" with its number in the middle - and that number printed
+      // ABOVE the customer's, so the first number the eye reached on a card
+      // about delivering to Sharon was the kitchen being collected from.
+      const names = card.split(nl).filter((l) => l.includes(kitchen.name));
+      check('the restaurant is named once, not twice',
+        names.length === 1 && /\*Pick up:\*/.test(names[0] ?? ''), names.join(' | '));
+      check('and never under a second heading of its own',
+        !/\*Ordered by:\*/.test(card),
+        card.split(nl).find((l) => /Ordered by/.test(l)) ?? 'no second heading');
+
+      // ONE PARTY, ONE NUMBER, each labelled by where it is used. Taking the
+      // heading away must not leave the kitchen unreachable, so its number
+      // comes up to the counter it belongs to.
+      const numbers = card.split(nl).filter((l) => /\u{1F4DE}/u.test(l));
+      // THE BORROWED KITCHEN'S OWN NUMBER, not a literal: this section books
+      // through whichever restaurant in the book already has a number, and
+      // hard-coding one made the check fail on a true card.
+      check('there are two numbers and each says what it is for',
+        numbers.length === 2 &&
+          numbers[0] === `\u{1F4DE} +${kitchen.whatsapp} — the restaurant` &&
+          numbers[1] === '\u{1F4DE} +5926001234 — ring at the door',
+        numbers.join(' | '));
+      check("and the restaurant's sits with the pickup, not above the customer",
+        card.split(nl).findIndex((l) => /the restaurant/.test(l)) <
+          card.split(nl).findIndex((l) => /\*Deliver to:\*/.test(l)),
+        numbers.join(' | '));
+
+      // NOTHING ELSE CHANGED. A parcel's sender is still named at the uplift,
+      // and an ordinary restaurant order still says who ordered it - there
+      // the customer and the outlet are different people, so there is no
+      // repeat to suppress.
+      const parcel = repo.allOrders().filter((o) => o.kind === 'parcel').at(-1);
+      if (parcel) {
+        const pc = jobDetailsCard(repo.findOrder(String(parcel.orderNo))!);
+        check("a parcel's sender is still named at the uplift",
+          !/— the restaurant/.test(pc), pc.split(nl).find((l) => /\u{1F4DE}/u.test(l)) ?? 'no number on it');
+      }
+      const bought = repo.allOrders().filter((o) => o.kind === 'restaurant').at(-1);
+      if (bought) {
+        const bc = jobDetailsCard(repo.findOrder(String(bought.orderNo))!);
+        const them = repo.findOrder(String(bought.orderNo))!;
+        check('an ordinary restaurant order is unaffected',
+          them.customerName !== (them.outlet?.name ?? ''),
+          `${them.customerName} vs ${them.outlet?.name}`);
+        void bc;
+      }
     }
 
     /* --- a question does not take over the kitchen --------------------- */
