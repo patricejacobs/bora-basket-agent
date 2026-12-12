@@ -27,6 +27,7 @@ import {
   isHereCode, hereMessageFor,
 } from './outlet-qr.ts';
 import type { ServiceCode } from './outlet-qr.ts';
+import { pinFromText, patronTaxiMessage, nameFromSlug } from './patron-taxi.ts';
 import { sendStats, deliveryStats, learnOwnNumber } from './channels/whatsapp-send.ts';
 import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
@@ -320,6 +321,7 @@ app.use(
 const qrRedirect = (req: Request, res: Response): void => {
   const code = String(req.params.code ?? '').trim();
   const slug = String(req.params.place ?? '').trim();
+  const spot = String(req.params.spot ?? '').trim();
   const outlet = code ? getOutlet(code) : null;
   const number = whatsappNumber();
 
@@ -366,9 +368,38 @@ const qrRedirect = (req: Request, res: Response): void => {
   if (!outlet && isServiceCode(code)) {
     const service = code.toUpperCase() as ServiceCode;
     const place = slug ? placeFromSlug(slug) : '';
+
+    // A PATRON'S TAXI CODE, which carries the coordinates of the table it is
+    // sitting on. It is the one printed form whose place does NOT have to be
+    // in the books: the pin places the patron, so the words can be the
+    // restaurant's own name - which prices nowhere and is exactly what they
+    // need to read back. `patron-taxi.ts` holds why.
+    //
+    // THE PRINTED SPELLING, not the book's, when the books do not hold it.
+    // A sticker that says "A Taste of Guyana Roti Shop & Bakery" must send
+    // those words, because they are what the patron is looking at.
+    const pin = service === 'TAXI' && spot ? pinFromText(spot) : null;
+    if (service === 'TAXI' && spot && !pin) {
+      console.error(
+        `[qr] TAXI code carries a coordinate that is not in Guyana: ${JSON.stringify(spot)} — ` +
+          `sent on without it`,
+      );
+    }
+    if (pin) {
+      const named = place || nameFromSlug(slug);
+      const text = patronTaxiMessage(named, pin);
+      res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(text)}`);
+      return;
+    }
+
+    // SAID ONLY WHERE IT IS ACTUALLY A PROBLEM. This was logged before the
+    // pin was read, so a patron code for a place no book holds - which is
+    // the whole thing the coordinates buy - reported "names a place nobody
+    // knows" on every scan while working perfectly.
     if (slug && !place) {
       console.error(`[qr] ${service} code names a place nobody knows: ${JSON.stringify(slug)}`);
     }
+
     const text = serviceMessageFor(service, place);
     res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(text)}`);
     return;
@@ -394,6 +425,11 @@ const qrRedirect = (req: Request, res: Response): void => {
 
 app.get(`${QR_PATH}/:code`, qrRedirect);
 app.get(`${QR_PATH}/:code/:place`, qrRedirect);
+// AND A THIRD, for the coordinate a patron's taxi code carries. Spelled out
+// like the other two and for the same reason: path-to-regexp v8 refuses an
+// optional parameter outright and takes the whole service down with it on the
+// way up. Three plain paths cannot be parsed wrongly.
+app.get(`${QR_PATH}/:code/:place/:spot`, qrRedirect);
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

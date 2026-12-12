@@ -73,6 +73,7 @@ import {
   UPLIFT_WINDOW_HOURS,
 } from './outlet-uplift.ts';
 import { sendText } from './channels/whatsapp-send.ts';
+import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
   hereScanPlace, hereButtonId,
@@ -760,6 +761,80 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
       }
       return shopAnswered(msg, out, text);
+    }
+
+    // A PATRON WHO HAS FINISHED EATING AND WANTS A CAR.
+    //
+    // The code on the table does one thing, and this is the whole of it. No
+    // question, no second tap - a diner pushing back their chair wants a
+    // car, and the Delivery tap that used to sit beside it was a door into
+    // the kitchen's own booking form, where whoever types the line sets the
+    // MEAL price.
+    //
+    // MEASURED BEFORE THIS WAS WRITTEN, over the one restaurant on file:
+    // the taxi sticker that could already be printed wrote "Taxi from A
+    // Taste of Guyana Roti Shop & Bakery, please." and priced NOWHERE - to
+    // Kitty, to Beterverwagting and to Diamond, all three `unknown` - so a
+    // patron standing inside the restaurant was asked which area they were
+    // in. The sentence this reads was not recognised as a scan at all and
+    // met the language screen. See `src/patron-taxi.ts`.
+    //
+    // THE PIN IS WHY ANY OF IT WORKS. The restaurant's NAME places nothing
+    // in any book; its coordinates settle to Alberttown, 0.39 km away, and
+    // price every trip the tariff prices. So the code carries both: the name
+    // for the patron to read back and for the driver to look for, the pin
+    // for the fare.
+    const leaving = text && !msg.location ? patronTaxiScan(text) : null;
+    if (leaving) {
+      const lang = languageFor(msg.phone);
+      const settled = pickupFor(leaving.place, leaving.pin);
+
+      // THE SERVICE FIRST, AND THE ORDER IS NOT A STYLE CHOICE. `setService`
+      // clears the pin draft on a real change - deliberately, because "what
+      // they were doing before does not furnish what they are doing now" -
+      // so pinning before it wipes the pin. Measured in this exact branch:
+      // the pickup read back `null` and the patron would have been asked for
+      // their location by a shop that was already holding it.
+      repo.setService(msg.phone, 'taxi');
+
+      // THE PIN IS THE DOOR, and filing it answers the pickup-spot question
+      // before it is asked. `askTheSpotOf` reads exactly this and goes quiet
+      // when a pickup is already pinned - which is right, and is better than
+      // a new flag: a patron who has just scanned the table they are sitting
+      // at has given a better answer than that question asks for.
+      repo.addParcelPin(
+        msg.phone,
+        { latitude: leaving.pin.latitude, longitude: leaving.pin.longitude, label: leaving.place },
+        'pickup',
+      );
+
+      // THE SLATE, in the words a chauffeur navigates by. Written here and
+      // not left to the next turn, because the next thing they say is where
+      // they are GOING, and a slate that does not hear about the pickup files
+      // the destination in the pickup's slot - 993 short names measured doing
+      // exactly that, and the question asked twice over its own answer.
+      //
+      // The printed words even where nothing prices them: a fare the tariff
+      // cannot reach is agreed with the driver, as it always has been, and
+      // the one thing that must not happen is the patron being asked where
+      // they are standing.
+      repo.setTaxiPick(msg.phone, 'from', settled?.words || leaving.place);
+
+      return shopAnswered(
+        msg,
+        [
+          {
+            kind: 'text',
+            text: [
+              t('here_at', lang, { place: leaving.place || settled?.place || '' }),
+              t('here_car_only', lang),
+              '',
+              t('pick_to_ask', lang),
+            ].join(chr10),
+          },
+        ],
+        text,
+      );
     }
 
     // A STICKER THAT KNOWS WHERE IT IS AND NOT WHAT THEY WANT.

@@ -7634,6 +7634,156 @@ counter answered a message, which is how a fare is lost. The notice names the
 job, where it is going, the number that sent it and the wall that was scanned.
 A gate instead of a notice is one line's difference and has not been asked for.
 
+#### The code on the table, which gets a patron a car and nothing else
+
+The sticker above is behind the counter, for staff with a telephone order. A
+**patron** has a different code and it does one thing: a car, when they are
+ready to leave. No question, no second tap.
+
+It is a separate code on purpose. The two-tap code offers `[Taxi] [Delivery]`,
+and at a restaurant the Delivery tap opens the **kitchen's own booking form** —
+where whoever types the line sets the **meal price**. A diner who tapped it
+could book a $4,500 meal at $500 and the restaurant would read about it in a
+notice that arrived after the associate had gone. A code that offers one
+service offers no way in.
+
+**What is in the printed square**
+
+```
+https://bora-basket-agent.onrender.com/r/TAXI/a-taste-of-guyana-roti-shop-and-bakery/6.8124,-58.1591
+```
+
+The restaurant's **name** and its **coordinates**, both of them. Version 6, 41
+modules across, read back through the decoder before it is written.
+
+**Why the coordinates are in the square and not only in the book**
+
+The shop's own book holds this restaurant's pin, so the sticker *could* carry
+the name alone and have the pin looked up. It would stop working the day the
+restaurant left the book, and a sticker on a wall is printed once — nobody goes
+back for it.
+
+It is also the only thing in the sentence that **can place them**. Measured
+over the one restaurant on file:
+
+| the pickup, written as | → Kitty | → Beterverwagting | → Diamond |
+|---|---|---|---|
+| `A Taste of Guyana Roti Shop & Bakery` | unknown | unknown | unknown |
+| `Lot 14 Lamaha Street, Queenstown` | $500 | $1,200 | $1,800 |
+| `Alberttown` — from the coordinates | $500 | $1,200 | $1,800 |
+
+The restaurant's **name prices nowhere, in any book**. The taxi sticker that
+could already be printed wrote `Taxi from A Taste of Guyana Roti Shop &
+Bakery, please.` and left a patron standing *inside* the restaurant being asked
+which area they were in. The pin settles to Alberttown, 390 m away, and prices
+every trip the tariff prices.
+
+**What a scan sends**
+
+```
+patron ▸ "I am at A Taste of Guyana Roti Shop & Bakery (6.8124, -58.1591),
+          I require a taxi please."
+
+📍 You're at *A Taste of Guyana Roti Shop & Bakery*.
+🚕 A car from here, then.
+
+And where are you going?
+```
+
+Eighty-nine characters, inside the 140 a generated code allows. The read-back
+is the **name on the sign**, because that is where they are standing. The fare
+comes off the ward the pin falls in, through the same `priceableEnd` call that
+prices every other end in the shop — so the two can never disagree.
+
+**The slate carries both** — `A Taste of Guyana Roti Shop & Bakery,
+Alberttown`. The chauffeur is told to look for the building; the tariff reads
+the ward out of the same words, because it matches on whole words and the
+longest match wins. Checked: that phrase prices identically to the bare ward.
+
+**And the door is pinned, so the one question nobody asks is where they are.**
+The code carried the coordinates, which is a better answer than the pickup-spot
+question asks for, so that question does not go up. Their next message is the
+destination and it lands in the destination's slot.
+
+```
+patron ▸ "Diamond"
+
+*Diamond* — got it. If you know the exact spot, send it on the map and the
+chauffeur will take you right there.
+```
+
+##### The pin is what makes it a scan
+
+Every other printed form is recognised by its place being one the books hold,
+spelled the way the books spell it, because that is the only spelling a code
+can carry. This one is recognised by **carrying a coordinate inside Guyana**.
+
+That keeps the sticker working when the books change under it — and it lets a
+code be printed for a place no book has ever held: a kiosk, a yard, a
+restaurant opening on Monday. The pin places the patron; the words only have to
+be readable.
+
+**A coordinate goes wrong two ways and the box catches both.** A swapped pair
+puts the latitude at −58, in the Southern Ocean. A dropped minus puts the
+longitude at +58, in the Java Sea. This is not hypothetical: the shop's own
+pickup parser, handed this very sentence, read the pickup as `A Taste of Guyana
+Roti Shop & Bakery (6.8124, 58.1591), I require a taxi` — **with the minus gone**.
+A reader that merely found two numbers would have sent a car to Indonesia.
+Either hazard falls outside the box, is refused, and is logged; a scan carrying
+one falls back to the plain taxi sentence rather than inventing a pickup.
+
+A pin beyond the shop's own 8 km tolerance places nobody. Past that the nearest
+village is not where somebody is, it is merely the closest the tariff comes, and
+a fare built on it would be invented — so those go to the driver to agree, as
+they always have.
+
+##### Printing one
+
+```
+npm run qr -- PATRON TOG
+```
+
+Name and pin both read out of the shop's own book, because a person copying six
+decimal places off a screen is the step worth removing. For a location the books
+have never held:
+
+```
+npm run qr -- TAXI mikes corner kiosk --at 6.8155,-58.1399
+```
+
+**Only a taxi code carries a coordinate**, and that guard was wrong first time.
+It read "not a service code" — and `PARCEL` *is* a service code, so
+`PARCEL <place> --at <pin>` printed a square holding a parcel path under the
+words *"I require a taxi please."* The redirect reads the pin only for `TAXI`,
+so that sticker would have written the parcel sentence: a printed code saying
+one thing and doing another, which is the one fault a sticker cannot be called
+back for.
+
+##### Two faults found on the way, neither of them in the new code
+
+**The pin was wiped by the service change.** `setService` clears the pin draft
+on a real change, deliberately — "what they were doing before does not furnish
+what they are doing now". The first draft pinned the door and *then* set the
+service, so the pickup read back `null` and the patron would have been asked for
+a location the shop was already holding. The service goes first.
+
+**`npm run qr -- TOG` printed every restaurant.** The flag parser read
+`a !== args[baseAt + 1]`, and `indexOf` returns −1 when the flag is absent — so
+`args[0]`, the first positional argument, was compared against and dropped. It
+only ever looked right because the shop always passes `--base`. Flags are now
+taken by position.
+
+##### And the suite grew sideways
+
+Adding these checks to `src/smoke.ts` put that file past a limit of the type
+checker's — *"the containing function or module body is too large for control
+flow analysis"*. Past it TypeScript stops inferring inside the module and every
+unannotated parameter in 27,000 lines becomes an implicit `any`: sixty-odd
+errors, none about anything that had changed. So this section's checks live in
+`src/checks/patron-taxi.ts` and the suite calls them in one line, passing
+`section` and `check` in — two copies of `check` would be two tallies, and the
+suite would report a number that was not the number.
+
 #### No kitchen is asked to cook what it already cooked
 
 Pre-existing, and found by the scan above. An uplift left

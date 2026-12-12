@@ -8,6 +8,14 @@
  *
  *   npm run qr                 every restaurant
  *   npm run qr -- TOG          just that one
+ *   npm run qr -- PATRON TOG   the code for the tables at that restaurant:
+ *                              one tap, a taxi, and nothing else. It carries
+ *                              the restaurant's name and its coordinates,
+ *                              both read out of the shop's own book
+ *   npm run qr -- TAXI <place> --at 6.8124,-58.1591
+ *                              the same code for a location the books have
+ *                              never held — a kiosk, a yard, a restaurant
+ *                              opening on Monday
  *   npm run qr -- TAXI stabroek market     a taxi code for one place
  *   npm run qr -- HERE stabroek market     a code that asks: taxi or delivery
  *   npm run qr -- HERE a taste of guyana   the same code on a kitchen's wall,
@@ -31,6 +39,9 @@ import {
   serviceMessageFor, hereMessageFor, placeSlug, placeFromSlug, HERE_CODE,
   SERVICE_CODES, type ServiceCode,
 } from './outlet-qr.ts';
+import {
+  pinFromText, patronTaxiMessage, nameFromSlug, type Pin,
+} from './patron-taxi.ts';
 import { learnOwnNumber } from './channels/whatsapp-send.ts';
 
 const args = process.argv.slice(2);
@@ -38,7 +49,27 @@ const wantAll = args.includes('--all');
 const show = args.includes('--show');
 const baseAt = args.indexOf('--base');
 const base = baseAt >= 0 ? (args[baseAt + 1] ?? '') : config.publicBaseUrl;
-const only = args.filter((a) => !a.startsWith('--') && a !== args[baseAt + 1]);
+// THE COORDINATE A PATRON'S TAXI CODE CARRIES. `PATRON <code>` reads it out
+// of the shop's own book, which is the form to use for a restaurant on file -
+// nobody should be typing coordinates for a place the shop already knows. The
+// flag is for a location the books have never held, which is the one thing
+// the coordinates make possible.
+const atAt = args.indexOf('--at');
+const atText = atAt >= 0 ? (args[atAt + 1] ?? '') : '';
+// BY POSITION, NOT BY VALUE, and the difference was a real fault. This read
+// `a !== args[baseAt + 1]`, and `indexOf` returns -1 when the flag is absent,
+// so `args[0]` was compared against - which is the FIRST POSITIONAL ARGUMENT.
+// `npm run qr -- TOG` dropped TOG from the list and printed every restaurant
+// instead of the one asked for; it only ever looked right because the shop
+// always passes `--base`.
+const taken = new Set<number>();
+for (const at of [baseAt, atAt]) {
+  if (at >= 0) {
+    taken.add(at);
+    taken.add(at + 1);
+  }
+}
+const only = args.filter((a, i) => !a.startsWith('--') && !taken.has(i));
 
 if (!base) {
   console.error(
@@ -54,7 +85,49 @@ if (!base) {
 // The one on the wall at Stabroek Market was made by hand, outside this
 // script and outside its read-back check - which is the one check that
 // matters, because a sticker is printed once and goes on a wall.
-const placed = only.length > 0 && (isServiceCode(only[0]!) || isHereCode(only[0]!));
+// A PATRON'S TAXI CODE FOR A RESTAURANT ON FILE.
+//
+// `PATRON TOG` and not `TAXI a taste of guyana ... --at 6.8124,-58.1591`.
+// Both print the same square, and only one of them can be typed wrongly. The
+// shop's own book holds this restaurant's name and its pin; a person at a
+// keyboard copying six decimal places off a screen is the step to remove.
+const PATRON = 'PATRON';
+const wantsPatron = only.length > 0 && only[0]!.toUpperCase() === PATRON;
+let patronPlace = '';
+let patronPin: Pin | null = null;
+if (wantsPatron) {
+  const wanted = only.slice(1).join(' ').trim();
+  const shop = repo
+    .listOutlets()
+    .find(
+      (o) =>
+        o.code.toUpperCase() === wanted.toUpperCase() ||
+        o.name.toLowerCase() === wanted.toLowerCase(),
+    );
+  if (!shop) {
+    console.error(
+      `No outlet on file is called ${JSON.stringify(wanted)}.\n` +
+        `  \`PATRON <code>\` prints the taxi code for a restaurant the shop already holds.\n` +
+        `  For a location it does not, name the place and pass its pin:\n` +
+        `    npm run qr -- TAXI <the place> --at 6.8124,-58.1591`,
+    );
+    process.exit(1);
+  }
+  if (shop.pickupLat === null || shop.pickupLng === null) {
+    console.error(
+      `${shop.name} has no pin in the shop's book, and a patron's taxi code is the pin.\n` +
+        `  Its NAME prices nowhere — that is the whole fault this code was built for — so\n` +
+        `  without coordinates there is nothing to print. Add the pin, or pass one:\n` +
+        `    npm run qr -- TAXI ${shop.name} --at 6.8124,-58.1591`,
+    );
+    process.exit(1);
+  }
+  patronPlace = shop.name;
+  patronPin = { latitude: shop.pickupLat, longitude: shop.pickupLng };
+}
+
+const placed =
+  wantsPatron || (only.length > 0 && (isServiceCode(only[0]!) || isHereCode(only[0]!)));
 const outlets = repo
   .listOutlets()
   .filter((o) => (wantAll ? true : o.kind === 'restaurant'))
@@ -88,27 +161,70 @@ console.log(
 console.log('');
 
 if (placed) {
-  const code = only[0]!.toUpperCase();
-  const said = only.slice(1).join(' ').trim();
+  const code = wantsPatron ? 'TAXI' : only[0]!.toUpperCase();
+  const said = wantsPatron ? patronPlace : only.slice(1).join(' ').trim();
   const slug = placeSlug(said);
-  const place = slug ? placeFromSlug(slug) : '';
 
-  // A PLACE NOBODY KNOWS IS NOT PRINTED. The route forgives one, because a
-  // sticker already on a wall must still open a conversation - but there is
-  // no reason to put one on paper, and every reason to say which books were
-  // searched. Nothing is written in this case.
-  if (said && !place) {
+  // THE PIN, WHICH DECIDES WHAT KIND OF CODE THIS IS. With one, a taxi code
+  // is a patron's: it places them by coordinate and so may carry a place no
+  // book holds. Without one, nothing about the other printed forms changes.
+  const pin = patronPin ?? (atText ? pinFromText(atText) : null);
+  if (atText && !pin) {
     console.error(
-      `No place in the tariff, the landmark book or the shop's own book is spelled ${JSON.stringify(said)}.\n` +
-        `  A printed code can only carry a place the books hold, because the words it writes\n` +
-        `  are read back out of them. Nothing written.`,
+      `${JSON.stringify(atText)} is not a coordinate inside Guyana.\n` +
+        `  Write it as \`--at 6.8124,-58.1591\` — latitude first, longitude second and\n` +
+        `  negative. A swapped pair and a dropped minus are the two ways this goes wrong,\n` +
+        `  and both of them put the car in another ocean. Nothing written.`,
+    );
+    process.exit(1);
+  }
+  // ONLY A TAXI CODE, AND THE TEST IS THE CODE ITSELF.
+  //
+  // This read `!isServiceCode(code)` and PARCEL is a service code, so
+  // `PARCEL <place> --at <pin>` printed a square holding
+  // `/r/PARCEL/<place>/<pin>` under the words "I require a taxi please." The
+  // redirect reads the pin only for TAXI, so the sticker would have written
+  // the PARCEL sentence instead - a printed code saying one thing and doing
+  // another, which is the one fault a sticker cannot be called back for.
+  if (pin && code !== 'TAXI') {
+    console.error(
+      `Only a TAXI code carries a coordinate, and this one is ${code}.\n` +
+        `  A parcel's pickup gets its pin from the sender, and a place-only code does not\n` +
+        `  yet know which end anything is. Nothing written.`,
     );
     process.exit(1);
   }
 
+  const place = slug ? placeFromSlug(slug) : '';
+
+  // A PLACE NOBODY KNOWS IS NOT PRINTED - UNLESS THE CODE CARRIES ITS PIN.
+  //
+  // The route forgives an unknown place, because a sticker already on a wall
+  // must still open a conversation - but there is no reason to put one on
+  // paper, and every reason to say which books were searched.
+  //
+  // A PATRON'S CODE IS THE EXCEPTION AND IS THE POINT OF IT. Its place is
+  // read back out of a book where a book has it, and where none does the pin
+  // still places the patron - so a kiosk, a yard or a new restaurant nobody
+  // has written down yet can have a code that works on the day it opens.
+  if (said && !place && !pin) {
+    console.error(
+      `No place in the tariff, the landmark book or the shop's own book is spelled ${JSON.stringify(said)}.\n` +
+        `  A printed code can only carry a place the books hold, because the words it writes\n` +
+        `  are read back out of them. Nothing written.\n` +
+        `  A TAXI code may carry a place no book holds, if you give it the coordinates:\n` +
+        `    npm run qr -- TAXI ${said} --at 6.8124,-58.1591`,
+    );
+    process.exit(1);
+  }
+
+  // The printed spelling where no book holds it, which is the only time the
+  // words are not a book's. `nameFromSlug` says what that costs.
+  const named = place || (pin ? nameFromSlug(slug) : '');
+
   const link = isHereCode(code)
-    ? serviceLinkFor(HERE_CODE, place, base)
-    : serviceLinkFor(code as ServiceCode, place, base);
+    ? serviceLinkFor(HERE_CODE, named, base)
+    : serviceLinkFor(code as ServiceCode, named, base, pin);
   const qr = encodeQr(link);
   const back = decodeQr(qr.modules);
   if (back.text !== link) {
@@ -119,10 +235,15 @@ if (placed) {
   }
 
   const words = isHereCode(code)
-    ? hereMessageFor(place)
-    : serviceMessageFor(code as ServiceCode, place);
-  const label = place ? `${code} — ${place}` : code;
-  const file = path.join(dir, `${code.toLowerCase()}${slug ? `-${slug}` : ''}.svg`);
+    ? hereMessageFor(named)
+    : pin
+      ? patronTaxiMessage(named, pin)
+      : serviceMessageFor(code as ServiceCode, named);
+  const label = named ? `${pin ? 'PATRON TAXI' : code} — ${named}` : code;
+  const file = path.join(
+    dir,
+    `${pin ? 'patron-taxi' : code.toLowerCase()}${slug ? `-${slug}` : ''}.svg`,
+  );
   fs.writeFileSync(file, qrSvg(qr, { moduleSize: 8, label }), 'utf8');
 
   console.log(`  ${label}`);

@@ -44,6 +44,7 @@ import { landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import {
   outletNamed, ourOwnWall, taxiEndAt, collectMessageFor, collectAsked,
 } from './outlet-uplift.ts';
+import { patronTaxiScan, pinSegment, type Pin } from './patron-taxi.ts';
 
 /** Where `/r/<code>` lives, so one spelling of the path serves everything. */
 export const QR_PATH = '/r';
@@ -110,6 +111,20 @@ export function serviceLinkFor(
   code: ServiceCode | typeof HERE_CODE,
   place = '',
   baseUrl = config.publicBaseUrl,
+  /**
+   * The coordinate the sticker is standing on, where it has one.
+   *
+   * A THIRD SEGMENT AND NOT A QUERY STRING. The printed address is read by a
+   * camera and sometimes typed off a sign by hand, and `?` and `&` are the
+   * two characters that go wrong in both. It is also the shape the other two
+   * segments already use, so one route serves all of them.
+   *
+   * Only a taxi code carries one. A parcel's pickup is a doorway somebody is
+   * standing at and gets its pin from the sender; a place-only code asks a
+   * question before it knows which end anything is. See `patron-taxi.ts` for
+   * why a patron's taxi code is the one that must carry its own coordinates.
+   */
+  pin: Pin | null = null,
 ): string {
   const base = baseUrl.replace(/\/+$/, '');
   if (!base) {
@@ -119,7 +134,11 @@ export function serviceLinkFor(
     );
   }
   const slug = placeSlug(place);
-  return `${base}${QR_PATH}/${code}${slug ? `/${slug}` : ''}`;
+  // A PIN WITH NO PLACE SEGMENT TO SIT AFTER would move into the place's own
+  // slot and be read back as a place nobody knows. The route reads position,
+  // so an empty middle segment is not a thing the address can carry.
+  const spot = pin && slug ? `/${pinSegment(pin)}` : '';
+  return `${base}${QR_PATH}/${code}${slug ? `/${slug}` : ''}${spot}`;
 }
 
 /**
@@ -299,6 +318,12 @@ export function scanMessage(said: string): boolean {
   // it exactly as a scan does - and a cook who met "Please select your
   // language" here would be answering a question about a meal going cold.
   if (collectAsked(words)) return true;
+  // AND A PATRON'S TAXI CODE, which is recognised by the coordinate it
+  // carries rather than by the books holding its place. `patron-taxi.ts` has
+  // the argument; the short of it is that a sticker on a table outlives the
+  // row in the book that names the restaurant, and a pin inside Guyana is
+  // not something a customer types by accident.
+  if (patronTaxiScan(words)) return true;
   // The place's own slot, found by writing the message with a character no
   // place name can contain and splitting on it. What is left is the head and
   // the tail the writer puts around a place, whatever they happen to say.

@@ -25746,6 +25746,10 @@ section('A QR code that takes a customer straight to a menu');
   }
 }
 
+// The patron taxi code's checks live in their own file: this one is at the
+// type checker's control-flow limit. `src/checks/patron-taxi.ts` says why.
+await (await import('./checks/patron-taxi.ts')).patronTaxiChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
