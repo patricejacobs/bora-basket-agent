@@ -1247,15 +1247,18 @@ export async function handleOutletMessage(
   // names a place this shop can simply say back.
   if (trimmed) {
     const { hereScanPlace } = await import('./outlet-qr.ts');
-    const { collectAsked, ourOwnWall, upliftPromptFor, asksForAnUplift } =
-      await import('./outlet-uplift.ts');
+    const { collectAsked, ourOwnWall, upliftPromptFor, asksForAnUplift,
+      noteAskedForTheLine } = await import('./outlet-uplift.ts');
     const scanned = collectAsked(trimmed) ?? ourOwnWall(hereScanPlace(trimmed));
     if (scanned) {
+      if (scanned.id === outlet.id) {
+        // ASKED, so the next message can simply BE the answer.
+        noteAskedForTheLine(outlet);
+        return reply(upliftPromptFor(outlet, true, true));
+      }
       return reply(
-        scanned.id === outlet.id
-          ? upliftPromptFor(outlet)
-          : `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
-            'Scan your own and I will take the order.',
+        `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
+          'Scan your own and I will take the order.',
       );
     }
 
@@ -1270,7 +1273,10 @@ export async function handleOutletMessage(
     // AFTER THE SCAN AND BEFORE THE BOOKING LINE. A sticker's sentence is
     // more specific than a bare word, and `deliver 592 600 1234, Kitty, 4500`
     // is not a bare word at all - it carries the job and is read below.
-    if (asksForAnUplift(trimmed)) return reply(upliftPromptFor(outlet));
+    if (asksForAnUplift(trimmed)) {
+      noteAskedForTheLine(outlet);
+      return reply(upliftPromptFor(outlet, true, true));
+    }
   }
 
   // A MEAL THE RESTAURANT SOLD OVER ITS OWN TELEPHONE.
@@ -1292,7 +1298,32 @@ export async function handleOutletMessage(
   // telephone is whichever holds seven or more of them, and everything left
   // is the address — so the order of the fields does not matter and a kitchen
   // cannot get it wrong by putting the price first.
-  const asked = trimmed.match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
+  // THE ANSWER TO THE QUESTION THE BASE JUST ASKED.
+  //
+  // Measured: a kitchen that answered the prompt with the plain line was told
+  // "No order 592 for A Taste of Guyana Roti Shop & Bakery." The base asked
+  // for the line, was given it, and replied about an order number that cannot
+  // exist - the bare line fell through to the order-number reader below and
+  // the first digits in it looked like one. So the kitchen had to type
+  // `deliver` a second time, at the front of the very thing it had been asked
+  // for. That is the base not listening to its own question.
+  //
+  // THE WORD IS PUT BACK RATHER THAN A SECOND READER BEING WRITTEN, and that
+  // is the whole point: what the line MEANS is read below, once, by the
+  // function that has always read it. A second path to the same job would be
+  // two figures at one gate, which is the fault `delivery-place.ts` exists to
+  // prevent.
+  //
+  // `wasAskedForTheLine` and `looksLikeTheLine` say why BOTH gates are
+  // needed, and why `pause`, `orders`, `7 confirm` and an order number cannot
+  // be swallowed by this.
+  const { wasAskedForTheLine, looksLikeTheLine, noteAskedForTheLine } =
+    await import('./outlet-uplift.ts');
+  const answering =
+    trimmed && !/^deliver/i.test(trimmed) && wasAskedForTheLine(outlet) && looksLikeTheLine(trimmed);
+  const forBooking = answering ? `deliver ${trimmed}` : trimmed;
+
+  const asked = forBooking.match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
   if (asked) {
     const { priceDelivery } = await import('./delivery-place.ts');
     const { priceableEnd } = await import('./taxi.ts');
@@ -1502,6 +1533,11 @@ export async function handleOutletMessage(
     // Until that, the code was the only thing this customer held and it
     // opened nothing: they could not ask where the food was, nor correct the
     // address the kitchen typed off a telephone call.
+    // AND THE WINDOW STAYS OPEN FOR THE NEXT ONE. A kitchen that just sent a
+    // line is a kitchen in the middle of an evening, and the second order of
+    // the night should cost no more typing than the first.
+    noteAskedForTheLine(outlet);
+
     return [
       {
         kind: 'text',

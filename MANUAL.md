@@ -7781,6 +7781,65 @@ The whole round trip, measured end to end: `pick-up`, then the line, gives
 the meal money handed back to the kitchen, and a four-digit code for the
 customer to read to the associate.
 
+##### And the answer needs no word in front of it
+
+**Measured.** A kitchen that answered the prompt with the plain line was told:
+
+> No order 592 for A Taste of Guyana Roti Shop & Bakery. Send `orders` to see
+> yours.
+
+The base asked for the line, was handed exactly that, and replied about an
+order number that **cannot exist** — the bare line fell through to the
+order-number reader and the first digits in it looked like one. So the kitchen
+had to type `deliver` a second time, at the front of the very thing it had just
+been asked for. That is the base not listening to its own question.
+
+```
+A Taste of Guyana ▸ delivery
+◂ … Send the customer's number, the address and what the meal costs …
+  Leave `deliver` off if you like — I am waiting for that line.
+
+A Taste of Guyana ▸ 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500
+                    2 chicken roti and a soda
+
+◂ 🍲 *UPL-00059* — delivery to Queenstown Georgetown booked.
+```
+
+**The word is put back, not read a second way.** What the line MEANS is read
+below by the one function that has always read it. A second reader would be a
+second path to the same job — two figures at one gate, the fault
+`delivery-place.ts` exists to prevent.
+
+**Both gates, and neither alone.** The base must have asked this kitchen
+within the last **30 minutes**, *and* the message must have the shape of the
+line: at least two comma fields, one holding seven or more digits, one that is
+digits only. The window alone would swallow `pause` and a question. The shape
+alone would book a job off *"customer 6001234 says he paid 4500 already"* —
+a sentence a kitchen could easily send, which carries both a telephone and a
+figure and is not a job. Measured with the window open: `orders`, `help`,
+`pause`, `open`, `sold out <SKU>`, `7`, `7 confirm` and `ORD-00007 ready` all
+do exactly what they always did.
+
+**Thirty minutes, and the number works at both ends.** A kitchen asked at 7:02
+is reading details off a notepad or a call still in progress; four minutes is
+normal and twenty is an ordinary evening. But the window is also the only thing
+between a stray message and a booked job, so it closes long before the shift
+does — the sticker scan's twelve hours would mean a line pasted at eleven
+booking a delivery nobody asked for. With the window shut, the same line books
+nothing.
+
+**It stays open after a booking,** because the second order of an evening
+should cost no more typing than the first. And the prompt says the word can be
+left off — but **only to the kitchen's own number**. A waiter who scanned
+the wall is read somewhere this window is not, so promising it to them would be
+a promise this shop does not keep.
+
+It reuses the store the sticker scan already keeps: a phone that may send
+`deliver ...` for this restaurant, written down with its time, void the moment
+the restaurant is withdrawn. One timestamp, read short here and long there —
+and a waiter's phone and a kitchen's own number are different phones, so the
+two readings never meet.
+
 #### The code on the table, which gets a patron a car and nothing else
 
 The sticker above is behind the counter, for staff with a telephone order. A

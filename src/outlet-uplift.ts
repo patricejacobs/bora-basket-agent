@@ -242,6 +242,82 @@ export function asksForAnUplift(said: string): boolean {
 }
 
 /**
+ * How long the base keeps waiting for the line it just asked for.
+ *
+ * THIRTY MINUTES, and the number is doing real work at both ends. A kitchen
+ * asked at 7:02 is reading the customer's details off a notepad or a phone
+ * call that is still going; four minutes is normal and twenty is an ordinary
+ * evening. But the window is also the only thing standing between a stray
+ * message and a booked job, so it closes long before the shift does - the
+ * sticker scan's twelve hours would mean a line pasted at eleven booking a
+ * delivery nobody asked for.
+ */
+export const ASKED_WINDOW_MINUTES = 30;
+
+/**
+ * Whether the base has just asked THIS kitchen for the line.
+ *
+ * Through the same store the sticker scan uses, which already means exactly
+ * this: a phone that may send `deliver ...` for this restaurant, written down
+ * with its time, and void the moment the restaurant is withdrawn. A second
+ * store would be a second answer to one question.
+ *
+ * The window is read SHORT here and long there, off the one timestamp. A
+ * waiter's phone and a kitchen's own number are different phones, so the two
+ * readings never meet.
+ */
+export function wasAskedForTheLine(outlet: repo.Outlet): boolean {
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
+  if (!own) return false;
+  return repo.upliftOutletFor(own, ASKED_WINDOW_MINUTES / 60)?.id === outlet.id;
+}
+
+/** Remember that this kitchen was asked, so its next message can be the answer. */
+export function noteAskedForTheLine(outlet: repo.Outlet): void {
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
+  if (own) repo.noteUpliftOutlet(own, outlet.id);
+}
+
+/**
+ * Whether a message has the SHAPE of the booking line, prefix or not.
+ *
+ * MEASURED FAULT. A kitchen that answered the prompt with the plain line -
+ * `592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500` - was told
+ * "No order 592 for A Taste of Guyana Roti Shop & Bakery." The base asked a
+ * question, got the answer to it, and replied about an order number that
+ * cannot exist, because the bare line reached the order-number reader and the
+ * first digits in it looked like one.
+ *
+ * THE SHAPE AND THE WINDOW, BOTH. Either alone is unsafe. The window alone
+ * would swallow `pause` and a question; the shape alone would book a job off
+ * "customer 6001234 says he paid 4500 already" - a sentence a kitchen could
+ * easily send. Together they say: we asked this kitchen for a line in the
+ * last half hour, and this is a line.
+ *
+ * The same two tests the reader itself uses, so the thing recognised here and
+ * the thing read there cannot drift: the money is a field of digits only, the
+ * telephone is a field holding seven or more. Two fields at least, because
+ * one field is a word or an order number and never a job.
+ */
+export function looksLikeTheLine(said: string): boolean {
+  const nl = String.fromCharCode(10);
+  const whole = String(said ?? '').trim();
+  if (!whole) return false;
+  // The first line only. The second says what is in the bag and is prose.
+  const broke = whole.indexOf(nl);
+  const first = broke < 0 ? whole : whole.slice(0, broke);
+  const fields = first
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean);
+  if (fields.length < 2) return false;
+  const digitsIn = (f: string): string => f.replace(/[^0-9]/gu, '');
+  const hasPhone = fields.some((f) => digitsIn(f).length >= 7);
+  const hasMoney = fields.some((f) => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/u.test(f));
+  return hasPhone && hasMoney;
+}
+
+/**
  * Whether this is the kitchen's booking line.
  *
  * The one command a scan buys. Deliberately narrow and deliberately NOT a
@@ -262,7 +338,17 @@ export function asksToBook(said: string): boolean {
  * The same example the help text carries, so there is one wording of the
  * line in front of a kitchen and not two that drift apart.
  */
-export function upliftPromptFor(outlet: repo.Outlet, bookedHere = true): string {
+export function upliftPromptFor(
+  outlet: repo.Outlet,
+  bookedHere = true,
+  // WHETHER THE WORD CAN BE LEFT OFF THE REPLY, which is true for the
+  // kitchen's own number and NOT for a waiter who scanned the wall: the
+  // waiting window below is read in the kitchen handler only, so promising it
+  // to a waiter would be a promise this shop does not keep. Said out loud
+  // rather than left to be discovered, because a kitchen that does not know
+  // types the word twice for ever.
+  prefixOptional = false,
+): string {
   const nl = String.fromCharCode(10);
   return [
     `🍲 *${outlet.name}* — an order to collect.`,
@@ -272,6 +358,9 @@ export function upliftPromptFor(outlet: repo.Outlet, bookedHere = true): string 
     '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`',
     '`2 chicken roti and a soda`',
     '',
+    ...(prefixOptional
+      ? ['Leave `deliver` off if you like — I am waiting for that line.', '']
+      : []),
     'The second line says what is in the bag. Both the name and that line are ' +
       'optional, but the associate has nothing to ask for at the door without them.',
     '',
