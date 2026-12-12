@@ -3921,17 +3921,35 @@ export function greetingDueToday(outletId: number): number {
   if (row === undefined) return 0;
   if ((row.greeted_on ?? '') === today) return 0;
   const nth = Number(row.greeted_count ?? 0) + 1;
-  db.prepare(`UPDATE outlets SET greeted_on = ?, greeted_count = ? WHERE id = ?`).run(
-    today,
-    nth,
-    outletId,
-  );
+  // AND THE DAY'S SHORT OPENINGS START OVER. Otherwise the second job of an
+  // evening would open with wherever last night happened to leave the count.
+  db.prepare(
+    `UPDATE outlets SET greeted_on = ?, greeted_count = ?, asked_count = 0 WHERE id = ?`,
+  ).run(today, nth, outletId);
+  return nth;
+}
+
+/**
+ * Which short opening this restaurant gets next, counting from one.
+ *
+ * Advanced on every ask, because this is the line a kitchen sees most: the
+ * daily greeting shows once, and a restaurant sending eight jobs on a Friday
+ * reads this one seven times in a single evening.
+ */
+export function nextAgainLine(outletId: number): number {
+  const row = db.prepare(`SELECT asked_count FROM outlets WHERE id = ?`).get(outletId) as
+    | { asked_count?: number }
+    | undefined;
+  const nth = Number(row?.asked_count ?? 0) + 1;
+  db.prepare(`UPDATE outlets SET asked_count = ? WHERE id = ?`).run(nth, outletId);
   return nth;
 }
 
 /** For the checks, which must be able to put a restaurant back to unmet. */
 export function forgetTheGreeting(outletId: number): void {
-  db.prepare(`UPDATE outlets SET greeted_on = '', greeted_count = 0 WHERE id = ?`).run(outletId);
+  db.prepare(
+    `UPDATE outlets SET greeted_on = '', greeted_count = 0, asked_count = 0 WHERE id = ?`,
+  ).run(outletId);
 }
 
 /** Only the day, so the next greeting is due but the wording moves on. */

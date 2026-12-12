@@ -1212,6 +1212,18 @@ const OUTLET_HELP = [
 ].join('\n');
 
 /**
+ * Which opening this restaurant gets: the day's greeting, or a short one.
+ *
+ * ASKING AND MARKING ARE ONE CALL on both counters, because two steps invite a
+ * road that opens and forgets to write it down - and then every request of the
+ * evening is a first one, read the same sentence.
+ */
+function whichOpening(outlet: repo.Outlet): { greeting?: number; again?: number } {
+  const nth = repo.greetingDueToday(outlet.id);
+  return nth >= 1 ? { greeting: nth } : { again: repo.nextAgainLine(outlet.id) };
+}
+
+/**
  * A kitchen command, which beats an open question every time.
  *
  * A kitchen half way through booking a delivery that types `pause` means
@@ -1286,7 +1298,7 @@ export async function handleOutletMessage(
         noteAskedForTheLine(outlet);
         const { clearUpliftDraft, upliftQuestion } = await import('./outlet-uplift.ts');
         clearUpliftDraft(outlet);
-        return reply(upliftQuestion(outlet, 'who', repo.greetingDueToday(outlet.id)));
+        return reply(upliftQuestion(outlet, 'who', whichOpening(outlet)));
       }
       return reply(
         `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
@@ -1316,7 +1328,7 @@ export async function handleOutletMessage(
       // IN FULL ONCE A DAY, short for the rest of the evening. Asking and
       // marking are one call, so there is no road that greets and forgets to
       // write it down - which would make every request of the night a first.
-      return reply(upliftQuestion(outlet, 'who', repo.greetingDueToday(outlet.id)));
+      return reply(upliftQuestion(outlet, 'who', whichOpening(outlet)));
     }
   }
 

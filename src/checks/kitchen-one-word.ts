@@ -24,7 +24,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
   {
     const { handleOutletMessage } = await import('../staff.ts');
     const { asksForAnUplift, upliftPromptFor, asksToBook, taxiEndAt,
-      wasAskedForTheLine, looksLikeTheLine, noteAskedForTheLine, upliftQuestion, upliftDraftFor, openingLine,
+      wasAskedForTheLine, looksLikeTheLine, noteAskedForTheLine, upliftQuestion, upliftDraftFor, openingLine, againLine,
       ASKED_WINDOW_MINUTES, UPLIFT_WINDOW_HOURS } = await import('../outlet-uplift.ts');
     const { greetingForTheHour, dayAtTheShop } = await import('../config.ts');
     const nl = String.fromCharCode(10);
@@ -96,8 +96,8 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       !/one at a time/i.test(typed) && !/if you like, name first/.test(typed),
       typed.replace(new RegExp(nl, 'g'), ' / ').slice(-110));
     check('the word is answered with the question, not a form to decode',
-      typed === upliftQuestion(kitchen, 'who', 1),
-      `${typed.length} vs ${upliftQuestion(kitchen, 'who', 1).length}`);
+      typed === upliftQuestion(kitchen, 'who', { greeting: 1 }),
+      `${typed.length} vs ${upliftQuestion(kitchen, 'who', { greeting: 1 }).length}`);
     check('which names the restaurant asking',
       typed.includes(kitchen.name), typed.split(nl)[0]?.slice(0, 70));
     check('and asks for the three things the job needs, by name',
@@ -425,7 +425,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // from the night it said "Good evening, Shawn" six taps into a booking.
       const second = said(await handleOutletMessage(kitchen, 'delivery'));
       check('the second request of the day opens short',
-        /— the next one/.test(second) && /who is it for/i.test(second),
+        /Hello again, \*/.test(second) && /who is it for/i.test(second),
         second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 120));
       check('with no greeting and no list to read again',
         !second.includes(hour) && !/I need three things/.test(second) &&
@@ -507,6 +507,56 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           Array.from({ length: 12 }, (_x, i) => openingLine(kitchen, i + 1))
             .some((line) => /always a pleasure/i.test(line)),
         String(repo.outletHasHistory(kitchen.id)));
+    }
+
+    /* --- and twelve short openings, which is the line seen most --------- */
+
+    {
+      // THE DAILY GREETING SHOWS ONCE. A restaurant sending eight jobs on a
+      // Friday reads this one seven times in a single evening, so monotony
+      // bites harder here than on the greeting.
+      const all = Array.from({ length: 12 }, (_x, i) => againLine(kitchen, i + 1));
+      check('every short opening names the restaurant',
+        all.every((line) => line.includes(`*${kitchen.name}*`)),
+        all.find((line) => !line.includes(`*${kitchen.name}*`)) ?? 'all twelve');
+      check('the twelve are twelve different sentences',
+        new Set(all).size === 12, String(new Set(all).size));
+      const consecutive = all.filter((line, i) => i > 0 && line === all[i - 1]);
+      check('and no two in a row are the same',
+        consecutive.length === 0, consecutive.join(' | '));
+
+      // NO WORD FOR THE TIME OF DAY IN ANY OF THEM. "Busy evening" was
+      // written and thrown out: any such word has to come off the shop's
+      // clock, and this line deliberately carries no hour, so at ten in the
+      // morning it would simply be wrong.
+      check('none of them names a time of day it cannot know',
+        !all.some((line) => /morning|afternoon|evening|tonight/i.test(line)),
+        all.find((line) => /morning|afternoon|evening|tonight/i.test(line)) ?? 'none of twelve');
+      // AND NONE SAYS "SAME AGAIN?", which reads as the same CUSTOMER when
+      // the question underneath is asking for a different one.
+      check('and none of them asks if it is the same again',
+        !all.some((line) => /same again/i.test(line)),
+        all.find((line) => /same again/i.test(line)) ?? 'none of twelve');
+
+      check('the first of them is the approved wording',
+        againLine(kitchen, 1) === `\u{1F372} Hello again, *${kitchen.name}*.`,
+        againLine(kitchen, 1));
+      check('and the thirteenth comes round to it again',
+        againLine(kitchen, 13) === againLine(kitchen, 1), againLine(kitchen, 13));
+
+      // THE COUNT STARTS OVER WITH EACH DAY'S GREETING, so the second job of
+      // any evening always opens "Hello again" rather than wherever last
+      // night happened to leave it.
+      repo.forgetTheGreeting(kitchen.id);
+      for (let i = 0; i < 5; i += 1) await handleOutletMessage(kitchen, 'delivery');
+      const deepIn = said(await handleOutletMessage(kitchen, 'delivery'));
+      check('the openings move on through one evening',
+        !/Hello again, \*/.test(deepIn), deepIn.split(nl)[0]?.slice(0, 80));
+      repo.forgetTodaysGreeting(kitchen.id);
+      await handleOutletMessage(kitchen, 'delivery'); // tomorrow's greeting
+      const tomorrow = said(await handleOutletMessage(kitchen, 'delivery'));
+      check('and start over with the next day\'s greeting',
+        /Hello again, \*/.test(tomorrow), tomorrow.split(nl)[0]?.slice(0, 80));
     }
 
     /* --- the shop's own clock, not the server's ------------------------- */

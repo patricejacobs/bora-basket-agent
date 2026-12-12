@@ -652,6 +652,16 @@ addColumnIfMissing('outlets', 'greeted_on', "TEXT NOT NULL DEFAULT ''");
 // restaurant ever sees the same opening twice in a row, and that can be
 // proved rather than hoped for.
 addColumnIfMissing('outlets', 'greeted_count', 'INTEGER NOT NULL DEFAULT 0');
+// AND HOW MANY TIMES IT HAS BEEN ASKED AGAIN TODAY, which picks that wording.
+//
+// A SECOND COUNTER, because this is the line a kitchen sees most. The daily
+// greeting shows once; a restaurant sending eight jobs on a Friday reads the
+// short opening seven times in one evening, so monotony bites harder here.
+//
+// It is reset when the day's greeting is spent, so the second job of any
+// evening always opens with the first of those wordings rather than wherever
+// last night happened to leave the count.
+addColumnIfMissing('outlets', 'asked_count', 'INTEGER NOT NULL DEFAULT 0');
 // Modifier groups, in the compact text form the menu CSV uses. Empty for
 // groceries: a bag of rice has no size, spice level or "no onions".
 addColumnIfMissing('products', 'options', "TEXT NOT NULL DEFAULT ''");

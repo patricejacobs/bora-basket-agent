@@ -418,6 +418,51 @@ const OPENINGS: ((hour: string, name: string) => string)[] = [
   (h, n) => `${h}, *${n}* — thank you for choosing us again.`,
 ];
 
+/**
+ * THE TWELVE SHORT OPENINGS, for every job after the first of the day.
+ *
+ * THIS IS THE LINE A KITCHEN SEES MOST, which is why it is varied at least as
+ * carefully as the greeting. The daily greeting shows once; a restaurant
+ * sending eight jobs on a Friday reads this one seven times in a single
+ * evening.
+ *
+ * NO WORD FOR THE TIME OF DAY IN ANY OF THEM. "Busy evening" was written and
+ * thrown out: any such word has to come off the shop's clock, and this line
+ * deliberately carries no hour, so at ten in the morning it would simply be
+ * wrong - a sentence that is right only some of the time.
+ *
+ * AND NONE OF THEM SAYS "SAME AGAIN?". It sounds natural and reads as the
+ * same CUSTOMER, when the whole point of the question underneath is that this
+ * is a different one. A kitchen that answered "yes" to it would have told us
+ * nothing.
+ */
+const AGAIN_LINES: ((name: string) => string)[] = [
+  (n) => `Hello again, *${n}*.`,
+  (n) => `Hi again, *${n}*.`,
+  (n) => `Hello once more, *${n}*.`,
+  (n) => `Hi again, *${n}* — ready when you are.`,
+  (n) => `Good to hear from you again, *${n}*.`,
+  (n) => `Hello again, *${n}* — another one out the door.`,
+  (n) => `Hi once more, *${n}*.`,
+  (n) => `Hello again, *${n}*. Keeping busy, I see.`,
+  (n) => `Hi again, *${n}* — let us keep them moving.`,
+  (n) => `Welcome back, *${n}*.`,
+  (n) => `Hi again, *${n}* — happy to take another.`,
+  (n) => `Hello again, *${n}* — next one, then.`,
+];
+
+/**
+ * The short opening for the nth time today this restaurant has been asked.
+ *
+ * `nth` counts from one, and the count starts over with each day's greeting,
+ * so the second job of any evening always opens "Hello again" rather than
+ * wherever last night happened to leave it.
+ */
+export function againLine(outlet: repo.Outlet, nth: number): string {
+  const at = AGAIN_LINES[(Math.max(1, Math.trunc(nth)) - 1) % AGAIN_LINES.length]!;
+  return `\u{1F372} ${at(outlet.name)}`;
+}
+
 /** How many of them a restaurant with no history behind it may be read. */
 const OPENINGS_NEEDING_HISTORY = 2;
 
@@ -446,19 +491,22 @@ export function openingLine(outlet: repo.Outlet, nth: number): string {
  * quietly changes the world every time it is called cannot be compared
  * against itself, which is how the checks read these words.
  */
-export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk, nth = 0): string {
+export function upliftQuestion(
+  outlet: repo.Outlet,
+  ask: UpliftAsk,
+  which: { greeting?: number; again?: number } = {},
+): string {
   const nl = String.fromCharCode(10);
   const held = upliftDraftFor(outlet);
+  const nth = which.greeting ?? 0;
   if (ask === 'who' && nth < 1) {
     // THE SHORT OPENING, for the second job of the evening and the eighth. A
     // kitchen that has already been greeted and already read the three things
     // today does not need either again - and a machine that greets afresh
     // every time is a machine that does not remember you.
-    return [
-      `🍲 *${outlet.name}* — the next one.`,
-      '',
-      'Who is it for, and what is their number?',
-    ].join(nl);
+    return [againLine(outlet, which.again ?? 1), '', 'Who is it for, and what is their number?'].join(
+      nl,
+    );
   }
   if (ask === 'who') {
     // IT ASKS FOR WHAT THE JOB NEEDS, BY NAME. The old prompt gave one

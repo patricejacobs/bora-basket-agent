@@ -7922,7 +7922,7 @@ not remember them — a fault this shop already knows from the night it said
 opens short:
 
 ```
-🍲 *A Taste of Guyana Roti Shop & Bakery* — the next one.
+🍲 Hello again, *A Taste of Guyana Roti Shop & Bakery*.
 
 Who is it for, and what is their number?
 ```
@@ -7930,6 +7930,45 @@ Who is it for, and what is their number?
 Asking and marking are **one call**, because two steps invite a road that
 greets and forgets to write it down — and then every request of the evening is
 a first one.
+
+**And there are twelve of those too, because that is the line a kitchen sees
+most.** The daily greeting shows once; a restaurant sending eight jobs on a
+Friday reads the short opening *seven* times in one evening, so monotony bites
+harder here than on the greeting:
+
+```
+ 1  Hello again, *X*.
+ 2  Hi again, *X*.
+ 3  Hello once more, *X*.
+ 4  Hi again, *X* — ready when you are.
+ 5  Good to hear from you again, *X*.
+ 6  Hello again, *X* — another one out the door.
+ 7  Hi once more, *X*.
+ 8  Hello again, *X*. Keeping busy, I see.
+ 9  Hi again, *X* — let us keep them moving.
+10  Welcome back, *X*.
+11  Hi again, *X* — happy to take another.
+12  Hello again, *X* — next one, then.
+```
+
+**A second counter drives these, and it starts over with each day's greeting**
+— so the second job of any evening always opens *"Hello again"* rather than
+wherever last night happened to leave the count. Measured over a Friday of
+eight jobs: the greeting, then openings one through seven in order; and on the
+Saturday the *greeting* moves on to its second wording while the short openings
+begin again at the first.
+
+Two were written and thrown out:
+
+- *"Hello again — busy evening."* Any word for the time of day has to come off
+  the shop's clock, and this line deliberately carries no hour. At ten in the
+  morning it would simply be wrong — a sentence that is right only some of the
+  time.
+- *"Same again?"* It sounds natural and reads as the same **customer**, when
+  the whole point of the question underneath is that this is a different one. A
+  kitchen that answered "yes" to it would have told us nothing.
+
+Both are held out by a check, so neither can wander back in.
 
 **Twelve openings, so it is not the same sentence for ever.** Each carries the
 three things that have to be there — the hour, the trading name, the thanks —
