@@ -956,6 +956,64 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       }
     }
 
+    /* --- a name on either side of the number, a place on neither ------ */
+
+    {
+      const { jobDetailsCard, upliftOfferCard } = await import('../dispatch.ts');
+      const book = async (line: string) => {
+        await handleOutletMessage(kitchen, 'delivery');
+        const out = said(await handleOutletMessage(kitchen, line));
+        const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+        return job
+          ? { name: job.recipientName, address: job.address,
+              offer: upliftOfferCard(job), card: jobDetailsCard(job) }
+          : null;
+      };
+
+      // REPORTED ON UPL-00087: the card read "Deliver to: the customer Shawn
+      // Jacobs, 12 Lamaha Street". Those words only print when the job has NO
+      // name on it, so the name had landed in the address - the kitchen wrote
+      // it AFTER the number, and only the field BEFORE was ever read.
+      const after = await book('deliver 592 600 1234, Shawn Jacobs, 12 Lamaha Street, Queenstown');
+      check('a name written after the number is read as the name',
+        after?.name === 'Shawn Jacobs' && after?.address === '12 Lamaha Street, Queenstown',
+        `${after?.name} | ${after?.address}`);
+      check('and no card says "the customer" in front of it',
+        Boolean(after) && !after!.offer.includes('the customer Shawn'),
+        after?.offer.split(nl).find((l) => l.startsWith('*Deliver to:*')));
+
+      // AND THE SAME FAULT RAN THE OTHER WAY: the field before the number was
+      // taken as a name on nothing but "it has no digits", making a person
+      // called Kitty out of a village in Georgetown. The test is whether the
+      // shop's own price book knows the words as a place.
+      for (const [where, line] of [
+        ['after', 'deliver 592 600 1234, Kitty'],
+        ['before', 'deliver Kitty, 592 600 9876'],
+      ] as const) {
+        const v = await book(line);
+        check(`a village ${where} the number stays the address`,
+          v?.name === '' && v?.address === 'Kitty', `${v?.name} | ${v?.address}`);
+      }
+
+      // A STREET PRICES AS NOWHERE TOO, exactly as a person does, so the book
+      // alone cannot tell them apart.
+      const street = await book('deliver 592 600 1234, Lamaha Street, Queenstown');
+      check('a street after the number stays the address',
+        street?.name === '' && street?.address === 'Lamaha Street, Queenstown',
+        `${street?.name} | ${street?.address}`);
+
+      // AND THE DESTINATION IS NEVER THE RESTAURANT. With no recipient the
+      // card fell back to who placed the order, which on an uplift is the
+      // kitchen - so it sent an associate to deliver to the counter they had
+      // just collected from.
+      const none = await book('deliver 592 600 1234, 12 Lamaha Street, Queenstown');
+      const to = none?.card.split(nl).find((l) => l.startsWith('*Deliver to:*')) ?? '';
+      check('a job with no name is not addressed to the restaurant',
+        to === '*Deliver to:* 12 Lamaha Street, Queenstown' && !to.includes(kitchen.name), to);
+      check('and the heading is never left with nothing after it',
+        to.trim() !== '*Deliver to:*', to);
+    }
+
     /* --- a question does not take over the kitchen --------------------- */
 
     // A kitchen half way through a booking that types `pause` means `pause`.

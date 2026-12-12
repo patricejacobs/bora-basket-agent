@@ -1149,7 +1149,14 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
       : []),
     `🍲 ${order.parcelDetails || 'Meal not described'}`,
     '',
-    `*Deliver to:* ${order.recipientName || 'the customer'}${order.address ? `, ${order.address}` : ''}`,
+    // NO "THE CUSTOMER" IN FRONT OF THE ADDRESS.
+    //
+    // Reported on UPL-00087, which read "Deliver to: the customer Shawn
+    // Jacobs, 12 Lamaha Street" - the words only ever printed when the job
+    // carried no name at all, and here the name had landed in the address,
+    // so the card announced a nameless customer and then named them. Where
+    // there is no name, the address says enough on its own.
+    `*Deliver to:* ${[order.recipientName, order.address].filter((p) => p).join(', ') || 'ring for the address'}`,
     toRing ? `📞 ${toRing}` : '📞 *No number for the door* — ring the restaurant',
     '',
     // THE MONEY LAST, and it says which kind of money it is.
@@ -1516,7 +1523,17 @@ export function dropLines(order: repo.OrderRecord): string[] {
   // Who is actually at the door. A recipient on the order means somebody else
   // is receiving it, whatever kind of order it is - parcels have always worked
   // this way and a food order sent to a friend is the same journey.
-  const receiverName = order.recipientName || order.customerName;
+  //
+  // AND NOT THE RESTAURANT, which it used to be. `customerName` is who placed
+  // the order, and on an uplift that is the kitchen itself - so a job with no
+  // recipient on it produced "*Deliver to:* A Taste of Guyana Roti Shop &
+  // Bakery": the card sent an associate to deliver to the counter they had
+  // just collected from. Where the orderer is the pickup there is no name to
+  // fall back to, and the address below stands alone.
+  const ordererIsThePickup =
+    order.outlet !== null && order.customerName === order.outlet.name;
+  const receiverName =
+    order.recipientName || (ordererIsThePickup ? '' : order.customerName);
   // `contact_phone` belongs here, at the door, which is what it was named for.
   const receiverPhone = order.recipientPhone || order.contactPhone || order.phone;
   const toSomebodyElse = Boolean(order.recipientName) && order.recipientName !== order.customerName;
@@ -1541,9 +1558,8 @@ export function dropLines(order: repo.OrderRecord): string[] {
   // and `phone` its own number. By name rather than by kind, because what
   // makes it a repeat is that the same party is printed twice - and on an
   // ordinary restaurant order the customer and the outlet are different
-  // people, so nothing changes there.
-  const ordererIsThePickup =
-    order.outlet !== null && order.customerName === order.outlet.name;
+  // people, so nothing changes there. The test itself sits further up, where
+  // the destination name needs it for the same reason.
   const orderedBy = toSomebodyElse && !isParcel && !ordererIsThePickup;
 
   // Two numbers on one card is exactly where a wrong call comes from, so each
@@ -1650,8 +1666,11 @@ export function dropLines(order: repo.OrderRecord): string[] {
       ? [`*Ordered by:* ${order.customerName}`, `📞 ${dial(ordererPhone)}`, '']
       : []),
     ...(wantedBy(order) ? [wantedBy(order), ''] : []),
-    `*Deliver to:* ${receiverName}`,
-    ...(written ? [written] : []),
+    // The address on the heading itself when there is no name for it, rather
+    // than a heading with nothing after it.
+    ...(receiverName
+      ? [`*Deliver to:* ${receiverName}`, ...(written ? [written] : [])]
+      : [`*Deliver to:* ${written || 'ring for the address'}`]),
     // What the customer said about finding the door. It was going to staff
     // and not to the person standing outside, which is the wrong way round.
     //

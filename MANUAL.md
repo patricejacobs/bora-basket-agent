@@ -7950,6 +7950,58 @@ the pickup. The test is by name rather than by kind, because what makes it a
 repeat is the same party printed twice — and on an ordinary restaurant order
 the customer and the outlet are different people, so nothing changes there.
 
+##### A card that announced a nameless customer and then named them
+
+UPL-00087's card read *"Deliver to: the customer Shawn Jacobs, 12 Lamaha
+Street"*. Those words only ever print when a job carries **no name at all** —
+so "Shawn Jacobs" was not the name field. It was sitting in the address,
+because the kitchen had written it *after* the number:
+
+```
+deliver 592 600 1234, Shawn Jacobs, 12 Lamaha Street, Queenstown
+```
+
+and only the field immediately *before* the number was ever read as a name.
+**The same fault ran the other way**, too: that field was taken as a name on
+nothing but "it has no digits", so `deliver Kitty, 592 600 9876` made a person
+called Kitty out of a village in Georgetown.
+
+**The test is now whether the shop's own price book knows the words as a
+place.** "Kitty" prices as Georgetown, so a line with Kitty in it goes on
+meaning an address, which it always has; "Shawn Jacobs" and "Aunty Pam" price
+as nowhere. A street name prices as nowhere as well — "Lamaha Street" is no
+more a priceable end on its own than a person is — so a field carrying a
+street word stays a place whatever the book says, and whatever is left after
+taking the name out has to still price, or the field was part of the address.
+
+Seven line shapes, measured:
+
+| what the kitchen sends | name | address |
+|---|---|---|
+| `592 600 1234, Shawn Jacobs, 12 Lamaha Street, Queenstown` | Shawn Jacobs | 12 Lamaha Street, Queenstown |
+| `Sharon, 592 600 1234, 12 Lamaha Street, Queenstown` | Sharon | 12 Lamaha Street, Queenstown |
+| `592 600 1234, Kitty` | — | Kitty |
+| `Kitty, 592 600 9876` | — | Kitty |
+| `592 600 1234, Lamaha Street, Queenstown` | — | Lamaha Street, Queenstown |
+| `3000, Kitty, 592 600 9876` | — | Kitty |
+| `592 600 1234, 12 Lamaha Street, Queenstown` | — | 12 Lamaha Street, Queenstown |
+
+**And "the customer" is gone from the offer.** Where there is no name, the
+address says enough on its own.
+
+**The destination is never the restaurant.** This was the worse half. With no
+recipient on the job, the card an associate gets after accepting fell back to
+whoever *placed* the order — and on an uplift that is the kitchen itself, so
+the card read *"Deliver to: A Taste of Guyana Roti Shop & Bakery"*. It sent
+them to deliver to the counter they had just collected from. Where the orderer
+is the pickup there is now no name to fall back to, and the address stands on
+the heading itself rather than leaving it bare:
+
+```
+*Deliver to:* 12 Lamaha Street, Queenstown
+📞 +5926001234
+```
+
 **Its number moved up to the counter it belongs to**, because taking the
 heading away would otherwise have left no way at all to ring the kitchen. One
 party, one number, each labelled by where it is used:

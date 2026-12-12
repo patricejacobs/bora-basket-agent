@@ -1260,6 +1260,16 @@ function isAKitchenCommand(said: string): boolean {
  * move or cancel another kitchen's order, and it never gets the customer's
  * address or number — only what to cook.
  */
+/**
+ * Words that make a field a PLACE whatever else it looks like.
+ *
+ * A street name prices as nowhere, exactly as a person's name does - "Lamaha
+ * Street" is no more a priceable end on its own than "Shawn Jacobs" is - so
+ * the price book alone cannot tell the two apart. These can.
+ */
+const STREETY =
+  /\b(st|street|rd|road|ave|avenue|dam|backdam|scheme|lot|village|park|gardens?|highway|alley|walk|close|crescent|terrace|housing|embankment|circle|drive|lane|boulevard|block|flat|apt|apartment|building|cross|public)\b/iu;
+
 export async function handleOutletMessage(
   outlet: repo.Outlet,
   text: string,
@@ -1557,13 +1567,50 @@ export async function handleOutletMessage(
     // front of it and was read as the name - leaving the job with no address
     // at all. The address is what the job cannot do without and a name is a
     // courtesy, so a name is never taken at the address's expense.
+    // A NAME CAN COME AFTER THE NUMBER TOO, AND A PLACE NEVER BECOMES ONE.
+    //
+    // Reported on UPL-00087: the card read "Deliver to: the customer Shawn
+    // Jacobs, 12 Lamaha Street". "the customer" is what prints when a job has
+    // NO name on it at all, so "Shawn Jacobs" was sitting in the address. The
+    // kitchen had written the name AFTER the number -
+    //
+    //   deliver 592 600 1234, Shawn Jacobs, 12 Lamaha Street, Queenstown
+    //
+    // - and only the field immediately BEFORE the number was ever read as a
+    // name. Not merely a cosmetic line either: the card an associate gets
+    // once the job is theirs falls back to the order's customer when there is
+    // no recipient, and on an uplift the customer IS the restaurant, so that
+    // card named the kitchen as the destination.
+    //
+    // AND THE SAME FAULT RAN THE OTHER WAY. The field before the number was
+    // taken as a name on nothing but "it has no digits", so
+    // `deliver Kitty, 592 600 1234, 12 Lamaha Street` made a person called
+    // Kitty out of a village in Georgetown. One test now serves both sides.
+    //
+    // THE TEST IS WHETHER THE SHOP'S OWN PRICE BOOK KNOWS THE WORDS AS A
+    // PLACE. Measured: "Kitty" prices as Georgetown, so `592 600 1234,
+    // Kitty, 4500` goes on meaning an address of Kitty, which it always has;
+    // "Shawn Jacobs" and "Aunty Pam" price as nowhere. A street name prices
+    // as nowhere as well, so a field carrying a street word stays a place
+    // whatever the book says - and whatever is left after taking the name out
+    // has to still price, or the field was part of the address.
+    const couldBeAName = (at: number): boolean => {
+      const field = (fields[at] ?? '').trim();
+      if (!field || at === moneyAt || /[0-9]/u.test(field)) return false;
+      if (STREETY.test(field)) return false;
+      if (priceDelivery(priceableEnd(field, null).place).kind === 'priced') return false;
+      const left = fields
+        .filter((_f, i) => i !== moneyAt && i !== phoneAt && i !== at)
+        .join(', ')
+        .trim();
+      return left !== '' && priceDelivery(priceableEnd(left, null).place).kind === 'priced';
+    };
+
     let inFront = -1;
-    if (!recipientName && phoneAt > 0) {
-      const before = fields[phoneAt - 1] ?? '';
-      const spare = fields.filter((_f, i) => i !== moneyAt && i !== phoneAt).length;
-      if (before && !/[0-9]/u.test(before) && phoneAt - 1 !== moneyAt && spare >= 2) {
-        recipientName = before.trim();
-        inFront = phoneAt - 1;
+    for (const at of [phoneAt - 1, phoneAt + 1]) {
+      if (!recipientName && at >= 0 && couldBeAName(at)) {
+        recipientName = (fields[at] ?? '').trim();
+        inFront = at;
       }
     }
 
