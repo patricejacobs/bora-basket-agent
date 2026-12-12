@@ -61,9 +61,11 @@
  * that prices every other end, so the two can never disagree.
  */
 
-import { formatCoordinates } from './location.ts';
+import { config } from './config.ts';
 import { priceableEnd } from './taxi.ts';
 import { resolveEnd } from './taxi-ends.ts';
+import { nearestPlace } from './place-coords.ts';
+import { outletNamed } from './outlet-uplift.ts';
 
 export type Pin = { latitude: number; longitude: number };
 
@@ -160,23 +162,66 @@ export function nameFromSlug(slug: string): string {
  * What the patron's phone sends, ready to go.
  *
  * The wording is the one asked for, to the word: "I am at xyz location, I
- * require a taxi please." The coordinates sit inside the location, in
- * brackets, because the sentence has one slot for where somebody is and that
- * is both halves of where they are - the name they can read and the pin the
- * fare comes off.
+ * require a taxi please." Nothing else is in it.
  *
- * `formatCoordinates` writes them, which is the same function the dispatch
- * card and the staff log write a pin with. One wording for a coordinate in
- * this shop, changed in one place.
+ * NO COORDINATES IN THE SENTENCE. The first build put them in brackets after
+ * the name, because the message is the only channel from a sticker to the
+ * base and that was the obvious way to carry a pin along it. It reads like a
+ * machine talking: a person sending "I am at A Taste of Guyana Roti Shop &
+ * Bakery (6.8124, -58.1591)" is reading out a number nobody at either end
+ * needs to see. The shop's own fault list already has a line for reading a
+ * raw coordinate back to a customer, and this was the shop doing it to the
+ * customer's own outgoing message.
+ *
+ * THE COORDINATES STAY IN THE PRINTED SQUARE. They do two jobs that do not
+ * need a number in the sentence: the redirect reads them at scan time to name
+ * the ward when no book can place the words, and a restaurant on file has its
+ * exact door pin read back out of the shop's own book at this end. See
+ * `patronPlaceWords` and `pickupFor`.
  */
-export function patronTaxiMessage(place: string, pin: Pin): string {
-  const named = String(place ?? '').trim();
-  const at = named ? `${named} (${formatCoordinates(pin)})` : formatCoordinates(pin);
-  return `I am at ${at}, I require a taxi please.`;
+export function patronTaxiMessage(place: string): string {
+  return `I am at ${String(place ?? '').trim()}, I require a taxi please.`;
 }
 
 /**
- * The place and the pin a patron's scan carries, or null for anything else.
+ * The words a scan should carry, decided at the moment it is scanned.
+ *
+ * A PLACE THE BASE CAN PLACE, which is the whole job. The printed name alone
+ * where the shop can place it; the name and its ward where it cannot, read off
+ * the coordinates in the square.
+ *
+ * DECIDED AT SCAN TIME AND NOT AT PRINT TIME, which is the protection the
+ * coordinates buy. A restaurant in the shop's book today may be out of it next
+ * year, and a sticker is printed once - so the redirect asks the books on every
+ * scan, and the day the books stop naming this place the sentence starts
+ * carrying the ward instead. Nobody reprints anything.
+ */
+export function patronPlaceWords(printed: string, pin: Pin | null): string {
+  const named = String(printed ?? '').trim();
+  if (!named) return '';
+
+  // THE SHOP'S OWN BOOK FIRST, because a restaurant on file carries its own
+  // pin and `pickupFor` will read the exact door out of it. Its name prices
+  // nowhere and does not need to: the pin in the book does that.
+  if (outletNamed(named)) return named;
+
+  // THEN WHATEVER PLACES THESE WORDS BY ITSELF - the tariff, or the landmark
+  // book. "Stabroek Market" needs nothing added to it.
+  const end = resolveEnd(named);
+  if (end && (end.kind === 'settled' || end.kind === 'which')) return named;
+
+  // AND FAILING BOTH, THE WARD THE PIN FALLS IN. The name is kept because it
+  // is what the patron is looking at and what a driver looks for; the ward is
+  // appended because it is the only part the tariff can price.
+  if (pin) {
+    const near = nearestPlace(pin);
+    if (near && near.km <= config.store.pinToleranceKm) return `${named}, ${near.place}`;
+  }
+  return named;
+}
+
+/**
+ * The place a patron's scan names, or null for anything else.
  *
  * READ OUT OF THE WRITER, never out of a second copy of its wording. The
  * sentence is written with a character no place name can hold and taken apart
@@ -184,42 +229,34 @@ export function patronTaxiMessage(place: string, pin: Pin): string {
  * same edit. A hand-typed pattern would be a second truth and would be wrong
  * the first time anybody touched the sentence.
  *
- * The place is handed back as it was printed and is NOT looked up. A sticker
- * carrying a location the books never held is still a sticker, and its pin
- * still places the patron - which is the entire reason the coordinates are in
- * the square. `pickupFor` is where the books get their say.
+ * IT HAS TO BE A PLACE THE SHOP CAN PLACE, which is the same tightness every
+ * other printed form is held to, and it is doing more work now that there is
+ * no coordinate in the sentence to recognise. "I am at my cousin house, I
+ * require a taxi please." is a customer talking, and a customer talking still
+ * gets asked which area they mean.
  */
-export function patronTaxiScan(said: string): { place: string; pin: Pin } | null {
+export function patronTaxiScan(said: string): { place: string } | null {
   const words = String(said ?? '').trim();
   if (!words) return null;
 
   const SLOT = '\u0000';
-  const ZERO: Pin = { latitude: 0, longitude: 0 };
-  const written = patronTaxiMessage(SLOT, ZERO);
+  const written = patronTaxiMessage(SLOT);
   const halves = written.split(SLOT);
   if (halves.length !== 2) return null;
-  const [head, rest] = halves as [string, string];
-
-  // The pin's own slot, found the same way: the sentinel coordinate written
-  // by the same function that writes a real one.
-  const zeroed = formatCoordinates(ZERO);
-  const around = rest.split(zeroed);
-  if (around.length !== 2) return null;
-  const [mid, tail] = around as [string, string];
+  const [head, tail] = halves as [string, string];
 
   if (!words.startsWith(head) || !words.endsWith(tail)) return null;
-  if (words.length <= head.length + mid.length + tail.length) return null;
-  const body = words.slice(head.length, words.length - tail.length);
+  if (words.length <= head.length + tail.length) return null;
+  const place = words.slice(head.length, words.length - tail.length).trim();
+  if (!place) return null;
 
-  // LAST, not first. A restaurant may well be called "Bakery (The Old Mill)"
-  // and the opening bracket of its own name must not be mistaken for the one
-  // the sentence puts in front of the coordinates.
-  const at = body.lastIndexOf(mid);
-  if (at < 0) return null;
-  const place = body.slice(0, at).trim();
-  const pin = pinFromText(body.slice(at + mid.length));
-  if (!pin) return null;
-  return { place, pin };
+  // ONE OF OURS, or a place a book names, or a phrase the tariff reads a
+  // place out of - which is what `patronPlaceWords` writes for a location no
+  // book holds, so the two halves agree by construction.
+  if (outletNamed(place)) return { place };
+  const end = resolveEnd(place);
+  if (end && (end.kind === 'settled' || end.kind === 'which')) return { place };
+  return null;
 }
 
 /**
@@ -239,31 +276,51 @@ export function patronTaxiScan(said: string): { place: string; pin: Pin } | null
  * words and the longest match wins. Measured: that phrase settles to
  * Alberttown and prices to Diamond at $1,800, the same as the bare ward.
  *
- * Null where neither the words nor the pin places them. Never a guess with a
- * car on the end of it - the caller asks instead.
+ * THE PIN COMES OUT OF THE SHOP'S OWN BOOK, not out of the message. It used
+ * to ride in the sentence and does not any more - and a restaurant on file is
+ * exactly the place whose pin the shop already holds, so nothing is lost
+ * where it matters. What a book has never heard of has no door pin, and the
+ * ward in the words still prices the trip; the driver gets the building by
+ * name, as they did before pins existed.
+ *
+ * Null where nothing places them. Never a guess with a car on the end of it -
+ * the caller asks instead.
  */
-export function pickupFor(place: string, pin: Pin): { words: string; place: string } | null {
+export function pickupFor(
+  place: string,
+): { words: string; place: string; pin: Pin | null } | null {
   const named = String(place ?? '').trim();
+  if (!named) return null;
+
+  // THE DOOR, where the shop has written it down. `patronPlaceWords` sends
+  // one of our own shops' names through on its own precisely because of this
+  // line: the name prices nowhere and the pin behind it prices everywhere.
+  const ours = outletNamed(named);
+  const pin: Pin | null =
+    ours && ours.pickupLat !== null && ours.pickupLng !== null
+      ? { latitude: ours.pickupLat, longitude: ours.pickupLng }
+      : null;
+
   const priced = priceableEnd(named, pin);
 
   // THE PIN LENT IT A NAME. The words could not be placed, so they are kept
   // for the driver and the ward is appended for the tariff.
   if (priced.fromPin) {
-    const words = named ? `${named}, ${priced.place}` : priced.place;
+    const words = `${named}, ${priced.place}`;
     // Checked rather than assumed. A ward appended to a name that happens to
     // contain another place's name is exactly the kind of phrase that reads
     // differently from either half, and the tariff is the only thing whose
     // opinion counts.
     const end = resolveEnd(words);
-    if (end?.kind === 'settled') return { words, place: end.place };
+    if (end?.kind === 'settled') return { words, place: end.place, pin };
     // The join did not read as the ward. The ward alone still prices, and the
     // name is in the read-back either way.
-    return { words: priced.place, place: priced.place };
+    return { words: priced.place, place: priced.place, pin };
   }
 
   // THE WORDS PLACED THEMSELVES, through the tariff or the landmark book, and
   // a name somebody printed on a sticker is better evidence than a pin.
-  const end = named ? resolveEnd(named) : null;
-  if (end?.kind === 'settled') return { words: named, place: end.place };
+  const end = resolveEnd(named);
+  if (end?.kind === 'settled') return { words: named, place: end.place, pin };
   return null;
 }

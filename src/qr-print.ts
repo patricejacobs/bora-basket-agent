@@ -40,7 +40,7 @@ import {
   SERVICE_CODES, type ServiceCode,
 } from './outlet-qr.ts';
 import {
-  pinFromText, patronTaxiMessage, nameFromSlug, type Pin,
+  pinFromText, patronTaxiMessage, patronPlaceWords, nameFromSlug, type Pin,
 } from './patron-taxi.ts';
 import { learnOwnNumber } from './channels/whatsapp-send.ts';
 
@@ -237,7 +237,7 @@ if (placed) {
   const words = isHereCode(code)
     ? hereMessageFor(named)
     : pin
-      ? patronTaxiMessage(named, pin)
+      ? patronTaxiMessage(patronPlaceWords(named, pin))
       : serviceMessageFor(code as ServiceCode, named);
   const label = named ? `${pin ? 'PATRON TAXI' : code} — ${named}` : code;
   const file = path.join(

@@ -27,7 +27,9 @@ import {
   isHereCode, hereMessageFor,
 } from './outlet-qr.ts';
 import type { ServiceCode } from './outlet-qr.ts';
-import { pinFromText, patronTaxiMessage, nameFromSlug } from './patron-taxi.ts';
+import {
+  pinFromText, patronTaxiMessage, patronPlaceWords, nameFromSlug,
+} from './patron-taxi.ts';
 import { sendStats, deliveryStats, learnOwnNumber } from './channels/whatsapp-send.ts';
 import { warnStaff, flushHelpRequests } from './notifications.ts';
 import { mountDispatchMap, dispatchMapOn } from './dispatch-map.ts';
@@ -386,8 +388,13 @@ const qrRedirect = (req: Request, res: Response): void => {
       );
     }
     if (pin) {
-      const named = place || nameFromSlug(slug);
-      const text = patronTaxiMessage(named, pin);
+      // THE COORDINATES DECIDE THE WORDS AND DO NOT APPEAR IN THEM. The
+      // sentence a patron sends names where they are and nothing else; the
+      // pin's job here is to name the ward when no book can place the printed
+      // words, and to be read back out of the shop's own book at the other
+      // end where the place is one of ours. `patronPlaceWords` is the rule.
+      const named = patronPlaceWords(place || nameFromSlug(slug), pin);
+      const text = patronTaxiMessage(named);
       res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(text)}`);
       return;
     }

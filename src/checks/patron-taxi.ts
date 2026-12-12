@@ -25,8 +25,8 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
   section('The code on a restaurant table, which gets a patron a car and nothing else');
   {
     const {
-      patronTaxiMessage, patronTaxiScan, pickupFor, pinFromText, pinSegment,
-      pinIsInGuyana, nameFromSlug, GUYANA_BOX,
+      patronTaxiMessage, patronTaxiScan, patronPlaceWords, pickupFor,
+      pinFromText, pinSegment, pinIsInGuyana, nameFromSlug, GUYANA_BOX,
     } = await import('../patron-taxi.ts');
     const { serviceLinkFor, scanMessage, serviceMessageFor, placeSlug } =
       await import('../outlet-qr.ts');
@@ -59,9 +59,9 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
       endOf(TOG)?.kind === 'unknown', JSON.stringify(endOf(TOG)));
     check('and its coordinates place it, which is why they are in the square',
       (() => {
-        const got = pickupFor(TOG, AT);
+        const got = pickupFor(TOG);
         return got !== null && got.place === 'Alberttown';
-      })(), JSON.stringify(pickupFor(TOG, AT)));
+      })(), JSON.stringify(pickupFor(TOG)));
 
     /* --- what is in the printed square ----------------------------------- */
 
@@ -96,9 +96,18 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
     /* --- the words it writes, which are the words that were asked for ---- */
 
     {
-      const words = patronTaxiMessage(TOG, AT);
+      const words = patronTaxiMessage(TOG);
       check('the message is the sentence asked for, to the word',
-        words === `I am at ${TOG} (6.8124, -58.1591), I require a taxi please.`, words);
+        words === `I am at ${TOG}, I require a taxi please.`, words);
+      // NO COORDINATES IN IT. They stay in the printed square, where they do
+      // two jobs that need no number in the sentence - see `patronPlaceWords`
+      // and `pickupFor`. A patron sending "(6.8124, -58.1591)" is reading out
+      // a figure neither end has any use for, and the shop's own fault list
+      // already has a line about putting a raw coordinate in front of a
+      // customer.
+      check('and carries no coordinate for the patron to read',
+        !/\d+\.\d+/.test(words) && !words.includes('(') && !words.includes(')'),
+        words);
       // UNDER 140, which is the cap Meta's own generated codes put on a
       // prefilled message. Every printed form in this shop stays inside it so
       // the wording never has to change to move off paper.
@@ -106,30 +115,26 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
         words.length <= 140, String(words.length));
       check('it is read back as a printed code\'s own words',
         scanMessage(words) && patronTaxiScan(words) !== null);
-      const read = patronTaxiScan(words);
-      check('carrying the place and the pin it was printed with',
-        read?.place === TOG && read?.pin.latitude === AT.latitude &&
-          read?.pin.longitude === AT.longitude,
-        JSON.stringify(read));
+      check('carrying the place it was printed with',
+        patronTaxiScan(words)?.place === TOG, JSON.stringify(patronTaxiScan(words)));
     }
 
     /* --- the two ways a coordinate goes wrong ---------------------------- */
 
-    // A SWAPPED PAIR AND A DROPPED MINUS. These are not hypothetical: the
-    // shop's own pickup parser drops the minus sign off this very sentence -
-    // measured - so a reader that merely found two numbers would have sent a
-    // car to the Java Sea. The box is the whole of the defence.
+    // A SWAPPED PAIR AND A DROPPED MINUS, which is why a coordinate is never
+    // taken on trust even in the printed address. Not hypothetical: the shop's
+    // own pickup parser, handed the first draft of this sentence, dropped the
+    // minus and put the pickup in the Java Sea. The box is the whole of the
+    // defence, and it now guards the ADDRESS rather than the message.
     {
       const hazards: [string, string][] = [
-        ['a swapped pair', `I am at ${TOG} (-58.1591, 6.8124), I require a taxi please.`],
-        ['a dropped minus', `I am at ${TOG} (6.8124, 58.1591), I require a taxi please.`],
-        ['no coordinate at all', `I am at ${TOG}, I require a taxi please.`],
-        ['a customer talking', 'I am at my cousin house, I require a taxi please.'],
-        ['one number only', `I am at ${TOG} (6.8124), I require a taxi please.`],
+        ['a place no book can place', 'I am at my cousin house, I require a taxi please.'],
+        ['an empty place', 'I am at , I require a taxi please.'],
+        ['a sentence shaped differently', `I'm at ${TOG}, I need a taxi.`],
       ];
       for (const [label, text] of hazards) {
         check(`${label} is not a patron's scan`,
-          patronTaxiScan(text) === null && !scanMessage(text),
+          patronTaxiScan(text) === null,
           JSON.stringify(patronTaxiScan(text)));
       }
       check('the box is Guyana and not the world',
@@ -144,17 +149,48 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
         pinSegment(AT));
     }
 
-    /* --- a name whose own brackets must not be mistaken for the pin's ---- */
+    /* --- what the coordinates still decide, without being in the words --- */
 
-    // LAST BRACKET, NOT FIRST. A restaurant may perfectly well be called
-    // "Bakery (The Old Mill)", and reading the sentence from the first bracket
-    // would take the pin out of the middle of its name.
+    // THE WARD, AND ONLY WHERE THE BOOKS CANNOT PLACE THE PRINTED WORDS. This
+    // is the whole of what the coordinates do at scan time now.
     {
-      const tricky = 'Bakery (The Old Mill)';
-      const read = patronTaxiScan(patronTaxiMessage(tricky, AT));
-      check('a place with brackets in its own name still reads back whole',
-        read?.place === tricky && read?.pin.latitude === AT.latitude,
-        JSON.stringify(read));
+      check('one of our own shops goes through on its name alone',
+        patronPlaceWords(TOG, AT) === TOG, patronPlaceWords(TOG, AT));
+      check('and so does a place a book already names',
+        patronPlaceWords('Stabroek Market', AT) === 'Stabroek Market',
+        patronPlaceWords('Stabroek Market', AT));
+      // A LOCATION NO BOOK HOLDS gets its ward appended, because the ward is
+      // the only part the tariff can price. The name stays: it is what the
+      // patron is looking at and what a driver looks for.
+      const kiosk = 'Mikes Corner Kiosk';
+      check('a location no book holds carries the ward its pin falls in',
+        patronPlaceWords(kiosk, { latitude: 6.8155, longitude: -58.1399 }) ===
+          `${kiosk}, Newtown`,
+        patronPlaceWords(kiosk, { latitude: 6.8155, longitude: -58.1399 }));
+      // AND THE WARD IS NEVER INVENTED. Beyond the shop's own tolerance the
+      // nearest village is not where somebody is, merely the closest the
+      // tariff comes - so nothing is appended and the driver agrees the fare.
+      check('and nothing is appended from a pin too far from anywhere',
+        patronPlaceWords(kiosk, { latitude: 4.5, longitude: -59.5 }) === kiosk,
+        patronPlaceWords(kiosk, { latitude: 4.5, longitude: -59.5 }));
+      check('nor from no pin at all',
+        patronPlaceWords(kiosk, null) === kiosk, patronPlaceWords(kiosk, null));
+      // DECIDED AT SCAN TIME, which is the protection the coordinates buy: the
+      // day the books stop naming a place, its existing sticker starts
+      // carrying the ward instead and nobody reprints anything.
+      check('the words a sticker sends are decided on every scan, not at print time',
+        /patronPlaceWords\(/.test(fs.readFileSync('./src/server.ts', 'utf8')),
+        'the redirect is not asking the books');
+      // AND WHAT IT WRITES IS READ BACK BY THE OTHER HALF. The two forms this
+      // can produce - a bare name and a name with a ward - both have to be
+      // recognised, or a sticker would send a sentence its own base refuses.
+      for (const printed of [TOG, 'Stabroek Market', kiosk]) {
+        const sent = patronTaxiMessage(
+          patronPlaceWords(printed, { latitude: 6.8155, longitude: -58.1399 }),
+        );
+        check(`what a scan of ${printed} sends is read back as a scan`,
+          patronTaxiScan(sent) !== null && scanMessage(sent), sent);
+      }
     }
 
     /* --- a place no book holds, which is what the pin buys --------------- */
@@ -168,9 +204,12 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
         nameFromSlug('a-taste-of-guyana-roti-shop-and-bakery'));
       check('and nothing comes back from nothing',
         nameFromSlug('') === '' && nameFromSlug('---') === '');
-      const got = pickupFor(kiosk, { latitude: 6.8155, longitude: -58.1399 });
-      check('a location in no book is still placed, by its pin',
-        got !== null && got.place !== '' && got.words.startsWith(kiosk),
+      // THE WARD IN THE WORDS IS WHAT PLACES IT, now that the sentence holds
+      // no pin. It has no door pin and says so: the driver gets the building
+      // by name, as they did before pins existed.
+      const got = pickupFor(`${kiosk}, Newtown`);
+      check('a location in no book is still placed, by the ward in its words',
+        got !== null && got.place === 'Newtown' && got.pin === null,
         JSON.stringify(got));
     }
 
@@ -181,15 +220,17 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
     // would be invented. `priceableEnd` holds that rule for every end in the
     // shop and this is the patron code obeying it rather than keeping its own.
     {
-      const far = pickupFor('Somebody’s Camp', { latitude: 4.5, longitude: -59.5 });
-      check('a pin in the deep interior places nobody',
-        far === null, JSON.stringify(far));
+      check('words nothing can place settle nothing',
+        pickupFor('Somebody’s Camp') === null,
+        JSON.stringify(pickupFor('Somebody’s Camp')));
+      check('and neither does an empty place',
+        pickupFor('') === null);
     }
 
     /* --- the slate, which is what the chauffeur is told to look for ------ */
 
     {
-      const got = pickupFor(TOG, AT);
+      const got = pickupFor(TOG);
       check('the slate names the building and the ward together',
         got?.words === `${TOG}, Alberttown`, String(got?.words));
       // AND THE JOIN PRICES AS THE WARD. The tariff matches on whole words and
@@ -200,6 +241,12 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
         priced.kind === 'priced' &&
           priced.fee === (priceTrip('Alberttown', 'Diamond') as { fee?: number }).fee,
         JSON.stringify(priced));
+      // AND THE DOOR COMES OUT OF THE SHOP'S OWN BOOK. It used to ride in the
+      // sentence; a restaurant on file is exactly the place whose pin the shop
+      // already holds, so taking it out of the words lost nothing here.
+      check('and the exact door is read back out of the book, not the message',
+        got?.pin?.latitude === AT.latitude && got?.pin?.longitude === AT.longitude,
+        JSON.stringify(got?.pin));
     }
 
     /* --- a patron, the whole way through -------------------------------- */
@@ -207,7 +254,7 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
     {
       const patron = '5926009401';
       const out = await asPatron(
-        { phone: patron, text: patronTaxiMessage(TOG, AT), channel: 'whatsapp' } as never,
+        { phone: patron, text: patronTaxiMessage(TOG), channel: 'whatsapp' } as never,
       );
       const reply = said(out);
       check('a patron who scans is told where they are, in the words on the sign',
@@ -236,7 +283,7 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
       // clears the pin draft on a real change, deliberately - so pinning before
       // it wipes the pin. Measured in this exact branch: the pickup read back
       // `null` and the patron would have been asked for a location the shop was
-      // already holding.
+      // already holding. The pin itself now comes out of the shop's book.
       const pinned = repo.getParcelDraft(patron).pickup;
       check('and the door is pinned, which answers the spot question unasked',
         pinned !== null && pinned.latitude === AT.latitude &&
@@ -261,7 +308,7 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
     {
       check('a patron\'s sentence is not the kitchen\'s collection',
         patronTaxiScan(kitchenSays(TOG)) === null &&
-          patronTaxiMessage(TOG, AT) !== kitchenSays(TOG));
+          patronTaxiMessage(TOG) !== kitchenSays(TOG));
       check('nor the taxi sticker\'s own sentence',
         patronTaxiScan(serviceMessageFor('TAXI', 'Stabroek Market')) === null);
       check('nor a parcel\'s',

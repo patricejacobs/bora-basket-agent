@@ -779,15 +779,16 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // in. The sentence this reads was not recognised as a scan at all and
     // met the language screen. See `src/patron-taxi.ts`.
     //
-    // THE PIN IS WHY ANY OF IT WORKS. The restaurant's NAME places nothing
-    // in any book; its coordinates settle to Alberttown, 0.39 km away, and
-    // price every trip the tariff prices. So the code carries both: the name
-    // for the patron to read back and for the driver to look for, the pin
-    // for the fare.
+    // THE PIN IS WHY ANY OF IT WORKS, AND IT IS NOT IN THE SENTENCE. The
+    // restaurant's NAME places nothing in any book; the coordinates in the
+    // printed square settle to Alberttown, 0.39 km away, and price every trip
+    // the tariff prices. The sentence carries only the name - a patron should
+    // not be sending a number neither end needs to read - so the pin is
+    // recovered here, out of the shop's own book. `pickupFor` holds that.
     const leaving = text && !msg.location ? patronTaxiScan(text) : null;
     if (leaving) {
       const lang = languageFor(msg.phone);
-      const settled = pickupFor(leaving.place, leaving.pin);
+      const settled = pickupFor(leaving.place);
 
       // THE SERVICE FIRST, AND THE ORDER IS NOT A STYLE CHOICE. `setService`
       // clears the pin draft on a real change - deliberately, because "what
@@ -797,16 +798,22 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // their location by a shop that was already holding it.
       repo.setService(msg.phone, 'taxi');
 
-      // THE PIN IS THE DOOR, and filing it answers the pickup-spot question
-      // before it is asked. `askTheSpotOf` reads exactly this and goes quiet
-      // when a pickup is already pinned - which is right, and is better than
-      // a new flag: a patron who has just scanned the table they are sitting
-      // at has given a better answer than that question asks for.
-      repo.addParcelPin(
-        msg.phone,
-        { latitude: leaving.pin.latitude, longitude: leaving.pin.longitude, label: leaving.place },
-        'pickup',
-      );
+      // THE DOOR, WHERE THE SHOP HAS ONE WRITTEN DOWN, and filing it answers
+      // the pickup-spot question before it is asked. `askTheSpotOf` reads
+      // exactly this and goes quiet when a pickup is already pinned - which
+      // is right, and is better than a new flag: a patron at a restaurant on
+      // file has had a better answer than that question asks for since before
+      // they scanned anything.
+      //
+      // Null for a location no book holds. Those are asked for a pin the
+      // ordinary way, which is the ordinary way precisely because it works.
+      if (settled?.pin) {
+        repo.addParcelPin(
+          msg.phone,
+          { latitude: settled.pin.latitude, longitude: settled.pin.longitude, label: leaving.place },
+          'pickup',
+        );
+      }
 
       // THE SLATE, in the words a chauffeur navigates by. Written here and
       // not left to the next turn, because the next thing they say is where

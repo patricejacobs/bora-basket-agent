@@ -7656,15 +7656,25 @@ https://bora-basket-agent.onrender.com/r/TAXI/a-taste-of-guyana-roti-shop-and-ba
 The restaurant's **name** and its **coordinates**, both of them. Version 6, 41
 modules across, read back through the decoder before it is written.
 
-**Why the coordinates are in the square and not only in the book**
+**The coordinates are in the square and not in the sentence**
 
-The shop's own book holds this restaurant's pin, so the sticker *could* carry
-the name alone and have the pin looked up. It would stop working the day the
-restaurant left the book, and a sticker on a wall is printed once — nobody goes
-back for it.
+The first build put them in brackets after the name — *"I am at A Taste of
+Guyana Roti Shop & Bakery (6.8124, −58.1591)"* — because the message is the
+only channel from a sticker to the base. It reads like a machine talking. A
+patron should not be sending a figure neither end needs to look at, and the
+shop's own fault list already has a line about putting a raw coordinate in
+front of a customer.
 
-It is also the only thing in the sentence that **can place them**. Measured
-over the one restaurant on file:
+So the numbers stay in the printed square and do two jobs without appearing in
+the words:
+
+1. **At scan time**, the redirect reads them to name the ward when no book can
+   place the printed words.
+2. **At the other end**, a restaurant on file has its exact door pin read back
+   out of the shop's own book.
+
+They still matter, because the name alone **places nothing**. Measured over the
+one restaurant on file:
 
 | the pickup, written as | → Kitty | → Beterverwagting | → Diamond |
 |---|---|---|---|
@@ -7681,8 +7691,7 @@ every trip the tariff prices.
 **What a scan sends**
 
 ```
-patron ▸ "I am at A Taste of Guyana Roti Shop & Bakery (6.8124, -58.1591),
-          I require a taxi please."
+patron ▸ "I am at A Taste of Guyana Roti Shop & Bakery, I require a taxi please."
 
 📍 You're at *A Taste of Guyana Roti Shop & Bakery*.
 🚕 A car from here, then.
@@ -7690,10 +7699,26 @@ patron ▸ "I am at A Taste of Guyana Roti Shop & Bakery (6.8124, -58.1591),
 And where are you going?
 ```
 
-Eighty-nine characters, inside the 140 a generated code allows. The read-back
-is the **name on the sign**, because that is where they are standing. The fare
+Seventy characters, inside the 140 a generated code allows. The read-back is
+the **name on the sign**, because that is where they are standing. The fare
 comes off the ward the pin falls in, through the same `priceableEnd` call that
 prices every other end in the shop — so the two can never disagree.
+
+**A location no book holds carries its ward instead.** The redirect looks the
+printed words up on every scan: one of our own shops, or a place a book names,
+goes through as itself; anything else gets the ward its coordinates fall in
+appended, because the ward is the only part the tariff can price.
+
+```
+/r/TAXI/mikes-corner-kiosk/6.8155,-58.1399
+  ▸ "I am at Mikes Corner Kiosk, Newtown, I require a taxi please."
+```
+
+Those have **no exact door pin** — it used to ride in the sentence and does
+not any more. The driver gets the building by name and the ward prices the
+trip, which is how every pickup worked before pins existed. A restaurant on
+file loses nothing, because its pin was never in the message's gift: the book
+has held it all along.
 
 **The slate carries both** — `A Taste of Guyana Roti Shop & Bakery,
 Alberttown`. The chauffeur is told to look for the building; the tariff reads
@@ -7701,9 +7726,9 @@ the ward out of the same words, because it matches on whole words and the
 longest match wins. Checked: that phrase prices identically to the bare ward.
 
 **And the door is pinned, so the one question nobody asks is where they are.**
-The code carried the coordinates, which is a better answer than the pickup-spot
-question asks for, so that question does not go up. Their next message is the
-destination and it lands in the destination's slot.
+The shop's book holds this restaurant's pin, which is a better answer than the
+pickup-spot question asks for, so that question does not go up. Their next
+message is the destination and it lands in the destination's slot.
 
 ```
 patron ▸ "Diamond"
@@ -7712,30 +7737,36 @@ patron ▸ "Diamond"
 chauffeur will take you right there.
 ```
 
-##### The pin is what makes it a scan
+##### The words are decided on every scan, not when the sticker is printed
 
-Every other printed form is recognised by its place being one the books hold,
-spelled the way the books spell it, because that is the only spelling a code
-can carry. This one is recognised by **carrying a coordinate inside Guyana**.
+This is what the coordinates buy. A restaurant in the shop's book today may be
+out of it next year, and a sticker is printed once — nobody goes back for it. So
+the redirect asks the books on **every scan**, and the day the books stop naming
+a place, its existing sticker starts sending the ward instead. Nothing is
+reprinted.
 
-That keeps the sticker working when the books change under it — and it lets a
-code be printed for a place no book has ever held: a kiosk, a yard, a
-restaurant opening on Monday. The pin places the patron; the words only have to
-be readable.
+It also means a code can be printed for a place no book has ever held: a kiosk,
+a yard, a restaurant opening on Monday.
 
-**A coordinate goes wrong two ways and the box catches both.** A swapped pair
-puts the latitude at −58, in the Southern Ocean. A dropped minus puts the
-longitude at +58, in the Java Sea. This is not hypothetical: the shop's own
-pickup parser, handed this very sentence, read the pickup as `A Taste of Guyana
-Roti Shop & Bakery (6.8124, 58.1591), I require a taxi` — **with the minus gone**.
-A reader that merely found two numbers would have sent a car to Indonesia.
-Either hazard falls outside the box, is refused, and is logged; a scan carrying
-one falls back to the plain taxi sentence rather than inventing a pickup.
+**A coordinate goes wrong two ways and the box catches both, in the address.** A
+swapped pair puts the latitude at −58, in the Southern Ocean. A dropped minus
+puts the longitude at +58, in the Java Sea. This is not hypothetical: the shop's
+own pickup parser, handed the first draft of this sentence, read the pickup as
+`A Taste of Guyana Roti Shop & Bakery (6.8124, 58.1591), I require a taxi` —
+**with the minus gone**. Either hazard falls outside the box, is refused, and is
+logged; a scan carrying one falls back to the plain taxi sentence rather than
+inventing a pickup.
 
-A pin beyond the shop's own 8 km tolerance places nobody. Past that the nearest
-village is not where somebody is, it is merely the closest the tariff comes, and
-a fare built on it would be invented — so those go to the driver to agree, as
-they always have.
+A pin beyond the shop's own 8 km tolerance appends nothing. Past that the
+nearest village is not where somebody is, it is merely the closest the tariff
+comes, and a fare built on it would be invented — so those go to the driver to
+agree, as they always have.
+
+**The sentence is now recognised by its place, not by a number in it.** Same
+tightness as every other printed form: it has to be one of our own shops, a
+place a book names, or a phrase the tariff reads a place out of. *"I am at my
+cousin house, I require a taxi please."* is a customer talking, and a customer
+talking still gets asked which area they mean.
 
 ##### Printing one
 
