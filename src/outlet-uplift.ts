@@ -511,7 +511,7 @@ export function upliftQuestion(
     return [
       againLine(outlet, which.again ?? 1),
       '',
-      'Who is it for, and what is their address and number?',
+      'Who is it for, and what is their address and telephone number?',
     ].join(nl);
   }
   if (ask === 'who') {

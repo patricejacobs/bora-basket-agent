@@ -1479,6 +1479,17 @@ export function addsToTheName(address: string, name: string): boolean {
   return written !== whose;
 }
 
+/**
+ * What the money on a card is FOR, in the one word the associate would use.
+ *
+ * A cooked meal collected from a kitchen is food whether the order came
+ * through the shop or was telephoned to the restaurant - it was being called
+ * "goods", which is what a crate of groceries is.
+ */
+function carrying(kind: repo.OrderRecord['kind']): string {
+  return kind === 'restaurant' || kind === 'uplift' ? 'food' : 'goods';
+}
+
 export function dropLines(order: repo.OrderRecord): string[] {
   const isParcel = order.kind === 'parcel';
   const isTaxi = order.kind === 'taxi';
@@ -1593,7 +1604,17 @@ export function dropLines(order: repo.OrderRecord): string[] {
     // ring before setting off, rather than after arriving at a street you
     // cannot find - and a warning printed under the phone number is a warning
     // read too late.
-    ...(pinIsForThisDoor ? [] : ['⚠️ *NO PIN* — ring before you set off', '']),
+    // AND IT SAYS WHICH PIN, which it did not.
+    //
+    // Reported on UPL-00084's card: a Google Maps link for the pickup, and
+    // directly underneath it a warning that there is no pin. This banner is
+    // about the DOOR - `pinIsForThisDoor` above is the destination - but
+    // nothing on the line said so, and a card read on a bike at a kitchen
+    // counter cannot be expected to work that out. The pickup has a banner of
+    // its own further up, so the two have to name themselves apart.
+    ...(pinIsForThisDoor
+      ? []
+      : ['⚠️ *NO PIN FOR THE DOOR* — ring before you set off', '']),
     ...(orderedBy
       // The number, and nothing telling them to use it. The buyer is who the
       // order came from, not somebody to call: the only instruction on this
@@ -1681,9 +1702,22 @@ export function dropLines(order: repo.OrderRecord): string[] {
             // itemises it afterwards, and a card held in one hand at a gate
             // should answer the question actually asked - what is the
             // delivery costing me - in one line.
-            order.deliveryFee > 0
-              ? `${money(order.subtotal)} ${order.kind === 'restaurant' ? 'food' : 'goods'} + ${money(order.deliveryFee)} delivery`
-              : `${money(order.subtotal)} ${order.kind === 'restaurant' ? 'food' : 'goods'}, delivery free`,
+            // WHAT IS BEING CARRIED IS FOOD ON AN UPLIFT TOO. A cooked meal
+            // collected from a kitchen was being called "goods", which is
+            // what a crate of groceries is.
+            //
+            // AND THERE IS NO SPLIT WHEN THERE IS NOTHING TO SPLIT. With the
+            // meal price no longer asked for, most uplifts carry none - and
+            // this line printed "$0 goods + $500 delivery" on every one of
+            // them. Nought of something is not a breakdown; it is a sum that
+            // invites the question of where the rest went.
+            ...(order.subtotal <= 0
+              ? [order.deliveryFee > 0 ? 'all of it the delivery charge' : 'nothing to collect']
+              : [
+                  order.deliveryFee > 0
+                    ? `${money(order.subtotal)} ${carrying(order.kind)} + ${money(order.deliveryFee)} delivery`
+                    : `${money(order.subtotal)} ${carrying(order.kind)}, delivery free`,
+                ]),
           ]
         : ['*Fee not set* - agree it with the sender at the pickup']),
   ];

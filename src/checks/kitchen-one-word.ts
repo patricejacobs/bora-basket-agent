@@ -431,7 +431,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // today - and BOTH kinds of reply have to be taken, or the base would
       // ask for an address the kitchen had just given it.
       check('the short question asks for the address as well',
-        /Who is it for, and what is their address and number\?/.test(second),
+        /Who is it for, and what is their address and telephone number\?/.test(second),
         second.replace(new RegExp(nl, 'g'), ' / ').slice(0, 130));
       {
         const before = repo.allOrders().length;
@@ -842,6 +842,51 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and says plainly there is none',
         /No number for the door/.test(blanked),
         blanked.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+    }
+
+    /* --- and the card they get once they accept it --------------------- */
+
+    {
+      const { jobDetailsCard } = await import('../dispatch.ts');
+      await handleOutletMessage(kitchen, 'delivery');
+      const out = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown'));
+      const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+      if (!job) {
+        check('a job to read the accepted card from', false, out.slice(0, 60));
+        return;
+      }
+      const card = jobDetailsCard(job);
+
+      // WHICH PIN. Reported on UPL-00084's card: a maps link for the pickup,
+      // and directly underneath a warning that there is no pin. The banner is
+      // about the DOOR, and nothing on the line said so - on a bike at a
+      // kitchen counter that reads as the pickup having no pin, which is the
+      // one thing on the card that plainly does.
+      check('a missing door pin says it is the DOOR that has none',
+        !/\*NO PIN\* /.test(card) &&
+          (!/NO PIN/.test(card) || /\*NO PIN FOR THE DOOR\*/.test(card)),
+        card.split(nl).find((l) => /NO PIN/.test(l)) ?? 'this job has a door pin');
+
+      // "$0 GOODS + $500 DELIVERY" on every delivery-only job, which is most
+      // of them now. Nought of something is not a breakdown; it is a sum that
+      // invites the question of where the rest went.
+      check('a job with no meal money has no nought in its breakdown',
+        !/\$0 /.test(card), card.split(nl).find((l) => /\$0 /.test(l)) ?? 'no nought on it');
+      check('and says the whole of it is the delivery charge',
+        /all of it the delivery charge/.test(card),
+        card.split(nl).find((l) => /delivery charge/.test(l)));
+
+      // A COOKED MEAL IS FOOD, not goods, which is what a crate of groceries
+      // is.
+      const paid = repo.findOrder(
+        said(await handleOutletMessage(
+          kitchen, 'deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown, 700'))
+          .match(/UPL-\d{5}/)?.[0] ?? '');
+      const paidCard = paid ? jobDetailsCard(paid) : '';
+      check('a meal collected from a kitchen is called food, not goods',
+        /\$700 food \+ \$500 delivery/.test(paidCard) && !/goods/.test(paidCard),
+        paidCard.split(nl).find((l) => /food|goods/.test(l)));
     }
 
     /* --- a question does not take over the kitchen --------------------- */

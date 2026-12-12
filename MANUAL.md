@@ -7902,6 +7902,36 @@ plainly instead:
 📞 *No number for the door* — ring the restaurant
 ```
 
+##### And two things on the card they get after accepting
+
+**It said which pin had gone missing — nowhere.** UPL-00084's card carried a
+Google Maps link for the pickup and, directly underneath, a warning that there
+was no pin. The banner is about the **door**, but nothing on the line said so,
+and a card read on a bike at a kitchen counter cannot be expected to work that
+out — it reads as the pickup having no pin, which is the one thing on the card
+that plainly does have one. The pickup carries a banner of its own further up,
+so the two now name themselves apart:
+
+```
+⚠️ *NO PIN FOR THE DOOR* — ring before you set off
+```
+
+**And the money broke down into nought.** With the meal price no longer asked
+for, most uplifts carry none, and the breakdown printed *"$0 goods + $500
+delivery"* on every one of them. Nought of something is not a breakdown; it is
+a sum that invites the question of where the rest went. It now reads:
+
+```
+*Collect $500 cash* from Sharon
+all of it the delivery charge
+```
+
+**A cooked meal is also food, not goods.** A meal collected from a kitchen was
+being called "goods", which is what a crate of groceries is. A job that carries
+a price now reads *"$700 food + $500 delivery"*.
+
+##### Back on the offer card
+
 **"Meal price not given — ask the kitchen before you take it" is gone.** That
 was right when a missing price meant the kitchen forgot. No price is asked for
 any more, so a missing one means a *delivery-only job* and there is nothing to
@@ -7984,7 +8014,7 @@ opens short:
 ```
 🍲 Hello again, *A Taste of Guyana Roti Shop & Bakery*.
 
-Who is it for, and what is their address and number?
+Who is it for, and what is their address and telephone number?
 ```
 
 **All three asked at once there**, because a kitchen that has already read the
