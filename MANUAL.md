@@ -6316,16 +6316,87 @@ waiting list, with what they asked for in the base's own words. When an
 associate comes on duty the base goes back to them:
 
 ```
+◂ 🛵 Somebody is on the road now.
+
+  2 items, $5,500, delivery to Diamond
+
+  Shall I place it?
+                              [ Place it ]  [ Not now ]
+```
+
+*Place it* runs the gate it was refused, so nothing is booked behind
+anybody's back and a figure twenty minutes old is agreed again. *Not now*
+clears them, and for a taxi the car passes to the next one waiting rather
+than being wasted.
+
+##### A ride's callback carries the fare, because the question needs it
+
+**Reported from the live base.** Nobody was out, so a trip from Kitty to
+Diamond was held. A car came back and the passenger was asked:
+
+```
 ◂ 🚕 There is a car on the road now.
 
   Kitty to Diamond — still on?
                               [ Yes, send it ]  [ Not now ]
 ```
 
-*Yes* runs the booking it was refused — the price gate for a basket, the
-fare gate for a ride — so nothing is booked behind anybody's back and a
-figure twenty minutes old is agreed again. *Not now* clears them, and for a
-taxi the car passes to the next one waiting rather than being wasted.
+He tapped *Yes, send it*, and **only then** saw the price:
+
+```
+◂ Your fare is *$1,800*, payable to the chauffeur. Waiting after
+  pickup is charged separately.
+                   [ Book it ]  [ Change destination ]  [ Cancel ]
+```
+
+Two messages and two taps to answer one question — and the first question
+could not be answered honestly at all. *"Still on?"* at a figure nobody has
+quoted is not a thing a person can agree to. He was being asked to say yes
+to a price he had not been shown, and then shown it.
+
+**So a ride's callback carries the fare with the news:**
+
+```
+◂ 🚕 There is a car on the road now.
+
+  *Kitty* to *Diamond*
+  Your fare is *$1,800*, payable to the chauffeur. Waiting after pickup
+  is charged separately.
+                   [ Book it ]  [ Change destination ]  [ Cancel ]
+```
+
+*Book it* is the yes. *Cancel* is the no. **Change destination** is the
+answer the two-button version had no room for at all — and it is the
+commonest one, because somebody who balks at a figure usually wants a nearer
+destination rather than no taxi. It keeps the pickup and asks only where
+they are going.
+
+**A trip the tariff cannot place** still gets the news and the same three
+answers, and says what it does not know rather than inventing a figure:
+
+> 🚕 There is a car on the road now.
+>
+> *Somebody's Camp* to *Diamond*
+> Your chauffeur will agree the fare with you — it is not a trip the
+> tariff prices.
+
+**The figure is written down as seen when the message goes out**, and that
+is the hinge the whole thing turns on. A car is booked only at a fare this
+passenger has actually been shown; show one without recording it and the
+*Book it* tap puts the same figure up a second time — the exact
+long-windedness this removed, reappearing at the other end.
+
+**A delivery and a parcel are unchanged.** Their charge was agreed at the
+checkout gate before they were ever refused, so *"2 items, $5,500, delivery
+to Diamond — shall I place it?"* has nothing missing from it. A ride's
+figure was never quoted at all, because there was no car to quote one for.
+
+**And it does not reach over something already under way.** Writing the trip
+down changes the service, and changing the service forgets the pins — right
+when a customer switches service themselves, wrong for a message the shop
+sends hours later. Somebody half way through a parcel, or holding a basket,
+gets the old *still on?* form instead, which writes nothing; the tap
+switches them over then, with their own say-so in front of it.
 
 **Who is told, and why they differ.** A delivery or a parcel **queues**: one
 associate can take Ann's order and three behind it, which is how the base
@@ -6353,7 +6424,22 @@ error:
 > Sorry — that one has just been taken. You are still first in line, and I
 > will come back the moment there is another.
 
-They keep their place, because they have just said they still want it.
+They keep their place, because they have just said they still want it, and
+both ends stay with the row so the next car can be offered the same trip.
+**That check moved onto *Book it*** when the fare moved into the first
+message. It had to: `book_taxi` does refuse with nobody out, but the model
+would be left to word it, and the sentence somebody is owed here is not
+*"nobody is on duty"* — they were promised a car thirty seconds ago.
+
+**And a booked ride ends the wait, whichever way the booking came.** Found
+by a check while the above was being built: the row used to be cleared by
+the *Yes, send it* tap and **nowhere else**, so every other road to a
+booking left it standing and the next associate to clock on was sent back to
+offer a second car for a trip already booked. Somebody turned away at eleven
+who simply asked again at noon hit it too, long before any of this changed.
+It is cleared where the job is created now — and only a **ride's** row,
+because the list holds one row a phone and a shopper waiting on groceries
+must not be dropped off it for booking a taxi.
 
 `/health` reports `waitingForACar`. A number that stays high while
 `associatesOnDuty` is 0 is the base losing work it already had in its hands.

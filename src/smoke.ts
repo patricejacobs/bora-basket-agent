@@ -19342,12 +19342,27 @@ section('Nobody out, and the shop goes back to them');
   check('three are waiting', repo.waitingList(120).length === 3,
     JSON.stringify(repo.waitingList(120).map((r) => r.phone)));
 
-  // The callback itself.
+  // The callback itself. A RIDE'S carries the fare; see
+  // `src/checks/ride-callback.ts` for the whole of why and what else it does.
   const card = callback(repo.waitingRow(shawn)!, 'en');
   check('the callback reads the trip back',
     /car on the road now/.test((card as { text?: string }).text ?? '') &&
-      /Kitty to Diamond/.test((card as { text?: string }).text ?? ''),
+      /\*Kitty\* to \*Diamond\*/.test((card as { text?: string }).text ?? ''),
     (card as { text?: string }).text?.slice(0, 70));
+  // AND THE FARE, IN THE SAME MESSAGE. Reported from the live base: he was
+  // asked "still on?" with Yes and Not now, tapped Yes, and only THEN saw
+  // $1,800 with its three answers. "Still on?" at an unknown figure is not a
+  // thing anybody can agree to.
+  check('and carries the fare with the news, not in a second message',
+    /\$1,800/.test((card as { text?: string }).text ?? ''),
+    (card as { text?: string }).text?.slice(0, 160));
+  check('with the three answers a fare has',
+    ((card as { buttons?: { title?: string }[] }).buttons ?? []).map((b) => b.title).join('|') ===
+      'Book it|Change destination|Cancel',
+    JSON.stringify((card as { buttons?: { title?: string }[] }).buttons));
+  // THE OLD TWO ANSWERS STILL HAVE TO SURVIVE THE CHANNEL. A ride no longer
+  // sends them, but a delivery does, and a taxi message already on somebody's
+  // phone can still be tapped.
   check('with two answers whose ids survive the channel',
     readId(waitGo) === waitGo && readId(waitNo) === waitNo, `${readId(waitGo)} ${readId(waitNo)}`);
 
@@ -25749,6 +25764,10 @@ section('A QR code that takes a customer straight to a menu');
 // The patron taxi code's checks live in their own file: this one is at the
 // type checker's control-flow limit. `src/checks/patron-taxi.ts` says why.
 await (await import('./checks/patron-taxi.ts')).patronTaxiChecks(section, check);
+
+// And a ride's callback, for the same reason. `src/checks/ride-callback.ts`
+// holds what was reported: the fare arriving one message late.
+await (await import('./checks/ride-callback.ts')).rideCallbackChecks(section, check);
 
 section('The server actually boots');
 {

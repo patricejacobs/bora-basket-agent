@@ -2978,6 +2978,24 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       repo.clearParcelDraft(ctx.phone);
       repo.clearTaxiPicks(ctx.phone);
 
+      // AND THEY ARE NOT WAITING FOR A CAR ANY MORE, because they are in one.
+      //
+      // Found by a check. The waiting row used to be cleared by the tap on
+      // "Yes, send it" and nowhere else, so every road to a booking that did
+      // not go through that tap left the row standing - and the next
+      // associate to clock on was sent back to offer a second car for a trip
+      // already booked. Somebody who was turned away at eleven and simply
+      // asked again at noon hit it too, long before any of this changed.
+      //
+      // It belongs here and not at the callers. A booked ride is the one
+      // thing that ends a wait for a ride, whichever way the booking came.
+      //
+      // A RIDE'S WAIT ONLY. The list holds one row a phone, so somebody
+      // waiting on a DELIVERY who books a taxi in the meantime would
+      // otherwise have the groceries quietly dropped off it, and never hear
+      // about the basket again.
+      if (repo.waitingRow(ctx.phone)?.service === 'taxi') repo.clearWaiting(ctx.phone);
+
       void announceNewOrder(job.orderNo).catch((err) =>
         console.error('[tools] taxi announcement failed:', err),
       );

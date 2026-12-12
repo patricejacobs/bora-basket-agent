@@ -1030,6 +1030,33 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
       return { kind: 'reply', outbound: [endPicker(phone, 'to', lang)] };
     }
 
+    // IS THERE STILL A CAR? This is the one thing the old two-step bought,
+    // and it had to move here when the fare moved into the message that says
+    // a car is free.
+    //
+    // Between that message going out and this tap, the associate it was
+    // about can clock off or take the only job going. `book_taxi` does refuse
+    // in that case - but the model would be left to word it, and the sentence
+    // somebody is owed here is not "nobody is on duty": they were promised a
+    // car thirty seconds ago. `wait_gone` says it properly and keeps their
+    // place at the front of the list.
+    //
+    // It guards every Book it tap and not only a callback's, because the
+    // hazard is the same either way: the only other road to this tap is a
+    // fare quoted while somebody WAS on duty, and a driver who clocks off
+    // between the quote and the tap leaves exactly this hole.
+    if (!repo.anyoneOnDuty()) {
+      const picks = repo.taxiPicks(phone);
+      const trip = picks.from && picks.to ? `${picks.from} to ${picks.to}` : picks.from || picks.to;
+      repo.noteWaiting(
+        phone,
+        'taxi',
+        trip,
+        JSON.stringify({ from: picks.from, to: picks.to }),
+      );
+      return { kind: 'reply', outbound: [{ kind: 'text', text: t('wait_gone', lang) }] };
+    }
+
     return {
       kind: 'note',
       note: '[The passenger tapped *Book it*: they have seen the fare and agreed it. Call book_taxi again with the same details and fare_confirmed true. Do not quote the fare again and do not ask whether it is all right — they have already answered that.]',
