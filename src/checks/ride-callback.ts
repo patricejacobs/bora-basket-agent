@@ -45,13 +45,29 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
     const CAR = '5926100901';
     repo.upsertAssociate({ phone: CAR, name: 'Callback Car', vehicle: 'PAA 9', active: true });
 
+    // THE FIXTURE LEAVES BEHIND WHAT THE CALLBACK IS SUPPOSED TO SUPPLY, and
+    // that is the whole point of writing it this way.
+    //
+    // Caught by a sabotage. It used to set the service to taxi and leave it
+    // there, so "and the service with it" below was reading the fixture's own
+    // setting: deleting the line the check exists for changed nothing it
+    // could see, and the sabotage walked straight past. A check that passes
+    // on its own setup is worse than no check, because it reports cover that
+    // is not there.
+    //
+    // Cleared instead, which is also the real case the line exists for:
+    // somebody refused a car at eleven whose conversation then ended, met by
+    // a callback at noon. The row holds the trip; nothing else does.
     const held = (phone: string, from: string, to: string): repo.WaitingCustomer => {
       repo.chooseLanguage(phone, 'en');
       repo.saveCustomer(phone, { name: 'Sharon Ally', contactPhone: phone });
       repo.setService(phone, 'taxi');
+      recordTurnedAway(phone, 'taxi', `${from} to ${to}`, JSON.stringify({ from, to }));
+      // AFTER the row is written, so `book_taxi`'s own service gate is not
+      // what is being tested here - only what the callback puts back.
+      repo.setService(phone, null);
       repo.clearTaxiPicks(phone);
       repo.clearParcelDraft(phone);
-      recordTurnedAway(phone, 'taxi', `${from} to ${to}`, JSON.stringify({ from, to }));
       return repo.waitingRow(phone)!;
     };
 
@@ -75,8 +91,8 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
     check('the trip is on the slate, so the tap has one to book',
       repo.taxiPicks(sharon).from === 'Kitty' && repo.taxiPicks(sharon).to === 'Diamond',
       JSON.stringify(repo.taxiPicks(sharon)));
-    check('and the service with it', repo.getService(sharon) === 'taxi',
-      String(repo.getService(sharon)));
+    check('and the service with it, which was not set before the callback ran',
+      repo.getService(sharon) === 'taxi', String(repo.getService(sharon)));
     // THE HINGE. `book_taxi` books only a figure this passenger has SEEN.
     // Show one without recording it and the tap puts the same figure up a
     // second time - which is the exact fault this was written to remove,
@@ -196,6 +212,28 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
       /Shall I place it/i.test(textOf(basket)) && /Place it\|/.test(titles(basket)),
       `${titles(basket)} :: ${textOf(basket).replace(nl, ' / ').slice(0, 60)}`);
     repo.clearWaiting(shopper);
+
+    // ---- 9b. A row that knows only half the trip. ----
+    //
+    // Caught by a sabotage: loosening the two ends to "either end" cost
+    // nothing, because no check ever handed it a row with one. A trip the
+    // base knows half of cannot be priced, and a fare message with one end
+    // missing would be read out to somebody as though it were their trip.
+    const halfRow = '5926004709';
+    repo.chooseLanguage(halfRow, 'en');
+    repo.setService(halfRow, 'taxi');
+    repo.clearTaxiPicks(halfRow);
+    repo.noteWaiting(halfRow, 'taxi', 'Kitty to somewhere', JSON.stringify({ from: 'Kitty' }));
+    const onlyHalf = callbackMessage(repo.waitingRow(halfRow)!, 'en');
+    check('a row that knows only one end is not priced as a whole trip',
+      !/\$/.test(textOf(onlyHalf)) && /still on/i.test(textOf(onlyHalf)),
+      textOf(onlyHalf).replace(nl, ' / ').slice(0, 90));
+    check('and nothing is written onto the slate from it',
+      repo.taxiPicks(halfRow).from === '' && repo.taxiPicks(halfRow).to === '',
+      JSON.stringify(repo.taxiPicks(halfRow)));
+    check('nor any figure recorded as seen', repo.taxiFareShown(halfRow) < 0,
+      String(repo.taxiFareShown(halfRow)));
+    repo.clearWaiting(halfRow);
 
     // ---- 10. A row written before any of this still works. ----
     const older = '5926004708';
