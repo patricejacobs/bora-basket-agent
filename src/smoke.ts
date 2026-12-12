@@ -26736,8 +26736,14 @@ section('A meal the restaurant sold and the base only carries');
 
     {
       const its = spoke7(await kitchen(shop, scanAt(shop.name)));
+      // THE EXAMPLE NO LONGER CARRIES A WORD IN FRONT OF IT. The prompt used
+      // to show `deliver 592 600 1234, ...`; it now names the four things the
+      // job needs and shows a line with no such word anywhere in it, which is
+      // the same promise without asking anybody to take it on trust.
       check('the kitchen scanning its own code is asked for the customer',
-        its.includes(shop.name) && /deliver 592 600 1234/.test(its), its.slice(0, 160));
+        its.includes(shop.name) && /592 600 1234/.test(its) &&
+          /telephone number/.test(its) && /the \*address\*/.test(its),
+        its.slice(0, 200));
       check('and never "Didn\'t catch an order number"',
         !/catch an order number/i.test(its), its.slice(0, 160));
       const tapped = spoke7(await kitchen(shop, collectSays(shop.name)));

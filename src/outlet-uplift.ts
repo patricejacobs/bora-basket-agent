@@ -320,6 +320,165 @@ export function looksLikeTheLine(said: string): boolean {
 }
 
 /**
+ * ONE THING AT A TIME, for a kitchen that does not know the line.
+ *
+ * MEASURED FAULT, and it is a trap rather than a nuisance. Asked for the
+ * receiver's name, address and telephone the way anybody would write them -
+ * `deliver Sharon, 592 600 1234, 12 Lamaha Street Queenstown, 4500` - the
+ * base answered "I cannot price a delivery to *Sharon, 12 Lamaha Street
+ * Queenstown*". The reader tells the fields apart BY SHAPE: the money is
+ * digits only, the telephone has seven to fifteen digits, and everything left
+ * over is the address. So a name on its own becomes part of the street and the
+ * job dies on a place that does not exist. The only shape that worked was the
+ * name tucked onto the number, `592 600 1234 for Sharon` - which nobody would
+ * guess.
+ *
+ * Asking for each thing on its own takes the shape-guessing away entirely:
+ * when the question is "where is it going?", the whole answer is the address,
+ * commas and all, and no name can be mistaken for a street.
+ *
+ * THE ONE LINE STILL BOOKS IN ONE GO. This is not a questionnaire replacing
+ * it - a kitchen at seven in the evening that knows the line must not be
+ * walked through three questions to use it. It is what happens instead of a
+ * refusal, for the kitchen that does not.
+ *
+ * AND IT COMPOSES THE LINE AND HANDS IT TO THE ONE READER. Nothing here
+ * prices anything or creates anything. The draft is filled in, the line is
+ * written out of it, and the function that has always read that line reads it
+ * - so there is one path to this job and one figure at its gate, which is the
+ * fault `delivery-place.ts` exists to prevent.
+ */
+export type UpliftAsk = 'who' | 'where' | 'what';
+
+/** What the kitchen has given so far, and what is still wanted. */
+export function upliftDraftFor(outlet: repo.Outlet): {
+  name: string;
+  phone: string;
+  address: string;
+  next: UpliftAsk | null;
+} {
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
+  const held = own ? repo.getParcelDraft(own).recipient : { name: '', address: '', phone: '' };
+  // THE NUMBER DECIDES THE FIRST QUESTION AND THE NAME DOES NOT, because the
+  // name is optional on this job and the number is the one field it cannot go
+  // out without. A kitchen that gave a number and no name is past `who`.
+  const next: UpliftAsk | null = !held.phone ? 'who' : !held.address ? 'where' : 'what';
+  return { name: held.name, phone: held.phone, address: held.address, next };
+}
+
+/** The question for whatever is still wanted. */
+export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk): string {
+  const nl = String.fromCharCode(10);
+  const held = upliftDraftFor(outlet);
+  if (ask === 'who') {
+    // IT ASKS FOR WHAT THE JOB NEEDS, BY NAME. The old prompt gave one
+    // sentence and an example to decode; this names the four things and
+    // offers both ways of answering - all at once for a kitchen that knows
+    // the line, one at a time for one that does not. Either road ends at the
+    // same reader.
+    return [
+      `🍲 *${outlet.name}* — an order to collect.`,
+      '',
+      'I need four things:',
+      '',
+      "  • the recipient's *name*",
+      '  • their *telephone number*',
+      '  • the *address*',
+      '  • what the *meal costs*',
+      '',
+      'All on one line if you like, name first:',
+      '`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
+      '',
+      'Or one at a time — *who is it for, and what is their number?*',
+    ].join(nl);
+  }
+  if (ask === 'where') {
+    // READ BACK, so a number taken down off a telephone call is checked by
+    // the person who took it while the bag is still on the counter.
+    const whose = held.name ? `*${held.name}*, *${held.phone}*` : `*${held.phone}*`;
+    return [`Got it — ${whose}.`, '', 'Where is it going?'].join(nl);
+  }
+  return [
+    `Going to *${held.address}*.`,
+    '',
+    'And what does the meal cost?',
+    '',
+    "Put what is in the bag on a second line if you like — the associate has " +
+      'nothing to ask for at the door without it.',
+  ].join(nl);
+}
+
+/**
+ * Takes one answer, and says whether the job is ready to be written out.
+ *
+ * `who` splits the digits from the words: the digits are the number and
+ * whatever is left is the name. A kitchen writes "Sharon 592 600 1234" or
+ * "592 600 1234 Sharon" or just the number, and all three mean the same
+ * thing - which is the point of asking for them together rather than making
+ * somebody answer two questions about one person.
+ */
+export function takeUpliftAnswer(
+  outlet: repo.Outlet,
+  ask: UpliftAsk,
+  said: string,
+): { ok: boolean; why?: string } {
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
+  if (!own) return { ok: false, why: 'no number for this kitchen' };
+  const words = String(said ?? '').trim();
+  if (!words) return { ok: false, why: 'nothing said' };
+
+  if (ask === 'who') {
+    const digits = words.replace(/[^0-9]/gu, '');
+    if (digits.length < 7 || digits.length > 15) {
+      // WORDED TO WORK AS A REPLY TO ANYTHING. A kitchen that typed `thanks`
+      // and a kitchen that typed "the lady from Kitty" both land here, and
+      // the useful answer to both is the question again. The old road sent
+      // "Didn't catch an order number" and 798 characters of help, which is
+      // exactly the non-sequitur this shop was asked to stop giving.
+      return {
+        ok: false,
+        why: [
+          'I did not catch a number in that.',
+          '',
+          'Who is it for, and what is their number?',
+        ].join(String.fromCharCode(10)),
+      };
+    }
+    // Everything that is not the number, and not the join words a person puts
+    // between a name and a number.
+    const name = words
+      .replace(/[0-9()+\-]/gu, ' ')
+      .replace(/\b(for|is|on|at|number|no|tel|phone|call)\b/giu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim();
+    repo.saveParcelParty(own, 'recipient', { name, phone: digits });
+    return { ok: true };
+  }
+
+  if (ask === 'where') {
+    repo.saveParcelParty(own, 'recipient', { address: words });
+    return { ok: true };
+  }
+
+  return { ok: true };
+}
+
+/** The line the one reader reads, written out of what the kitchen gave. */
+export function upliftLineFrom(outlet: repo.Outlet, price: string, contents: string): string {
+  const nl = String.fromCharCode(10);
+  const held = upliftDraftFor(outlet);
+  const who = held.name ? `${held.phone} for ${held.name}` : held.phone;
+  const one = `deliver ${who}, ${held.address}, ${price}`;
+  return contents ? `${one}${nl}${contents}` : one;
+}
+
+/** Done with, whether it booked or the kitchen walked away from it. */
+export function clearUpliftDraft(outlet: repo.Outlet): void {
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
+  if (own) repo.clearParcelDraft(own);
+}
+
+/**
  * Whether this is the kitchen's booking line.
  *
  * The one command a scan buys. Deliberately narrow and deliberately NOT a

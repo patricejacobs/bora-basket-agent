@@ -1212,6 +1212,36 @@ const OUTLET_HELP = [
 ].join('\n');
 
 /**
+ * A kitchen command, which beats an open question every time.
+ *
+ * A kitchen half way through booking a delivery that types `pause` means
+ * `pause`. The question can wait; a kitchen that has run out of chicken
+ * cannot. So every command keeps its meaning and only a message NOTHING else
+ * claimed is read as the answer to what was asked.
+ *
+ * A BARE FIGURE IS NOT ON THIS LIST, and that is a deliberate trade. `4500`
+ * is both a plausible order number and the answer to "what does the meal
+ * cost?", and the base has just asked the question - so while it is open, the
+ * figure is the price. An order is still reached the way the help text shows,
+ * with something to do to it: `7 confirm`, `ORD-00007 ready`, or `orders` for
+ * the list. The ambiguity lasts exactly one message, because answering closes
+ * the question.
+ */
+function isAKitchenCommand(said: string): boolean {
+  const t = String(said ?? '').trim();
+  if (!t) return false;
+  return (
+    /^(help|\?|commands)$/i.test(t) ||
+    /^(pause|busy|stop)$/i.test(t) ||
+    /^(open|resume|unpause)$/i.test(t) ||
+    /^(orders|queue|list)$/i.test(t) ||
+    /^(sold\s*out|out|finished|done)\s+[A-Za-z0-9-]+$/i.test(t) ||
+    /^(back|available|on)\s*[A-Za-z0-9-]*$/i.test(t) ||
+    /\b(confirm|ready|cancel|handover|handed\s*over|uplift(?:ed)?|gone|left|picked\s*up|collected)\b/i.test(t)
+  );
+}
+
+/**
  * A restaurant texting the base number about its own orders.
  *
  * Everything here is scoped to that outlet. An outlet must not be able to see,
@@ -1254,7 +1284,9 @@ export async function handleOutletMessage(
       if (scanned.id === outlet.id) {
         // ASKED, so the next message can simply BE the answer.
         noteAskedForTheLine(outlet);
-        return reply(upliftPromptFor(outlet, true, true));
+        const { clearUpliftDraft, upliftQuestion } = await import('./outlet-uplift.ts');
+        clearUpliftDraft(outlet);
+        return reply(upliftQuestion(outlet, 'who'));
       }
       return reply(
         `That code is on the wall at *${scanned.name}*, not at ${outlet.name}. ` +
@@ -1275,7 +1307,13 @@ export async function handleOutletMessage(
     // is not a bare word at all - it carries the job and is read below.
     if (asksForAnUplift(trimmed)) {
       noteAskedForTheLine(outlet);
-      return reply(upliftPromptFor(outlet, true, true));
+      // ONE THING AT A TIME, from a clean slate. Whatever half-finished job
+      // was left on this kitchen's draft belongs to an order that is over:
+      // starting the next one on top of it would collect a new number against
+      // last night's address.
+      const { clearUpliftDraft, upliftQuestion } = await import('./outlet-uplift.ts');
+      clearUpliftDraft(outlet);
+      return reply(upliftQuestion(outlet, 'who'));
     }
   }
 
@@ -1323,7 +1361,64 @@ export async function handleOutletMessage(
     trimmed && !/^deliver/i.test(trimmed) && wasAskedForTheLine(outlet) && looksLikeTheLine(trimmed);
   const forBooking = answering ? `deliver ${trimmed}` : trimmed;
 
-  const asked = forBooking.match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
+  // A WAY OUT OF A HALF-FINISHED ONE. A kitchen that started a delivery for
+  // the wrong customer must be able to drop it, or the next number it sends
+  // is collected against the last one's address.
+  if (/^(cancel|forget it|never mind|nevermind|start again|scrap it)$/i.test(trimmed)) {
+    const { clearUpliftDraft, wasAskedForTheLine: wasAsked2 } =
+      await import('./outlet-uplift.ts');
+    if (wasAsked2(outlet)) {
+      clearUpliftDraft(outlet);
+      return reply('Dropped it \u2014 nothing booked. Send `delivery` when you are ready.');
+    }
+  }
+
+  // AN ANSWER TO WHICHEVER QUESTION IS OPEN.
+  //
+  // `upliftDraftFor` says why this exists: asked for a name, a number and an
+  // address the way anybody would write them, the base answered "I cannot
+  // price a delivery to *Sharon, 12 Lamaha Street Queenstown*", because the
+  // reader tells fields apart by shape and a name on its own looks like a
+  // street. One question at a time takes the guessing away.
+  //
+  // AFTER the whole line, which still books in one go, and after every other
+  // kitchen command - a kitchen mid-conversation that types `pause` means
+  // `pause`. Only a message nothing else claimed, while a question is open,
+  // is read as the answer to it.
+  const partial = await import('./outlet-uplift.ts');
+  const open = trimmed && !answering && !/^deliver/i.test(trimmed) && wasAskedForTheLine(outlet)
+    ? partial.upliftDraftFor(outlet)
+    : null;
+  const answerable =
+    open !== null && open.next !== null && !isAKitchenCommand(trimmed) ? open.next : null;
+
+  if (answerable && answerable !== 'what') {
+    const took = partial.takeUpliftAnswer(outlet, answerable, trimmed);
+    if (!took.ok) return reply(took.why ?? 'Send that again.');
+    noteAskedForTheLine(outlet);
+    const still = partial.upliftDraftFor(outlet);
+    return reply(partial.upliftQuestion(outlet, still.next ?? 'what'));
+  }
+
+  // THE PRICE IS THE LAST THING AND IT IS NOT STORED. It arrives, the line is
+  // written out of the draft, and the one reader books it - so a half-finished
+  // job never sits anywhere holding a figure somebody might later disagree
+  // with.
+  const priceNow = answerable === 'what' ? trimmed.split(chr10) : null;
+  const theLine =
+    priceNow && /^\$?\s*[\d,]+(?:\.\d{1,2})?$/.test((priceNow[0] ?? '').trim())
+      ? partial.upliftLineFrom(
+          outlet,
+          (priceNow[0] ?? '').trim(),
+          priceNow.slice(1).map((l) => l.trim()).filter(Boolean).join(', '),
+        )
+      : null;
+  if (priceNow && !theLine) {
+    return reply('What does the meal cost? Just the figure \u2014 `4500`.');
+  }
+  if (theLine) partial.clearUpliftDraft(outlet);
+
+  const asked = (theLine ?? forBooking).match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
   if (asked) {
     const { priceDelivery } = await import('./delivery-place.ts');
     const { priceableEnd } = await import('./taxi.ts');
@@ -1409,8 +1504,43 @@ export async function handleOutletMessage(
 
     const moneyField = moneyAt >= 0 ? fields[moneyAt]! : '';
     const phoneField = phoneAt >= 0 ? fields[phoneAt]! : '';
+
+    // A NAME WRITTEN IN FRONT OF THE NUMBER, which is how a person writes one
+    // down off a telephone call.
+    //
+    // MEASURED FAULT. Asked for the recipient's name, number and address the
+    // way anybody would list them - `deliver Sharon, 592 600 1234, 12 Lamaha
+    // Street Queenstown, 4500` - the base answered "I cannot price a delivery
+    // to *Sharon, 12 Lamaha Street Queenstown*". Everything that was not the
+    // money or the telephone became the address, so the name joined the
+    // street and the job died on a place that does not exist. `for Sharon`
+    // worked and nothing else did, and nobody would guess it.
+    //
+    // THE FIELD IMMEDIATELY BEFORE THE NUMBER, and only when it holds no
+    // digits. That is tight on purpose: `deliver 592 600 1234, Lamaha Street,
+    // Queenstown, 4500` has nothing before the number, so both those fields
+    // stay the address, exactly as they always did. And a name is never taken
+    // from after the number, because `592 600 1234, Kitty, 4500` is a line
+    // this shop has always read as an address of Kitty.
+    //
+    // AND ONLY WHEN SOMETHING IS LEFT TO BE THE ADDRESS. The suite caught
+    // this: `deliver 3000, Kitty, 592 600 9876` is a line this shop has
+    // always taken, and there the telephone comes LAST, so Kitty sits in
+    // front of it and was read as the name - leaving the job with no address
+    // at all. The address is what the job cannot do without and a name is a
+    // courtesy, so a name is never taken at the address's expense.
+    let inFront = -1;
+    if (!recipientName && phoneAt > 0) {
+      const before = fields[phoneAt - 1] ?? '';
+      const spare = fields.filter((_f, i) => i !== moneyAt && i !== phoneAt).length;
+      if (before && !/[0-9]/u.test(before) && phoneAt - 1 !== moneyAt && spare >= 2) {
+        recipientName = before.trim();
+        inFront = phoneAt - 1;
+      }
+    }
+
     const address = fields
-      .filter((_f, i) => i !== moneyAt && i !== phoneAt)
+      .filter((_f, i) => i !== moneyAt && i !== phoneAt && i !== inFront)
       .join(', ')
       .trim();
 

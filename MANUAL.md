@@ -7890,6 +7890,91 @@ read back as *"I have the number \*592 600 1234 12 Lamaha Street Queenstown
 4500\*"* — nonsense, said confidently. The shape test that recognises a line
 carries the same ceiling, so what is recognised and what is read cannot drift.
 
+##### It asks for what the job needs, by name
+
+The reply to `delivery` used to be one sentence and an example to decode. It now
+names the four things and offers both ways of answering:
+
+```
+🍲 *A Taste of Guyana Roti Shop & Bakery* — an order to collect.
+
+I need four things:
+
+  • the recipient's *name*
+  • their *telephone number*
+  • the *address*
+  • what the *meal costs*
+
+All on one line if you like, name first:
+`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown, 4500`
+
+Or one at a time — *who is it for, and what is their number?*
+```
+
+**One at a time, for a kitchen that does not know the line:**
+
+```
+▸ Sharon 592 600 1234
+◂ Got it — *Sharon*, *5926001234*.   Where is it going?
+
+▸ 12 Lamaha Street, Queenstown
+◂ Going to *12 Lamaha Street, Queenstown*.   And what does the meal cost?
+◂ Put what is in the bag on a second line if you like — the associate has
+  nothing to ask for at the door without it.
+
+▸ 4500
+  2 chicken roti and a soda
+◂ 🍲 *UPL-00059* — delivery to Queenstown Georgetown booked.
+```
+
+The number and the name are asked for together because they are one person, so
+nobody answers two questions about Sharon. The price is asked last and is never
+stored: it arrives, the line is written out of what the kitchen gave, and the
+reader that has always read that line reads it — so there is one path to this
+job and one figure at its gate.
+
+**A name written in front of the number is a name.** Asked for the recipient's
+name, number and address the way anybody would list them — `deliver Sharon, 592
+600 1234, 12 Lamaha Street Queenstown, 4500` — the base used to answer *"I
+cannot price a delivery to \*Sharon, 12 Lamaha Street Queenstown\*"*. The reader
+tells the fields apart by shape: the money is digits only, the telephone has
+seven to fifteen digits, and everything left over is the address. So a name on
+its own joined the street and the job died on a place that does not exist.
+`592 600 1234 for Sharon` worked and nothing else did, and nobody would guess
+it.
+
+**The rule is deliberately narrow**, in three ways:
+
+- only the field *immediately before* the number, and only with no digits in
+  it — so `deliver 592 600 1234, Lamaha Street, Queenstown, 4500` keeps both
+  those fields as the address, exactly as it always did;
+- never from *after* the number, because `deliver 592 600 1234, Kitty, 4500`
+  has always meant an address of Kitty;
+- and **never at the address's expense.** The suite caught this one:
+  `deliver 3000, Kitty, 592 600 9876` is a line this shop has always taken, and
+  there the telephone comes *last*, so Kitty sits in front of it and was read
+  as the name — leaving the job with no address at all. The address is what
+  the job cannot do without; a name is a courtesy.
+
+**A command beats an open question every time.** A kitchen half way through a
+booking that types `pause` means `pause`, and the same for `orders`, `help` and
+`7 confirm`. Only a message nothing else claimed is read as an answer. One
+ambiguity is left on purpose: `4500` is both a plausible order number and the
+answer to *"what does the meal cost?"*, and the base has just asked the
+question — so while it is open, the figure is the price. An order is reached
+with something to do to it, and the ambiguity lasts exactly one message,
+because answering closes the question.
+
+**`cancel` drops a half-finished one**, and asking again wipes whatever was
+half-written — or the next number a kitchen sends would be collected against
+last night's address.
+
+**And anything without a number in it gets the question again.** `thanks` used
+to fall through to *"Didn't catch an order number"* and 798 characters of help,
+which is a non-sequitur to a question the base had just asked itself. It now
+hears *"I did not catch a number in that. Who is it for, and what is their
+number?"*
+
 #### The code on the table, which gets a patron a car and nothing else
 
 The sticker above is behind the counter, for staff with a telephone order. A
