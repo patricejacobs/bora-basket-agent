@@ -1392,31 +1392,21 @@ export async function handleOutletMessage(
   const answerable =
     open !== null && open.next !== null && !isAKitchenCommand(trimmed) ? open.next : null;
 
-  if (answerable && answerable !== 'what') {
+  // THE ADDRESS IS THE LAST THING ASKED, so answering it books the job. No
+  // price is asked for anywhere: this is a delivery, and the delivery charge
+  // is the whole of what the associate collects.
+  let theLine: string | null = null;
+  if (answerable) {
     const took = partial.takeUpliftAnswer(outlet, answerable, trimmed);
     if (!took.ok) return reply(took.why ?? 'Send that again.');
     noteAskedForTheLine(outlet);
     const still = partial.upliftDraftFor(outlet);
-    return reply(partial.upliftQuestion(outlet, still.next ?? 'what'));
+    if (still.next !== null) return reply(partial.upliftQuestion(outlet, still.next));
+    // Nothing left to ask. The line is written out of the draft and handed to
+    // the reader that has always read it, so there is one path to this job.
+    theLine = partial.upliftLineFrom(outlet);
+    partial.clearUpliftDraft(outlet);
   }
-
-  // THE PRICE IS THE LAST THING AND IT IS NOT STORED. It arrives, the line is
-  // written out of the draft, and the one reader books it - so a half-finished
-  // job never sits anywhere holding a figure somebody might later disagree
-  // with.
-  const priceNow = answerable === 'what' ? trimmed.split(chr10) : null;
-  const theLine =
-    priceNow && /^\$?\s*[\d,]+(?:\.\d{1,2})?$/.test((priceNow[0] ?? '').trim())
-      ? partial.upliftLineFrom(
-          outlet,
-          (priceNow[0] ?? '').trim(),
-          priceNow.slice(1).map((l) => l.trim()).filter(Boolean).join(', '),
-        )
-      : null;
-  if (priceNow && !theLine) {
-    return reply('What does the meal cost? Just the figure \u2014 `4500`.');
-  }
-  if (theLine) partial.clearUpliftDraft(outlet);
 
   const asked = (theLine ?? forBooking).match(/^deliver(?:\s+to)?\b([\s\S]+)$/i);
   if (asked) {
@@ -1480,9 +1470,32 @@ export async function handleOutletMessage(
     // BY INDEX, NOT BY VALUE. Matching on the text dropped both fields of
     // `deliver 4500, Kitty, 4500`, because the address was filtered out for
     // being equal to the money.
+    // A TRIFLING FIGURE IS NOT A MEAL PRICE, AND IS STILL PART OF THE ADDRESS.
+    //
+    // No price is asked for any more - this is a delivery job - so a stray
+    // numeric field would otherwise be read as one: `592 600 1234, 14,
+    // Queenstown` would put $14 of food on the job and send somebody to
+    // collect it at the door. No restaurant delivery in this country costs a
+    // hundred dollars, so below that the field is not money.
+    //
+    // It is decided HERE rather than where the figure is converted, because
+    // the address is everything the money and the telephone did not claim: a
+    // field rejected further down would be dropped from the line altogether,
+    // and `14` is plainly the number of the house.
+    const asMeal = (f: string): number =>
+      toMinorUnits(Number(f.replace(/[^0-9.]/gu, '')) || 0);
     let moneyAt = -1;
     for (let i = fields.length - 1; i >= 0; i -= 1) {
-      if (isMoney(fields[i]!)) {
+      // AND A TELEPHONE NUMBER IS NEVER THE MONEY. Measured: with no price on
+      // the line at all, `deliver 5926001234, 12 Lamaha Street, Queenstown`
+      // had the money scan - which runs first and reads from the end - claim
+      // the bare number itself, and the kitchen was told "I have *12 Lamaha
+      // Street, Queenstown* and *5926001234* for the meal". It never showed
+      // before because a line always ended in a real price, which the scan
+      // reached first. A meal of seven figures is not a meal, so six digits
+      // is the ceiling on the money and the floor under the telephone.
+      const digits = digitsIn(fields[i]!).length;
+      if (isMoney(fields[i]!) && digits <= 6 && asMeal(fields[i]!) >= toMinorUnits(100)) {
         moneyAt = i;
         break;
       }
@@ -1559,10 +1572,15 @@ export async function handleOutletMessage(
     // customer at all, and the base cannot message them first either way -
     // the kitchen forwards that first message, which is why the number has to
     // be right at the moment of booking rather than asked for later.
+    // THE MEAL PRICE IS NOT ONE OF THESE ANY MORE. This is a delivery job:
+    // the associate collects the bag and takes it to the door, and the
+    // delivery charge is what they collect for doing it. Whatever the
+    // customer owes the kitchen for the food is the kitchen's own arrangement
+    // with them. A line that carries a figure anyway still works - see where
+    // `meal` is read below - so nothing a kitchen already types is broken.
     const lacking: string[] = [];
     if (!phoneField) lacking.push("the customer's number");
     if (!address) lacking.push('the address');
-    if (!moneyField) lacking.push('what the meal costs');
 
     if (lacking.length > 0) {
       // WHAT IS MISSING, NAMED - not all three demanded again. A kitchen that
@@ -1643,10 +1661,19 @@ export async function handleOutletMessage(
       );
     }
 
-    const meal = toMinorUnits(Number(moneyField.replace(/[^0-9.]/g, '')) || 0);
-    if (meal <= 0) {
-      return reply('The meal price has to be more than nothing — send the line again with what the customer owes for the food.');
-    }
+    // A FIGURE IS WELCOME AND NOT REQUIRED. Given one, the associate collects
+    // the meal and the delivery together and hands the meal money back,
+    // exactly as this shop has always done. Given none, they collect the
+    // delivery charge and nothing else.
+    //
+    // AND A TRIFLING FIGURE IS NOT A MEAL PRICE. With the money no longer
+    // required, a stray numeric field would be read as one: `592 600 1234,
+    // 14, Queenstown` would put $14 of food on the job and send somebody to
+    // collect it at the door. No restaurant delivery in this country costs a
+    // hundred dollars, so below that the field is treated as part of the
+    // address instead - which is what `14` plainly is.
+    const asFigure = toMinorUnits(Number(moneyField.replace(/[^0-9.]/g, '')) || 0);
+    const meal = asFigure >= toMinorUnits(100) ? asFigure : 0;
 
     const fee = priced.fee;
     const job = repo.createOutletDelivery({
@@ -1718,7 +1745,9 @@ export async function handleOutletMessage(
         text: [
           `🍲 *${job.orderNo}* \u2014 delivery to ${priced.place} booked.`,
           '',
-          `The associate collects *${money(meal + fee)}* at the door \u2014 ${money(meal)} for the meal and ${money(fee)} delivery \u2014 and hands you back the ${money(meal)}.`,
+          meal > 0
+            ? `The associate collects *${money(meal + fee)}* at the door \u2014 ${money(meal)} for the meal and ${money(fee)} delivery \u2014 and hands you back the ${money(meal)}.`
+            : `The associate collects *${money(fee)}* at the door for the delivery. Whatever the customer owes you for the food is between you and them.`,
           '',
           'Looking for somebody now. Forward the next message to your customer.',
         ].join(chr10),
@@ -1728,7 +1757,9 @@ export async function handleOutletMessage(
         text: [
           `Your order from ${outlet.name} is on its way.`,
           '',
-          `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`,
+          meal > 0
+            ? `*${money(meal + fee)}* at the door \u2014 ${money(meal)} for the food and ${money(fee)} delivery.`
+            : `*${money(fee)}* at the door for the delivery.`,
           '',
           `Your delivery code is *${job.code}* — read it to the associate at the door, so we know your order reached the right hands.`,
           '',

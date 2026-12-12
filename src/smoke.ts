@@ -25919,10 +25919,23 @@ section('A meal the restaurant sold and the base only carries');
     /which area/i.test(noAreaSaid) && !/UPL-/.test(noAreaSaid), noAreaSaid.slice(0, 120));
   check('and never reports a dead end', !/cannot find|do not know it/i.test(noAreaSaid), noAreaSaid);
 
+  // NO MEAL PRICE IS THE ORDINARY CASE NOW, not a line to be sent back. This
+  // is a DELIVERY job: the associate collects the bag, takes it to the door,
+  // and the delivery charge is what they collect for doing it. Whatever the
+  // customer owes the kitchen for the food is the kitchen's own arrangement
+  // with them, and nothing asks about it.
   const noPrice = await kitchen(shop, 'deliver 592 600 1234, Kitty');
-  check('a line with no meal price is sent back with an example',
-    /deliver 592/.test((noPrice[0] as { text?: string }).text ?? ''),
-    ((noPrice[0] as { text?: string }).text ?? '').slice(0, 90));
+  const noPriceSaid = (noPrice[0] as { text?: string }).text ?? '';
+  check('a line with no meal price books a delivery',
+    /UPL-\d{5}/.test(noPriceSaid), noPriceSaid.slice(0, 90));
+  const only = repo.findOrder(noPriceSaid.match(/UPL-\d{5}/)?.[0] ?? '')!;
+  check('and the associate collects the delivery charge and nothing more',
+    only.subtotal === 0 && only.total === only.deliveryFee,
+    `${only.subtotal} + ${only.deliveryFee} = ${only.total}`);
+  check('which is what both messages say',
+    /at the door for the delivery/.test(noPriceSaid) &&
+      !/hands you back/.test(noPriceSaid),
+    noPriceSaid.slice(0, 160));
 
   /* --- the card the associate decides from ----------------------------- */
 

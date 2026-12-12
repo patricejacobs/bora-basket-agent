@@ -7757,20 +7757,21 @@ A Taste of Guyana ▸ delivery
 
 ◂ 🍲 *A Taste of Guyana Roti Shop & Bakery* — an order to collect.
 
-  Send the customer's number, the address and what the meal costs, all
-  on one line:
+  Send the customer's number and the address, all on one line:
 
-  `deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`
+  `deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown`
   `2 chicken roti and a soda`
 
   Uplift is from Lot 14 Lamaha Street, Queenstown, Georgetown. The
-  associate collects the meal and the delivery charge at the door and
-  hands you back the meal money.
+  associate collects the delivery charge at the door. Whatever the
+  customer owes you for the food is between you and them.
 ```
 
+(That is the wording a *waiter* who scanned the wall gets. A kitchen typing the
+word on its own number is asked the question instead — see further down.)
+
 **The word opens the ask; it does not book.** A delivery needs the customer's
-number, where it is going and what the meal costs, and no single word carries
-any of them. The alternative is a questionnaire, and the whole reason `deliver
+number and where it is going, and no single word carries either. The alternative is a questionnaire, and the whole reason `deliver
 ...` is one line is that a kitchen in the evening rush will not work through
 one.
 
@@ -7804,10 +7805,10 @@ been asked for. That is the base not listening to its own question.
 
 ```
 A Taste of Guyana ▸ delivery
-◂ … Send the customer's number, the address and what the meal costs …
-  Leave `deliver` off if you like — I am waiting for that line.
+◂ … I need three things: the recipient's *name*, their *telephone
+  number*, the *address* … All on one line if you like, name first …
 
-A Taste of Guyana ▸ 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500
+A Taste of Guyana ▸ Sharon, 592 600 1234, 12 Lamaha Street, Queenstown
                     2 chicken roti and a soda
 
 ◂ 🍲 *UPL-00059* — delivery to Queenstown Georgetown booked.
@@ -7867,12 +7868,7 @@ right at the moment of booking rather than asked for afterwards.
 
 ```
 ▸ deliver 592 600 1234
-◂ I have the number *592 600 1234*. I still need the address and what the
-  meal costs.
-
-▸ deliver 592 600 1234, 12 Lamaha Street Queenstown
-◂ I have the number *592 600 1234* and *12 Lamaha Street Queenstown*. I
-  still need what the meal costs.
+◂ I have the number *592 600 1234*. I still need the address.
 
 ▸ deliver 12 Lamaha Street Queenstown, 4500
 ◂ I have *12 Lamaha Street Queenstown* and *4500* for the meal. I still
@@ -7882,6 +7878,11 @@ right at the moment of booking rather than asked for afterwards.
 A kitchen told *"I need the number, the address and what the meal costs"* has
 to work out for itself which one it left out, with a bag going cold on the
 counter.
+
+(`deliver 592 600 1234, 12 Lamaha Street Queenstown` is no longer short of
+anything, and books — a number and an address is the whole of what this job
+needs. The third line above still carries a figure, which is allowed and still
+collected; nothing asks for one.)
 
 **A telephone number has a ceiling: seven to fifteen digits.** E.164 stops at
 fifteen, so a longer field is a line somebody forgot the commas in. Without the
@@ -7893,20 +7894,19 @@ carries the same ceiling, so what is recognised and what is read cannot drift.
 ##### It asks for what the job needs, by name
 
 The reply to `delivery` used to be one sentence and an example to decode. It now
-names the four things and offers both ways of answering:
+names the three things and offers both ways of answering:
 
 ```
 🍲 *A Taste of Guyana Roti Shop & Bakery* — an order to collect.
 
-I need four things:
+I need three things:
 
   • the recipient's *name*
   • their *telephone number*
   • the *address*
-  • what the *meal costs*
 
 All on one line if you like, name first:
-`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown, 4500`
+`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown`
 
 Or one at a time — *who is it for, and what is their number?*
 ```
@@ -7916,22 +7916,52 @@ Or one at a time — *who is it for, and what is their number?*
 ```
 ▸ Sharon 592 600 1234
 ◂ Got it — *Sharon*, *5926001234*.   Where is it going?
-
-▸ 12 Lamaha Street, Queenstown
-◂ Going to *12 Lamaha Street, Queenstown*.   And what does the meal cost?
 ◂ Put what is in the bag on a second line if you like — the associate has
   nothing to ask for at the door without it.
 
-▸ 4500
+▸ 12 Lamaha Street, Queenstown
   2 chicken roti and a soda
-◂ 🍲 *UPL-00059* — delivery to Queenstown Georgetown booked.
+◂ 🍲 *UPL-00063* — delivery to Queenstown Georgetown booked.
+◂ The associate collects *$500* at the door for the delivery. Whatever the
+  customer owes you for the food is between you and them.
 ```
 
 The number and the name are asked for together because they are one person, so
-nobody answers two questions about Sharon. The price is asked last and is never
-stored: it arrives, the line is written out of what the kitchen gave, and the
-reader that has always read that line reads it — so there is one path to this
-job and one figure at its gate.
+nobody answers two questions about Sharon. The address is the last thing asked,
+so answering it books the job — and that is where the bag comes in.
+
+**The meal cost is not asked for at all.** This is a *delivery* job: the
+associate collects the bag, takes it to the door, and the delivery charge is
+what they collect for doing it. Whatever the customer owes the kitchen for the
+food is the kitchen's own arrangement with them, and the base says so in as
+many words rather than leaving a restaurant to wonder.
+
+**A line that carries a price anyway still works**, because a kitchen that
+already knows the longer form must not find it broken. Give a figure and the
+associate collects the meal and the delivery together and hands the meal money
+back, exactly as before. Nothing asks for it; everything still takes it.
+
+Two things had to be taught apart once the figure stopped being required, and
+both were measured:
+
+- **A telephone number is never the money.** With no price on the line,
+  `deliver 5926001234, 12 Lamaha Street, Queenstown` had the money scan — which
+  reads from the end — claim the bare number itself, and the kitchen was told
+  *"I have \*12 Lamaha Street, Queenstown\* and \*5926001234\* for the meal"*. It
+  never showed before because a line always ended in a real price, which the
+  scan reached first. A meal of seven figures is not a meal, so six digits is
+  the ceiling on the money and the floor under the telephone.
+- **A lot number is not a meal price.** `deliver 592 600 1234, 14, Queenstown`
+  would have put $14 of food on the job and sent somebody to collect it at the
+  door. No restaurant delivery in this country costs a hundred dollars, so
+  below that the field is not money — and it stays in the *address*, because
+  `14` is plainly the number of the house. That is decided where the field is
+  chosen, not where the figure is converted: a field rejected further down
+  would be dropped from the line altogether.
+
+Nothing in the asking prices anything. The draft is filled in, the line is
+written out of it, and the reader that has always read that line reads it — so
+there is one path to this job and one figure at its gate.
 
 **A name written in front of the number is a name.** Asked for the recipient's
 name, number and address the way anybody would list them — `deliver Sharon, 592

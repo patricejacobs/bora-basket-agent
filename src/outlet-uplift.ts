@@ -314,9 +314,12 @@ export function looksLikeTheLine(said: string): boolean {
   const digitsIn = (f: string): string => f.replace(/[^0-9]/gu, '');
   // Seven to fifteen, in step with the reader: E.164 stops at fifteen, so a
   // longer field is a line missing its commas rather than a telephone.
+  // NO FIGURE IS NEEDED TO BE THE LINE, because none is asked for any more.
+  // The telephone is what makes this a job rather than a sentence: seven to
+  // fifteen digits in a field of its own, with at least one other field
+  // beside it to be the address.
   const hasPhone = fields.some((f) => digitsIn(f).length >= 7 && digitsIn(f).length <= 15);
-  const hasMoney = fields.some((f) => /^\$?\s*[\d,]+(?:\.\d{1,2})?$/u.test(f));
-  return hasPhone && hasMoney;
+  return hasPhone;
 }
 
 /**
@@ -348,7 +351,17 @@ export function looksLikeTheLine(said: string): boolean {
  * - so there is one path to this job and one figure at its gate, which is the
  * fault `delivery-place.ts` exists to prevent.
  */
-export type UpliftAsk = 'who' | 'where' | 'what';
+// THE MEAL COST IS NOT ASKED FOR. This is a DELIVERY job: the associate
+// collects the bag and takes it to the door, and the delivery charge is what
+// they collect for doing it. Whatever the customer owes the kitchen for the
+// food is the kitchen's own arrangement with them.
+//
+// A LINE THAT CARRIES A PRICE ANYWAY STILL WORKS, because a kitchen that
+// already knows the longer form must not find it broken: give a figure and
+// the associate collects the meal and the delivery together and hands the
+// meal money back, exactly as before. Nothing asks for it; everything still
+// takes it.
+export type UpliftAsk = 'who' | 'where';
 
 /** What the kitchen has given so far, and what is still wanted. */
 export function upliftDraftFor(outlet: repo.Outlet): {
@@ -362,7 +375,7 @@ export function upliftDraftFor(outlet: repo.Outlet): {
   // THE NUMBER DECIDES THE FIRST QUESTION AND THE NAME DOES NOT, because the
   // name is optional on this job and the number is the one field it cannot go
   // out without. A kitchen that gave a number and no name is past `who`.
-  const next: UpliftAsk | null = !held.phone ? 'who' : !held.address ? 'where' : 'what';
+  const next: UpliftAsk | null = !held.phone ? 'who' : !held.address ? 'where' : null;
   return { name: held.name, phone: held.phone, address: held.address, next };
 }
 
@@ -379,15 +392,14 @@ export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk): string {
     return [
       `🍲 *${outlet.name}* — an order to collect.`,
       '',
-      'I need four things:',
+      'I need three things:',
       '',
       "  • the recipient's *name*",
       '  • their *telephone number*',
       '  • the *address*',
-      '  • what the *meal costs*',
       '',
       'All on one line if you like, name first:',
-      '`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown, 4500`',
+      '`Sharon, 592 600 1234, 12 Lamaha Street, Queenstown`',
       '',
       'Or one at a time — *who is it for, and what is their number?*',
     ].join(nl);
@@ -396,16 +408,16 @@ export function upliftQuestion(outlet: repo.Outlet, ask: UpliftAsk): string {
     // READ BACK, so a number taken down off a telephone call is checked by
     // the person who took it while the bag is still on the counter.
     const whose = held.name ? `*${held.name}*, *${held.phone}*` : `*${held.phone}*`;
-    return [`Got it — ${whose}.`, '', 'Where is it going?'].join(nl);
+    return [
+      `Got it — ${whose}.`,
+      '',
+      'Where is it going?',
+      '',
+      "Put what is in the bag on a second line if you like — the associate has " +
+        'nothing to ask for at the door without it.',
+    ].join(nl);
   }
-  return [
-    `Going to *${held.address}*.`,
-    '',
-    'And what does the meal cost?',
-    '',
-    "Put what is in the bag on a second line if you like — the associate has " +
-      'nothing to ask for at the door without it.',
-  ].join(nl);
+  return [`Going to *${held.address}*.`, '', 'Looking for somebody now.'].join(nl);
 }
 
 /**
@@ -455,21 +467,41 @@ export function takeUpliftAnswer(
     return { ok: true };
   }
 
-  if (ask === 'where') {
-    repo.saveParcelParty(own, 'recipient', { address: words });
-    return { ok: true };
-  }
-
+  // THE ADDRESS IS THE LAST THING ASKED, so it is where the bag comes in. A
+  // first line and a second, which is how a kitchen pastes an order anyway.
+  const broke = words.indexOf(String.fromCharCode(10));
+  const first = broke < 0 ? words : words.slice(0, broke).trim();
+  const rest =
+    broke < 0
+      ? ''
+      : words
+          .slice(broke + 1)
+          .split(String.fromCharCode(10))
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .join(', ');
+  repo.saveParcelParty(own, 'recipient', { address: first });
+  if (rest) repo.saveParcelContents(own, rest);
   return { ok: true };
 }
 
-/** The line the one reader reads, written out of what the kitchen gave. */
-export function upliftLineFrom(outlet: repo.Outlet, price: string, contents: string): string {
+/**
+ * The line the one reader reads, written out of what the kitchen gave.
+ *
+ * NOTHING HERE PRICES ANYTHING. The draft is filled in, the line is written
+ * out of it, and the function that has always read that line reads it - so
+ * there is one path to this job and one figure at its gate, which is the
+ * fault `delivery-place.ts` exists to prevent. And no meal price goes on it,
+ * because this is a delivery and the delivery charge is the whole of it.
+ */
+export function upliftLineFrom(outlet: repo.Outlet): string {
   const nl = String.fromCharCode(10);
+  const own = String(outlet.whatsapp ?? '').replace(/[^0-9]/gu, '');
   const held = upliftDraftFor(outlet);
+  const bag = own ? repo.getParcelDraft(own).contents : '';
   const who = held.name ? `${held.phone} for ${held.name}` : held.phone;
-  const one = `deliver ${who}, ${held.address}, ${price}`;
-  return contents ? `${one}${nl}${contents}` : one;
+  const one = `deliver ${who}, ${held.address}`;
+  return bag ? `${one}${nl}${bag}` : one;
 }
 
 /** Done with, whether it booked or the kitchen walked away from it. */
@@ -514,9 +546,9 @@ export function upliftPromptFor(
   return [
     `🍲 *${outlet.name}* — an order to collect.`,
     '',
-    "Send the customer's number, the address and what the meal costs, all on one line:",
+    "Send the customer's number and the address, all on one line:",
     '',
-    '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500`',
+    '`deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown`',
     '`2 chicken roti and a soda`',
     '',
     ...(prefixOptional
@@ -526,8 +558,9 @@ export function upliftPromptFor(
       'optional, but the associate has nothing to ask for at the door without them.',
     '',
     bookedHere
-      ? `Uplift is from ${taxiEndAt(outlet)}. The associate collects the meal and the ` +
-        'delivery charge at the door and hands you back the meal money.'
+      ? `Uplift is from ${taxiEndAt(outlet)}. The associate collects the delivery ` +
+        'charge at the door. Whatever the customer owes you for the food is ' +
+        'between you and them.'
       : `Uplift is from ${taxiEndAt(outlet)}.`,
   ].join(nl);
 }

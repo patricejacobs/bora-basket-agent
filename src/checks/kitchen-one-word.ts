@@ -91,9 +91,16 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       `${typed.length} vs ${upliftQuestion(kitchen, 'who').length}`);
     check('which names the restaurant asking',
       typed.includes(kitchen.name), typed.split(nl)[0]?.slice(0, 70));
-    check('and asks for all four things the job needs, by name',
+    check('and asks for the three things the job needs, by name',
       /recipient's \*name\*/.test(typed) && /\*telephone number\*/.test(typed) &&
-        /the \*address\*/.test(typed) && /\*meal costs\*/.test(typed),
+        /the \*address\*/.test(typed),
+      typed.replace(new RegExp(nl, 'g'), ' / ').slice(0, 200));
+    // AND NOT FOR THE MEAL COST. This is a delivery job: the associate
+    // collects the bag and takes it to the door, and the delivery charge is
+    // what they collect for doing it. Whatever the customer owes the kitchen
+    // for the food is the kitchen's own arrangement with them.
+    check('and never for the meal cost',
+      !/meal/i.test(typed) && !/cost/i.test(typed) && !/4500/.test(typed),
       typed.replace(new RegExp(nl, 'g'), ' / ').slice(0, 200));
     check('offers the one line, name first',
       /one line if you like, name first/.test(typed) && /`Sharon, 592 600 1234/.test(typed),
@@ -106,9 +113,10 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     // and still gets the fuller wording.
     check('the sticker prompt still says where the associate collects from',
       upliftPromptFor(kitchen).includes(taxiEndAt(kitchen)), taxiEndAt(kitchen));
-    check('and who holds the meal money',
-      /hands you back the meal money/.test(upliftPromptFor(kitchen)),
-      upliftPromptFor(kitchen).slice(-90));
+    check('and that the delivery charge is what is collected',
+      /collects the delivery charge at the door/.test(upliftPromptFor(kitchen)) &&
+        /between you and them/.test(upliftPromptFor(kitchen)),
+      upliftPromptFor(kitchen).slice(-120));
 
     /* --- what must NOT be read as a bare word -------------------------- */
 
@@ -320,9 +328,11 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     // the meal costs" has to work out which one it left out, with a bag going
     // cold on the counter.
     {
+      // A NUMBER AND AN ADDRESS IS THE WHOLE OF IT NOW, so the line that used
+      // to be short of the meal cost books instead of being sent back.
       const cases: [string, RegExp][] = [
-        ['deliver 592 600 1234', /still need the address and what the meal costs/],
-        ['deliver 592 600 1234, 12 Lamaha Street Queenstown', /still need what the meal costs/],
+        ['deliver 592 600 1234', /still need the address/],
+        ['deliver 592 600 1234, 12 Lamaha Street Queenstown', /UPL-\d+/],
         ['deliver 12 Lamaha Street Queenstown, 4500', /still need the customer's number/],
       ];
       const wrong: string[] = [];
@@ -384,25 +394,31 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and the next question is where it is going',
         /Where is it going/i.test(who), who.slice(-60));
 
-      const where = said(await handleOutletMessage(kitchen, '12 Lamaha Street, Queenstown'));
-      check('the whole answer is the address, commas and all',
-        /12 Lamaha Street, Queenstown/.test(where), where.split(nl)[0]?.slice(0, 70));
-      check('and then it asks the price',
-        /what does the meal cost/i.test(where), where.slice(0, 160));
-      check('inviting what is in the bag with it',
-        /second line/.test(where), where.slice(-140));
+      check('and the bag is invited along with it',
+        /second line/.test(who), who.slice(-140));
 
+      // THE ADDRESS IS THE LAST THING ASKED, so answering it books the job.
+      // No price is asked anywhere, which is why the bag moved up to here.
       const done = said(await handleOutletMessage(
-        kitchen, `4500${nl}2 chicken roti and a soda`));
-      check('the figure books it',
+        kitchen, `12 Lamaha Street, Queenstown${nl}2 chicken roti and a soda`));
+      check('the address books it, with no price asked for at all',
         /UPL-\d+/.test(done) && repo.allOrders().length === before + 1,
         done.split(nl)[0]?.slice(0, 70));
       const job = repo.allOrders().at(-1);
-      check('with the name, the number and the bag all on the job',
+      const full = repo.findOrder(String(job?.orderNo));
+      check('with the name, the number, the address and the bag all on it',
         job?.recipientName === 'Sharon' &&
           String(job?.recipientPhone) === '5926001234' &&
-          /chicken roti/i.test(String(job?.parcelDetails)),
-        JSON.stringify({ n: job?.recipientName, p: job?.recipientPhone, b: job?.parcelDetails }));
+          full?.address === '12 Lamaha Street, Queenstown' &&
+          /chicken roti/i.test(String(full?.parcelDetails)),
+        JSON.stringify({ n: job?.recipientName, p: job?.recipientPhone,
+          a: full?.address, b: full?.parcelDetails }));
+      check('and the associate collects the delivery charge and nothing more',
+        full?.subtotal === 0 && full?.total === full?.deliveryFee,
+        `${full?.subtotal} + ${full?.deliveryFee} = ${full?.total}`);
+      check('which is what the kitchen is told',
+        /at the door for the delivery/.test(done) && !/hands you back/.test(done),
+        done.replace(new RegExp(nl, 'g'), ' / ').slice(0, 180));
       check('and the draft is spent, so the next order starts clean',
         upliftDraftFor(kitchen).phone === '' && upliftDraftFor(kitchen).address === '',
         JSON.stringify(upliftDraftFor(kitchen)));
@@ -465,6 +481,62 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         JSON.stringify({ a: job?.address, n: job?.recipientName }));
     }
 
+    // A LINE THAT CARRIES A PRICE ANYWAY IS STILL TAKEN. A kitchen that knows
+    // the longer form must not find it broken: give a figure and the
+    // associate collects the meal and the delivery together and hands the
+    // meal money back, exactly as before. Nothing asks for it; everything
+    // still takes it.
+    {
+      await handleOutletMessage(kitchen, 'delivery');
+      const withPrice = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500'));
+      check('a line that still carries a price is still taken',
+        /UPL-\d+/.test(withPrice), withPrice.split(nl)[0]?.slice(0, 70));
+      const paid = repo.findOrder(String(repo.allOrders().at(-1)?.orderNo));
+      const { toMinorUnits } = await import('../config.ts');
+      check('and the meal money is collected and handed back as it always was',
+        paid?.subtotal === toMinorUnits(4500) &&
+          paid?.total === toMinorUnits(4500) + (paid?.deliveryFee ?? 0) &&
+          /hands you back/.test(withPrice),
+        `${paid?.subtotal} + ${paid?.deliveryFee} = ${paid?.total}`);
+    }
+
+    // A TELEPHONE NUMBER IS NEVER THE MONEY. Measured: with no price on the
+    // line, `deliver 5926001234, 12 Lamaha Street, Queenstown` had the money
+    // scan - which reads from the end - claim the bare number itself, and the
+    // kitchen was told "I have *12 Lamaha Street, Queenstown* and
+    // *5926001234* for the meal". It never showed before because a line
+    // always ended in a real price, which the scan reached first.
+    {
+      await handleOutletMessage(kitchen, 'delivery');
+      const bare = said(await handleOutletMessage(
+        kitchen, 'deliver 5926001234, 12 Lamaha Street, Queenstown'));
+      check('a bare telephone number is not read as the meal price',
+        /UPL-\d+/.test(bare), bare.split(nl)[0]?.slice(0, 80));
+      const b = repo.findOrder(String(repo.allOrders().at(-1)?.orderNo));
+      check('so the number is the number and the address is the address',
+        String(repo.allOrders().at(-1)?.recipientPhone) === '5926001234' &&
+          b?.subtotal === 0 && b?.address === '12 Lamaha Street, Queenstown',
+        JSON.stringify({ p: repo.allOrders().at(-1)?.recipientPhone, m: b?.subtotal, a: b?.address }));
+    }
+
+    // AND A LOT NUMBER IS NOT A MEAL PRICE EITHER. With the money no longer
+    // required, a stray numeric field would be read as one: `592 600 1234,
+    // 14, Queenstown` would put $14 of food on the job and send somebody to
+    // collect it at the door. No restaurant delivery in this country costs a
+    // hundred dollars - and the field stays in the ADDRESS, because `14` is
+    // plainly the number of the house.
+    {
+      await handleOutletMessage(kitchen, 'delivery');
+      const lot = said(await handleOutletMessage(kitchen, 'deliver 592 600 1234, 14, Queenstown'));
+      check('a lot number is not read as the meal price',
+        /UPL-\d+/.test(lot), lot.split(nl)[0]?.slice(0, 70));
+      const l = repo.findOrder(String(repo.allOrders().at(-1)?.orderNo));
+      check('and it stays in the address rather than vanishing',
+        l?.subtotal === 0 && l?.address === '14, Queenstown',
+        JSON.stringify({ m: l?.subtotal, a: l?.address }));
+    }
+
     /* --- a question does not take over the kitchen --------------------- */
 
     // A kitchen half way through a booking that types `pause` means `pause`.
@@ -517,11 +589,6 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         /I did not catch a number in that/.test(notANumber) &&
           /who is it for/i.test(notANumber),
         notANumber.replace(new RegExp(nl, 'g'), ' / ').slice(0, 90));
-      await handleOutletMessage(kitchen, 'Sharon 592 600 1234');
-      await handleOutletMessage(kitchen, '12 Lamaha Street, Queenstown');
-      const notAFigure = said(await handleOutletMessage(kitchen, 'the usual price'));
-      check('and words with no figure are not taken as a price',
-        /What does the meal cost/i.test(notAFigure), notAFigure.slice(0, 80));
       const before = repo.allOrders().length;
       await handleOutletMessage(kitchen, 'cancel');
       check('and nothing was booked along the way',
