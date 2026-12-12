@@ -274,8 +274,14 @@ export async function patronTaxiChecks(section: Section, check: Check): Promise<
       const server = fs.readFileSync('./src/server.ts', 'utf8');
       check('the redirect carries a third segment for the coordinate',
         /\$\{QR_PATH\}\/:code\/:place\/:spot`/.test(server), 'no coordinate segment');
+      // THE ASSIGNMENT ITSELF, not the words anywhere in the file. This read
+      // `/service === 'TAXI' && spot/`, and the warning line two lines below
+      // the fix says the same thing - so removing the guard from the
+      // assignment left the check passing on its own neighbour. A sabotage
+      // that made the redirect read a pin for a PARCEL code failed nothing.
       check('and reads it only for a taxi',
-        /service === 'TAXI' && spot/.test(server));
+        /const pin = service === 'TAXI' && spot \? pinFromText/.test(server),
+        'the pin is read without checking the service');
       // ONLY A TAXI CODE CARRIES ONE, and the print script is where that is
       // caught. It read `!isServiceCode(code)` and PARCEL is a service code, so
       // `PARCEL <place> --at <pin>` printed a square holding a parcel path

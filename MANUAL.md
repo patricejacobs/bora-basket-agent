@@ -7773,6 +7773,21 @@ a location the shop was already holding. The service goes first.
 only ever looked right because the shop always passes `--base`. Flags are now
 taken by position.
 
+##### One check was passing on its neighbour
+
+Thirteen sabotages were run against this, one at a time, each restored before
+the next. Twelve drew blood. The one that did not made the redirect read a
+coordinate for **any** service — so a parcel code carrying a pin would have
+been answered as a taxi — and the check meant to catch it read
+`service === 'TAXI' && spot` anywhere in the file. That phrase appears twice:
+once in the guard and once in the warning logged two lines below it. Removing
+the guard left the check passing on the log line. It now reads the assignment
+itself, and the sabotage fails it.
+
+Counts, after that repair: the slate dropping the building 4, the Guyana box
+accepting anything 3, the pin filed before the service 2, a coordinate
+travelling with a space in it 2, and one each for the other nine.
+
 ##### And the suite grew sideways
 
 Adding these checks to `src/smoke.ts` put that file past a limit of the type
