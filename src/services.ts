@@ -288,7 +288,7 @@ function bareChoice(said: string): string {
     .toLowerCase()
     .replace(/[.!?,;:]+$/u, '')
     .replace(/^(?:hi|hello|good\s+(?:morning|afternoon|evening|day))\b[\s,]*/u, '')
-    .replace(/^(?:please|i(?:'d| would)? (?:want|need|like)|can i (?:get|have))\b\s*/u, '')
+    .replace(/^(?:please|i(?:['\u2019]d| would)? (?:want|need|like)|can i (?:get|have))\b\s*/u, '')
     .replace(/^(?:an?|some|the)\s+/u, '')
     .replace(/[\s,]*\b(?:please|pls|thanks|thank you|ty)\s*$/u, '')
     .replace(/[.!?,;:]+$/u, '')

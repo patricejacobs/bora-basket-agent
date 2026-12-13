@@ -18,6 +18,7 @@ import * as repo from './db/repo.ts';
 import { t, type Language } from './language.ts';
 import { config, money } from './config.ts';
 import type { OutboundMessage } from './channels/types.ts';
+import { straighten } from './typed-apostrophes.ts';
 
 const nl = String.fromCharCode(10);
 
@@ -156,7 +157,9 @@ const DONE_SHOPPING =
   /^\s*(?:yes[,\s]*)?(?:that'?s?\s*(?:is\s*)?(?:it|all)|that\s*is\s*all|nothing\s*else|no(?:thing)?\s*more|all\s*done|i'?m\s*done|done|finish(?:ed)?|check\s*out|checkout|place\s*(?:the\s*)?order|go\s*ahead|eso\s*es\s*todo|nada\s*m[aá]s|ya\s*est[aá]|[eé]\s*tudo|mais\s*nada|j[aá]\s*est[aá]|就这些|没有了|结账)\s*[.!]?\s*$/i;
 
 export function doneShopping(text: string): boolean {
-  return DONE_SHOPPING.test(String(text ?? ''));
+  // Straightened first: a phone types "that’s all", and the pattern above is
+  // written with the apostrophe a keyboard does not send.
+  return DONE_SHOPPING.test(straighten(String(text ?? '')));
 }
 
 /** a, b, c … then aa, ab, for a basket nobody should have but might. */

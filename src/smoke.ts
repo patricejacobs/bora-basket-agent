@@ -25819,9 +25819,18 @@ section('The server actually boots');
     }
   };
 
-  // Up to 30s: the first boot migrates a fresh database and reads the books.
+  // Up to 90s: the first boot migrates a fresh database, reads the books and
+  // writes a backup before it answers anything.
+  //
+  // It was 30, and 30 was not enough. Timed on this machine, cold, with the
+  // same environment this check uses: 37.8 seconds to the first 200, the last
+  // thing in its log being the backup it takes on the way up. The check
+  // failed with `exit=null` - the server was alive and still working - and
+  // the tail of the log it printed was a MIGRATION line, which read like a
+  // SQL error and is not one. A boot check that fails on a slow disk teaches
+  // people to ignore it, which is worse than not having it.
   let health = { status: 0, location: '' };
-  for (let i = 0; i < 60 && health.status !== 200; i += 1) {
+  for (let i = 0; i < 180 && health.status !== 200; i += 1) {
     await new Promise((r) => setTimeout(r, 500));
     if (child.exitCode !== null) break;
     health = await ask('/health');

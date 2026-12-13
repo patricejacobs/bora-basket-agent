@@ -1231,6 +1231,86 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         check('an order still waiting on its kitchen offers the associate nothing',
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).length === 0,
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).map((b) => b.title).join(', '));
+        // AND THE WORD ON THAT BUTTON HAS TO WORK AS A WORD.
+        //
+        // Patrice found this one: an associate typing `accept` - the word
+        // printed on the button they were looking at - was told "a delivery
+        // associate can mark an order uplifted, delivered, or returned",
+        // which lists three moves, none of them the one the job was waiting
+        // for, and never mentions accepting at all.
+        const booked2 = await handleOutletMessage(
+          kitchen,
+          'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown',
+        );
+        const no2 = (booked2 as { text?: string }[])
+          .map((o) => o.text ?? '')
+          .join(' ')
+          .match(/UPL-\d{5}/)?.[0];
+        if (no2) {
+          const short2 = String(Number(no2.replace(/[^0-9]/g, '')));
+          const other = repo.listAssociates().find((a) => repo.openJobsFor(a.phone).length === 0);
+          if (other) {
+            const byWord = (await handleDriverMessage(`${short2} accept`, other.phone)) as {
+              text?: string;
+            }[];
+            check('the word on the button works as a word',
+              repo.findOrder(no2)?.driverPhone === other.phone.replace(/[^0-9]/g, ''),
+              (byWord[0]?.text ?? '').split(nl)[0]);
+            // AND A REFUSAL IS NEVER READ AS AN ACCEPTANCE. The moment
+            // "accept" claims a job, "I can't take it" claims it too - and a
+            // job quietly assigned to somebody who just refused it is a
+            // customer waiting on a bag nobody is carrying. The apostrophe is
+            // the CURLY one a telephone keyboard types.
+            repo.setOrderStatus(no2, 'cancelled');
+          }
+        }
+        const booked3 = await handleOutletMessage(
+          kitchen,
+          'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown',
+        );
+        const no3 = (booked3 as { text?: string }[])
+          .map((o) => o.text ?? '')
+          .join(' ')
+          .match(/UPL-\d{5}/)?.[0];
+        const free = repo.listAssociates().find((a) => repo.openJobsFor(a.phone).length === 0);
+        if (no3 && free) {
+          const short3 = String(Number(no3.replace(/[^0-9]/g, '')));
+          // The curly apostrophe is the one a telephone keyboard actually
+          // types, and `can'?t` does not match it.
+          const refused = (await handleDriverMessage(
+            `${short3} I can\u2019t take it`,
+            free.phone,
+          )) as { text?: string }[];
+          check('a refusal typed with a telephone\'s apostrophe does not claim the job',
+            repo.findOrder(no3)?.driverPhone === '',
+            (refused[0]?.text ?? '').split(nl)[0]);
+          // AND A WORD IT CANNOT APPLY NAMES THE MOVE THAT EXISTS, rather
+          // than reciting the three words the parser knows.
+          const stuck = (await handleDriverMessage(`${short3} confirm`, free.phone)) as {
+            text?: string;
+          }[];
+          check('an unusable word points at the move the job is waiting for',
+            /not yours yet/.test(stuck[0]?.text ?? '') && /Accept/.test(stuck[0]?.text ?? ''),
+            (stuck[0]?.text ?? '').split(nl)[0]);
+          await handleDriverMessage(`${short3} take`, free.phone);
+          const mineNow = (await handleDriverMessage(`${short3} confirm`, free.phone)) as {
+            text?: string;
+          }[];
+          check('and once it is theirs it points at Uplifted instead',
+            /is yours/.test(mineNow[0]?.text ?? '') && /Uplifted/.test(mineNow[0]?.text ?? ''),
+            (mineNow[0]?.text ?? '').split(nl)[0]);
+          repo.setOrderStatus(no3, 'cancelled');
+        }
+        // AND THE SAME APOSTROPHE ON THE CUSTOMER'S SIDE. "that's all" is the
+        // one thing a basket waits for, and typed on a telephone it ended no
+        // shop at all.
+        const { doneShopping } = await import('../aisles.ts');
+        check('a shop ends on "that\'s all" however the apostrophe is typed',
+          doneShopping('that\u2019s all') && doneShopping("that's all") && doneShopping('thats all'));
+        check('and on "I am done" the same way',
+          doneShopping('I\u2019m done') && doneShopping("I'm done"));
+        check('but not on a sentence that merely contains the words',
+          !doneShopping('that\u2019s all I need from the fresh produce'));
         check('and an unclaimed telephoned-in one offers Accept, not Uplifted',
           nextActions(job.orderNo, 'pending', 'driver', { alreadyMade: true, mine: false })
             .map((b) => b.title).join() === 'Accept',

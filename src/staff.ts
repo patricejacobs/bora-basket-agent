@@ -2188,7 +2188,18 @@ const pinWord = /\b(pin|location)\b/i;
  * job. That has happened to this codebase twice through a `\b` eaten by a
  * shell, so it is written out and tested rather than assumed.
  */
-const takeWord = /\b(take|take\s*it|accept\s*job|mine)\b/i;
+const takeWord = /\b(tak(?:e|es|ing)|accept(?:s|ed|ing)?|claim(?:s|ed|ing)?|mine)\b/i;
+/**
+ * ...unless they are saying they CANNOT.
+ *
+ * "Accept" is the word printed on the button, so it has to claim the job -
+ * and the moment it does, "I can't take it" and "cannot accept that one"
+ * claim it too. A decline must never read as an acceptance: a job silently
+ * assigned to somebody who just refused it is a customer waiting on a bag
+ * nobody is carrying. Checked before the word is read, not after.
+ */
+const cannotWord =
+  /\b(can['\u2019]?t|cannot|can\s*not|won['\u2019]?t|will\s*not|unable|not)\b[^.!?]{0,16}\b(tak|accept|claim)/i;
 /** `7 details` — everything about one job, asked for at the bottom of the chat. */
 const detailsWord = /\b(details?|info|information)\b/i;
 
@@ -3126,7 +3137,7 @@ export async function handleDriverMessage(
   // walk a ready order backwards into `confirmed` — the kitchen's state, not
   // this one's. Nothing about the order moves here: the food is still on the
   // counter and the status still says so. What changes is whose job it is.
-  if (takeWord.test(trimmed)) {
+  if (takeWord.test(trimmed) && !cannotWord.test(trimmed)) {
     const mine = phone.replace(/[^0-9]/g, '');
     const taken = order.driverPhone;
 
@@ -3449,6 +3460,32 @@ export async function handleDriverMessage(
   const mayReturn = status === 'returned';
 
   if (status !== 'on_the_way' && status !== 'delivered' && !mayAccept && !mayReturn) {
+    // SAY WHAT THIS ONE IS WAITING FOR, rather than reciting the three words
+    // the parser happens to know.
+    //
+    // Measured: an associate looking at a card whose button says *Accept*,
+    // typing the word "accept", was told the order could be marked uplifted,
+    // delivered or returned - three moves, none of them the one the job was
+    // actually waiting for, and no mention of accepting at all. The word is
+    // read as taking the job now; this is for every other word that lands
+    // here, and it answers with the move that exists.
+    const short = String(Number(order.orderNo.replace(/[^0-9]/g, '')));
+    const couldTake =
+      order.driverPhone === '' &&
+      (order.status === 'ready' ||
+        (order.status === 'pending' && (selfAccepted || order.kind === 'uplift')));
+    const theirsToCollect =
+      order.driverPhone === phone && (order.status === 'pending' || order.status === 'ready');
+    if (couldTake) {
+      return reply(
+        `${order.orderNo} is not yours yet. Tap *Accept* on the card, or send \`${short} take\`.`,
+      );
+    }
+    if (theirsToCollect) {
+      return reply(
+        `${order.orderNo} is yours. Tap *Uplifted* when you have it, or send \`${short} uplifted\`.`,
+      );
+    }
     return reply(
       selfAccepted
         ? `A ${carrierWord(order.kind)} can accept ${order.kind === 'taxi' ? 'a job' : 'a parcel'}, mark it uplifted, delivered, or returned. Anything else is for the base.`

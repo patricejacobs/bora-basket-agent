@@ -8023,6 +8023,51 @@ What was left was one forward per order for nothing — and every extra forward
 in a busy kitchen makes the forward that **matters** easier to miss. One job,
 one forward, and it is the one carrying the code.
 
+## The word on the button has to work as a word
+
+Patrice typed what an associate had typed: `accept`. The base answered *"A
+delivery associate can mark an order uplifted, delivered, or returned.
+Anything else is for the base."* — three moves, none of them the one that job
+was waiting for, and no mention of accepting at all. The button in front of
+them said **Accept**.
+
+Two faults, one measurement:
+
+* The word was not read. `take`, `take it`, `accept job` and `mine` were; bare
+  `accept` was not, nor `accepting`, nor `claim`. The word printed on a button
+  is the word people type.
+* The dead end recited a list instead of answering. It now names the move that
+  exists: *"UPL-00059 is not yours yet. Tap **Accept** on the card, or send
+  `59 take`"*, and once the job is theirs, *"Tap **Uplifted** when you have
+  it"*.
+
+AND THE FIX OPENED A HOLE THAT WAS ALREADY THERE. The moment `accept` claims a
+job, "I can't take it" claims it too. The guard against that was written the
+way every pattern in this codebase is written — with a straight apostrophe —
+and it failed on the first measurement, because **a telephone keyboard types a
+curly one**. `can'?t` does not match `can’t`; they are different characters.
+
+That is a class, and it was not confined to associates:
+
+```
+BEFORE: "that’s all" -> false
+BEFORE: "that’s it"  -> false
+BEFORE: "I’m done"   -> false
+```
+
+Every customer on a telephone who typed *"that's all"* was not ending their
+shop. They said the one thing the basket waits for and the basket sat there.
+Inbound text is straightened before any pattern reads it, and the three forms
+all end a shop while *"that's all I need from the fresh produce"* still does
+not.
+
+AND THE BOOT CHECK WAS LYING. It starts the real server and waits 30 seconds
+for `/health`. Timed cold on this machine: **37.8 seconds**, because the first
+boot migrates, reads both books and writes a backup before it answers. It
+failed with `exit=null` and printed the tail of a MIGRATION line —
+`rs.return_reason` — which reads exactly like a SQL error and is not one. A
+check that fails on a slow disk teaches people to ignore it.
+
 **7:17pm — an associate accepts.** Their own card comes back with the next
 move on it as a button — **Uplifted** — exactly as an order placed through the
 app does.

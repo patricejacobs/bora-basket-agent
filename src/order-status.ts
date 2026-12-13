@@ -158,7 +158,7 @@ export const CANCEL_REASONS: CancelReason[] = [
     apologise: true,
     title: (n) => `${n} cant deliver`,
     label: "Can't deliver",
-    match: /\b(can'?t\s*deliver|cannot\s*deliver|no\s*(rider|driver|associate)|out\s*of\s*area|too\s*far)\b/i,
+    match: /\b(can['\u2019]?t\s*deliver|cannot\s*deliver|no\s*(rider|driver|associate)|out\s*of\s*area|too\s*far)\b/i,
     audiences: ['staff'],
     internal: 'Could not be delivered',
     customer: 'we cannot get to that address at the moment',
