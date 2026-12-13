@@ -25892,13 +25892,12 @@ section('A meal the restaurant sold and the base only carries');
     /\*\$4,500\* for the meal and hands it back to you/.test(said) &&
       /\*\$5,000\* in all/.test(said),
     said);
-  // AND THE BLOCK FOR THE CUSTOMER STILL FOLLOWS IT. The line telling the
-  // kitchen to forward it went with that rewording; the block itself did not,
-  // and a booking that sends only one message leaves the customer with
-  // nothing at all.
-  check('and the block for the customer still follows it',
-    /has your order/.test((booked[1] as { text?: string } | undefined)?.text ?? ''),
-    String((booked[1] as { text?: string } | undefined)?.text).slice(0, 80));
+  // AND IT IS THE ONLY MESSAGE. The block written for the customer that used
+  // to follow it was dropped: its one fact the customer did not already have
+  // was the charge, which the message above names to the cook who is on the
+  // telephone to them.
+  check('and it is the only message the booking sends',
+    booked.length === 1, `${booked.length} messages`);
 
   const upl = repo.findOrder((said.match(/UPL-\d{5}/) ?? [''])[0])!;
   check('the job is its own kind', upl.kind === 'uplift', upl.kind);
@@ -25953,10 +25952,18 @@ section('A meal the restaurant sold and the base only carries');
   /* --- the card the associate decides from ----------------------------- */
 
   const card = upliftOfferCard(upl);
-  check('the card leads with what to collect', /Collect \*\$5,000\* at the door/.test(card), card);
+  check('the card says what to collect and what each part is for',
+    /Collect a total of \*\$5,000\* from the customer/.test(card) &&
+      /\$4,500 is for the meal/.test(card) && /\$500 is for the delivery charge/.test(card),
+    card);
+  // The words "back to the restaurant" left the card with Patrice's
+  // rewording of 13 December; the sentence now says what each part of the
+  // money IS, which is the same fact read sideways. What must never happen
+  // is the whole figure reading as the base's.
   check('and names the money that is not the base’s',
-    card.includes('back to') && card.includes('$4,500'), card);
-  check('and says which delivery charge is handed in', /\$500 delivery is yours to hand in/.test(card), card);
+    /\$4,500 is for the meal/.test(card) && !/\$5,000 is for the delivery/.test(card), card);
+  check('and says which part of it is the delivery charge',
+    /\$500 is for the delivery charge/.test(card), card);
   check('it is uplifted from the restaurant', card.includes(shop.name), card);
   check('and it does not call a meal a parcel', !/parcel/i.test(card), card);
 
@@ -26231,13 +26238,20 @@ section('A meal the restaurant sold and the base only carries');
   /* --- THE BLOCK THE KITCHEN FORWARDS ---------------------------------- */
 
   // Asked for: *"a price and code which the restaurant has to forward to the
-  // customer"*. The kitchen's own message cannot be that block — it says the
-  // associate hands the meal money back, which is the restaurant's
-  // arrangement with the base. A kitchen forwards by holding a message down,
-  // so the two have to be two messages.
-  check('the kitchen gets a second message to pass on', booked.length === 2,
+  // customer"*. The kitchen's own message cannot be that block — it is
+  // addressed to the cook — so the forward is a message of its own.
+  //
+  // IT GOES AT THE UPLIFT NOW, AND ONLY THERE. There used to be one at the
+  // booking as well, forwarded while the food was still on the counter;
+  // Patrice asked whether it was necessary and it was not - the only fact in
+  // it the customer did not have was the charge, which the kitchen's own
+  // message names to a cook who is on the telephone to them. One forward per
+  // job, and it is the one carrying the code.
+  const toForward = (await import('./dispatch.ts')).customerOnTheWay(
+    repo.findOrder(upl.orderNo)!,
+  );
+  check('the booking itself asks for no forward', booked.length === 1,
     String(booked.length));
-  const toForward = (booked[1] as { text?: string } | undefined)?.text ?? '';
   check('it names the restaurant the food came from', toForward.includes(shop.name), toForward);
   check('and the one figure at the door', /\*\$5,000\*/.test(toForward), toForward);
   // THE DIRECTION OF THE CODE, which the first draft of that block got
@@ -26250,9 +26264,7 @@ section('A meal the restaurant sold and the base only carries');
   // food sat on the counter and nobody had accepted. The digits ride with the
   // block that goes when an associate has the bag - the property being
   // checked is unchanged, only which message carries it.
-  const onTheWay = (await import('./dispatch.ts')).customerOnTheWay(
-    repo.findOrder(upl.orderNo)!,
-  );
+  const onTheWay = toForward;
   check('and the code, with what to do with it',
     onTheWay.includes(`*${repo.deliveryCodeFor(upl.orderNo)}*`) &&
       /read it to the associate/i.test(onTheWay),
@@ -26267,8 +26279,11 @@ section('A meal the restaurant sold and the base only carries');
   // working handler and nothing at all inviting anybody through it.
   check('and tells them the four digits are a way in',
     /send those four digits to this number/i.test(onTheWay), onTheWay);
-  check('and the booking block says the second message is coming',
-    /I will message you again/.test(toForward) && !/on its way/.test(toForward), toForward);
+  // The booking used to promise this message ("I will message you again the
+  // moment it leaves"); with that block gone there is nothing to promise it
+  // to, and this is the message itself, which says it outright.
+  check('and it says the food has actually left',
+    /is on its way/.test(toForward), toForward.split(String.fromCharCode(10))[0]);
 
   /* --- WHO TO ASK FOR, AND WHAT IS IN THE BAG -------------------------- */
 

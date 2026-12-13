@@ -858,12 +858,12 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         `address at ${addressAt}, pin at ${line(/google\.com\/maps\?q=/)}`);
       check('and above the bag, not buried under the money',
         line(/google\.com\/maps\?q=/) < line(/roti|Meal not described/) &&
-          line(/google\.com\/maps\?q=/) < line(/at the door/),
+          line(/google\.com\/maps\?q=/) < line(/^Collect /),
         `pin at ${line(/google\.com\/maps\?q=/)}`);
 
       check('and the money LAST, not first',
-        line(/at the door/) > line(/\*Deliver to:\*/),
-        `money at ${line(/at the door/)}, deliver at ${line(/\*Deliver to:\*/)}`);
+        line(/^Collect /) > line(/\*Deliver to:\*/),
+        `money at ${line(/^Collect /)}, deliver at ${line(/\*Deliver to:\*/)}`);
 
       // THE CUSTOMER'S NUMBER IS ON IT, which it never was.
       check("the customer's number is on the card",
@@ -882,7 +882,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // that line was sending associates to interrogate a busy kitchen over
       // money nobody is collecting.
       check('a delivery-only job names the delivery charge',
-        /Collect \*\$500\* at the door as delivery charge\./.test(card),
+        /Collect \*\$500\* from the customer for the delivery charge\./.test(card),
         card.split(nl).at(-1));
       check('and never sends them to ask the kitchen for a price',
         !/Meal price not given/.test(card) && !/ask the kitchen/.test(card),
@@ -894,9 +894,10 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           kitchen, 'deliver 592 600 1234 for Devika, 12 Lamaha Street, Queenstown, 700'))
           .match(/UPL-\d{5}/)?.[0] ?? '');
       const paidCard = paid ? upliftOfferCard(paid) : '';
-      check('a job with a meal price says what goes back to the kitchen',
-        /Collect \*\$1,200\* at the door/.test(paidCard) &&
-          /\$700 meal back to/.test(paidCard) && /\$500 delivery is yours/.test(paidCard),
+      check('a job with a meal price says what each part of the money is for',
+        /Collect a total of \*\$1,200\* from the customer/.test(paidCard) &&
+          /\$700 is for the meal/.test(paidCard) &&
+          /\$500 is for the delivery charge/.test(paidCard),
         paidCard.split(nl).slice(-2).join(' / '));
 
       // THE KITCHEN'S OWN NUMBER NEVER STANDS IN FOR THE DOOR. On an uplift
@@ -905,12 +906,70 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // number would print the kitchen's digits under the customer's name and
       // send an associate to ring the people they just collected from.
       const blanked = upliftOfferCard({ ...job, recipientPhone: '', contactPhone: '' });
-      check("a job with no customer number does not print the kitchen's",
-        !blanked.includes(String(kitchen.whatsapp)) && !/\u{1F4DE} \+/u.test(blanked),
-        blanked.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+      // NEVER AS THE DOOR, which is the fault - the kitchen's digits under
+      // the customer's name, sending an associate to ring the people they
+      // just collected from. Printed AT THE PICKUP and labelled, it is the
+      // number the line below tells them to ring; this check read "not on
+      // the card at all" and had to be made exact when it went on there.
+      const dialled = blanked.split(nl).filter((l) => /\u{1F4DE}/u.test(l));
+      check("a job with no customer number does not print the kitchen's as the door",
+        dialled.every((l) => !l.includes(String(kitchen.whatsapp)) || /the restaurant/.test(l)),
+        dialled.join(' / '));
       check('and says plainly there is none',
         /No number for the door/.test(blanked),
         blanked.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+      // AND THEN IT HAS TO GIVE THEM THE NUMBER IT SENDS THEM TO. "Ring the
+      // restaurant" with no restaurant number was the fault this card was
+      // fixed for; on a job with no customer number it came straight back,
+      // because the kitchen's digits were being suppressed as a duplicate of
+      // a door number that was never printed.
+      check('and still gives them the restaurant to ring',
+        blanked.includes(String(kitchen.whatsapp)) &&
+          new RegExp(`${kitchen.whatsapp}[^\\n]*the restaurant`).test(blanked),
+        blanked.split(nl).filter((l) => /\u{1F4DE}/u.test(l)).join(' / '));
+
+      // --- THE PIN FOR THE DOOR, WHERE ONE WAS SENT ---------------------
+      //
+      // Asked for on 13 December: the card should carry the pickup pin and
+      // the delivery pin. It carried the pickup and never the delivery, on
+      // any offer, even with a pin on the order - measured on UPL-00059,
+      // where the customer's spot and their own words for it ("the blue
+      // gate") were on the details card and nowhere else.
+      const { jobDetailsCard: detailsOf } = await import('../dispatch.ts');
+      check('a job with no pin for the door shows no link to one',
+        !/delivery address/.test(card) &&
+          (card.match(/maps\?q=/g) ?? []).length === 1,
+        `${(card.match(/maps\?q=/g) ?? []).length} link(s)`);
+      repo.setOrderPin(job.orderNo, {
+        latitude: 6.8095, longitude: -58.1562, label: 'the blue gate',
+      });
+      const pinned = repo.findOrder(job.orderNo)!;
+      const withPin = upliftOfferCard(pinned);
+      check('and once they send one, the offer carries it',
+        /Click the link below for the delivery address:/.test(withPin) &&
+          /maps\?q=6\.809500,-58\.156200/.test(withPin),
+        withPin.split(nl).slice(-6).join(' / '));
+      check('with what they called the place, in their words',
+        withPin.includes('the blue gate'), withPin);
+      check('and the pickup pin still on it, both ends on one card',
+        (withPin.match(/maps\?q=/g) ?? []).length === 2,
+        `${(withPin.match(/maps\?q=/g) ?? []).length} link(s)`);
+      check('and the offer and the details card agree about the door',
+        (detailsOf(pinned).match(/maps\?q=6\.809500,-58\.156200/g) ?? []).length === 1 &&
+          (withPin.match(/maps\?q=6\.809500,-58\.156200/g) ?? []).length === 1,
+        'they disagree');
+      // A PIN THAT IS NOT THAT DOOR IS NOT SHOWN AS ONE. The same rule the
+      // drop block has always had, now read from the same function: a pin
+      // well away from the village the trip was priced for is confident,
+      // tappable and wrong.
+      const elsewhere = upliftOfferCard({
+        ...pinned,
+        location: { ...pinned.location!, latitude: 6.4, longitude: -58.6 },
+      });
+      check('but a pin away from the priced village is not offered as the door',
+        !/Click the link below for the delivery address:/.test(elsewhere) &&
+          /NOT the delivery address/.test(elsewhere),
+        elsewhere.split(nl).slice(-5).join(' / '));
     }
 
     /* --- and the card they get once they accept it --------------------- */
@@ -1068,7 +1127,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     /* --- "on its way" waits until it is true --------------------------- */
 
     {
-      const { customerAtBooking, customerOnTheWay } = await import('../dispatch.ts');
+      const { customerOnTheWay } = await import('../dispatch.ts');
       const { notifyCustomerOfStatus } = await import('../notifications.ts');
       const { handleDriverMessage } = await import('../staff.ts');
       await handleOutletMessage(kitchen, 'delivery');
@@ -1090,22 +1149,25 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and the code does not go out before anybody has it',
         !/code is \*\d/.test(out), out.split(nl).find((l) => /code is/.test(l)));
 
-      // THE MONEY NEWS STILL COMES NOW, where there is time to find the cash.
-      const first = customerAtBooking(job);
-      check('the kitchen still gets a block to forward about the money',
-        /at the door/.test(first) && /has your order/.test(first),
-        first.split(nl)[0]);
-      check('and it promises the second message',
-        /I will message you again/.test(first), first.split(nl).at(-1));
+      // AND THE BOOKING SENDS ONE MESSAGE, not two.
+      //
+      // A block written for the customer used to follow it, forwarded by the
+      // cook: "has your order. $500 at the door." The charge is now named to
+      // the kitchen in the message above, and the on-the-way block repeats it
+      // in writing when the food leaves, so that forward bought nothing and
+      // cost a busy kitchen a step on every order.
+      check('the booking says one thing and asks for no forward',
+        !/has your order/.test(out) && !/Forward the next message/.test(out),
+        out.replace(new RegExp(nl, 'g'), ' / ').slice(0, 120));
 
-      // AND THE SECOND SAYS IT, with the code, at the first moment it is true.
+      // THE ONE THAT MATTERS SAYS IT, with the code, at the first moment it
+      // is true.
       const second = customerOnTheWay(job);
       check('the on-the-way block says so and carries the code',
         /is on its way/.test(second) && /code is \*\d{4}\*/.test(second),
         second.split(nl)[0]);
-      check('and the two blocks agree about the money',
-        (first.match(/\$[\d,]+/g) ?? []).join() === (second.match(/\$[\d,]+/g) ?? []).join(),
-        `${first.match(/\$[\d,]+/g)} vs ${second.match(/\$[\d,]+/g)}`);
+      check('and names the money at the door',
+        /at the door/.test(second) && /\$/.test(second), second);
 
       // THE KITCHEN HAS TO BE REACHABLE FIRST, or none of what follows is a
       // test of anything. The window is measured from the last message IN and

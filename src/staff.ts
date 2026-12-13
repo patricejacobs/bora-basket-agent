@@ -45,7 +45,6 @@ import {
   onTheWayCard,
   tellAssociatesCancelled,
   tellKitchenCancelled,
-  customerAtBooking,
   customerOnTheWay,
 } from './dispatch.ts';
 import { summariseStored } from './menu-options.ts';
@@ -1871,6 +1870,10 @@ export async function handleOutletMessage(
 
     const fee = priced.fee;
     const job = repo.createOutletDelivery({
+      // The band it was priced in, written down with the job. Without it the
+      // card cannot tell whether a pin the customer sends is anywhere near
+      // the village this trip was quoted for.
+      zone: priced.zone,
       phone: outlet.whatsapp,
       outletId: outlet.id,
       outletName: outlet.name,
@@ -1951,7 +1954,22 @@ export async function handleOutletMessage(
         text: [
           `🍲 Order *${job.orderNo}*: Delivery booked`,
           '',
-          `Your order from *${outlet.name}* to ${priced.place} has been booked for delivery. We're now assigning a delivery associate and will let you know as soon as one is confirmed.`,
+          // WRITTEN TO THE RESTAURANT, which is who reads it. It named the
+          // shop its own name - "Your order from A Taste of Guyana Roti Shop
+          // & Bakery" - which is a sentence for the customer, not for the
+          // cook standing in that kitchen.
+          //
+          // WHO IT IS FOR AND THE ADDRESS THEY TYPED, not the tariff's name
+          // for the band it priced. "To Queenstown Georgetown" is the book's
+          // own label and reads like a region; "to Shawn Jacobs at 12 Lamaha
+          // Street, Queenstown" is what the cook took down the telephone, and
+          // shows them at a glance that both were read correctly. The band is
+          // still written against the job, where the pin check needs it.
+          //
+          // A line may carry no name at all - it is the address and the
+          // number that are required - and then the sentence is just the
+          // address, rather than a dangling "to at".
+          `Your order to ${recipientName ? `${recipientName} at ` : ''}${address} has been booked for delivery. We're now assigning a delivery associate and will let you know as soon as one is confirmed.`,
           '',
           // PATRICE'S WORDING, 13 December. The charge named as a charge, on
           // its own line, after the news. What was here read "The associate
@@ -1985,15 +2003,28 @@ export async function handleOutletMessage(
           // the cash. The words "on its way" now wait for the associate to
           // have the bag in hand - see `applyStatus`, which sends the second
           // message the moment the job goes on the way.
-          // NOTHING AFTER THE CHARGE. The line telling the cook to forward
-          // the next message went with this rewording; the block that follows
-          // is still sent, and is still theirs to pass on.
+          // AND NOTHING AFTER THE CHARGE.
+          //
+          // There was a second message here, written for the customer and
+          // held down and forwarded by the cook: "A Taste of Guyana has your
+          // order. $500 at the door for the delivery. I will message you
+          // again the moment it leaves."
+          //
+          // Patrice asked whether it was necessary, and it was not. The only
+          // fact in it the customer did not have was the charge, and the
+          // message above now names that charge to the cook, who is on the
+          // telephone to them as they book it. The on-the-way block repeats
+          // the figure in writing when the food actually leaves. What was
+          // left was one forward per order, for nothing - and every extra
+          // forward in a busy kitchen makes the forward that MATTERS easier
+          // to miss.
+          //
+          // THE UPLIFT ONE EARNS ITS PLACE and stays: it carries the delivery
+          // code read back at the door, and it is the only thing that opens
+          // the customer's own line to the base - four digits typed back to
+          // this number is a message THEY started.
         ].join(chr10),
       },
-      // Read back rather than rebuilt from the locals above: the figures the
-      // customer is shown have to be the ones the job was written down with,
-      // or the door is an argument. The row was created three lines ago.
-      { kind: 'text', text: customerAtBooking(repo.findOrder(job.orderNo)!) },
     ];
   }
 

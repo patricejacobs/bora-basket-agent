@@ -7972,17 +7972,28 @@ standing over.
 
 **It is now four moments.**
 
-**7:14pm — the cook types the line.** The kitchen gets its own confirmation:
+**7:14pm — the cook types the line.** The kitchen gets one message, and that
+is the whole of its part until an associate takes the job:
 
 ```
 🍲 Order *UPL-00088*: Delivery booked
 
-Your order from *A Taste of Guyana Roti Shop & Bakery* to Queenstown
-Georgetown has been booked for delivery. We're now assigning a delivery
-associate and will let you know as soon as one is confirmed.
+Your order to Shawn Jacobs at 12 Lamaha Street, Queenstown has been booked
+for delivery. We're now assigning a delivery associate and will let you know
+as soon as one is confirmed.
 
 Delivery charge to your customer: *$500*
 ```
+
+**Written to the restaurant, which is who reads it.** It opened by naming the
+shop its own name — *"Your order from A Taste of Guyana Roti Shop & Bakery"* —
+a sentence for the customer, not for the cook standing in that kitchen. And it
+said where the trip was going in the tariff's words, *"to Queenstown
+Georgetown"*, which is the book's label for a band and reads like a region. It
+now reads back who it is for and the address they typed, which also shows at a
+glance that both came through correctly. A line can carry no name — the
+address and number are the required parts — and then the sentence is just the
+address.
 
 Where the kitchen gave a meal price, one more line follows — the restaurant's
 own money, travelling in somebody else's hand:
@@ -7996,16 +8007,21 @@ The area is the book's own name for it, which is why it reads *Queenstown
 Georgetown* and not *Queenstown, Georgetown* — the same string the tariff
 priced the trip from.
 
-**And one block to forward**: the money, while there is still time to find the
-cash.
+**There was a second message here, and it is gone.** A block written for the
+customer, held down and forwarded by the cook: *"A Taste of Guyana has your
+order. $500 at the door for the delivery. I will message you again the moment
+it leaves."* Patrice asked whether it was necessary. It was not:
 
-```
-*A Taste of Guyana Roti Shop & Bakery* has your order.
+- the only fact in it the customer did not already have was the **charge**,
+  and the message above now names that charge to a cook who is on the
+  telephone to them as they book it;
+- the on-the-way block **repeats the figure in writing** when the food
+  actually leaves, minutes later;
+- they telephoned the shop, so *"the shop has your order"* told them nothing.
 
-*$500* at the door for the delivery.
-
-I will message you again the moment it leaves with a delivery associate.
-```
+What was left was one forward per order for nothing — and every extra forward
+in a busy kitchen makes the forward that **matters** easier to miss. One job,
+one forward, and it is the one carrying the code.
 
 **7:17pm — an associate accepts.** The kitchen is told, for the first time
 ever:
@@ -8116,6 +8132,74 @@ counter, *ring at the door* at the other end — because two numbers on one card
 is where a wrong call comes from. On a parcel the same block says *the sender*,
 and the sender's number is now on the parcel offer card too, which had the
 same hole.
+
+##### Both ends of the journey on the card they decide from
+
+Asked for on 13 December: after the restaurant's confirmation, the associates
+get the delivery with everything on it — the pickup, the delivery, both pins
+where they exist, and one button.
+
+That routine already ran. The card goes out to every associate on duty a
+moment after the booking, because the booking does not wait for it — a cook in
+the middle of an evening is not held while messages reach a band. What was
+missing was the **delivery pin**.
+
+```
+🍲 *New delivery UPL-00059*
+
+*Uplift from:* A Taste of Guyana Roti Shop & Bakery,
+Lot 14 Lamaha Street, Queenstown, Georgetown
+https://www.google.com/maps?q=6.812400,-58.159100
+📞 +5926767471 — the restaurant
+🍲 2 chicken roti and a soda
+
+*Deliver to:* Shawn Jacobs, 12 Lamaha Street, Queenstown
+📞 +5926001234
+the blue gate
+Click the link below for the delivery address:
+https://www.google.com/maps?q=6.809500,-58.156200
+
+Collect a total of *$5,000* from the customer of which $4,500 is for the
+meal and $500 is for the delivery charge.
+   [ Accept ]
+```
+
+**The pickup pin was there and the door pin never was** — not on any offer,
+even with a pin sitting on the order. Measured on UPL-00059, where the
+customer's own spot and their words for it, *"the blue gate"*, appeared on the
+details card and nowhere else. Somebody deciding whether to take a job was
+reading a lot number for a house they could have been driven to.
+
+**"Where one was sent" is doing real work**, so it is one function both cards
+ask rather than a condition copied twice:
+
+- On an order **for somebody else**, the buyer's own saved pin is not the
+  recipient's door. The link appears only where a pin was shared for that door
+  during that order.
+- A pin that **disagrees with the village the trip was priced for** is the most
+  misleading thing a card can carry — confident, tappable and wrong. In its
+  place the card says what it actually is and to ring before setting off.
+
+**And that second rule could never fire on one of these.** The check needs the
+village the trip was priced in, and the telephoned-in booking never wrote one
+down: `delivery_zone` was left empty on every uplift ever booked. So a pin
+forty kilometres from Queenstown was printed as the door, with no warning,
+because there was nothing to compare it to. The booking stores the band it
+priced now.
+
+**The money is one sentence**, in Patrice's words: the total, who it comes
+from, and what each part of it is for. It went through two other shapes first —
+a labelled pair of lines, then two columns. Columns were dropped because
+WhatsApp sets these in a proportional font and collapses runs of spaces, so
+they align on no phone and wrap into each other on a narrow one.
+
+**And the card fix of an hour earlier was only half done.** On a job carrying
+**no customer number** the offer said *"No number for the door — ring the
+restaurant"* and still printed no restaurant number: the kitchen's digits were
+being suppressed as a duplicate of a door number that was never printed. The
+pickup block is now told what the card prints at the other end, rather than
+guessing it, so the number it suppresses is only ever a number already on the
+card.
 
 ##### And when nobody takes the job
 

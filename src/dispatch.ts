@@ -1079,10 +1079,20 @@ export async function englishNotesFor(orderNo: string): Promise<void> {
  * on a parcel is the sender's - and never when it is the same digits the
  * drop block is about to print under the customer's name.
  */
-export function pickupContact(order: repo.OrderRecord): string[] {
-  const door = order.recipientPhone || order.contactPhone || order.phone;
+export function pickupContact(order: repo.OrderRecord, doorShown?: string): string[] {
+  // WHAT THE OTHER END OF THIS CARD IS ABOUT TO PRINT, so one party's digits
+  // never appear twice under two different names.
+  //
+  // Passed in rather than guessed, because the cards differ: the offer says
+  // "No number for the door" and prints nothing where a job carries no
+  // customer number, while the drop block falls back to the number that
+  // booked it. Guessing the fallback suppressed the kitchen's number on a job
+  // that was printing no door number at all - so the card said "ring the
+  // restaurant" with no restaurant number anywhere on it.
+  const door = doorShown ?? (order.recipientPhone || order.contactPhone || order.phone);
   const at =
-    (order.kind === 'parcel' || order.kind === 'uplift') && !sameNumber(order.phone, door)
+    (order.kind === 'parcel' || order.kind === 'uplift') &&
+    (door === '' || !sameNumber(order.phone, door))
       ? order.phone
       : '';
   return at
@@ -1192,7 +1202,11 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
     // AND THE NUMBER FOR THAT COUNTER. Below the pin rather than above it,
     // so the address and its pin stay glued together, and above the bag
     // because ringing the kitchen is a pickup question.
-    ...pickupContact(order),
+    //
+    // `door` is what this card prints at the other end - empty where there is
+    // no customer number - so a job with none shows the restaurant's, which
+    // is the number the line below it tells them to ring.
+    ...pickupContact(order, door),
     `🍲 ${order.parcelDetails || 'Meal not described'}`,
     '',
     // NO "THE CUSTOMER" IN FRONT OF THE ADDRESS.
@@ -1204,6 +1218,10 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
     // there is no name, the address says enough on its own.
     `*Deliver to:* ${[order.recipientName, order.address].filter((p) => p).join(', ') || 'ring for the address'}`,
     toRing ? `📞 ${toRing}` : '📞 *No number for the door* — ring the restaurant',
+    // AND THE PIN FOR THAT DOOR, where one was sent. Same function the card
+    // after accepting reads, so the two cannot disagree about where the
+    // house is - or about whether the pin may be trusted at all.
+    ...doorPinLines(order, Boolean(order.recipientName) && order.recipientName !== order.customerName),
     '',
     // THE MONEY LAST, and it says which kind of money it is.
     //
@@ -1212,12 +1230,21 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
     // more, so it now means a DELIVERY-ONLY job and there is nothing to ask
     // about - and that line was sending associates to interrogate a busy
     // kitchen over money nobody is collecting.
+    // PATRICE'S WORDING, 13 December: one sentence - the total, who it comes
+    // from, and what each part of it is for. It went through two shapes first
+    // (a labelled pair of lines, then two columns); columns were dropped
+    // because WhatsApp sets this in a proportional font and collapses runs of
+    // spaces, so they line up on no phone and wrap into each other on a
+    // narrow one.
+    //
+    // The card no longer says in words that the meal money goes back to the
+    // kitchen - the sentence says what each part IS, and the associate hands
+    // the restaurant's share over at the counter they collected from.
     ...(meal > 0
       ? [
-          `Collect *${money(order.total)}* at the door`,
-          `${money(meal)} meal back to ${order.outlet?.name || 'the restaurant'}, ${money(fee)} delivery is yours to hand in`,
+          `Collect a total of *${money(order.total)}* from the customer of which ${money(meal)} is for the meal and ${money(fee)} is for the delivery charge.`,
         ]
-      : [`Collect *${money(order.total)}* at the door as delivery charge.`]),
+      : [`Collect *${money(order.total)}* from the customer for the delivery charge.`]),
   ].join(nl);
 }
 
@@ -1566,31 +1593,6 @@ function dueAtTheDoor(order: repo.OrderRecord): string {
     : `*${money(order.deliveryFee)}* at the door for the delivery.`;
 }
 
-/**
- * The first of the customer's two messages, for the kitchen to forward the
- * moment it books: the shop has the order, and this is what to have ready.
- *
- * SPLIT FROM THE SECOND BECAUSE "ON ITS WAY" WAS A LIE FOR ELEVEN MINUTES.
- * Both halves used to go out together at booking, so a customer was told
- * their food was moving while it sat on the counter and no associate had so
- * much as accepted the job. Moving the whole thing to the uplift would have
- * fixed the lie and cost them the money news: they would learn what to have
- * ready while the bike was already on the road, which on a four-thousand
- * dollar meal is somebody hunting for change at the gate.
- *
- * So the money comes now, when there is time to find it, and the words "on
- * its way" wait until they are true.
- */
-export function customerAtBooking(order: repo.OrderRecord): string {
-  const nl = String.fromCharCode(10);
-  return [
-    `*${order.outlet?.name || 'The shop'}* has your order.`,
-    '',
-    dueAtTheDoor(order),
-    '',
-    'I will message you again the moment it leaves with a delivery associate.',
-  ].join(nl);
-}
 
 /**
  * The second, for the kitchen to forward when an associate has the bag in
@@ -1614,6 +1616,57 @@ export function customerOnTheWay(order: repo.OrderRecord): string {
     '',
     'Send those four digits to this number and I can tell you where the order is, or take a better address.',
   ].join(nl);
+}
+
+/**
+ * THE PIN FOR THE DOOR, AND WHO IS ALLOWED TO SEE IT AS ONE.
+ *
+ * Asked for on 13 December: the associate's card should carry the pickup pin
+ * and the delivery pin where one was sent. The pickup pin was there; the
+ * delivery pin was not, on any offer, even with a pin sitting on the order -
+ * measured on UPL-00059, where the customer's own spot and their words for it
+ * ("the blue gate") appeared on the details card and nowhere else. An
+ * associate deciding whether to take a job was reading a lot number for a
+ * house they could have been driven to.
+ *
+ * The rule is not "print it if it exists", which is why this is one function
+ * and not two copies of a condition:
+ *
+ *   - ON AN ORDER FOR SOMEBODY ELSE the buyer's own saved pin is not the
+ *     recipient's door, so the link is shown only when a pin was shared for
+ *     that door during that order.
+ *   - A PIN THAT DISAGREES WITH THE VILLAGE the trip was priced for is the
+ *     most misleading thing a card can carry - confident, tappable and
+ *     wrong - so in its place the card says what it actually is.
+ */
+export function doorPinLines(order: repo.OrderRecord, toSomebodyElse: boolean): string[] {
+  const pinIsForThisDoor = order.location !== null && (!toSomebodyElse || order.recipientPin);
+  const mismatch =
+    pinIsForThisDoor && order.location && order.deliveryZone
+      ? checkPin(order.location, order.deliveryZone)
+      : { state: 'ok' as const };
+
+  if (mismatch.state === 'elsewhere') {
+    return [
+      `⚠️ The pin they sent is ${mismatch.km === null ? 'well away from' : `${mismatch.km} km from`} ${order.deliveryZone}` +
+        `${mismatch.looksLike ? `, in ${mismatch.looksLike}` : ''} — so it is NOT the delivery address.`,
+      'Ring them and confirm the exact spot before you set off.',
+    ];
+  }
+  if (!pinIsForThisDoor || !order.location) return [];
+
+  // The pin's own label, which WhatsApp attaches to a shared location, and
+  // only where it says something the address and the doorstep note do not.
+  const pinLabel = order.location.label ?? '';
+  const labelAdds =
+    pinLabel !== '' &&
+    !saysTheSamePlace(order.address, pinLabel) &&
+    !saysTheSamePlace(order.deliveryNote, pinLabel);
+  return [
+    ...(labelAdds ? [pinLabel] : []),
+    'Click the link below for the delivery address:',
+    mapsLink(order.location),
+  ];
 }
 
 export function dropLines(order: repo.OrderRecord): string[] {
@@ -1687,16 +1740,9 @@ export function dropLines(order: repo.OrderRecord): string[] {
 
   // The pin's own label, which WhatsApp attaches to a shared location. Shown
   // only when it says something the two lines above do not: more often than
-  // not it is the same text as the address, printed twice.
+  // not it is the same text as the address, printed twice. That test moved
+  // into `doorPinLines` with the rest of the pin's rules.
   //
-  // The test lives in location.ts, because the same question is asked of the
-  // doorstep note below and of the note before it is ever stored.
-  const pinLabel = order.location?.label ?? '';
-  const labelAdds =
-    pinLabel !== '' &&
-    !saysTheSamePlace(order.address, pinLabel) &&
-    !saysTheSamePlace(order.deliveryNote, pinLabel);
-
   // Whose pin is it?
   //
   // Every order copies the buyer's saved pin at checkout. On a delivery to
@@ -1791,24 +1837,17 @@ export function dropLines(order: repo.OrderRecord): string[] {
     // read down the telephone.
     ...(noteAdds ? noteLines(order.deliveryNote, order.deliveryNoteEn) : []),
     atTheDoor,
-    ...(showPin && order.location
-      ? [...(labelAdds ? [pinLabel] : []), 'Click the link below for the delivery address:', mapsLink(order.location)]
-      : []),
+    ...doorPinLines(order, toSomebodyElse),
     // And where there is no pin at all, the building or the village, which a
     // delivery wants as much as a taxi does. Only when `showPin` says this
     // card is the one that carries the address, and only when there is no pin
     // of the customer's own — the mismatch branch below owns the case where
     // there IS one and it is somewhere else.
     ...(showPin && !order.location ? whereItIs('drop-off', null, order.address ?? '') : []),
-    // In its place, when there is a pin and it is not this door: what it
-    // actually is, and the only thing that settles it.
-    ...(mismatch.state === 'elsewhere'
-      ? [
-          `⚠️ The pin they sent is ${mismatch.km === null ? 'well away from' : `${mismatch.km} km from`} ${order.deliveryZone}` +
-            `${mismatch.looksLike ? `, in ${mismatch.looksLike}` : ''} — so it is NOT the delivery address.`,
-          'Ring them and confirm the exact spot before you set off.',
-        ]
-      : []),
+    // The "it is not this door" case is `doorPinLines` above, which prints
+    // what the pin actually is in place of a link to it. It sits beside the
+    // address rather than below the village line, and the two can never both
+    // appear: one needs a pin on the order and the other needs none.
     // Outside the delivery area, said whether or not the link is shown.
     //
     // It is not navigation, so it does not belong to the link: it is the one
@@ -1945,8 +1984,10 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
             : []),
           // Beside the counter it belongs to. One party, one number, each
           // labelled by where it is used - and now from the same function
-          // the offer and the accepted card read.
-          ...pickupContact(order),
+          // the offer and the accepted card read. The drop block below falls
+          // back to the booking number where a job carries no customer
+          // number, so that is what this is told it sits beside.
+          ...pickupContact(order, order.recipientPhone || order.contactPhone || order.phone),
           // The money, which belongs at this end of a parcel's journey.
           //
           // The drop block says "nothing to collect — the sender paid at the

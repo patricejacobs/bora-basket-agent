@@ -6436,6 +6436,17 @@ export function createOutletDelivery(args: {
   meal: number;
   /** The base's delivery charge, in minor units. */
   fee: number;
+  /**
+   * The tariff's own name for where it is going - the band this was priced
+   * in, not the written address.
+   *
+   * IT WAS NEVER STORED, on any telephoned-in delivery, and the hole showed
+   * up in the pin: the card's check for "is this pin anywhere near the
+   * village the trip was priced for" needs a village to compare against, and
+   * with none it cannot fire. A customer's pin forty kilometres away was
+   * printed as the door, confident and tappable, on every one of these.
+   */
+  zone?: string;
   prepMinutes?: number;
 }): { orderNo: string; code: string } {
   db.exec('BEGIN IMMEDIATE');
@@ -6450,9 +6461,10 @@ export function createOutletDelivery(args: {
           pickup_address, pickup_lat, pickup_lng,
           outlet_id, outlet_name, prep_minutes,
           recipient_name, recipient_phone, parcel_details, delivery_code, recipient_pin,
+          delivery_zone,
           subtotal, delivery_fee, total, payment_method, status, created_at,
           outlet_notified_at)
-       VALUES (?, 'uplift', ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+       VALUES (?, 'uplift', ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                'cash_on_delivery', 'pending', ?, ?)`,
     ).run(
       orderNo,
@@ -6478,6 +6490,7 @@ export function createOutletDelivery(args: {
       args.contents,
       code,
       args.destination ? 1 : 0,
+      args.zone ?? '',
       args.meal,
       args.fee,
       args.meal + args.fee,
