@@ -3217,6 +3217,10 @@ export async function handleDriverMessage(
         buttons: nextActions(fresh.orderNo, fresh.status, 'driver', {
           mine: true,
           selfAccepted: fresh.kind === 'parcel' || fresh.kind === 'taxi',
+          // A telephoned-in delivery is cooked already and sits at `pending`,
+          // which had no case here: this card told them to tap Uplifted and
+          // gave them nothing to tap.
+          alreadyMade: fresh.kind === 'uplift',
           codeExpected: repo.deliveryCodeExpected(fresh.orderNo),
         }),
       },

@@ -2183,6 +2183,9 @@ export async function tellTransferred(
   const actions = nextActions(order.orderNo, order.status, 'driver', {
     codeExpected: repo.deliveryCodeExpected(order.orderNo),
     selfAccepted: order.kind === 'parcel' || order.kind === 'taxi',
+    // Cooked before it was booked, so it sits at `pending` with nothing to
+    // wait for.
+    alreadyMade: order.kind === 'uplift',
     // This card goes to the person whose job it is, so the ladder shows
     // their next step rather than offering them a job they already hold.
     mine: order.driverPhone !== '',

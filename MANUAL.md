@@ -8023,8 +8023,18 @@ What was left was one forward per order for nothing — and every extra forward
 in a busy kitchen makes the forward that **matters** easier to miss. One job,
 one forward, and it is the one carrying the code.
 
-**7:17pm — an associate accepts.** The kitchen is told, for the first time
-ever:
+**7:17pm — an associate accepts.** Their own card comes back with the next
+move on it as a button — **Uplifted** — exactly as an order placed through the
+app does.
+
+That button was missing on every one of these ever accepted. The card said
+*"Tap Uplifted when you have it"* and gave them nothing to tap: a telephoned-in
+delivery is cooked **before** it is booked, so it sits at `pending` and never
+passes through the `ready` step an app order goes through, and the associate's
+button ladder had no case for `pending` at all. An order still waiting on its
+kitchen's Confirm still offers them nothing, because that food is raw.
+
+And the kitchen is told, for the first time ever:
 
 ```
 🍲 *UPL-00088* — Rider One is coming for it.

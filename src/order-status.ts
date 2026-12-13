@@ -595,6 +595,16 @@ export function nextActions(
      */
     outletConfirms?: boolean;
     /**
+     * Nothing is being cooked for this one: it was made before it was booked.
+     *
+     * True of a delivery a restaurant telephoned in. Those sit at `pending`
+     * and never pass through `ready`, because there is no kitchen waiting to
+     * mark anything up - so the driver's ladder had no case for them at all,
+     * and the card that came back on accepting one carried the words "Tap
+     * Uplifted when you have it" and no button to tap. Measured on UPL-00059.
+     */
+    alreadyMade?: boolean;
+    /**
      * This job is already this associate's.
      *
      * A job nobody has taken offers one thing — Accept — and a job that is
@@ -710,6 +720,14 @@ export function nextActions(
           return opts.atPickup ? [onboard, notFound, paxCancelled] : [atPickup, paxCancelled];
         }
         return opts.selfAccepted ? [uplifted] : [];
+      // A job the kitchen telephoned in is already cooked - that is what one
+      // of these IS - so `pending` is where it waits for somebody to collect
+      // it, and it offers exactly what `ready` offers below. Any other kind
+      // at `pending` is waiting on a kitchen's Confirm, and offering Uplifted
+      // there would offer a move the ready-gate immediately refuses.
+      case 'pending':
+        if (!opts.alreadyMade) return [];
+        return opts.mine ? [uplifted] : [takeJob];
       case 'ready':
         // One button on a job nobody has taken, and it is not Uplifted.
         //

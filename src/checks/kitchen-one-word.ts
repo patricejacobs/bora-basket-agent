@@ -1204,7 +1204,38 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // The gate held the whole job shut.
       const rider = repo.listAssociates()[0];
       if (rider) {
-        await handleDriverMessage(`${job.orderNo} take`, rider.phone);
+        // AND THE CARD COMES BACK WITH A BUTTON ON IT.
+        //
+        // Asked for: once accepted, one of these should run exactly as an
+        // order placed through the app does, with Uplifted to tap when the
+        // food is collected. The words were there - "Tap *Uplifted* when you
+        // have it" - and the button was not, on every one of these ever
+        // accepted. A telephoned-in delivery is cooked before it is booked,
+        // so it sits at `pending` and never passes through `ready`, and the
+        // associate's button ladder had no case for `pending` at all.
+        const accepted = (await handleDriverMessage(`${job.orderNo} take`, rider.phone)) as {
+          text?: string;
+          buttons?: { id: string; title: string; command: string }[];
+        }[];
+        const tappable = accepted.flatMap((o) => o.buttons ?? []);
+        check('accepting a telephoned-in delivery offers Uplifted to tap',
+          tappable.some((b) => b.title === 'Uplifted'),
+          `${tappable.length} button(s): ${tappable.map((b) => b.title).join(', ')}`);
+        check('and the tap is the move that puts it on the way',
+          tappable.find((b) => b.title === 'Uplifted')?.command.endsWith('on the way') === true,
+          tappable.find((b) => b.title === 'Uplifted')?.command);
+        // AND NOTHING ELSE AT THAT STAGE GAINS ONE. An order placed through
+        // the base and not yet confirmed by its kitchen is raw food: a button
+        // there would offer a move the ready-gate then refuses.
+        const { nextActions } = await import('../order-status.ts');
+        check('an order still waiting on its kitchen offers the associate nothing',
+          nextActions(job.orderNo, 'pending', 'driver', { mine: true }).length === 0,
+          nextActions(job.orderNo, 'pending', 'driver', { mine: true }).map((b) => b.title).join(', '));
+        check('and an unclaimed telephoned-in one offers Accept, not Uplifted',
+          nextActions(job.orderNo, 'pending', 'driver', { alreadyMade: true, mine: false })
+            .map((b) => b.title).join() === 'Accept',
+          nextActions(job.orderNo, 'pending', 'driver', { alreadyMade: true, mine: false })
+            .map((b) => b.title).join());
         let took = '';
         // AND THE PAIR REACHES THE KITCHEN. Cutting this send left the suite
         // silent: the words were still built, and read by the checks above,
