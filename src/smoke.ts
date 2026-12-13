@@ -25882,10 +25882,23 @@ section('A meal the restaurant sold and the base only carries');
   const booked = await kitchen(shop, 'deliver 592 600 1234, 12 Lamaha Street, Queenstown, 4500');
   const said = (booked[0] as { text?: string }).text ?? '';
   check('the kitchen gets a job number back', /UPL-\d{5}/.test(said), said.slice(0, 120));
-  check('and is told what the associate collects at the door', /collects \*\$5,000\*/.test(said), said);
-  check('and that the meal money comes back to them', /hands you back the \$4,500/.test(said), said);
-  check('and told to pass the next message on',
-    /Forward the next message/.test(said), said);
+  // THE CHARGE AS A CHARGE, on its own line - Patrice's wording of
+  // 13 December. What is tested is unchanged: the figure the customer pays
+  // for the delivery, and that the meal money is the restaurant's own and
+  // comes back to them.
+  check('and is told what the delivery charge to the customer is',
+    /Delivery charge to your customer: \*\$500\*/.test(said), said);
+  check('and that the meal money comes back to them',
+    /\*\$4,500\* for the meal and hands it back to you/.test(said) &&
+      /\*\$5,000\* in all/.test(said),
+    said);
+  // AND THE BLOCK FOR THE CUSTOMER STILL FOLLOWS IT. The line telling the
+  // kitchen to forward it went with that rewording; the block itself did not,
+  // and a booking that sends only one message leaves the customer with
+  // nothing at all.
+  check('and the block for the customer still follows it',
+    /has your order/.test((booked[1] as { text?: string } | undefined)?.text ?? ''),
+    String((booked[1] as { text?: string } | undefined)?.text).slice(0, 80));
 
   const upl = repo.findOrder((said.match(/UPL-\d{5}/) ?? [''])[0])!;
   check('the job is its own kind', upl.kind === 'uplift', upl.kind);
@@ -25933,8 +25946,8 @@ section('A meal the restaurant sold and the base only carries');
     only.subtotal === 0 && only.total === only.deliveryFee,
     `${only.subtotal} + ${only.deliveryFee} = ${only.total}`);
   check('which is what both messages say',
-    /at the door for the delivery/.test(noPriceSaid) &&
-      !/hands you back/.test(noPriceSaid),
+    /Delivery charge to your customer/.test(noPriceSaid) &&
+      !/for the meal/.test(noPriceSaid),
     noPriceSaid.slice(0, 160));
 
   /* --- the card the associate decides from ----------------------------- */

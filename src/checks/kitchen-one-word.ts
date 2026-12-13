@@ -31,6 +31,44 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     const said = (out: unknown[]): string =>
       out.map((o) => (o as { text?: string }).text ?? '').join(nl);
 
+    // EVERY MESSAGE THAT ACTUALLY LEAVES, read from the send path itself.
+    //
+    // A sabotage pass cut the send out of five different places tonight and
+    // this suite reported nothing wrong, because the checks all read the
+    // SENTENCE each one builds and nothing watched it go anywhere. A message
+    // written and never sent is a cook standing over a cold bag.
+    //
+    // With no credentials every outbound message is logged before being
+    // dropped, which is the one place that sees all of them - including the
+    // ones no reply carries back.
+    const watching = async (
+      run: () => Promise<unknown>,
+    ): Promise<{ to: string; body: string }[]> => {
+      const went: { to: string; body: string }[] = [];
+      const realWarn = console.warn;
+      console.warn = (...a: unknown[]): void => {
+        const line = a.map((x) => String(x)).join(' ');
+        const at = line.indexOf('dropping outbound message:');
+        if (at < 0) return;
+        try {
+          const q = JSON.parse(line.slice(at + 26).trim()) as {
+            to?: string;
+            text?: { body?: string };
+            interactive?: { body?: { text?: string } };
+          };
+          if (q.to) went.push({ to: q.to, body: q.text?.body ?? q.interactive?.body?.text ?? '' });
+        } catch {
+          /* not one of ours */
+        }
+      };
+      try {
+        await run();
+      } finally {
+        console.warn = realWarn;
+      }
+      return went;
+    };
+
     // A KITCHEN WITH ITS OWN NUMBER, because that is the only way one of
     // these messages reaches the kitchen handler at all.
     //
@@ -182,8 +220,12 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
     // counter. The digits now ride with the on-the-way block, which goes when
     // an associate actually has the bag; the section further down follows a
     // whole evening through and checks the code arrives there.
-    check('the booking promises the on-the-way message instead of the code',
-      !/delivery code is \*\d{4}\*/.test(done) && /on the way as soon as it is/.test(done),
+    // The promise itself was reworded on 13 December - "we're now assigning a
+    // delivery associate and will let you know as soon as one is confirmed" -
+    // but what is tested is the same: no code at the booking, and something
+    // said about what happens next.
+    check('the booking promises word of an associate instead of the code',
+      !/delivery code is \*\d{4}\*/.test(done) && /as soon as one is confirmed/.test(done),
       done.slice(-200));
     /* --- the answer needs no word in front of it ----------------------- */
 
@@ -653,7 +695,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         full?.subtotal === 0 && full?.total === full?.deliveryFee,
         `${full?.subtotal} + ${full?.deliveryFee} = ${full?.total}`);
       check('which is what the kitchen is told',
-        /at the door for the delivery/.test(done) && !/hands you back/.test(done),
+        /Delivery charge to your customer/.test(done) && !/for the meal/.test(done),
         done.replace(new RegExp(nl, 'g'), ' / ').slice(0, 180));
       check('and the draft is spent, so the next order starts clean',
         upliftDraftFor(kitchen).phone === '' && upliftDraftFor(kitchen).address === '',
@@ -733,7 +775,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and the meal money is collected and handed back as it always was',
         paid?.subtotal === toMinorUnits(4500) &&
           paid?.total === toMinorUnits(4500) + (paid?.deliveryFee ?? 0) &&
-          /hands you back/.test(withPrice),
+          /hands it back to you/.test(withPrice),
         `${paid?.subtotal} + ${paid?.deliveryFee} = ${paid?.total}`);
     }
 
@@ -826,9 +868,12 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // THE CUSTOMER'S NUMBER IS ON IT, which it never was.
       check("the customer's number is on the card",
         /\u{1F4DE} \+5926001234/u.test(card), card.split(nl).find((l) => /\u{1F4DE}/u.test(l)));
+      // THE CUSTOMER'S OWN, named. There are two numbers on this card now -
+      // the kitchen's at the pickup and the customer's at the door - so a
+      // check for "the first telephone line" found the wrong one.
       check('under the name and address it belongs to',
-        line(/\u{1F4DE}/u) === line(/\*Deliver to:\*/) + 1,
-        `number at ${line(/\u{1F4DE}/u)}, deliver at ${line(/\*Deliver to:\*/)}`);
+        line(/\u{1F4DE} \+5926001234/u) === line(/\*Deliver to:\*/) + 1,
+        `number at ${line(/\u{1F4DE} \+5926001234/u)}, deliver at ${line(/\*Deliver to:\*/)}`);
 
       // A DELIVERY-ONLY JOB SAYS WHAT KIND OF MONEY IT IS. "Meal price not
       // given - ask the kitchen before you take it" was right when a missing
@@ -1062,13 +1107,34 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         (first.match(/\$[\d,]+/g) ?? []).join() === (second.match(/\$[\d,]+/g) ?? []).join(),
         `${first.match(/\$[\d,]+/g)} vs ${second.match(/\$[\d,]+/g)}`);
 
+      // THE KITCHEN HAS TO BE REACHABLE FIRST, or none of what follows is a
+      // test of anything. The window is measured from the last message IN and
+      // this scratch book has none from this shop, so every send below was
+      // being dropped before it was made - which is how a pass that cut the
+      // sends out of this evening's work drew no failures at all.
+      repo.logMessage(kitchen.whatsapp, 'in', 'whatsapp', 'delivery');
+
       // THE KITCHEN WAS BEING ADDRESSED AS THE CUSTOMER. On an uplift the
       // order's phone is the KITCHEN'S, so the status notice arrived as "A,
       // your order is on its way" - the shop called by the first word of its
       // own name, as though it were the person waiting for the food.
+      //
+      // Both halves: that it says it skipped, and that nothing went. With the
+      // window shut this returned "skipped" whatever the code did.
+      // AFTER THE BOOKING'S OWN FAN-OUT HAS SETTLED, and counting only what
+      // is addressed to the shop. The offer goes out unawaited - deliberately,
+      // so a cook is not held while cards reach a band - and its sends land a
+      // moment later, inside whatever is watching.
+      await new Promise((r) => setTimeout(r, 200));
+      let how: string = '';
+      const onStatus = await watching(async () => {
+        how = await notifyCustomerOfStatus(job, 'on_the_way');
+      });
       check('the old status notice no longer goes to the kitchen',
-        (await notifyCustomerOfStatus(job, 'on_the_way')) === 'skipped',
-        'it still sends');
+        how === 'skipped', `it answered ${how}`);
+      check('and nothing at all leaves on that route',
+        onStatus.filter((m) => m.to === kitchen.whatsapp).length === 0,
+        onStatus.map((m) => `${m.to}: ${m.body.slice(0, 40)}`).join(' | '));
 
       // AND AN ASSOCIATE MAY COLLECT A JOB THE KITCHEN ITSELF BOOKED, which
       // was refused: "wait for the kitchen to mark it ready", about an order
@@ -1077,22 +1143,44 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       const rider = repo.listAssociates()[0];
       if (rider) {
         await handleDriverMessage(`${job.orderNo} take`, rider.phone);
-        const took = said(await handleDriverMessage(`${job.orderNo} uplifted`, rider.phone));
+        let took = '';
+        // AND THE PAIR REACHES THE KITCHEN. Cutting this send left the suite
+        // silent: the words were still built, and read by the checks above,
+        // and went nowhere.
+        const atUplift = await watching(async () => {
+          took = said(await handleDriverMessage(`${job.orderNo} uplifted`, rider.phone));
+        });
         check('an associate can uplift a telephoned-in delivery',
           !/wait for the kitchen/i.test(took) &&
             repo.findOrder(job.orderNo)?.status === 'on_the_way',
           took.replace(/\n/g, ' ').slice(0, 70));
+        const mine = atUplift.filter((m) => m.to === kitchen.whatsapp);
+        check('and the kitchen is sent two messages at that moment',
+          mine.length === 2, `${atUplift.length} out, ${mine.length} to the shop`);
+        check('the first telling the cook the food has gone',
+          /has it and is on the way/.test(mine[0]?.body ?? '') &&
+            /Forward the next message/.test(mine[0]?.body ?? ''),
+          (mine[0]?.body ?? 'nothing').split(nl)[0]);
+        check('and the second being the one to forward, with the code',
+          /is on its way/.test(mine[1]?.body ?? '') &&
+            /code is \*\d{4}\*/.test(mine[1]?.body ?? ''),
+          (mine[1]?.body ?? 'nothing').split(nl)[0]);
+        // THE RECORD, read where it is actually kept. This check used to cast
+        // the order record to something with a `codeSentAt` and compare it to
+        // an empty string. No such field is on that record - it is on the
+        // archive row - so it compared `undefined` and was true under any
+        // code at all. It occupied the slot and tested nothing.
         check('and the code is recorded as having reached them',
-          (repo.findOrder(job.orderNo) as { codeSentAt?: string } | null)?.codeSentAt !== '',
-          'not recorded');
+          Boolean(repo.allOrders().find((o) => o.orderNo === job.orderNo)?.codeSentAt),
+          JSON.stringify(repo.allOrders().find((o) => o.orderNo === job.orderNo)?.codeSentAt));
       }
     }
 
     /* --- and when nobody takes the job at all -------------------------- */
 
     {
-      const { nobodyAskedYet } = await import('../staff.ts');
-      const { chase, unclaimedNotice } = await import('../stalls.ts');
+      const { nobodyAskedYet, reportTheOffer } = await import('../staff.ts');
+      const { chase, unclaimedNotice, tellTheShop } = await import('../stalls.ts');
       await handleOutletMessage(kitchen, 'delivery');
       const out = said(await handleOutletMessage(
         kitchen, 'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown'));
@@ -1121,6 +1209,32 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         /reached your customer/.test(busy) && /reached your customer/.test(none),
         `${busy.includes('customer')} ${none.includes('customer')}`);
 
+      // AND IT REACHES THE KITCHEN. The booking does not wait for the offer -
+      // a cook should not be held while cards go out to a band - so this was
+      // written inline in a `.then` no check could call, and a pass that
+      // replaced the send with a discard drew nothing. It is a named function
+      // now, and this is it being run.
+      repo.logMessage(kitchen.whatsapp, 'in', 'whatsapp', 'delivery');
+      // The booking above fans the offer out without waiting for it; those
+      // cards are addressed to associates and land a moment later, so they
+      // are let settle and then not counted.
+      await new Promise((r) => setTimeout(r, 200));
+      const toShop = (m: { to: string }): boolean => m.to === kitchen.whatsapp;
+      const queued = (await watching(() =>
+        reportTheOffer(kitchen.whatsapp, job.orderNo, 'all_busy'))).filter(toShop);
+      check('a queued job is reported to the kitchen, not swallowed',
+        queued.length === 1 && /every delivery associate is out/.test(queued[0]?.body ?? ''),
+        queued.map((m) => m.body.slice(0, 40)).join(' | ') || 'nothing sent');
+      const unasked = (await watching(() =>
+        reportTheOffer(kitchen.whatsapp, job.orderNo, 'no_drivers'))).filter(toShop);
+      check('and so is a job nobody could be asked about',
+        unasked.length === 1 && /nobody could be asked/.test(unasked[0]?.body ?? ''),
+        unasked.map((m) => m.body.slice(0, 40)).join(' | ') || 'nothing sent');
+      const fine = (await watching(() =>
+        reportTheOffer(kitchen.whatsapp, job.orderNo, 'sent'))).filter(toShop);
+      check('and an offer that reached somebody says nothing at all',
+        fine.length === 0, fine.map((m) => m.body.slice(0, 30)).join(' | '));
+
       // AND AFTER THAT, NOTHING, however the evening went. The sweep that
       // finds the stall told the base - the one party not standing over a bag
       // of food going cold.
@@ -1134,6 +1248,15 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and that their customer still knows nothing',
         /not been told it is coming/.test(waited), waited);
 
+      // AND THE SWEEP PUTS IT IN FRONT OF THEM. Inverting the one guard below
+      // - so the shop with food going cold was the only party not told - drew
+      // no failure at all while these checks read the words and nothing else.
+      const swept = await watching(() => tellTheShop({ order: job, minutes: 12 }));
+      check('the sweep sends that notice to the shop itself',
+        swept.length === 1 && swept[0]?.to === kitchen.whatsapp &&
+          /nobody has taken it yet, 12 minutes on/.test(swept[0]?.body ?? ''),
+        swept.map((m) => `${m.to}: ${m.body.slice(0, 40)}`).join(' | ') || 'nothing sent');
+
       // THE BASE WAS BEING TOLD TO CHASE A KITCHEN FOR ITS OWN TELEPHONE
       // CALL: "A Taste of Guyana has not accepted it. Ring the kitchen - they
       // may not have seen the ticket", about an order that kitchen booked.
@@ -1145,6 +1268,13 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       check('and once taken it points at the associate',
         /not collected yet/.test(chase(repo.findOrder(job.orderNo)!)),
         chase(repo.findOrder(job.orderNo)!));
+      // AND THE SHOP IS NOT TOLD IT IS UNCLAIMED once somebody has it. The
+      // notice says "nobody has taken it yet", which about a job on a bike
+      // would send a cook chasing a delivery that is already moving.
+      const carried = await watching(() =>
+        tellTheShop({ order: repo.findOrder(job.orderNo)!, minutes: 20 }));
+      check('but a job somebody is carrying is not reported as unclaimed',
+        carried.length === 0, carried.map((m) => m.body.slice(0, 40)).join(' | '));
 
       // AN ORDER PLACED THROUGH THE BASE IS UNTOUCHED: there the kitchen
       // really has not accepted a ticket, and ringing it is the right move.
@@ -1202,27 +1332,16 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // message IN, and this scratch book has none from this shop.
       repo.logMessage(kitchen.whatsapp, 'in', 'whatsapp', 'delivery');
 
-      const went: string[] = [];
-      const realWarn = console.warn;
-      console.warn = (...a: unknown[]): void => {
-        const line = a.map((x) => String(x)).join(' ');
-        const at = line.indexOf('dropping outbound message:');
-        if (at < 0) return;
-        try {
-          const q = JSON.parse(line.slice(at + 26).trim()) as { to?: string };
-          if (q.to) went.push(q.to);
-        } catch { /* not one of ours */ }
-      };
       let took = '';
-      try {
-        took = ((await handleDriverMessage(`${job.orderNo} take`, free.phone)) as {
-          text?: string;
-        }[])
-          .map((o) => o.text ?? '')
-          .join(' ');
-      } finally {
-        console.warn = realWarn;
-      }
+      const went = (
+        await watching(async () => {
+          took = ((await handleDriverMessage(`${job.orderNo} take`, free.phone)) as {
+            text?: string;
+          }[])
+            .map((o) => o.text ?? '')
+            .join(nl);
+        })
+      ).map((m) => m.to);
 
       check('the tap is accepted', /is yours/.test(took), took.slice(0, 90));
       check('accepting messages exactly one party',
@@ -1233,6 +1352,43 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         !went.some((p) => band.some((a) => a.phone === p)), went.join(', '));
       check('and neither is the base',
         !went.some((p) => config.staffNumbers.includes(p)), went.join(', '));
+
+      // --- ONE JOB, THREE CARDS, A NUMBER ON EVERY ONE OF THEM ----------
+      //
+      // Measured on UPL-00060, walking the evening through as a restaurant
+      // would read it: the card that comes back on accepting carried the
+      // kitchen's name and street and nothing else. No number to ring and no
+      // pin to follow - both sitting on the details card, which is a card
+      // nobody opens unless something has already gone wrong.
+      //
+      // The offer card was worse: it printed "No number for the door - ring
+      // the restaurant" without the restaurant's number anywhere on it.
+      //
+      // All three now read the pickup block from one pair of functions, so a
+      // number cannot be on one card and missing from the next.
+      const { upliftOfferCard, jobDetailsCard } = await import('../dispatch.ts');
+      const live = repo.findOrder(job.orderNo)!;
+      const cards: [string, string][] = [
+        ['the offer', upliftOfferCard(live)],
+        ['the card that comes back on accepting', took],
+        ['the details card', jobDetailsCard(live)],
+      ];
+      for (const [which, card] of cards) {
+        check(`${which} prints a number for the kitchen`,
+          card.includes(kitchen.whatsapp), card.replace(/\n/g, ' / ').slice(0, 90));
+        check(`and says whose number it is on ${which}`,
+          new RegExp(`${kitchen.whatsapp}[^\\n]*the restaurant`).test(card),
+          card.split(nl).find((l) => l.includes(kitchen.whatsapp)));
+      }
+      check('and the accepted card carries the pin for that counter',
+        /Click the link below for the pickup:/.test(took) && /maps\?q=/.test(took),
+        took.split(nl).slice(0, 6).join(' / '));
+      // NOT THE CUSTOMER'S NUMBER UNDER THE COUNTER. The two numbers on these
+      // cards are for different ends of the journey and a wrong call is made
+      // by reading one as the other.
+      check('and the customer is not the one printed at the pickup',
+        !new RegExp(`${live.recipientPhone}[^\\n]*the restaurant`).test(took),
+        live.recipientPhone);
     }
 
     /* --- a question does not take over the kitchen --------------------- */

@@ -47,7 +47,16 @@ export function unclaimedNotice(order: repo.OrderRecord, minutes: number): strin
   ].join('\n');
 }
 
-async function tellTheShop(stalled: repo.StalledOrder): Promise<void> {
+/**
+ * Exported for the checks, which could not otherwise reach it.
+ *
+ * A sabotage pass inverted the guard on the line below - so the one party
+ * with food going cold was the only one NOT told - and the suite reported
+ * nothing, because every check here read the WORDS this builds and nothing
+ * watched them leave. Driving it through `sweepStalls` instead would stamp
+ * every other section's stalled orders on the way past.
+ */
+export async function tellTheShop(stalled: repo.StalledOrder): Promise<void> {
   const { order, minutes } = stalled;
   if (order.kind !== 'uplift' || order.status !== 'pending' || order.driverPhone) return;
   if (!order.outlet) return;

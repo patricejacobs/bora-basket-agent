@@ -157,6 +157,24 @@ export function nobodyAskedYet(orderNo: string, everybodyBusy: boolean): string 
 }
 
 /**
+ * The kitchen hears how the offer went, whichever way it went.
+ *
+ * Named and exported rather than written inline in the booking, where it was
+ * a `.then` nothing could reach: a sabotage pass replaced the send with a
+ * discard and every check still passed, because they all read the sentence
+ * this sends and none of them watched it leave. The booking calls this, and
+ * so do the checks.
+ */
+export async function reportTheOffer(
+  whatsapp: string,
+  orderNo: string,
+  how: string,
+): Promise<void> {
+  if (how === 'sent') return;
+  await sendText(whatsapp, nobodyAskedYet(orderNo, how === 'all_busy'));
+}
+
+/**
  * What a kitchen hears about a delivery it telephoned in, and when.
  *
  * IT USED TO HEAR NOTHING AFTER THE BOOKING. Not when an associate accepted,
@@ -1886,10 +1904,7 @@ export async function handleOutletMessage(
     // while messages go out to a band of associates, so the confirmation goes
     // back at once and this follows a moment later.
     void offerNearestFirst(job.orderNo)
-      .then(async (how) => {
-        if (how === 'sent') return;
-        await sendText(outlet.whatsapp, nobodyAskedYet(job.orderNo, how === 'all_busy'));
-      })
+      .then((how) => reportTheOffer(outlet.whatsapp, job.orderNo, how))
       .catch((err: unknown) => console.error('[outlet] could not offer the delivery:', err));
 
     // TWO MESSAGES, and the second one is the point.
@@ -1934,12 +1949,28 @@ export async function handleOutletMessage(
       {
         kind: 'text',
         text: [
-          `🍲 *${job.orderNo}* \u2014 delivery to ${priced.place} booked.`,
+          `🍲 Order *${job.orderNo}*: Delivery booked`,
           '',
-          meal > 0
-            ? `The associate collects *${money(meal + fee)}* at the door \u2014 ${money(meal)} for the meal and ${money(fee)} delivery \u2014 and hands you back the ${money(meal)}.`
-            : `The associate collects *${money(fee)}* at the door for the delivery. Whatever the customer owes you for the food is between you and them.`,
+          `Your order from *${outlet.name}* to ${priced.place} has been booked for delivery. We're now assigning a delivery associate and will let you know as soon as one is confirmed.`,
           '',
+          // PATRICE'S WORDING, 13 December. The charge named as a charge, on
+          // its own line, after the news. What was here read "The associate
+          // collects $500 at the door for the delivery. Whatever the customer
+          // owes you for the food is between you and them" - a sentence about
+          // money the base is NOT handling, in the middle of the message
+          // about the money it is.
+          //
+          // THE MEAL MONEY STILL HAS TO BE SAID where there is any. It is the
+          // restaurant's own money travelling in somebody else's hand, and a
+          // cook who is not told it comes back has been told the associate is
+          // collecting $5,000 and nothing about where $4,500 of it goes.
+          `Delivery charge to your customer: *${money(fee)}*`,
+          ...(meal > 0
+            ? [
+                '',
+                `The associate also collects *${money(meal)}* for the meal and hands it back to you \u2014 *${money(meal + fee)}* in all.`,
+              ]
+            : []),
           // AND THE SECOND MESSAGE NO LONGER SAYS THE FOOD IS MOVING.
           //
           // It used to. Both halves of what the customer is told went out
@@ -1954,8 +1985,9 @@ export async function handleOutletMessage(
           // the cash. The words "on its way" now wait for the associate to
           // have the bag in hand - see `applyStatus`, which sends the second
           // message the moment the job goes on the way.
-          'Looking for somebody now. Forward the next message to your customer,',
-          'and I will send you the one that says it is on the way as soon as it is.',
+          // NOTHING AFTER THE CHARGE. The line telling the cook to forward
+          // the next message went with this rewording; the block that follows
+          // is still sent, and is still theirs to pass on.
         ].join(chr10),
       },
       // Read back rather than rebuilt from the locals above: the figures the
@@ -3122,7 +3154,7 @@ export async function handleDriverMessage(
         movedSince.push(`the destination was *${asOffered.destination}*`);
       }
     }
-    const { dropLines: lines } = await import('./dispatch.ts');
+    const { dropLines: lines, pickupContact, pickupPinLines } = await import('./dispatch.ts');
     return [
       {
         kind: 'buttons',
@@ -3132,8 +3164,20 @@ export async function handleDriverMessage(
           ...(movedSince.length > 0
             ? [`⚠️ This changed after it was offered — ${movedSince.join(' and ')}.`, '']
             : []),
+          // THE COUNTER, THE NUMBER FOR IT, AND THE PIN.
+          //
+          // This card had the name and the address and nothing else: an
+          // associate who accepted UPL-00060 and then could not find the
+          // shop had no number to ring and no pin to follow, both of which
+          // were sitting on a different card they had not asked for. Read
+          // from the same two functions the offer and the details card use.
           ...(fresh.outlet
-            ? [`*Uplift from:* ${fresh.outlet.name}${fresh.outlet.pickupAddress ? `, ${fresh.outlet.pickupAddress}` : ''}`, '']
+            ? [
+                `*Uplift from:* ${fresh.outlet.name}${fresh.outlet.pickupAddress ? `, ${fresh.outlet.pickupAddress}` : ''}`,
+                ...pickupContact(fresh),
+                ...pickupPinLines(fresh),
+                '',
+              ]
             : []),
           ...lines(fresh),
           '',

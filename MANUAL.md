@@ -7972,8 +7972,31 @@ standing over.
 
 **It is now four moments.**
 
-**7:14pm — the cook types the line.** The kitchen gets its own confirmation,
-and one block to forward: the money, while there is still time to find the
+**7:14pm — the cook types the line.** The kitchen gets its own confirmation:
+
+```
+🍲 Order *UPL-00088*: Delivery booked
+
+Your order from *A Taste of Guyana Roti Shop & Bakery* to Queenstown
+Georgetown has been booked for delivery. We're now assigning a delivery
+associate and will let you know as soon as one is confirmed.
+
+Delivery charge to your customer: *$500*
+```
+
+Where the kitchen gave a meal price, one more line follows — the restaurant's
+own money, travelling in somebody else's hand:
+
+```
+The associate also collects *$4,500* for the meal and hands it back to you —
+*$5,000* in all.
+```
+
+The area is the book's own name for it, which is why it reads *Queenstown
+Georgetown* and not *Queenstown, Georgetown* — the same string the tariff
+priced the trip from.
+
+**And one block to forward**: the money, while there is still time to find the
 cash.
 
 ```
@@ -8050,6 +8073,49 @@ of its own name, as though it were the person waiting for the food — followed
 by the code to hand to Shawn. That one message is now held back on an uplift,
 where the pair above says the same things in the right voices. The base records
 the code as sent when the forward goes, since that message is what carries it.
+
+##### One job, three cards, a number on every one of them
+
+Walking the evening through as a restaurant would read it turned up a card
+that sent an associate to a kitchen it would not name a number for.
+
+**The card that comes back on accepting** carried the shop's name and street
+and nothing else:
+
+```
+✅ *UPL-00060* is yours. Nobody else can take it now.
+
+*Uplift from:* A Taste of Guyana Roti Shop & Bakery, Lot 14 Lamaha Street,
+Queenstown, Georgetown
+
+⚠️ *NO PIN FOR THE DOOR* — ring before you set off
+```
+
+No number for the shop and no pin for it. Both were sitting on the **details**
+card — the one nobody opens unless something has already gone wrong — so an
+associate who accepted a job and then could not find the counter had, on the
+card in front of them, nothing to ring.
+
+**The offer card was worse.** Where a job had no number for the door it
+printed *"📞 No number for the door — ring the restaurant"*, without the
+restaurant's number anywhere on it.
+
+All three cards now read the pickup block from **one pair of functions**, so a
+number cannot be on one card and missing from the next:
+
+```
+*Uplift from:* A Taste of Guyana Roti Shop & Bakery, Lot 14 Lamaha Street,
+Queenstown, Georgetown
+📞 +5926767471 — the restaurant
+Click the link below for the pickup:
+https://www.google.com/maps?q=6.812400,-58.159100
+```
+
+Each number is labelled by **where it is used** — *the restaurant* at the
+counter, *ring at the door* at the other end — because two numbers on one card
+is where a wrong call comes from. On a parcel the same block says *the sender*,
+and the sender's number is now on the parcel offer card too, which had the
+same hole.
 
 ##### And when nobody takes the job
 
@@ -15209,6 +15275,48 @@ them in a second each.
 
 `npm run smoke:only` skips the type check, for when you are mid-edit and want
 the suite anyway.
+
+### A check that reads the words is not a check that they were sent
+
+A sabotage pass over one evening's work cut the **send** out of five different
+places — the forward at the uplift, the notice when nobody takes a job, the
+record that the code went out, the suppressed status message, the sweep that
+tells a shop its food is sitting — and the suite reported **nothing wrong**.
+Nine breaks, four caught.
+
+Every one of those checks read the **sentence** the code builds and nothing
+watched it leave. A message written and never sent is a cook standing over a
+cold bag, and from a check's point of view it was identical to a message
+delivered.
+
+Three separate causes, all now fixed:
+
+- **The checks called the message-writing function directly.** Cutting the
+  line that hands that sentence to WhatsApp changed nothing they looked at.
+  They now watch what actually leaves: with no credentials every outbound
+  message is logged before being dropped, which is the one place that sees all
+  of them, including the ones no reply carries back.
+- **The kitchen's twenty-four hours were shut in the test.** The window is
+  measured from the last message *in*, and the scratch book had none from that
+  shop — so every send in that section was dropped before it was made, and the
+  section passed without one message leaving the building. It now logs an
+  inbound first, which is true to life: a kitchen that just telephoned an order
+  in has written to the base.
+- **One check could not fail at all.** *"The code is recorded as having
+  reached them"* read a `codeSentAt` field off the order record and compared
+  it to an empty string. No such field is on that record — it is on the archive
+  row — so it compared `undefined` and was true under any code whatsoever. That
+  is worse than no check: it occupied the slot.
+
+Two pieces of production code changed shape to be reachable at all. The
+booking's *"nobody could be asked"* path was written inline in a `.then` that
+nothing could call, and is now a named function the booking and the checks both
+run; the stall sweep's shop notice is exported, because driving it through the
+sweep itself would stamp every other section's stalled orders on the way past.
+
+**Anything that matters about an outbound message needs two checks** — that
+the words are right, and that they go. The second one is the one that was
+missing everywhere.
 
 ### Two people can run the suite at once
 

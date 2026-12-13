@@ -1060,6 +1060,47 @@ export async function englishNotesFor(orderNo: string): Promise<void> {
   if (delivery || kitchen) repo.setEnglishNotes(orderNo, { delivery, kitchen });
 }
 
+/**
+ * WHOEVER IS STANDING AT THE PICKUP, AND THE NUMBER TO REACH THEM ON.
+ *
+ * Three different cards describe one uplift - the offer, the card that comes
+ * back on accepting it, and the details card - and only the last of them
+ * printed a number for the kitchen. Measured on UPL-00060: an associate who
+ * accepted a roti job was given "Uplift from: A Taste of Guyana, Lot 14
+ * Lamaha Street" and nothing to ring, on the one card they are looking at
+ * while they set off. The offer card went further and said "No number for
+ * the door - ring the restaurant" without printing the restaurant's number
+ * anywhere on it.
+ *
+ * One function, used by all three, so a number cannot be on one card and
+ * missing from the next.
+ *
+ * THE NUMBER THAT BOOKED IT, which on an uplift is the restaurant's own and
+ * on a parcel is the sender's - and never when it is the same digits the
+ * drop block is about to print under the customer's name.
+ */
+export function pickupContact(order: repo.OrderRecord): string[] {
+  const door = order.recipientPhone || order.contactPhone || order.phone;
+  const at =
+    (order.kind === 'parcel' || order.kind === 'uplift') && !sameNumber(order.phone, door)
+      ? order.phone
+      : '';
+  return at
+    ? [`📞 ${dial(at)} — ${order.kind === 'parcel' ? 'the sender' : 'the restaurant'}`]
+    : [];
+}
+
+/** The pin for that counter, labelled, in the one wording every card uses. */
+export function pickupPinLines(order: repo.OrderRecord): string[] {
+  const p = order.pickup;
+  return p && p.latitude !== null && p.longitude !== null
+    ? [
+        'Click the link below for the pickup:',
+        mapsLink({ latitude: p.latitude, longitude: p.longitude }),
+      ]
+    : [];
+}
+
 export function parcelOfferCard(order: repo.OrderRecord): string {
   const pickup = order.pickup;
   const pickupPin =
@@ -1079,6 +1120,7 @@ export function parcelOfferCard(order: repo.OrderRecord): string {
     `*Uplift from:* ${order.customerName}${
       addsToTheName(pickup?.address ?? '', order.customerName) ? `, ${pickup?.address}` : ''
     }`,
+    ...pickupContact(order),
     // The same words as every other card for this job. An associate reading
     // four messages about one parcel should not have to work out that "Take
     // to" and "Deliver to" mean the same thing.
@@ -1147,6 +1189,10 @@ export function upliftOfferCard(order: repo.OrderRecord): string {
     ...(pickup && pickup.latitude !== null && pickup.longitude !== null
       ? [mapsLink({ latitude: pickup.latitude, longitude: pickup.longitude })]
       : []),
+    // AND THE NUMBER FOR THAT COUNTER. Below the pin rather than above it,
+    // so the address and its pin stay glued together, and above the bag
+    // because ringing the kitchen is a pickup question.
+    ...pickupContact(order),
     `🍲 ${order.parcelDetails || 'Meal not described'}`,
     '',
     // NO "THE CUSTOMER" IN FRONT OF THE ADDRESS.
@@ -1869,10 +1915,6 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
   }
 
   const pickup = order.pickup;
-  const pickupPin =
-    pickup && pickup.latitude !== null && pickup.longitude !== null
-      ? { latitude: pickup.latitude, longitude: pickup.longitude }
-      : null;
   const isParcel = order.kind === 'parcel';
 
   // Where it comes from, named by what it is: a kitchen or a shop has a name
@@ -1890,20 +1932,8 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
   // `phone` and not `contact_phone`, because on a parcel addressed to
   // somebody else the contact number IS the recipient's, and printed up here
   // it would be the same digits under two different names. And only when it
-  // differs from the number the drop block is about to print.
-  const doorPhone = order.recipientPhone || order.contactPhone || order.phone;
-  // WHOEVER IS AT THE PICKUP, AND THEIR NUMBER THERE.
-  //
-  // On an uplift the restaurant's number used to arrive under "Ordered by" in
-  // the middle of the card, above the customer's. Taking that heading away
-  // would have left no way at all to ring the kitchen - so the number comes
-  // up here instead, beside the counter it belongs to. One party, one number,
-  // each labelled by where it is used.
-  const atThePickup =
-    (isParcel || order.kind === 'uplift') && !sameNumber(order.phone, doorPhone)
-      ? order.phone
-      : '';
-
+  // differs from the number the drop block is about to print - the test that
+  // now lives in `pickupContact`, which every card asks.
   const body = [
     head,
     '',
@@ -1913,9 +1943,10 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
           ...(fromWho && addsToTheName(pickup?.address ?? '', fromWho)
             ? [pickup!.address]
             : []),
-          ...(atThePickup
-            ? [`📞 ${dial(atThePickup)} — ${isParcel ? 'the sender' : 'the restaurant'}`]
-            : []),
+          // Beside the counter it belongs to. One party, one number, each
+          // labelled by where it is used - and now from the same function
+          // the offer and the accepted card read.
+          ...pickupContact(order),
           // The money, which belongs at this end of a parcel's journey.
           //
           // The drop block says "nothing to collect — the sender paid at the
@@ -1932,9 +1963,7 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
                   : '*Fee not set* — agree it with the sender at the pickup.',
               ]
             : []),
-          ...(pickupPin
-            ? ['Click the link below for the pickup:', mapsLink(pickupPin)]
-            : []),
+          ...pickupPinLines(order),
           '',
         ]
       : []),
