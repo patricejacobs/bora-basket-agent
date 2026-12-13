@@ -134,6 +134,29 @@ function terminalMessage(order: repo.OrderRecord, who: 'staff' | 'outlet' | 'dri
 }
 
 /**
+ * What a kitchen is told when the offer could not go anywhere.
+ *
+ * Two different facts, and a cook can act on each: queued behind a band that
+ * is all out, or nobody on duty to ask at all. Both say plainly that the
+ * customer has not been told anything, because the whole of this flow rests
+ * on the kitchen knowing what its customer does and does not believe.
+ */
+export function nobodyAskedYet(orderNo: string, everybodyBusy: boolean): string {
+  const chr10 = String.fromCharCode(10);
+  return everybodyBusy
+    ? [
+        `\u23f3 *${orderNo}* \u2014 every delivery associate is out with one.`,
+        '',
+        'It is queued and goes out the moment somebody finishes. Nothing has reached your customer yet.',
+      ].join(chr10)
+    : [
+        `\u26a0\ufe0f *${orderNo}* \u2014 nobody could be asked.`,
+        '',
+        'No delivery associate is on duty. Ring the base. Nothing has reached your customer.',
+      ].join(chr10);
+}
+
+/**
  * What a kitchen hears about a delivery it telephoned in, and when.
  *
  * IT USED TO HEAR NOTHING AFTER THE BOOKING. Not when an associate accepted,
@@ -1850,9 +1873,24 @@ export async function handleOutletMessage(
 
     // Offered the moment it is written down. There is no kitchen to wait for:
     // this kitchen is the one that booked it, and the food is already made.
-    void offerNearestFirst(job.orderNo).catch((err: unknown) =>
-      console.error('[outlet] could not offer the delivery:', err),
-    );
+    // AND WHAT BECAME OF THAT OFFER IS NO LONGER THROWN AWAY.
+    //
+    // The outcome was discarded, so the kitchen was told "Looking for
+    // somebody now" whether the offer reached the whole band or NOBODY was
+    // asked at all - every associate already carrying one, or none on duty.
+    // The other dispatch path in this file has told the truth about that for
+    // a long time; this one never did, and a cook cannot tell the difference
+    // between a job being carried and a job nobody ever saw.
+    //
+    // Still not awaited. A cook in the middle of an evening should not hold
+    // while messages go out to a band of associates, so the confirmation goes
+    // back at once and this follows a moment later.
+    void offerNearestFirst(job.orderNo)
+      .then(async (how) => {
+        if (how === 'sent') return;
+        await sendText(outlet.whatsapp, nobodyAskedYet(job.orderNo, how === 'all_busy'));
+      })
+      .catch((err: unknown) => console.error('[outlet] could not offer the delivery:', err));
 
     // TWO MESSAGES, and the second one is the point.
     //

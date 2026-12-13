@@ -1088,6 +1088,75 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       }
     }
 
+    /* --- and when nobody takes the job at all -------------------------- */
+
+    {
+      const { nobodyAskedYet } = await import('../staff.ts');
+      const { chase, unclaimedNotice } = await import('../stalls.ts');
+      await handleOutletMessage(kitchen, 'delivery');
+      const out = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown'));
+      const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+      if (!job) {
+        check('a job to leave unclaimed', false, out.slice(0, 60));
+        return;
+      }
+
+      // THE BOOKING THREW THE OUTCOME AWAY, so a kitchen was told "looking for
+      // somebody now" whether the offer reached the whole band or nobody was
+      // asked at all. A cook cannot tell a job being carried from one nobody
+      // ever saw.
+      const busy = nobodyAskedYet(job.orderNo, true);
+      const none = nobodyAskedYet(job.orderNo, false);
+      check('a queued job and an unasked one are different messages',
+        busy !== none && busy.includes(job.orderNo) && none.includes(job.orderNo),
+        `${busy.split(nl)[0]} || ${none.split(nl)[0]}`);
+      check('queued says it goes out when somebody finishes',
+        /every delivery associate is out/.test(busy) && /moment somebody finishes/.test(busy),
+        busy.split(nl)[0]);
+      check('and nobody on duty says to ring the base',
+        /nobody could be asked/.test(none) && /Ring the base/.test(none),
+        none.split(nl)[0]);
+      check('and both say the customer has not been told',
+        /reached your customer/.test(busy) && /reached your customer/.test(none),
+        `${busy.includes('customer')} ${none.includes('customer')}`);
+
+      // AND AFTER THAT, NOTHING, however the evening went. The sweep that
+      // finds the stall told the base - the one party not standing over a bag
+      // of food going cold.
+      const waited = unclaimedNotice(job, 10);
+      check('an unclaimed job is reported to the kitchen itself',
+        waited.includes(job.orderNo) && /nobody has taken it yet, 10 minutes on/.test(waited),
+        waited.split(nl)[0]);
+      check('and tells them what they can do about it',
+        /Hold the food back/.test(waited) && waited.includes(`${job.orderNo} cancel`),
+        waited.split(nl).at(-1));
+      check('and that their customer still knows nothing',
+        /not been told it is coming/.test(waited), waited);
+
+      // THE BASE WAS BEING TOLD TO CHASE A KITCHEN FOR ITS OWN TELEPHONE
+      // CALL: "A Taste of Guyana has not accepted it. Ring the kitchen - they
+      // may not have seen the ticket", about an order that kitchen booked.
+      const unclaimed = chase(job);
+      check('the base is not sent to chase the kitchen that booked it',
+        !/has not accepted it/.test(unclaimed) && /Nobody has taken it/.test(unclaimed),
+        unclaimed);
+      repo.assignDriver(job.orderNo, repo.listAssociates()[0]?.phone ?? '5926001111');
+      check('and once taken it points at the associate',
+        /not collected yet/.test(chase(repo.findOrder(job.orderNo)!)),
+        chase(repo.findOrder(job.orderNo)!));
+
+      // AN ORDER PLACED THROUGH THE BASE IS UNTOUCHED: there the kitchen
+      // really has not accepted a ticket, and ringing it is the right move.
+      const theirs = repo.allOrders().filter((o) => o.kind === 'restaurant' && o.outlet).at(-1);
+      if (theirs) {
+        const t = repo.findOrder(String(theirs.orderNo))!;
+        const old = chase({ ...t, status: 'pending' });
+        check('a ticket the kitchen has not accepted still says to ring them',
+          /has not accepted it/.test(old) && /may not have seen the ticket/.test(old), old);
+      }
+    }
+
     /* --- a question does not take over the kitchen --------------------- */
 
     // A kitchen half way through a booking that types `pause` means `pause`.

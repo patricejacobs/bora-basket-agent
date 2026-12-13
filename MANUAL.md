@@ -8041,10 +8041,69 @@ by the code to hand to Shawn. That one message is now held back on an uplift,
 where the pair above says the same things in the right voices. The base records
 the code as sent when the forward goes, since that message is what carries it.
 
+##### And when nobody takes the job
+
+*"Looking for somebody now"* was the last word a kitchen ever heard. Three
+faults sat behind that, all of the same family.
+
+**The booking threw away what happened to the offer.** It fired the offer and
+discarded the result, so a cook got the same sentence whether it reached the
+whole band or **nobody was asked at all** — every associate already carrying
+one, or none on duty. A cook cannot tell a job being carried from a job nobody
+ever saw. Two different facts now, each one a cook can act on:
+
+```
+⏳ *UPL-00088* — every delivery associate is out with one.
+
+It is queued and goes out the moment somebody finishes. Nothing has reached
+your customer yet.
+```
+
+```
+⚠️ *UPL-00088* — nobody could be asked.
+
+No delivery associate is on duty. Ring the base. Nothing has reached your
+customer.
+```
+
+The offer is still fired without waiting — a cook in the middle of an evening
+should not hold while messages go out to a band — so the confirmation goes
+back at once and this follows a moment later.
+
+**Being offered is not being accepted.** If the offer goes out and nobody taps
+*Accept*, the job sits there. A sweep for exactly this already existed, built
+database-backed on purpose so a deploy at 7:30pm cannot silently cancel an
+alarm set at 7:21pm — and it told the base, the one party not standing over a
+bag of food going cold. Ten minutes on, the kitchen now hears it too:
+
+```
+⏳ *UPL-00088* — nobody has taken it yet, 10 minutes on.
+
+I am still asking. Nothing has gone to your customer, so they have not been
+told it is coming.
+
+Hold the food back if it will not keep. Send `UPL-00088 cancel` to drop it.
+```
+
+Written in what the cook can do rather than what went wrong: hold the food,
+ring the customer, or drop it. None of those need the word "stalled". It uses
+the sweep's own once-only stamp, so nobody is warned every two minutes.
+
+**And the base was being sent to chase the kitchen for its own telephone
+call.** The stall warning read *"A Taste of Guyana Roti Shop & Bakery has not
+accepted it. Ring the kitchen — they may not have seen the ticket"* about an
+order that same kitchen had booked. The same mistaken assumption as the "A,
+your order" message above: the code treating the kitchen as the party being
+asked, when on an uplift it is the party asking. It now says what is true —
+*"Nobody has taken it. A Taste of Guyana Roti Shop & Bakery has food waiting
+— find somebody or ring them"*, or, once somebody has it, *"Taken by Rider
+One but not collected yet. Ring them."*
+
+A ticket a kitchen genuinely has not accepted still says to ring them, because
+there that is the right move.
+
 What a kitchen should hear when one of these is **delivered** or **cancelled**
-is a question of its own, and still open. So is what it should hear when
-nobody takes the job at all: it is told *"looking for somebody now"* and then
-nothing.
+is a question of its own, and still open.
 
 ##### A card that announced a nameless customer and then named them
 

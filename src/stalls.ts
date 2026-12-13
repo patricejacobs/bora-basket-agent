@@ -18,10 +18,70 @@ import * as repo from './db/repo.ts';
 import { sendText } from './channels/whatsapp-send.ts';
 import { STATUS_LABEL } from './order-status.ts';
 
+/**
+ * The kitchen's own word about a job of theirs that has stopped moving.
+ *
+ * IT USED TO HEAR NOTHING. A cook who telephoned an order in was told
+ * "looking for somebody now" and then, however the evening went, never
+ * another word: not when somebody accepted, not when nobody did. This sweep
+ * existed and found the stall, and told the base about it - the base being
+ * the one party who is not standing over a bag of food going cold.
+ *
+ * Only on an uplift, and only while nobody has taken it. The other stalls are
+ * the base's business: an order placed through the shop is already the
+ * kitchen's to chase, and a job already on a bike is not news a cook can act
+ * on.
+ *
+ * Written in what the cook can do about it rather than what went wrong. They
+ * can hold the food back, ring the customer, or put it in a bag for somebody
+ * collecting - all of which need the fact, and none of which need the word
+ * "stalled".
+ */
+export function unclaimedNotice(order: repo.OrderRecord, minutes: number): string {
+  return [
+    `⏳ *${order.orderNo}* — nobody has taken it yet, ${minutes} minutes on.`,
+    '',
+    'I am still asking. Nothing has gone to your customer, so they have not been told it is coming.',
+    '',
+    `Hold the food back if it will not keep. Send \`${order.orderNo} cancel\` to drop it.`,
+  ].join('\n');
+}
+
+async function tellTheShop(stalled: repo.StalledOrder): Promise<void> {
+  const { order, minutes } = stalled;
+  if (order.kind !== 'uplift' || order.status !== 'pending' || order.driverPhone) return;
+  if (!order.outlet) return;
+  const shop = repo.outletById(order.outlet.id);
+  if (!shop?.whatsapp) return;
+  if (!repo.serviceWindowOpen(shop.whatsapp)) {
+    console.warn(
+      `[stalls] ${order.orderNo} is unclaimed but ${shop.name} is outside the window — not told`,
+    );
+    return;
+  }
+
+  try {
+    await sendText(shop.whatsapp, unclaimedNotice(order, minutes));
+  } catch (err) {
+    console.error(`[stalls] could not tell ${shop.name} about ${order.orderNo}:`, err);
+  }
+}
+
 /** What staff are told to do about each kind of stall. */
-function chase(order: repo.OrderRecord): string {
+export function chase(order: repo.OrderRecord): string {
   switch (order.status) {
     case 'pending':
+      // NOT A KITCHEN THAT TELEPHONED THE ORDER IN. This read "A Taste of
+      // Guyana has not accepted it. Ring the kitchen - they may not have seen
+      // the ticket" about an order that same kitchen booked: it was being
+      // chased for failing to accept its own telephone call. On an uplift the
+      // kitchen is the party ASKING, and what is actually true is that no
+      // associate has taken the job.
+      if (order.kind === 'uplift') {
+        return order.driverPhone
+          ? `Taken by ${order.driverName || 'an associate'} but not collected yet. Ring them.`
+          : `Nobody has taken it. ${order.outlet?.name ?? 'The kitchen'} has food waiting — find somebody or ring them.`;
+      }
       return order.outlet
         ? `${order.outlet.name} has not accepted it. Ring the kitchen — they may not have seen the ticket.`
         : 'Nobody has confirmed it yet.';
@@ -70,8 +130,14 @@ export async function sweepStalls(): Promise<number> {
   if (stalled.length === 0) return 0;
 
   if (config.staffNumbers.length === 0) {
-    // Still stamped, or the warning repeats on every sweep forever.
-    for (const s of stalled) repo.markStallAlerted(s.order.orderNo);
+    // Still stamped, or the warning repeats on every sweep forever. The shop
+    // is still told: a kitchen with food going cold is the one party who can
+    // act on the news, and whether this base has filled in STAFF_NUMBERS is
+    // nothing to do with them.
+    for (const s of stalled) {
+      repo.markStallAlerted(s.order.orderNo);
+      await tellTheShop(s);
+    }
     console.warn(
       `[stalls] ${stalled.length} order(s) have stopped moving but STAFF_NUMBERS is empty — nobody was told`,
     );
@@ -82,6 +148,7 @@ export async function sweepStalls(): Promise<number> {
     repo.markStallAlerted(s.order.orderNo);
     const body = describe(s);
     console.warn(`[stalls] ${s.order.orderNo} stuck in ${s.order.status} for ${s.minutes}m`);
+    await tellTheShop(s);
     for (const staff of config.staffNumbers) {
       try {
         await sendText(staff, body);
