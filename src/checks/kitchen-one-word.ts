@@ -1157,6 +1157,84 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       }
     }
 
+    /* --- an accept is the restaurant's business and nobody else's ------ */
+
+    {
+      const { handleDriverMessage } = await import('../staff.ts');
+      const { config } = await import('../config.ts');
+      await handleOutletMessage(kitchen, 'delivery');
+      const out = said(await handleOutletMessage(
+        kitchen, 'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown'));
+      const job = repo.findOrder(out.match(/UPL-\d{5}/)?.[0] ?? '');
+      const band = repo.listAssociates();
+      // WITH FREE HANDS. This base runs one job at a time and by this point
+      // the first associate in the book is holding one, so the tap came back
+      // "finish that one first" and nothing was sent anywhere - which read as
+      // the accept telling nobody.
+      const free = band.find((a) => repo.openJobsFor(a.phone).length === 0);
+      if (!job || !free) {
+        check('a job and a free associate to accept it', false,
+          `job ${job?.orderNo ?? 'none'}, ${band.length} associates, none free`);
+        return;
+      }
+
+      // ONLY THE RESTAURANT HEARS THAT A JOB WAS ACCEPTED.
+      //
+      // Asked for outright, and measured as already true - but nothing held
+      // it in place. The offer fans out to everybody in the band, so the
+      // tempting thing to add later is a "taken" notice to the others, or a
+      // line to the base; both would put this moment in front of people who
+      // cannot act on it, and the second would start the kitchen wondering
+      // why the base is in its chat.
+      //
+      // Read from the send path itself rather than from a wrapper: with no
+      // credentials every outbound message is logged before being dropped,
+      // which is the only place that sees ALL of them.
+      //
+      // AFTER THE BOOKING'S OWN FAN-OUT HAS SETTLED. The offer goes out
+      // without being awaited - deliberately, so a cook is not held while
+      // messages reach a band - which means its sends land a moment later.
+      // Captured naively, this check caught the OFFER going to two
+      // associates and reported it as the accept messaging the wrong people.
+      await new Promise((r) => setTimeout(r, 150));
+      // And the kitchen has to be reachable, or the one send worth counting
+      // is dropped before it is made: the window is measured from the last
+      // message IN, and this scratch book has none from this shop.
+      repo.logMessage(kitchen.whatsapp, 'in', 'whatsapp', 'delivery');
+
+      const went: string[] = [];
+      const realWarn = console.warn;
+      console.warn = (...a: unknown[]): void => {
+        const line = a.map((x) => String(x)).join(' ');
+        const at = line.indexOf('dropping outbound message:');
+        if (at < 0) return;
+        try {
+          const q = JSON.parse(line.slice(at + 26).trim()) as { to?: string };
+          if (q.to) went.push(q.to);
+        } catch { /* not one of ours */ }
+      };
+      let took = '';
+      try {
+        took = ((await handleDriverMessage(`${job.orderNo} take`, free.phone)) as {
+          text?: string;
+        }[])
+          .map((o) => o.text ?? '')
+          .join(' ');
+      } finally {
+        console.warn = realWarn;
+      }
+
+      check('the tap is accepted', /is yours/.test(took), took.slice(0, 90));
+      check('accepting messages exactly one party',
+        went.length === 1, `${went.length}: ${went.join(', ')} — told ${took.slice(0, 50)}`);
+      check('and that party is the restaurant',
+        went[0] === kitchen.whatsapp, `${went[0]} vs ${kitchen.whatsapp}`);
+      check('the rest of the band is not told it has gone',
+        !went.some((p) => band.some((a) => a.phone === p)), went.join(', '));
+      check('and neither is the base',
+        !went.some((p) => config.staffNumbers.includes(p)), went.join(', '));
+    }
+
     /* --- a question does not take over the kitchen --------------------- */
 
     // A kitchen half way through a booking that types `pause` means `pause`.

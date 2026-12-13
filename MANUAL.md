@@ -7999,6 +7999,16 @@ A bag packed when the bike is three minutes away is a bag still hot at the
 door. Accepting a job does not move its status — it writes the associate
 against it — so this moment passed through nothing that could tell anybody.
 
+**And the restaurant is the only party told.** The offer fans out to everybody
+in the band, so when one associate accepts, the obvious thing to add later is
+a "taken" notice to the others, or a line to the base. Neither happens, and
+neither should: the other associates cannot act on it, and the base in a
+kitchen's chat starts a cook wondering what has gone wrong. Measured on a band
+of three — Rider 1 accepts, the restaurant hears, the other two hear nothing,
+the base hears nothing, the customer hears nothing. The accepting associate
+gets their own job card, which is their delivery details rather than an
+announcement. There are checks holding all of that in place now.
+
 **7:23pm — the associate taps Uplifted.** Now the forward goes, and now the
 words are true:
 
