@@ -1231,6 +1231,68 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         check('an order still waiting on its kitchen offers the associate nothing',
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).length === 0,
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).map((b) => b.title).join(', '));
+        // AND THE BUTTON ITSELF HAS TO WORK, WHICH IS NOT THE SAME CHECK.
+        //
+        // Every check here types `take`. The CARD carried `confirm_N` - the
+        // parcel's Accept, which a telephoned-in job cannot take - so tapping
+        // Accept reached the status gate with a word that does not apply to
+        // one of these and answered with the associate help text, leaving the
+        // job unclaimed. Nobody could ever accept one of these BY TAPPING.
+        // Reported twice from the road before it was found, because a typed
+        // `take` works and that is all the suite ever sent.
+        //
+        // So this one reads the id off the card that was actually sent and
+        // puts it through the translator a real tap goes through.
+        const { readButtonId } = await import('../button-ids.ts');
+        const offers: { id: string; title: string }[] = [];
+        const realWarn2 = console.warn;
+        console.warn = (...a: unknown[]): void => {
+          const line = a.map((x) => String(x)).join(' ');
+          const at = line.indexOf('dropping outbound message:');
+          if (at < 0) return;
+          try {
+            const q = JSON.parse(line.slice(at + 26).trim()) as {
+              to?: string;
+              interactive?: { action?: { buttons?: { reply?: { id?: string; title?: string } }[] } };
+            };
+            if (q.to === kitchen.whatsapp) return;
+            for (const b of q.interactive?.action?.buttons ?? []) {
+              if (b.reply?.id) offers.push({ id: b.reply.id, title: b.reply.title ?? '' });
+            }
+          } catch { /* not one of ours */ }
+        };
+        let tapJob = '';
+        try {
+          const bookedTap = await handleOutletMessage(
+            kitchen,
+            'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown',
+          );
+          tapJob =
+            (bookedTap as { text?: string }[])
+              .map((o) => o.text ?? '')
+              .join(' ')
+              .match(/UPL-\d{5}/)?.[0] ?? '';
+          await new Promise((r) => setTimeout(r, 200));
+        } finally {
+          console.warn = realWarn2;
+        }
+        const theAccept = offers.find((b) => b.title === 'Accept');
+        check('the Accept on the offer is the one that claims the job',
+          theAccept?.id.startsWith('take_') === true,
+          `${theAccept?.title ?? '(no Accept button)'} = ${theAccept?.id ?? ''}`);
+        const asTyped = theAccept ? readButtonId(theAccept.id) : null;
+        check('and the tap translates to a command the base acts on', asTyped !== null, String(asTyped));
+        if (tapJob && asTyped) {
+          const taker = repo.listAssociates().find((a) => repo.openJobsFor(a.phone).length === 0);
+          if (taker) {
+            const back = (await handleDriverMessage(asTyped, taker.phone)) as { text?: string }[];
+            check('and TAPPING it - not typing - makes the job theirs',
+              repo.findOrder(tapJob)?.driverPhone === taker.phone.replace(/[^0-9]/g, ''),
+              (back[0]?.text ?? '').split(nl)[0]);
+            repo.setOrderStatus(tapJob, 'cancelled');
+          }
+        }
+
         // AND THE WORD ON THAT BUTTON HAS TO WORK AS A WORD.
         //
         // Patrice found this one: an associate typing `accept` - the word

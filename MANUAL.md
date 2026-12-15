@@ -8023,6 +8023,33 @@ What was left was one forward per order for nothing — and every extra forward
 in a busy kitchen makes the forward that **matters** easier to miss. One job,
 one forward, and it is the one carrying the code.
 
+## A check that types the command is not a check that the button works
+
+Patrice tapped **Accept** on a telephoned-in delivery and was told
+*"UPL-00102 is not yours yet. Tap Accept on the card"* — advice to tap the
+button he had just tapped.
+
+The offer sent one Accept for all three kinds of work, carrying the id
+`confirm_N`. For a parcel or a taxi that is right: nobody else confirms those,
+so the associate's tap IS the confirmation. A delivery a restaurant
+telephoned in was confirmed by the kitchen when it was booked, so the tap has
+to CLAIM the job — a different move with a different id. Tapping `confirm` on
+one of these reached the status gate with a word that cannot be applied to it,
+so the answer was the associate help text and the job stayed unclaimed.
+
+**Nobody could ever accept one of these by tapping.** Only by typing
+`102 take`.
+
+And 5,547 checks were green over it, because every single one of them TYPES
+the command. A typed `take` works. The button was never pressed by anything
+but a person on the road.
+
+So there is now a check that reads the id off the card as it was actually
+sent, puts it through the same translator a real tap goes through, and asserts
+the job becomes theirs. The same lesson as "a check that reads the words is
+not a check that they were sent", one layer down: a check that types the
+command is not a check that the button carries it.
+
 ## The word on the button has to work as a word
 
 Patrice typed what an associate had typed: `accept`. The base answered *"A

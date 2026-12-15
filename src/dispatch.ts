@@ -19,6 +19,7 @@ import * as repo from './db/repo.ts';
 import { sendText, sendButtons, sendTemplate } from './channels/whatsapp-send.ts';
 import {
   acceptButton,
+  takeJobButton,
   callCustomerButton,
   describeAge,
   destAnswerButtons,
@@ -383,7 +384,21 @@ export async function offerParcel(orderNo: string, only = ''): Promise<Dispatch>
         : order.kind === 'uplift'
           ? upliftOfferCard(order)
           : parcelOfferCard(order),
-      [acceptButton(order.orderNo)],
+      // THE ACCEPT THAT MATCHES WHAT ACCEPTING MEANS FOR THIS KIND.
+      //
+      // A parcel and a taxi have nobody else to confirm them, so the
+      // associate's tap IS the confirmation and `confirm` is the move. A
+      // delivery a restaurant telephoned in was confirmed by the kitchen when
+      // it was booked: the tap has to CLAIM it, which is `take`.
+      //
+      // Every one of these ever offered carried the parcel's button. Tapping
+      // it reached the status gate with a word that cannot be applied to one
+      // of these, so the answer was the associate help text - "can mark an
+      // order uplifted, delivered, or returned" - and the job stayed
+      // unclaimed. Nobody could accept a telephoned-in delivery BY TAPPING,
+      // ever; the suite never saw it because every check types `take`.
+      // Reported by Patrice from the road, twice.
+      [order.kind === 'uplift' ? takeJobButton(order.orderNo) : acceptButton(order.orderNo)],
     );
   }
   return 'sent';
