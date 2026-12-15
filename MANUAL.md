@@ -8023,6 +8023,70 @@ What was left was one forward per order for nothing — and every extra forward
 in a busy kitchen makes the forward that **matters** easier to miss. One job,
 one forward, and it is the one carrying the code.
 
+## How one of these ends, and the way back in
+
+Three endings were measured on 13 December and all three were written to the
+wrong reader.
+
+**Delivered** sent the kitchen a receipt, then *"⭐ +50 points on this
+delivery. You have 50 points — 950 to go for $500 off"* about a meal it cooked
+for somebody else, then *"How did we do with UPL-00059?"* about a doorstep
+nobody there stood at. The receipt belongs to the account that owes the money,
+which is the restaurant; the other two belong to a shopper. The points are
+still earned and recorded — what a restaurant's points are worth is Patrice's
+decision, not this function's — and the consumer's wording is simply not sent
+to a business. Nobody is asked to rate what they did not see.
+
+**Returned** reached the kitchen in a sentence written for the person who
+ordered the food (*"message us when you are ready"*) by a shop that ordered
+nothing, and gave the cook nothing to pass on.
+
+**Cancelled sent nobody anything at all.** A cook on the telephone to a
+customer asking where their food was had no word from the base.
+
+Both now follow the shape the on-the-way pair established: the fact for the
+cook, then a separate block written to the customer for them to forward. A
+cancellation is announced ONCE — the notice that calls the kitchen off already
+names the reason, which is the useful part, and it carries the request to
+forward. Staff also stopped being told *"⚠️ Customer NOT notified"* on these,
+which reported a deliberate route as a failure and sent people chasing a
+24-hour window that was never the route.
+
+AND THE WAY IN WAS SHUT BY A BASKET LEFT LYING. The forwarded block promises
+*"send those four digits to this number and I can tell you where the order
+is"*. Typed as the customer, it returned the welcome menu:
+
+```
+she types her code 2437
+  → Welcome to Our Delivery Service! 👋
+    What can we help you with today?
+    1. Taxi  2. Grocery shopping  3. Restaurant ordering…
+```
+
+The door-code branch was gated on an EMPTY basket, and that number had nine
+items added weeks earlier. A basket nobody has touched in an hour is not a
+conversation in the middle of anything — but a conversation genuinely in
+progress must keep its own meanings, because four digits from somebody adding
+to a basket right now are an aisle or a quantity. The suite said so, in a
+check that was already there. So the gate asks about RECENCY rather than
+emptiness: a shop is in progress if the basket was added to, or the service
+picked, within the hour. Anything older is a row in a table.
+
+With it open, the answer also says who is coming — *"On the way to you now —
+Associate One · NEW 5678"* — and tells apart the three states it used to tell
+as two: a job nobody has taken says so, and a job somebody has accepted no
+longer reads *"looking for somebody to bring it now"*. The associate's NUMBER
+is deliberately not in it. Handing every customer a private mobile for ever is
+a different decision; a name and a vehicle answer the question at the gate
+without making it.
+
+AND A DECLINE IS ANSWERED AS A DECLINE. *"I can't take it"* used to fall
+through to the job card, which reads as though the base had not understood. On
+a job nobody holds it is *"No problem — UPL-00061 stays on offer and I will
+keep asking around"*; on a job they hold it is *"still yours — nobody has
+taken it off you"* and how to hand it on, because a decline must never read as
+the base quietly taking a job away.
+
 ## A check that types the command is not a check that the button works
 
 Patrice tapped **Accept** on a telephoned-in delivery and was told

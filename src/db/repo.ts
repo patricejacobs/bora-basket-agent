@@ -1913,6 +1913,38 @@ export function setCartQty(phone: string, productId: number, qty: number, option
   ).run(phone, productId, options, qty, nowIso());
 }
 
+/**
+ * When they last picked a service, or null if they have none.
+ *
+ * The companion to `cartTouchedAt`, and for the same question: a service
+ * chosen a minute ago is a conversation in progress, and one chosen last
+ * month is a row in a table.
+ */
+export function serviceChosenAt(phone: string): Date | null {
+  const row = db
+    .prepare(`SELECT service_chosen_at AS at FROM customers WHERE phone = ?`)
+    .get(phone) as { at: string | null } | undefined;
+  if (!row?.at) return null;
+  const at = new Date(row.at);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+/**
+ * When this basket was last added to, or null if it is empty.
+ *
+ * For telling a shop in progress from a basket somebody abandoned. "Has
+ * items" cannot tell them apart, and the difference decides whether four
+ * digits are a quantity or somebody's delivery code.
+ */
+export function cartTouchedAt(phone: string): Date | null {
+  const row = db
+    .prepare(`SELECT added_at FROM cart_items WHERE phone = ? ORDER BY added_at DESC LIMIT 1`)
+    .get(phone) as { added_at: string } | undefined;
+  if (!row) return null;
+  const at = new Date(row.added_at);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
 export function getCartQty(phone: string, productId: number, options = ''): number {
   const row = db
     .prepare(`SELECT qty FROM cart_items WHERE phone = ? AND product_id = ? AND options = ?`)

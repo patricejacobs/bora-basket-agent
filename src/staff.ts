@@ -194,7 +194,7 @@ export async function reportTheOffer(
  */
 async function tellTheKitchen(
   orderNo: string,
-  stage: 'accepted' | 'on_the_way',
+  stage: 'accepted' | 'on_the_way' | 'cancelled' | 'returned',
 ): Promise<void> {
   const order = repo.findOrder(orderNo);
   if (!order?.outlet || order.kind !== 'uplift') return;
@@ -224,6 +224,40 @@ async function tellTheKitchen(
         '',
         'Have it bagged. I will send you the message for your customer when it leaves with them.',
       ].join(chr10),
+    );
+    return;
+  }
+
+  // THE TWO WAYS ONE OF THESE ENDS BADLY, which the kitchen heard nothing
+  // useful about.
+  //
+  // Cancelled sent NOBODY anything - measured on 13 December - so a cook was
+  // on the telephone to a customer asking where their food was, with no word
+  // from the base at all. Returned reached the kitchen correctly but gave
+  // them nothing to pass on, and the person who ordered the food was the last
+  // to know it was coming back.
+  //
+  // Both follow the shape the on-the-way pair established: the fact for the
+  // cook, then a separate block written to the customer for them to forward.
+  if (stage === 'cancelled' || stage === 'returned') {
+    const { customerCancelled, customerNotDelivered } = await import('./dispatch.ts');
+    // A CANCELLATION IS ANNOUNCED ONCE. The notice that calls the kitchen off
+    // already names the reason and asks for the forward, so what is left to
+    // add is the block itself. A return has no such notice, so it says the
+    // fact first.
+    if (stage === 'returned') {
+      await sendText(
+        shop.whatsapp,
+        [
+          `\u{1F372} *${orderNo}* \u2014 ${name} is bringing it back to you.`,
+          '',
+          'There was nobody at the door. Forward the next message to your customer.',
+        ].join(chr10),
+      );
+    }
+    await sendText(
+      shop.whatsapp,
+      stage === 'cancelled' ? customerCancelled(order) : customerNotDelivered(order),
     );
     return;
   }
@@ -471,10 +505,19 @@ async function applyStatus(
       // window — the driver can see them. What is still worth saying is when
       // the message FAILED to go, because that is a fact they cannot see.
       if (updated.kind !== 'taxi' || how === 'skipped') {
+        // AND "NOT NOTIFIED" IS NOT TRUE OF A TELEPHONED-IN DELIVERY.
+        //
+        // On one of these the customer is never written to directly - they
+        // have never messaged this base - so every word reaches them as a
+        // block the kitchen forwards. Reporting the deliberate skip as a
+        // failure sent staff chasing a 24-hour window that was never the
+        // route.
         notes.push(
-          how === 'skipped'
-            ? '⚠️ Customer NOT notified — outside the 24h window and no template set up.'
-            : `Customer notified${how === 'template' ? ' (via template)' : ''}.`,
+          updated.kind === 'uplift' && how === 'skipped'
+            ? 'Kitchen given the block to forward to the customer.'
+            : how === 'skipped'
+              ? '⚠️ Customer NOT notified — outside the 24h window and no template set up.'
+              : `Customer notified${how === 'template' ? ' (via template)' : ''}.`,
         );
       }
     } catch (err) {
@@ -520,6 +563,15 @@ async function applyStatus(
   // forwards.
   if (order.kind === 'uplift' && order.status !== status && status === 'on_the_way') {
     await tellTheKitchen(order.orderNo, 'on_the_way');
+  }
+
+  // And the two ways it ends badly, on the same rule and for the same reason.
+  if (
+    order.kind === 'uplift' &&
+    order.status !== status &&
+    (status === 'cancelled' || status === 'returned')
+  ) {
+    await tellTheKitchen(order.orderNo, status);
   }
 
   // A kitchen is not a dispatcher. After a tap it wants the fact and nothing
@@ -3137,6 +3189,25 @@ export async function handleDriverMessage(
   // walk a ready order backwards into `confirmed` — the kitchen's state, not
   // this one's. Nothing about the order moves here: the food is still on the
   // counter and the status still says so. What changes is whose job it is.
+  // SOMEBODY SAYING THEY CANNOT, ANSWERED AS A DECLINE.
+  //
+  // The guard below keeps "I can't take it" from claiming a job; without this
+  // the message then fell through to the job card, which reads as though the
+  // base had not understood. A decline is a normal thing to say and deserves
+  // a normal answer - and on a job they already hold it must never read as
+  // though the base has quietly taken it off them.
+  if (cannotWord.test(trimmed)) {
+    const short = String(Number(order.orderNo.replace(/[^0-9]/g, '')));
+    return reply(
+      order.driverPhone === phone.replace(/[^0-9]/g, '')
+        ? [
+            `${order.orderNo} is still yours \u2014 nobody has taken it off you.`,
+            `Send \`${short} transfer\` to hand it to another associate, or ring the base.`,
+          ].join(chr10)
+        : `No problem \u2014 ${order.orderNo} stays on offer and I will keep asking around.`,
+    );
+  }
+
   if (takeWord.test(trimmed) && !cannotWord.test(trimmed)) {
     const mine = phone.replace(/[^0-9]/g, '');
     const taken = order.driverPhone;

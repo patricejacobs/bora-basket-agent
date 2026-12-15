@@ -576,11 +576,32 @@ function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
     );
   }
 
+  // WHO IS BRINGING IT, WHICH THIS DID NOT SAY.
+  //
+  // "On the way to you now" and nothing else: not the name of the person who
+  // will be at the gate, not what they are driving. A customer waiting on a
+  // telephoned-in order has no other way to find either out, since the only
+  // other party they can ask is the restaurant.
+  //
+  // The NUMBER is deliberately not here. Giving every customer an
+  // associate's personal mobile for ever is a different decision, and a name
+  // and a vehicle answer the question at the gate without making it.
+  //
+  // And three states, not two. A job somebody has accepted but not yet
+  // collected used to read "looking for somebody to bring it now", which is
+  // untrue of a job already assigned, and reads to a waiting customer as
+  // though nothing has happened.
+  const bringing = [order.driverName, order.driverVehicle].filter(Boolean).join(' · ');
   lines.push(
     '',
     order.status === 'on_the_way'
-      ? 'On the way to you now.'
-      : 'Looking for somebody to bring it now.',
+      ? bringing
+        ? `On the way to you now — ${bringing}.`
+        : 'On the way to you now.'
+      : order.driverPhone
+        ? `${order.driverName || 'A delivery associate'} is collecting it now` +
+          `${order.driverVehicle ? ` — ${order.driverVehicle}` : ''}.`
+        : 'Looking for somebody to bring it now.',
   );
 
   if (order.address?.trim()) {
@@ -749,7 +770,24 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // wrong: a customer who ordered from the restaurant last week HAS a
     // language on file and no open window at all, so they are exactly the
     // person this is for, arriving for the second time.
-    const idle = !repo.getService(msg.phone) && repo.getCart(msg.phone).itemCount === 0;
+    // AND "IDLE" IS ABOUT A SHOP IN PROGRESS, NOT A BASKET LEFT LYING.
+    //
+    // This was "no service chosen and nothing in the cart", and measured on a
+    // real number it shut the door completely: she had nine items added weeks
+    // earlier, so her own code - the only way in she has ever been given -
+    // returned the welcome menu. "1. Taxi 2. Grocery shopping..." to somebody
+    // asking where the food she is waiting for has got to.
+    //
+    // A basket nobody has touched in an hour is not a conversation in the
+    // middle of anything. What still gives way to a shop in progress is a
+    // basket being added to right now, which is the case the gate was written
+    // for: an aisle, a quantity, a number that means something else to
+    // somebody mid-order. The digits still have to match an unsettled order
+    // addressed to the number they came from.
+    const recent = (at: Date | null): boolean =>
+      at !== null && Date.now() - at.getTime() < 60 * 60_000;
+    const shopping = recent(repo.cartTouchedAt(msg.phone)) || recent(repo.serviceChosenAt(msg.phone));
+    const idle = !shopping;
     const holding = idle && text && !msg.location ? repo.orderByDoorCode(msg.phone, text) : null;
     if (holding) {
       const lang = languageFor(msg.phone);

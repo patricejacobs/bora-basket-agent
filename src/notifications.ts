@@ -707,9 +707,24 @@ export async function notifyCustomerOfStatus(
   // separate block to forward. This one arrived alongside them saying the
   // same thing in the wrong voice.
   //
-  // Only this status. The others still go, and what a kitchen should hear
-  // when one of these is delivered or cancelled is a question of its own.
-  if (order.kind === 'uplift' && status === 'on_the_way') return 'skipped';
+  // AND NOT THE TWO BAD ENDINGS EITHER, for exactly the same reason.
+  //
+  // That question is now answered. A cancellation sent nobody anything at all
+  // - measured on 13 December - leaving a cook on the telephone to somebody
+  // asking where their food was. A return reached the kitchen in a sentence
+  // written to be read by the person who ordered it ("message us when you are
+  // ready") by a shop that did not order anything. Both are now sent by
+  // `tellTheKitchen` in the shape that works: the fact for the cook, and a
+  // separate block written to the customer for them to forward.
+  //
+  // Delivered still goes. A receipt belongs to the account that owes the
+  // money, and on one of these that is the restaurant.
+  if (
+    order.kind === 'uplift' &&
+    (status === 'on_the_way' || status === 'cancelled' || status === 'returned')
+  ) {
+    return 'skipped';
+  }
 
   const lang = languageFor(order.phone);
   const message = customerStatusMessage(order, status, lang);
@@ -739,7 +754,15 @@ export async function notifyCustomerOfStatus(
     // of it.
     // A taxi's points are printed on its receipt, in the message above, so
     // this one would be the same news twice.
-    if (status === 'delivered' && order.kind !== 'taxi') {
+    // AND NOT A SHOP'S, on a delivery a restaurant telephoned in.
+    //
+    // Measured: the kitchen was told "+50 points on this delivery. You have 50
+    // points - 950 to go for $500 off" about a meal it cooked for somebody
+    // else. A shopper's loyalty scheme is not a trade account, and what a
+    // restaurant's points are worth is Patrice's decision and not this
+    // function's. The points are still earned and still recorded; the
+    // consumer's wording is simply not sent to a business.
+    if (status === 'delivered' && order.kind !== 'taxi' && order.kind !== 'uplift') {
       const earned = repo.pointsEarnedOn(order.orderNo);
       const gift = repo.welcomePointsOn(order.orderNo);
       if (earned > 0 || gift > 0) {
@@ -767,7 +790,14 @@ export async function notifyCustomerOfStatus(
       }
     }
 
-    if (status === 'delivered') {
+    // AND NOBODY IS ASKED TO RATE WHAT THEY DID NOT SEE.
+    //
+    // "How did we do with UPL-00059?" went to the kitchen, about a doorstep
+    // nobody there stood at. The one person who could answer it - the
+    // customer - has never messaged this base. If a kitchen is to be asked
+    // anything it is about the COLLECTION, which is the part they witnessed,
+    // and that is a different question written for a different reader.
+    if (status === 'delivered' && order.kind !== 'uplift') {
       const { shouldAsk, ratingAsk } = await import('./ratings.ts');
       const fresh = repo.findOrder(order.orderNo) ?? order;
       if (shouldAsk(fresh)) {

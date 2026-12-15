@@ -161,10 +161,23 @@ export async function tellKitchenCancelled(orderNo: string, hadAccepted = true):
   const what = hadAccepted
     ? 'Stop preparing it if you have started.'
     : 'Do not start it — ignore the ticket.';
+  // AND ON A TELEPHONED-IN DELIVERY, THE HANDOFF RIDES ON THIS ONE.
+  //
+  // The customer has never messaged this base, so the only word that reaches
+  // them is one the cook forwards. The block itself follows from
+  // `tellTheKitchen`; saying "this delivery has been cancelled" twice - once
+  // here with the reason, once there without it - was two messages where the
+  // second added nothing. This notice keeps the reason, which is the useful
+  // part, and asks for the forward.
+  const forward =
+    order.kind === 'uplift'
+      ? String.fromCharCode(10) + String.fromCharCode(10) +
+        'Forward the next message to your customer.'
+      : '';
   try {
     await sendText(outlet.whatsapp, `🚫 *${order.orderNo} cancelled*${reason}.
 
-${what}`);
+${what}${forward}`);
     return `${who} told to stop.`;
   } catch (err) {
     console.error('[dispatch] could not tell the base about a cancellation:', err);
@@ -1630,6 +1643,47 @@ export function customerOnTheWay(order: repo.OrderRecord): string {
     `Your delivery code is *${repo.deliveryCodeFor(order.orderNo)}* \u2014 read it to the associate at the door, so we know your order reached the right hands.`,
     '',
     'Send those four digits to this number and I can tell you where the order is, or take a better address.',
+  ].join(nl);
+}
+
+/**
+ * The block a kitchen forwards when the delivery is called off.
+ *
+ * A telephoned-in customer has never messaged this base, so the only way a
+ * word reaches them is a cook holding one down and forwarding it. Until now
+ * there was no such word for a cancellation: the base told nobody at all, and
+ * a cook was left on the telephone to somebody asking where their food was.
+ *
+ * It says to expect the restaurant rather than us, because the restaurant is
+ * who holds their order and their money - and it says nothing is owed, which
+ * is the question anybody asks next about food they paid cash for at a door.
+ */
+export function customerCancelled(order: repo.OrderRecord): string {
+  const nl = String.fromCharCode(10);
+  return [
+    `Your delivery from ${order.outlet?.name || 'the restaurant'} has been cancelled.`,
+    '',
+    'Nothing is owed at the door.',
+    '',
+    'The restaurant will be in touch about your order.',
+  ].join(nl);
+}
+
+/**
+ * The block a kitchen forwards when the bag came back.
+ *
+ * Nobody at the door, or a code that would not verify. The food exists, it is
+ * on its way back to the shop, and the person who ordered it is the last to
+ * know - so this is written to be read by them and nobody else.
+ */
+export function customerNotDelivered(order: repo.OrderRecord): string {
+  const nl = String.fromCharCode(10);
+  return [
+    `Your order from ${order.outlet?.name || 'the restaurant'} could not be delivered.`,
+    '',
+    'There was nobody at the door to take it, so it is going back to the restaurant.',
+    '',
+    'The restaurant will be in touch to arrange another delivery.',
   ].join(nl);
 }
 

@@ -1231,6 +1231,138 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         check('an order still waiting on its kitchen offers the associate nothing',
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).length === 0,
           nextActions(job.orderNo, 'pending', 'driver', { mine: true }).map((b) => b.title).join(', '));
+        // HOW ONE OF THESE ENDS, WRITTEN TO WHOEVER CAN ACT ON IT.
+        //
+        // Measured on 13 December, at the end of a job: the kitchen was sent
+        // a loyalty block - "+50 points on this delivery, 950 to go for $500
+        // off" - about a meal it cooked for somebody else, and then asked
+        // "how did we do?" about a doorstep nobody there stood at. A
+        // cancellation sent NOBODY anything at all.
+        const madeHere: string[] = [];
+        const ended = async (
+          upto: 'accepted' | 'on_the_way',
+        ): Promise<{ no: string; who: { phone: string } }> => {
+          // ONLY THE JOBS THIS HELPER MADE. Settling every open job to free
+          // somebody up closed the section's own uplift out from under the
+          // checks that follow it - five failures, none of them about the
+          // thing being checked.
+          for (const made of madeHere) repo.setOrderStatus(made, 'delivered');
+          madeHere.length = 0;
+          const booked = await handleOutletMessage(
+            kitchen,
+            'deliver 592 600 1234 for Shawn Jacobs, 12 Lamaha Street, Queenstown',
+          );
+          const no =
+            (booked as { text?: string }[])
+              .map((o) => o.text ?? '')
+              .join(' ')
+              .match(/UPL-\d{5}/)?.[0] ?? '';
+          await new Promise((r) => setTimeout(r, 200));
+          madeHere.push(no);
+          const who = repo.listAssociates().find((a) => repo.openJobsFor(a.phone).length === 0)!;
+          const short = String(Number(no.replace(/[^0-9]/g, '')));
+          await handleDriverMessage(`${short} take`, who.phone);
+          if (upto === 'on_the_way') await handleDriverMessage(`${short} on the way`, who.phone);
+          return { no, who };
+        };
+
+        const done = await ended('on_the_way');
+        const atTheDoor = await watching(async () => {
+          await handleDriverMessage(
+            `${String(Number(done.no.replace(/[^0-9]/g, '')))} ${repo.deliveryCodeFor(done.no)}`,
+            done.who.phone,
+          );
+        });
+        const shopGot = atTheDoor.filter((m) => m.to === kitchen.whatsapp);
+        check('a finished job sends the kitchen its receipt',
+          shopGot.some((m) => /Receipt/i.test(m.body)), String(shopGot.length));
+        check('and no shopper loyalty block to a business',
+          !shopGot.some((m) => /points/i.test(m.body)),
+          shopGot.find((m) => /points/i.test(m.body))?.body.split(nl)[0] ?? '');
+        check('and nobody is asked to rate a doorstep they never stood at',
+          !shopGot.some((m) => /How did we do/i.test(m.body)),
+          shopGot.find((m) => /How did we do/i.test(m.body))?.body ?? '');
+
+        const back = await ended('on_the_way');
+        const returned = await watching(async () => {
+          await handleDriverMessage(
+            `${String(Number(back.no.replace(/[^0-9]/g, '')))} returned`,
+            back.who.phone,
+          );
+        });
+        const onReturn = returned.filter((m) => m.to === kitchen.whatsapp);
+        check('a job that came back tells the kitchen, and gives it words to pass on',
+          onReturn.length === 2 && /Forward the next message/.test(onReturn[0]?.body ?? ''),
+          String(onReturn.length));
+        check('and those words are written to the person who ordered the food',
+          /could not be delivered/.test(onReturn[1]?.body ?? '') &&
+            /restaurant will be in touch/.test(onReturn[1]?.body ?? ''),
+          (onReturn[1]?.body ?? '').split(nl)[0]);
+
+        const called = await ended('accepted');
+        const cancelled = await watching(async () => {
+          // Cancelled the way it is really cancelled: a staff member taps a
+          // reason. A bare `cancel` asks which one, and the reason is what
+          // the kitchen's notice carries.
+          const { handleStaffMessage } = await import('../staff.ts');
+          const { config } = await import('../config.ts');
+          await handleStaffMessage(
+            `${String(Number(called.no.replace(/[^0-9]/g, '')))} cust changed`,
+            config.staffNumbers[0] ?? '',
+          );
+        });
+        const onCancel = cancelled.filter((m) => m.to === kitchen.whatsapp);
+        check('a cancelled job is announced to the kitchen exactly once',
+          onCancel.filter((m) => /cancelled/i.test(m.body)).length === 2,
+          onCancel.map((m) => m.body.split(nl)[0]).join(' | '));
+        check('and the notice asks for the forward, so the block has a reason to follow',
+          /Forward the next message/.test(onCancel[0]?.body ?? ''),
+          (onCancel[0]?.body ?? '').split(nl).join(' / '));
+        check('and the block tells them nothing is owed at the door',
+          /Nothing is owed/.test(onCancel[1]?.body ?? ''),
+          (onCancel[1]?.body ?? '').split(nl)[0]);
+
+        // THE WAY IN, WHICH A BASKET LEFT LYING HAD SHUT.
+        //
+        // The block a kitchen forwards promises "send those four digits to
+        // this number and I can tell you where the order is". Measured on a
+        // real number: she had nine items added weeks before, the door-code
+        // branch was gated on an EMPTY cart, and her own code returned the
+        // welcome menu - "1. Taxi 2. Grocery shopping..." - to somebody
+        // asking where her dinner was. The gate now asks whether a shop is in
+        // progress, which is a basket touched within the hour.
+        const waiting = await ended('on_the_way');
+        const hers = '5926001234';
+        const { handleIncoming } = await import('../conversation.ts');
+        repo.clearCart(hers);
+        const answered = (await handleIncoming({
+          phone: hers,
+          text: repo.deliveryCodeFor(waiting.no),
+          channel: 'whatsapp',
+        })) as { kind?: string; text?: string }[];
+        const toHer = answered.map((o) => o.text ?? '').join(nl);
+        check('her own four digits reach her order, not the welcome menu',
+          toHer.includes(waiting.no) && !/What can we help you with/i.test(toHer),
+          toHer.split(nl)[0]);
+        check('and the answer names who is bringing it',
+          /On the way to you now — /.test(toHer),
+          toHer.split(nl).find((l) => /on the way/i.test(l)) ?? '');
+        // AND A SHOP ACTUALLY IN PROGRESS STILL WINS. Four digits from
+        // somebody adding to a basket right now are an aisle or a quantity
+        // before they are anybody's door code.
+        const shopper = repo.searchProducts('', undefined, 1)[0];
+        if (shopper) {
+          repo.setCartQty(hers, shopper.id, 1);
+          const midShop = (await handleIncoming({
+            phone: hers,
+            text: repo.deliveryCodeFor(waiting.no),
+            channel: 'whatsapp',
+          })) as { text?: string }[];
+          check('but a basket being added to right now still comes first',
+            !midShop.map((o) => o.text ?? '').join(' ').includes(waiting.no));
+          repo.clearCart(hers);
+        }
+
         // AND THE BUTTON ITSELF HAS TO WORK, WHICH IS NOT THE SAME CHECK.
         //
         // Every check here types `take`. The CARD carried `confirm_N` - the
