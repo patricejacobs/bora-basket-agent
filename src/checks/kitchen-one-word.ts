@@ -1267,11 +1267,13 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         };
 
         const done = await ended('on_the_way');
+        let closingReply = '';
         const atTheDoor = await watching(async () => {
-          await handleDriverMessage(
+          const back = (await handleDriverMessage(
             `${String(Number(done.no.replace(/[^0-9]/g, '')))} ${repo.deliveryCodeFor(done.no)}`,
             done.who.phone,
-          );
+          )) as { text?: string }[];
+          closingReply = back.map((o) => o.text ?? '').join(nl);
         });
         const shopGot = atTheDoor.filter((m) => m.to === kitchen.whatsapp);
         check('a finished job sends the kitchen its receipt',
@@ -1279,6 +1281,15 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         check('and no shopper loyalty block to a business',
           !shopGot.some((m) => /points/i.test(m.body)),
           shopGot.find((m) => /points/i.test(m.body))?.body.split(nl)[0] ?? '');
+        // AND THE ASSOCIATE IS NOT TOLD THE CUSTOMER WAS WRITTEN TO.
+        //
+        // The receipt goes to the shop, which is right, and the note under it
+        // said "Customer notified." about somebody who had heard nothing from
+        // this base at all. Spotted in the walkthrough, same wording as the
+        // "NOT notified" warning fixed beside it.
+        check('and the closing note says who was actually told',
+          /Restaurant told/.test(closingReply) && !/Customer notified/.test(closingReply),
+          closingReply.split(nl).filter(Boolean).join(' / '));
         check('and nobody is asked to rate a doorstep they never stood at',
           !shopGot.some((m) => /How did we do/i.test(m.body)),
           shopGot.find((m) => /How did we do/i.test(m.body))?.body ?? '');

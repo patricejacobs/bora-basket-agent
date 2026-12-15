@@ -512,9 +512,19 @@ async function applyStatus(
         // block the kitchen forwards. Reporting the deliberate skip as a
         // failure sent staff chasing a 24-hour window that was never the
         // route.
+        // AND "CUSTOMER NOTIFIED" IS NOT TRUE OF ONE EITHER.
+        //
+        // The other half of the same wording. On a telephoned-in delivery the
+        // message went to the RESTAURANT - its receipt, which is correct,
+        // because the account that owes the money is the shop - and the
+        // person eating was never written to at all. Reporting that as the
+        // customer having been notified tells staff a delivery was confirmed
+        // to somebody who has heard nothing.
         notes.push(
-          updated.kind === 'uplift' && how === 'skipped'
-            ? 'Kitchen given the block to forward to the customer.'
+          updated.kind === 'uplift'
+            ? how === 'skipped'
+              ? 'Kitchen given the block to forward to the customer.'
+              : 'Restaurant told — the customer hears it from them.'
             : how === 'skipped'
               ? '⚠️ Customer NOT notified — outside the 24h window and no template set up.'
               : `Customer notified${how === 'template' ? ' (via template)' : ''}.`,

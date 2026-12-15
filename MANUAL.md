@@ -8044,6 +8044,13 @@ nothing, and gave the cook nothing to pass on.
 **Cancelled sent nobody anything at all.** A cook on the telephone to a
 customer asking where their food was had no word from the base.
 
+And the note under all of it had both halves wrong. Staff were warned
+*"⚠️ Customer NOT notified"* about a route that was never direct, and told
+*"Customer notified."* when the message had gone to the RESTAURANT — its
+receipt, correctly, while the person eating heard nothing from this base at
+all. It now says which of them was told, and the walkthrough is where that
+was caught: the suite had been green over it.
+
 Both now follow the shape the on-the-way pair established: the fact for the
 cook, then a separate block written to the customer for them to forward. A
 cancellation is announced ONCE — the notice that calls the kitchen off already
