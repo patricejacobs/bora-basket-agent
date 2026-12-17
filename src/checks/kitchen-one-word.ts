@@ -1409,6 +1409,42 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         }
       }
 
+        // --- THE RECEIPT FOR A JOB NOBODY HERE TOOK AN ORDER FOR ---------
+        //
+        // The kitchen took the order and priced the food. The only money this
+        // base handled is the charge collected at the door - so the receipt
+        // printed the blank line belonging above a list of items and the one
+        // belonging below it, one on top of the other, and "Goods $0" under
+        // them announcing a meal to the cook who had priced it.
+        {
+          const { receiptLines } = await import('../notifications.ts');
+          const settled = repo.allOrders().filter((o) => o.kind === 'uplift').at(-1);
+          if (settled) {
+            const lines = receiptLines(repo.findOrder(String(settled.orderNo))!, 'en');
+            check('a telephoned-in receipt says nothing about goods it never sold',
+              !lines.some((l) => /Goods/.test(l)), lines.join(' / '));
+            check('and leaves no gap where the items would have been',
+              !lines.some((l, i) => l === '' && lines[i + 1] === ''),
+              lines.map((l) => (l === '' ? '(blank)' : l)).join(' / '));
+            check('and still carries the charge and the total',
+              lines.some((l) => /Delivery/.test(l)) && lines.some((l) => /Total/.test(l)),
+              lines.join(' / '));
+          }
+          // AND THE ORDINARY ONES ARE UNTOUCHED: a shop with four things in
+          // the bag still itemises them and still splits the figure.
+          const shopped = repo
+            .allOrders()
+            .map((o) => repo.findOrder(o.orderNo)!)
+            .find((o) => o.items.length > 0 && o.deliveryFee > 0);
+          if (shopped) {
+            const lines = receiptLines(shopped, 'en');
+            check('a shop with goods in it still shows the goods',
+              lines.some((l) => /Goods/.test(l)) &&
+                lines.some((l) => new RegExp(` x `).test(l)),
+              lines.join(' / '));
+          }
+        }
+
         // --- THE STICKER ON THE BAG -------------------------------------
         //
         // The only moment this shop can tell a telephoned-in customer that a

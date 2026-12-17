@@ -15883,6 +15883,44 @@ already pays to customers it knows by name, and the scan is what makes her one.
 
 ---
 
+## The receipt on a job this base took no order for
+
+A receipt is built as the header, a blank line, one line per item, another
+blank, then the money. On a delivery a restaurant telephoned in there are **no
+items** — the kitchen took the order and priced the food, and the only money
+this base handled is the charge collected at the door. So the blank belonging
+above a list of items and the blank belonging below it printed one on top of
+the other, with a goods line under them reading **$0**, announcing a meal to
+the cook who had priced it.
+
+It read like something had failed to print:
+
+    🧾 *Receipt* — 17 Dec 2026, 12:12 pm
+
+
+    Goods $0
+    Delivery Georgetown $500
+    *Total $500* — paid in cash
+
+The rule was already in the same block, written for the opposite case: with no
+delivery charge, a *Delivery $0* line is a charge that was never made, *"which
+on a receipt reads like a question rather than an answer."* Nobody had asked
+what the same split should do with no goods, and it is the same answer. Now:
+
+    🧾 *Receipt* — 17 Dec 2026, 12:12 pm
+
+    Delivery Georgetown $500
+    *Total $500* — paid in cash
+
+Every figure is one this base handled, and the blank line does what it does on
+every other receipt — separates the header from the money.
+
+Nothing else moved. A shop with four things in the bag still itemises them and
+still splits goods from delivery; a restaurant order the base took itself, with
+no delivery charge, still prints neither line and shows the total alone.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

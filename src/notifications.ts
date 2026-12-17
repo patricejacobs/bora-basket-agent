@@ -553,21 +553,38 @@ export function receiptLines(order: repo.OrderRecord, lang: Language): string[] 
   }
 
 
+  // A RECEIPT FOR A JOB THIS SHOP TOOK NO ORDER FOR.
+  //
+  // On a delivery a restaurant telephoned in, the kitchen took the order and
+  // priced the food; the only money this base handled is the charge collected
+  // at the door. So there are no items - and the receipt printed the blank
+  // line that belongs ABOVE a list of them and the blank that belongs below
+  // it, one on top of the other, with "Goods $0" underneath announcing a meal
+  // the cook reading it had priced himself.
+  //
+  // The rule for it was already here, written for the opposite case: with no
+  // delivery charge, "a Delivery $0 line is a charge that was never made -
+  // which on a receipt reads like a question rather than an answer". Nobody
+  // asked what the same split should do with no GOODS. It is the same answer.
+  const items = order.items.map((i) => {
+    const chosen = summariseStored(i.options);
+    return `${i.qty} x ${i.name}${chosen ? ` _${chosen}_` : ''} — ${money(i.lineTotal)}`;
+  });
+
   return [
     head,
     '',
-    ...order.items.map((i) => {
-      const chosen = summariseStored(i.options);
-      return `${i.qty} x ${i.name}${chosen ? ` _${chosen}_` : ''} — ${money(i.lineTotal)}`;
-    }),
-    '',
+    ...(items.length > 0 ? [...items, ''] : []),
     // The split only where there is something to split. With no delivery
     // charge, "Goods $3,200" above "Total $3,200" is the same figure twice
     // and a "Delivery $0" line is a charge that was never made - which on a
     // receipt reads like a question rather than an answer.
     ...(order.deliveryFee > 0
       ? [
-          `${t('receipt_goods', lang)} ${money(order.subtotal)}`,
+          // Only where this shop sold them something. Nothing in the bag is
+          // this base's doing on a telephoned-in job, and a goods line reading
+          // zero is the same question in the other column.
+          ...(items.length > 0 ? [`${t('receipt_goods', lang)} ${money(order.subtotal)}`] : []),
           // Named, where the order was charged under a zone. A delivery
           // charge is the line a customer queries, and "Delivery $1,800" says
           // nothing about why; "Delivery to Diamond $1,800" answers the
