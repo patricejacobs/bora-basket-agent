@@ -1367,6 +1367,48 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           /Nothing is owed/.test(onCancel[1]?.body ?? ''),
           (onCancel[1]?.body ?? '').split(nl)[0]);
 
+      // --- WHOSE POINTS THEY ARE ----------------------------------------
+      //
+      // Measured on the live book: UPL-00059 delivered, $500 collected at the
+      // door, and the RESTAURANT 50 points better off while the woman who
+      // handed over the cash held none. The award was keyed on the number
+      // that booked the job, which on every other kind is the payer and here
+      // is a kitchen booking for somebody else. Twenty of them and that
+      // kitchen has $500 off, earned entirely with other people's money.
+      {
+        const { no: paid, who: ran } = await ended('on_the_way');
+        const kitchenHad = repo.pointsBalance(kitchen.whatsapp);
+        const doorHad = repo.pointsBalance('5926001234');
+        await handleDriverMessage(
+          `${String(Number(paid.replace(/[^0-9]/g, '')))} ${repo.deliveryCodeFor(paid)}`,
+          ran.phone,
+        );
+        const fee = repo.findOrder(paid)?.deliveryFee ?? 0;
+        check('a telephoned-in delivery pays its points to the door',
+          repo.findOrder(paid)?.status === 'delivered' &&
+            repo.pointsBalance('5926001234') === doorHad + Math.floor(fee / 10),
+          `door ${doorHad} -> ${repo.pointsBalance('5926001234')} on a $${fee} charge`);
+        check('and the kitchen that booked it earns nothing from it',
+          repo.pointsBalance(kitchen.whatsapp) === kitchenHad,
+          `kitchen ${kitchenHad} -> ${repo.pointsBalance(kitchen.whatsapp)}`);
+      }
+
+      // AND NOT BY HANDING THEM TO WHOEVER OPENED THE DOOR, which is the fix
+      // that walks into the next trap. On an order somebody buys for another
+      // person the buyer paid, so the buyer keeps them.
+      {
+        const forSomebodyElse = repo
+          .allOrders()
+          .map((o) => repo.findOrder(o.orderNo)!)
+          .find((o) => o.kind !== 'uplift' && o.recipientPhone && o.recipientPhone !== o.phone);
+        if (forSomebodyElse) {
+          check('an order bought for somebody else still pays the buyer',
+            repo.paidTheDelivery(forSomebodyElse) === forSomebodyElse.phone.replace(/[^0-9]/g, ''),
+            `${forSomebodyElse.orderNo}: buyer ${forSomebodyElse.phone}, ` +
+              `door ${forSomebodyElse.recipientPhone}, paid ${repo.paidTheDelivery(forSomebodyElse)}`);
+        }
+      }
+
         // THE WAY IN, WHICH A BASKET LEFT LYING HAD SHUT.
         //
         // The block a kitchen forwards promises "send those four digits to

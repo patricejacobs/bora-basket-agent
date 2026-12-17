@@ -15774,6 +15774,49 @@ printed beside it.
 
 ---
 
+## Who earns the points
+
+The scheme pays back a share of **what somebody paid to be carried**, not what
+was in the bag: one point per $10 of delivery charge, 1,000 points for $500
+off. So it credits whoever handed the money over.
+
+On almost every kind of job that is the number that booked it — the shopper,
+the passenger, the buyer, the sender who settles a parcel's fee at the
+counter. A telephoned-in delivery is the one exception, and until 17 December
+the base got it backwards: the kitchen books the job, so **the kitchen was
+collecting the points**, while the customer who paid $500 in cash at the door
+earned nothing. Measured on UPL-00059 — delivered, $500 collected, the
+restaurant 50 points better off. Twenty deliveries booked for other people and
+a kitchen holds a $500 credit made entirely with other people's money.
+
+Restaurants never pay the delivery charge; the customer always does. Nothing
+in an order records that, which is why it is written down in the code beside
+the rule it settles.
+
+### Not "the recipient earns"
+
+That is the fix that walks straight into the next trap. On an order somebody
+buys for another person — a meal sent to a mother, a parcel to a cousin — the
+**buyer** paid, and crediting whoever opened the door would take the points off
+the person who earned them. The rule is who paid, which is the booker
+everywhere except the one kind where the booker is a kitchen booking on
+somebody else's behalf.
+
+### What she is told about it
+
+Nothing, for now. The base may not message a customer who has never written to
+it, so points on this path accumulate silently against her number. What that
+leaves open, and is not built yet: telling her the balance when she writes in
+with her four digits, and a code she can scan to register the number as hers
+rather than as digits dictated down a telephone.
+
+Spending them is a separate question from earning them. The $500 at the door
+is the money that pays the associate, so a reward claimed against it would come
+out of their pocket; points earned this way are for an order she places with
+the base herself.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

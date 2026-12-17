@@ -4314,6 +4314,38 @@ export function pointsBalance(phone: string): number {
  *
  * Returns what was awarded, or 0 if this order had already earned.
  */
+/**
+ * WHOSE MONEY IT WAS.
+ *
+ * The scheme pays back a share of what somebody paid to be carried, so it has
+ * to credit whoever handed the money over. On every kind that is the number
+ * that booked the job - the shopper, the passenger, the buyer, the sender who
+ * settled a parcel's fee at the uplift.
+ *
+ * On a telephoned-in delivery it is not. The kitchen books it and the
+ * CUSTOMER pays, $500 in cash at the door, which is what the associate's card
+ * has always said: "Collect $500 from the customer". Measured on UPL-00059 -
+ * delivered, $500 collected at the door, and the restaurant 50 points better
+ * off while the woman who paid held none. Twenty deliveries booked for other
+ * people and a kitchen has a $500 credit of somebody else's making.
+ *
+ * NOT "the recipient earns", which is the fix that walks into the next trap:
+ * on an order somebody buys for another person - a meal sent to a mother, a
+ * parcel to a cousin - the buyer paid, and handing their balance to whoever
+ * opened the door takes points off the person who earned them.
+ *
+ * Confirmed with Patrice on 17 December: restaurants never pay the delivery
+ * charge, the customer always does. Nothing in the order records that, which
+ * is why it is written down here.
+ */
+export function paidTheDelivery(order: OrderRecord): string {
+  const who =
+    order.kind === 'uplift'
+      ? order.recipientPhone || order.contactPhone || order.phone
+      : order.phone;
+  return who.replace(/[^0-9]/g, '');
+}
+
 export function awardPoints(orderNo: string): number {
   const order = findOrder(orderNo);
   if (!order || order.status !== 'delivered') return 0;
@@ -4339,7 +4371,7 @@ export function awardPoints(orderNo: string): number {
       `INSERT OR IGNORE INTO points_ledger (phone, order_no, points, reason, created_at)
        VALUES (?, ?, ?, 'earned', ?)`,
     )
-    .run(order.phone, orderNo, points, nowIso());
+    .run(paidTheDelivery(order), orderNo, points, nowIso());
   return done.changes > 0 ? points : 0;
 }
 
@@ -4460,11 +4492,13 @@ export function awardWelcomePoints(orderNo: string, points: number): number {
   const order = findOrder(orderNo);
   if (!order || order.status !== 'delivered') return 0;
 
-  const customer = getCustomer(order.phone);
-  if (!(customer.name ?? '').trim()) return 0;
-
-  const digits = order.phone.replace(/[^0-9]/g, '');
+  // The same payer as the earning beside it: a welcome gift credited to the
+  // kitchen that booked a stranger's delivery is the same fault twice.
+  const digits = paidTheDelivery(order);
   if (!digits) return 0;
+
+  const customer = getCustomer(digits);
+  if (!(customer.name ?? '').trim()) return 0;
 
   const done = db
     .prepare(
