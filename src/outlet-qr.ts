@@ -108,7 +108,9 @@ export function serviceMessageFor(code: ServiceCode, place = ''): string {
  * sign-writer has to worry about.
  */
 export function serviceLinkFor(
-  code: ServiceCode | typeof HERE_CODE,
+  // POINTS among them: it is a printed form with no shop behind it, like the
+  // other three, and the only one that carries no place either.
+  code: ServiceCode | typeof HERE_CODE | typeof POINTS_CODE,
   place = '',
   baseUrl = config.publicBaseUrl,
   /**
@@ -154,6 +156,55 @@ export function serviceLinkFor(
  * job for the customer, and this one chooses the PLACE for them instead.
  */
 export const HERE_CODE = 'HERE';
+
+/**
+ * The code that signs somebody up for points, and nothing else.
+ *
+ * A FOURTH PRINTED FORM. `TAXI` and `PARCEL` choose the job, `HERE` chooses
+ * the place, and this one chooses neither: it is for the bag a customer is
+ * handed at her own door, on a delivery her restaurant telephoned in, where
+ * the base has never heard from her and cannot write to her first.
+ *
+ * What the scan is actually for is the NUMBER. Hers reaches this shop
+ * dictated down a telephone to a cook with a pad, and one wrong digit means a
+ * stranger quietly holds her points. A message sent from her own handset is
+ * self-proving, and it opens the twenty-four hours in which the shop may
+ * answer her at all.
+ *
+ * It must not pick a service. Somebody who scanned a loyalty sticker on a
+ * bag has said nothing whatever about wanting a taxi, and the rule the
+ * place-only code is built on holds here too: a code is allowed to know less
+ * than a customer.
+ */
+export const POINTS_CODE = 'POINTS';
+
+export function isPointsCode(code: string): boolean {
+  return String(code).toUpperCase() === POINTS_CODE;
+}
+
+/**
+ * What it writes, in words a person would use - so the same sentence typed by
+ * hand off a printed bag does the same thing, which is the rule every code
+ * here follows.
+ */
+export function pointsMessageFor(): string {
+  return 'Sign me up for delivery points, please.';
+}
+
+/** Whether this message is that scan. */
+export function pointsScanned(said: string): boolean {
+  const words = String(said ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!words) return false;
+  const printed = pointsMessageFor().toLowerCase();
+  // The printed sentence, and the same thing with the courtesy or the full
+  // stop dropped - which is what a person retyping it off a bag produces.
+  return (
+    words === printed ||
+    words === printed.replace(/\.$/, '') ||
+    words === printed.replace(/, please\.$/, '') ||
+    words === printed.replace(/, please\.$/, '.')
+  );
+}
 
 export function isHereCode(code: string): boolean {
   return String(code).toUpperCase() === HERE_CODE;
@@ -313,6 +364,11 @@ export function scanMessage(said: string): boolean {
   // AND THE PLACE-ONLY FORM, read out of its own writer for the same reason
   // as the rest: one wording, changed in one edit.
   if (hereScanPlace(words)) return true;
+  // AND THE POINTS STICKER. It arrives from a number with no history at all -
+  // that is the whole point of it - so without this the sentence meets the
+  // language screen and then a five-service menu, and the one thing she was
+  // asked to do is answered with a question.
+  if (pointsScanned(words)) return true;
   // AND THE KITCHEN'S OWN TAP. It is what the Delivery button at one of our
   // restaurants becomes, so it arrives from a phone with no history behind
   // it exactly as a scan does - and a cook who met "Please select your

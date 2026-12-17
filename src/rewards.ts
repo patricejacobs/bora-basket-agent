@@ -160,6 +160,56 @@ export function welcomeOnOffer(phone: string): number {
   return points;
 }
 
+/**
+ * What the points sticker answers with.
+ *
+ * SAID ONCE, AND TRUE. The base may not write to a customer who has never
+ * written to it, so this is the single moment it can tell her the scheme
+ * exists - and it has to tell her the real figure, because the deliveries her
+ * restaurant telephoned in have already been earning against this number.
+ * "You're in" over a fabricated balance would be the shop lying in its own
+ * first sentence to her.
+ *
+ * It credits NOTHING. A loyalty code that pays per scan pays people to scan,
+ * and the same bag scanned twice would be worth twice as much as the delivery
+ * inside it. Scanning again reads the same number back.
+ *
+ * HER NAME IS READ, NEVER WRITTEN. It is already on the job her restaurant
+ * booked, so greeting her with it saves asking a question she has answered -
+ * but writing it onto her customer record would quietly take her out of the
+ * welcome gift, which is offered to people the shop does not know by name.
+ *
+ * And it says where they can be spent, because the obvious guess is wrong:
+ * the cash at the door is what pays the associate carrying the bag, so a
+ * reward claimed against it would come out of their pocket rather than the
+ * shop's.
+ */
+export function signedUpLines(phone: string, lang: Language = 'en'): string[] {
+  const digits = String(phone ?? '').replace(/[^0-9]/g, '');
+  const points = repo.pointsBalance(digits);
+  const named = repo.nameAtTheDoor(digits);
+  const nl = '';
+
+  return [
+    named ? `⭐ You're in, ${named.split(/\s+/)[0]}.` : "⭐ You're in.",
+    nl,
+    `Every delivery to this number earns points — ${pointsFor(
+      500 * config.currency.minorPerUnit,
+    )} on a ${money(500 * config.currency.minorPerUnit)} delivery, and ${REWARD_POINTS.toLocaleString(
+      'en-GB',
+    )} points is ${money(REWARD_VALUE)} off.`,
+    nl,
+    // The real figure, in the wording every other balance in this shop uses,
+    // so it is translated and says the same thing as the rest of them.
+    ...(points > 0
+      ? balanceLines(points, lang, usualDelivery(digits))
+      : ['Nothing on it yet — your next delivery starts it off.']),
+    nl,
+    'Use them on an order you place with me yourself — a shop, a taxi or a parcel. ' +
+      "They do not come off the cash at the door; that one is the associate's.",
+  ];
+}
+
 export function balanceLines(
   points: number,
   lang: Language = 'en',

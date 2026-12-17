@@ -76,7 +76,7 @@ import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
-  hereScanPlace, hereButtonId,
+  hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
@@ -893,6 +893,26 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             ].join(chr10),
           },
         ],
+        text,
+      );
+    }
+
+    // THE STICKER ON THE BAG, which signs her up and leaves her alone.
+    //
+    // She is a stranger to this shop: her delivery was telephoned in by a
+    // restaurant, her number was dictated to a cook, and nothing may be sent
+    // to her until she writes first. This scan is that first message, and the
+    // only moment the scheme can be mentioned to her at all.
+    //
+    // It chooses NO SERVICE. Somebody who scanned a loyalty sticker has said
+    // nothing about wanting a taxi, and above all it credits nothing: a code
+    // that paid per scan would make the bag worth more than the dinner in it.
+    // Scanning again reads the same number back.
+    if (text && !msg.location && pointsScanned(text)) {
+      const { signedUpLines } = await import('./rewards.ts');
+      return shopAnswered(
+        msg,
+        [{ kind: 'text', text: signedUpLines(msg.phone, languageFor(msg.phone)).join(chr10) }],
         text,
       );
     }

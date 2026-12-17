@@ -1409,6 +1409,88 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         }
       }
 
+        // --- THE STICKER ON THE BAG -------------------------------------
+        //
+        // The only moment this shop can tell a telephoned-in customer that a
+        // scheme exists. She has no record of her own here, her number was
+        // dictated to a cook, and nothing may be sent to her until she writes
+        // first - so the scan is both the introduction and the proof that the
+        // number is really hers.
+        {
+          const { pointsMessageFor } = await import('../outlet-qr.ts');
+          // Its own, because the section imports one further down and a check
+          // block cannot reach a binding declared after it.
+          const { handleIncoming } = await import('../conversation.ts');
+          const hers = '5926001234';
+          const said = pointsMessageFor();
+          const held = repo.pointsBalance(hers);
+          const first = (
+            (await handleIncoming({ phone: hers, text: said, channel: 'whatsapp' })) as {
+              text?: string;
+            }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+
+          check('the sticker on the bag is read as a scan, not as a stranger talking',
+            !/What can we help you with/i.test(first) && /You're in/.test(first),
+            first.split(nl)[0]);
+          // HER REAL FIGURE. The deliveries her restaurant telephoned in have
+          // been earning against this number already, so "you're in" over a
+          // made-up balance would be the shop's first sentence to her being
+          // untrue.
+          check('and it tells her the balance she actually holds',
+            held > 0 && first.includes(`*${held} points*`),
+            `${held} held, said: ${first.split(nl).find((l) => /points/.test(l)) ?? '(no balance line)'}`);
+          check('and greets her by the name her restaurant gave',
+            /You're in, Shawn\./.test(first), first.split(nl)[0]);
+          check('and chooses no service for her',
+            repo.getService(hers) === null, String(repo.getService(hers)));
+
+          // SCANNED TWICE IS WORTH WHAT ONCE IS. A code that pays per scan
+          // makes the bag worth more than the dinner inside it.
+          const again = (
+            (await handleIncoming({ phone: hers, text: said, channel: 'whatsapp' })) as {
+              text?: string;
+            }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+          check('scanning it again credits nothing and says the same thing',
+            repo.pointsBalance(hers) === held && /You're in, Shawn\./.test(again),
+            `${held} -> ${repo.pointsBalance(hers)}`);
+
+          // AND HONEST WHERE THERE IS NOTHING. Somebody who finds the sticker
+          // before their first delivery is told so, rather than shown a
+          // balance that was invented to fill the line.
+          const stranger = '5924400991';
+          const fresh = (
+            (await handleIncoming({ phone: stranger, text: said, channel: 'whatsapp' })) as {
+              text?: string;
+            }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+          check('and a first-time scanner is told there is nothing on it yet',
+            /Nothing on it yet/.test(fresh) && repo.pointsBalance(stranger) === 0,
+            fresh.split(nl).find((l) => /Nothing|points/.test(l)) ?? fresh.split(nl)[0]);
+
+          // TYPED OFF THE BAG BY HAND, which is the rule every printed form
+          // here follows: the words are a sentence so that the people who
+          // never scan anything get the same answer.
+          const byHand = (
+            (await handleIncoming({
+              phone: '5924400992',
+              text: 'sign me up for delivery points',
+              channel: 'whatsapp',
+            })) as { text?: string }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+          check('and the same words typed by hand do the same thing',
+            /You're in/.test(byHand), byHand.split(nl)[0]);
+        }
+
         // THE WAY IN, WHICH A BASKET LEFT LYING HAD SHUT.
         //
         // The block a kitchen forwards promises "send those four digits to

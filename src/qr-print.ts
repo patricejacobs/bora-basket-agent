@@ -37,7 +37,7 @@ import { encodeQr, decodeQr, qrSvg, qrText } from './qr.ts';
 import {
   qrLinkFor, qrMessageFor, waLinkFor, isServiceCode, isHereCode, serviceLinkFor,
   serviceMessageFor, hereMessageFor, placeSlug, placeFromSlug, HERE_CODE,
-  SERVICE_CODES, type ServiceCode,
+  SERVICE_CODES, isPointsCode, pointsMessageFor, POINTS_CODE, type ServiceCode,
 } from './outlet-qr.ts';
 import {
   pinFromText, patronTaxiMessage, patronPlaceWords, nameFromSlug, type Pin,
@@ -127,7 +127,9 @@ if (wantsPatron) {
 }
 
 const placed =
-  wantsPatron || (only.length > 0 && (isServiceCode(only[0]!) || isHereCode(only[0]!)));
+  wantsPatron ||
+  (only.length > 0 &&
+    (isServiceCode(only[0]!) || isHereCode(only[0]!) || isPointsCode(only[0]!)));
 const outlets = repo
   .listOutlets()
   .filter((o) => (wantAll ? true : o.kind === 'restaurant'))
@@ -222,9 +224,14 @@ if (placed) {
   // words are not a book's. `nameFromSlug` says what that costs.
   const named = place || (pin ? nameFromSlug(slug) : '');
 
-  const link = isHereCode(code)
-    ? serviceLinkFor(HERE_CODE, named, base)
-    : serviceLinkFor(code as ServiceCode, named, base, pin);
+  // A POINTS code carries no place at all - it is stuck to a bag, not a wall -
+  // so it is the shortest code this shop prints, which is the one printed
+  // smallest.
+  const link = isPointsCode(code)
+    ? serviceLinkFor(POINTS_CODE, '', base)
+    : isHereCode(code)
+      ? serviceLinkFor(HERE_CODE, named, base)
+      : serviceLinkFor(code as ServiceCode, named, base, pin);
   const qr = encodeQr(link);
   const back = decodeQr(qr.modules);
   if (back.text !== link) {
@@ -234,11 +241,13 @@ if (placed) {
     process.exit(1);
   }
 
-  const words = isHereCode(code)
-    ? hereMessageFor(named)
-    : pin
-      ? patronTaxiMessage(patronPlaceWords(named, pin))
-      : serviceMessageFor(code as ServiceCode, named);
+  const words = isPointsCode(code)
+    ? pointsMessageFor()
+    : isHereCode(code)
+      ? hereMessageFor(named)
+      : pin
+        ? patronTaxiMessage(patronPlaceWords(named, pin))
+        : serviceMessageFor(code as ServiceCode, named);
   const label = named ? `${pin ? 'PATRON TAXI' : code} — ${named}` : code;
   const file = path.join(
     dir,

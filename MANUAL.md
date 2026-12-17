@@ -15817,6 +15817,72 @@ the base herself.
 
 ---
 
+## The sticker on the bag
+
+A fourth printed code, `POINTS`, alongside the ones for a restaurant, a taxi
+and a place. Print it with:
+
+    npm run qr -- POINTS
+
+It holds `/r/POINTS` — 33 modules across, the smallest code this shop prints,
+because it carries no place and no shop. It goes **on the bag a customer is
+handed at her door**, not on a counter she never stands at.
+
+### What it does when she scans it
+
+WhatsApp opens with one sentence typed: *"Sign me up for delivery points,
+please."* She taps send, and that is the whole mechanism — because until a
+message arrives from her, this base does not know she exists and may not write
+to her at all.
+
+What comes back:
+
+> ⭐ You're in, Shawn.
+>
+> Every delivery to this number earns points — 50 on a $500 delivery, and
+> 1,000 points is $500 off.
+>
+> You have *50 points* — *950 to go* for $500 off.
+>
+> Use them on an order you place with me yourself — a shop, a taxi or a
+> parcel. They do not come off the cash at the door; that one is the
+> associate's.
+
+The balance is the real one. Deliveries telephoned in by her restaurant have
+been earning against her number already, so the scan reveals a figure rather
+than starting one — *"you're in"* over an invented balance would be this shop's
+first sentence to her being untrue.
+
+### What it deliberately does not do
+
+**It credits nothing.** A code that paid per scan would make the bag worth more
+than the dinner in it. Scanning again reads the same number back and says the
+same thing.
+
+**It chooses no service.** Somebody who scanned a loyalty sticker has said
+nothing about wanting a taxi. The rule the place-only code is built on holds
+here: a code is allowed to know less than a customer.
+
+**It writes her name nowhere.** Her name is read off the job her restaurant
+booked, so she is greeted properly without being asked twice — but putting it
+on her customer record would quietly take her out of the welcome gift, which is
+offered to the people this shop does *not* know by name.
+
+**It is honest when empty.** Somebody who finds a sticker before their first
+delivery is told *"nothing on it yet — your next delivery starts it off."*
+
+And the sentence is a sentence, like every other printed form here, so the
+people who never scan anything get the same answer by typing it off the bag.
+
+### What it still cannot do
+
+A reward is 1,000 points and a delivery earns 50, so it is twenty deliveries to
+$500 off. On this path the code buys identity, a channel and goodwill — not
+repeat custom by itself. The lever for that is the welcome gift, which the base
+already pays to customers it knows by name, and the scan is what makes her one.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

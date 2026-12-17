@@ -24,7 +24,7 @@ import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
 import {
   QR_PATH, waLinkFor, isServiceCode, serviceMessageFor, placeFromSlug,
-  isHereCode, hereMessageFor,
+  isHereCode, hereMessageFor, isPointsCode, pointsMessageFor,
 } from './outlet-qr.ts';
 import type { ServiceCode } from './outlet-qr.ts';
 import {
@@ -341,6 +341,13 @@ const qrRedirect = (req: Request, res: Response): void => {
         `<h1 style="font-size:1.2rem">${escapeHtml(config.store.name)}</h1>` +
         `<p>Sorry — this code is not ready yet. Please message us on WhatsApp instead.</p>`,
     );
+    return;
+  }
+
+  // A SIGN-UP AND NOTHING ELSE: no shop, no service, no place. It carries one
+  // sentence and the base reads her number off the message itself.
+  if (!outlet && isPointsCode(code)) {
+    res.redirect(302, `https://wa.me/${number}?text=${encodeURIComponent(pointsMessageFor())}`);
     return;
   }
 

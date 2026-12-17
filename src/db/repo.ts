@@ -4315,6 +4315,34 @@ export function pointsBalance(phone: string): number {
  * Returns what was awarded, or 0 if this order had already earned.
  */
 /**
+ * What to call whoever stands at this number's door.
+ *
+ * Her name is on the job her restaurant telephoned in - dictated to a cook
+ * and typed in by them - and nowhere else, because she has no record of her
+ * own with this shop until she writes to it. Read, not written: putting it on
+ * her customer row would take her out of the welcome gift, which is offered
+ * to the people the shop does NOT know by name.
+ *
+ * Most recent first, so a woman who has moved or married is greeted the way
+ * the last delivery to her had her.
+ */
+export function nameAtTheDoor(phone: string): string {
+  const digits = String(phone ?? '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const row = db
+    .prepare(
+      `SELECT COALESCE(NULLIF(recipient_name, ''), customer_name) AS name
+         FROM orders
+        WHERE ? IN (recipient_phone, contact_phone, phone)
+          AND COALESCE(NULLIF(recipient_name, ''), customer_name) <> ''
+        ORDER BY id DESC
+        LIMIT 1`,
+    )
+    .get(digits) as { name?: string } | undefined;
+  return (row?.name ?? '').trim();
+}
+
+/**
  * WHOSE MONEY IT WAS.
  *
  * The scheme pays back a share of what somebody paid to be carried, so it has
