@@ -15921,6 +15921,44 @@ no delivery charge, still prints neither line and shows the total alone.
 
 ---
 
+## Her balance, in the only message that reaches her
+
+The sticker on the bag says the scheme exists, once. After that this base may
+not write to her — WhatsApp allows no message to a customer who has not
+written first — so the reply to her four digits is the only place a balance can
+ever be said. A balance with nowhere to be said is one she never learns she
+has.
+
+It now rides in that reply:
+
+> ✅ *UPL-00061* — your order from A Taste of Guyana Roti Shop & Bakery.
+>
+> *$500* at the door.
+>
+> Associate One is collecting it now — NEW 5678.
+>
+> I have the address as *12 Lamaha Street, Queenstown*.
+>
+> ⭐ You have *50 points* — *950 to go* for $500 off.
+>
+> Your delivery code is *1009* — read it to the delivery associate at the
+> door, so we know your order reached the right hands.
+
+Three rules it follows.
+
+**Above the code, never below it.** The four digits are the thing she has to
+*do*; the last line on her screen should be that, not what she has earned.
+
+**Only where there is something.** *"You have 0 points"* to somebody who has
+never heard of the scheme is a question rather than news, and the sticker is
+what answers it. With an empty balance the line is absent altogether.
+
+**The reader's own balance, not the order's.** It is read from the number that
+sent the message. Taken off the order instead, a woman at the door would be
+shown the balance of whoever bought the thing being delivered to her.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

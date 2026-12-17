@@ -1445,6 +1445,72 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           }
         }
 
+        // --- WHAT SHE HAS EARNED, IN THE ONLY MESSAGE THAT REACHES HER ---
+        //
+        // The sticker says the scheme exists, once. After that the base may
+        // not write to her at all, so the reply to her four digits is the only
+        // place a balance can ever be said - and a balance with nowhere to be
+        // said is one she never learns she has.
+        {
+          const { handleIncoming } = await import('../conversation.ts');
+          const hers = '5926001234';
+          const live = await ended('accepted');
+          const held = repo.pointsBalance(hers);
+          repo.setService(hers, null);
+          const toldHer = (
+            (await handleIncoming({
+              phone: hers,
+              text: repo.deliveryCodeFor(live.no),
+              channel: 'whatsapp',
+            })) as { text?: string }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+
+          check('her four digits come back with the points she holds',
+            held > 0 && toldHer.includes(`*${held} points*`),
+            `${held} held, said: ${toldHer.split(nl).find((l) => /points/.test(l)) ?? '(nothing about points)'}`);
+          // THE LAST LINE IS THE ONE SHE HAS TO ACT ON. A balance printed
+          // under the code would leave the screen showing what she has earned
+          // rather than the four digits she reads out at a gate.
+          check('and the code she reads out at the door is still the last thing said',
+            toldHer.lastIndexOf('delivery code') > toldHer.lastIndexOf('points'),
+            toldHer.split(nl).filter((l) => l.trim() !== '').at(-1) ?? '');
+
+          // AND NOTHING WHERE THERE IS NOTHING. "You have 0 points" to
+          // somebody who has never heard of the scheme is a question rather
+          // than news.
+          repo.spendPoints(hers, live.no, held);
+          repo.setService(hers, null);
+          const quiet = (
+            (await handleIncoming({
+              phone: hers,
+              text: repo.deliveryCodeFor(live.no),
+              channel: 'whatsapp',
+            })) as { text?: string }[]
+          )
+            .map((o) => o.text ?? '')
+            .join(nl);
+          check('and an empty balance is not mentioned at all',
+            !/points/.test(quiet) && /delivery code/.test(quiet),
+            quiet.split(nl).find((l) => /points/.test(l)) ?? '(said nothing about points)');
+
+          // AND WHAT THIS CHECK SPENT, IT EARNS BACK. Proving the empty case
+          // means emptying her, and the checks after this one are about a
+          // woman with a balance: left spent, this block made the sticker
+          // section fail on a customer it had quietly robbed. Earned back the
+          // way the first one was - a job delivered - rather than written
+          // straight into the ledger, so the balance here is always one the
+          // shop would really have given her.
+          const refill = await ended('on_the_way');
+          await handleDriverMessage(
+            `${String(Number(refill.no.replace(/[^0-9]/g, '')))} ${repo.deliveryCodeFor(refill.no)}`,
+            refill.who.phone,
+          );
+          check('and the points spent in proving that are earned back',
+            repo.pointsBalance(hers) > 0, `${repo.pointsBalance(hers)} after a fresh delivery`);
+        }
+
         // --- THE STICKER ON THE BAG -------------------------------------
         //
         // The only moment this shop can tell a telephoned-in customer that a

@@ -78,6 +78,7 @@ import {
   openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
   hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
+import { balanceLines, usualDelivery } from './rewards.ts';
 import { didYouMean } from './did-you-mean.ts';
 import { nearestPlace, straightKm } from './place-coords.ts';
 import { pinTheNewAddress, tellDriverOfNewPickup } from './dispatch.ts';
@@ -559,7 +560,18 @@ function whereTheyAre(place: string, lang: Language): OutboundMessage[] {
   ];
 }
 
-function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
+function orderTheyHold(
+  order: repo.OrderRecord,
+  lang: Language,
+  /**
+   * WHO IS READING IT, which is not always who the order is about.
+   *
+   * The balance printed here has to be the reader's own. Taken off the order
+   * instead, it would show a woman at the door the balance of whoever bought
+   * the thing being delivered to her.
+   */
+  reader = '',
+): string {
   const from = order.outlet?.name?.trim();
   const lines = [
     from ? `✅ *${order.orderNo}* — your order from ${from}.` : `✅ *${order.orderNo}*.`,
@@ -606,6 +618,27 @@ function orderTheyHold(order: repo.OrderRecord, lang: Language): string {
 
   if (order.address?.trim()) {
     lines.push('', `I have the address as *${order.address.trim()}*.`);
+  }
+
+  // AND WHAT SHE HAS EARNED, where she has earned anything.
+  //
+  // The sticker on the bag tells her the scheme exists, once. After that this
+  // is the only message that ever reaches her - the base may not write to a
+  // customer who has not written to it first - so a balance with nowhere to
+  // be said is a balance she never learns she has.
+  //
+  // ONLY WHERE THERE IS SOMETHING. "You have 0 points" to somebody who has
+  // never heard of the scheme is a question rather than news, and the sticker
+  // is what answers it. Said in this shop's own balance wording, so it is
+  // translated and reads the same as every other balance here.
+  //
+  // BEFORE the code, not after: the four digits she reads out at the door are
+  // the thing she has to do, and the last line on the screen should be that.
+  const forThem = reader.replace(/[^0-9]/g, '');
+  const points = forThem ? repo.pointsBalance(forThem) : 0;
+  if (points > 0) {
+    const said = balanceLines(points, lang, usualDelivery(forThem))[0];
+    if (said) lines.push('', `⭐ ${said}`);
   }
 
   // The reader IS the one at the door, so the code's sentence is theirs
@@ -791,7 +824,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const holding = idle && text && !msg.location ? repo.orderByDoorCode(msg.phone, text) : null;
     if (holding) {
       const lang = languageFor(msg.phone);
-      const out: OutboundMessage[] = [{ kind: 'text', text: orderTheyHold(holding, lang) }];
+      const out: OutboundMessage[] = [
+        // Her own number, so the balance shown is hers and not the buyer's.
+        { kind: 'text', text: orderTheyHold(holding, lang, msg.phone) },
+      ];
       // Exactly where, not merely which road. The kitchen typed one line off
       // a telephone call and it is the roughest address in the shop; this is
       // the first moment there has been anybody to ask. Tapped, never typed.
