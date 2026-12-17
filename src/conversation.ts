@@ -796,6 +796,21 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // a telephone call and it is the roughest address in the shop; this is
       // the first moment there has been anybody to ask. Tapped, never typed.
       if (!holding.location) {
+        // AND THE ASKING IS WRITTEN DOWN, which it was not.
+        //
+        // The base asked her for her exact spot, she tapped it, and the pin
+        // was answered with the service menu and "pick a number first and
+        // then send that again" - the one thing it had asked her for, thrown
+        // away, because nothing recorded WHICH order the pin would be for and
+        // a pin with no owner belongs to no conversation.
+        //
+        // The debt is all that was missing: with it, her tap runs through the
+        // same block an associate's own request uses, so the pin lands on the
+        // order, meets the check that it is in the village the trip was
+        // priced for, and is sent to whoever is carrying it. Measured in the
+        // test run of 15 December, on a job whose card read "NO PIN FOR THE
+        // DOOR - ring before you set off" while she was holding the answer.
+        repo.wantPinFor(msg.phone, holding.orderNo);
         out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
       }
       return shopAnswered(msg, out, text);

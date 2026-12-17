@@ -15704,6 +15704,76 @@ a row per event. The JSON file is the one that can rebuild the database.
 
 ---
 
+## Her pin, when the base is the one who asked for it
+
+A customer on a telephoned-in delivery writes in with the four digits her
+restaurant forwarded. The base answers with where her order is, and then asks
+her for her exact spot — because the address on the job was typed by somebody
+taking an order over a telephone, and a lot number is not a gate.
+
+Until 17 December she tapped the pin and got the service menu: *"Welcome to
+Our Delivery Service — 1. Taxi, 2. Grocery shopping…"*, followed by *"Pick a
+number first and then send that again."* The one thing the base asked her for,
+thrown away.
+
+Nothing was missing from the machinery. A pin already attaches to an order,
+gets checked against the village the trip was priced for, and is forwarded to
+whoever is carrying the job — that is what an associate's own *"ask her where
+exactly"* uses. What the door-code answer never did was **write down which
+order it had just asked about**, and a pin with no owner belongs to no
+conversation.
+
+Now the asking is recorded, so her tap lands where it was always meant to: the
+pin goes on the order, her own words for the place travel with it — *"the blue
+gate"* — and the associate's card stops saying *no pin for the door* and starts
+carrying a map link to her gate.
+
+### What the restaurant forwards to her
+
+The block the kitchen passes on ends by telling her those digits are a way
+back in. It used to read *"Send those four digits to this number and I can
+tell you where the order is, or take a better address."* **Take a better
+address** is this shop talking to itself. It now reads:
+
+> Message these four digits to this number any time — I can tell you where
+> your order has got to, or you can send your exact spot so the associate
+> comes straight to your door.
+
+The check that guards this line was pinned to the old sentence word for word,
+and so it failed the day the sentence was said better. It now tests the
+property — that the block tells her those digits reach this number — and still
+fails if the line is deleted, which is what it was written for.
+
+## What goes after a telephone number on a card
+
+Asked from the live base, about UPL-00108: *"it gives the restaurant telephone
+number then said the restaurant afterwards, is this really necessary?"*
+
+It was not. The line above it reads **Pick up: A Taste of Guyana Roti Shop &
+Bakery**, so *"— the restaurant"* repeated the heading it was printed under.
+The same was true of *"— the sender"* on a parcel, under **Collect: Marcia
+Persaud**.
+
+The rule the three cards now follow, and the reason *"ring at the door"* stays:
+
+> **A tail says when to ring. Who the number belongs to is the heading's job.**
+
+### And the door warning names the person
+
+**NO PIN FOR THE DOOR — ring before you set off** is printed at the top of the
+drop block deliberately: it changes how the trip is planned, and under the
+phone number it would be read too late. But that places it directly beneath
+the pickup block's number and map link, so the nearest telephone above *"ring
+before you set off"* is the kitchen's — and the number it means is three lines
+below. An associate doing what the card appeared to say would ring a roti shop
+to ask where a customer's gate is.
+
+It now names them: **ring Shawn before you set off**, which can only be the
+number under Shawn's name. The line does not move, and no second number is
+printed beside it.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

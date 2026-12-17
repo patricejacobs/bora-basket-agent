@@ -1123,9 +1123,19 @@ export function pickupContact(order: repo.OrderRecord, doorShown?: string): stri
     (door === '' || !sameNumber(order.phone, door))
       ? order.phone
       : '';
-  return at
-    ? [`📞 ${dial(at)} — ${order.kind === 'parcel' ? 'the sender' : 'the restaurant'}`]
-    : [];
+  // AND NOTHING AFTER THE NUMBER SAYING WHOSE IT IS.
+  //
+  // Asked about from the live base, on UPL-00108: "it gives the restaurant
+  // telephone number then said the restaurant afterwards, is this really
+  // necessary?" It is not. One line above this is `*Uplift from:* A Taste of
+  // Guyana Roti Shop & Bakery` - on a parcel, `*Collect:*` and the sender's
+  // own name - so the words repeated the heading they were printed under.
+  //
+  // What the card keeps is a tail that says WHEN to ring: "ring at the door"
+  // on the drop block, and the door warning further down, which now names the
+  // person it means. Who a number belongs to is the heading's job; when to
+  // dial it is the only thing an associate decides with it.
+  return at ? [`📞 ${dial(at)}`] : [];
 }
 
 /** The pin for that counter, labelled, in the one wording every card uses. */
@@ -1642,7 +1652,14 @@ export function customerOnTheWay(order: repo.OrderRecord): string {
     '',
     `Your delivery code is *${repo.deliveryCodeFor(order.orderNo)}* \u2014 read it to the associate at the door, so we know your order reached the right hands.`,
     '',
-    'Send those four digits to this number and I can tell you where the order is, or take a better address.',
+    // HER WORDS, NOT THE BASE'S. "Take a better address" is this shop talking
+    // to itself; what she is being offered is to say where her own door is.
+    // And the offer is only worth making because both halves now work - the
+    // digits reach her order, and her pin reaches the associate carrying it.
+    // "back to" is deliberately not in this line: a sibling check forbids it
+    // in a block that goes to a customer, so she is never told the restaurant
+    // hands anything back, and the word was carrying nothing here.
+    'Message these four digits to this number any time — I can tell you where your order has got to, or you can send your exact spot so the associate comes straight to your door.',
   ].join(nl);
 }
 
@@ -1882,7 +1899,24 @@ export function dropLines(order: repo.OrderRecord): string[] {
     // its own further up, so the two have to name themselves apart.
     ...(pinIsForThisDoor
       ? []
-      : ['⚠️ *NO PIN FOR THE DOOR* — ring before you set off', '']),
+      : [
+          // AND WHO TO RING, which it did not say.
+          //
+          // The banner sits at the top of the drop block deliberately - it
+          // changes how the trip is planned, and under the phone number it
+          // would be read too late - but that puts it directly beneath the
+          // PICKUP block's number and its map link. "Ring before you set
+          // off", read on a bike, points at the nearest number above it: the
+          // kitchen's. The number it means is three lines below.
+          //
+          // Naming them fixes that without moving the line and without
+          // printing a second number beside it. "Ring Shawn" can only be the
+          // number under Shawn's name.
+          `⚠️ *NO PIN FOR THE DOOR* — ring ${
+            receiverName.split(/\s+/)[0] || 'them'
+          } before you set off`,
+          '',
+        ]),
     ...(orderedBy
       // The number, and nothing telling them to use it. The buyer is who the
       // order came from, not somebody to call: the only instruction on this

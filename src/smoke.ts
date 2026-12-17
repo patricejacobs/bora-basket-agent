@@ -14291,7 +14291,10 @@ section('An address instead of a pin');
     card.indexOf('NO PIN') >= 0 && card.indexOf('NO PIN') < card.indexOf('Deliver to'),
     card,
   );
-  check('and told to ring before setting off', /ring before you set off/i.test(card), card);
+  // Who, as well as when: the banner names the person now, because the
+  // nearest number above it on the card is the kitchen's.
+  check('and told to ring before setting off',
+    /ring \S+ before you set off/i.test(card), card);
   check('the address is there to read out', card.includes('Mocha'), card);
   check('and the number to ring', card.includes(buyer), card);
   check('with no pretence of a map link', !/maps\.google|\?q=/.test(card), card);
@@ -26286,8 +26289,16 @@ section('A meal the restaurant sold and the base only carries');
   // customer they may write in at all. Found by sabotage: the line could be
   // deleted outright and the whole suite still passed, so the way in had a
   // working handler and nothing at all inviting anybody through it.
+  //
+  // THE PROPERTY, NOT THE PHRASE. Pinned to one sentence word for word, this
+  // check failed the day the sentence was said better - "take a better
+  // address" was the shop talking to itself, and rewording it broke a check
+  // that cared about nothing except the old words. What has to hold is that
+  // the block tells her those digits reach this number; how it says so is
+  // free. Still fails if the line is deleted, which is what it was written
+  // for.
   check('and tells them the four digits are a way in',
-    /send those four digits to this number/i.test(onTheWay), onTheWay);
+    /four digits/i.test(onTheWay) && /this number/i.test(onTheWay), onTheWay);
   // The booking used to promise this message ("I will message you again the
   // moment it leaves"); with that block gone there is nothing to promise it
   // to, and this is the message itself, which says it outright.

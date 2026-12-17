@@ -912,8 +912,13 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // number the line below tells them to ring; this check read "not on
       // the card at all" and had to be made exact when it went on there.
       const dialled = blanked.split(nl).filter((l) => /\u{1F4DE}/u.test(l));
+      // SAID BY WHERE IT SITS, not by a label after it. The kitchen's digits
+      // belong in the pickup block; the fault being guarded against is them
+      // being printed under the customer's name as though they were the door.
+      const dropAt = blanked.split(nl).findIndex((l) => /\*(Deliver|Take) to:\*/.test(l));
       check("a job with no customer number does not print the kitchen's as the door",
-        dialled.every((l) => !l.includes(String(kitchen.whatsapp)) || /the restaurant/.test(l)),
+        blanked.split(nl).every((l, i) =>
+          !l.includes(String(kitchen.whatsapp)) || dropAt < 0 || i < dropAt),
         dialled.join(' / '));
       check('and says plainly there is none',
         /No number for the door/.test(blanked),
@@ -923,9 +928,11 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // fixed for; on a job with no customer number it came straight back,
       // because the kitchen's digits were being suppressed as a duplicate of
       // a door number that was never printed.
+      // The number and the instruction, no longer required to be on one line:
+      // "ring the restaurant" is the instruction, and the digits sit in the
+      // pickup block above it rather than repeating the word beside them.
       check('and still gives them the restaurant to ring',
-        blanked.includes(String(kitchen.whatsapp)) &&
-          new RegExp(`${kitchen.whatsapp}[^\\n]*the restaurant`).test(blanked),
+        blanked.includes(String(kitchen.whatsapp)) && /ring the restaurant/.test(blanked),
         blanked.split(nl).filter((l) => /\u{1F4DE}/u.test(l)).join(' / '));
 
       // --- THE PIN FOR THE DOOR, WHERE ONE WAS SENT ---------------------
@@ -1035,15 +1042,34 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       // THE BORROWED KITCHEN'S OWN NUMBER, not a literal: this section books
       // through whichever restaurant in the book already has a number, and
       // hard-coding one made the check fail on a true card.
-      check('there are two numbers and each says what it is for',
+      // A TAIL SAYS WHEN TO RING, NEVER WHOSE NUMBER IT IS. Asked from the
+      // live base about UPL-00108: the card gave the restaurant's number and
+      // then said "the restaurant" after it, one line under "*Pick up:* A
+      // Taste of Guyana". The heading identifies; the only thing an associate
+      // decides is when to dial.
+      check('there are two numbers, neither repeating whose it is',
         numbers.length === 2 &&
-          numbers[0] === `\u{1F4DE} +${kitchen.whatsapp} — the restaurant` &&
+          numbers[0] === `\u{1F4DE} +${kitchen.whatsapp}` &&
           numbers[1] === '\u{1F4DE} +5926001234 — ring at the door',
         numbers.join(' | '));
       check("and the restaurant's sits with the pickup, not above the customer",
-        card.split(nl).findIndex((l) => /the restaurant/.test(l)) <
+        card.split(nl).findIndex((l) => l.includes(`+${kitchen.whatsapp}`)) <
           card.split(nl).findIndex((l) => /\*Deliver to:\*/.test(l)),
         numbers.join(' | '));
+
+      // AND THE DOOR WARNING NAMES WHO TO RING. It is printed at the top of
+      // the drop block on purpose - it changes how the trip is planned, and
+      // under the phone number it would be read too late - which lands it
+      // directly beneath the PICKUP block's number. "Ring before you set
+      // off", with the kitchen's digits the nearest thing above it, sends an
+      // associate to ask a roti shop where a customer's gate is.
+      {
+        const warn = card.split(nl).find((l) => /NO PIN FOR THE DOOR/.test(l)) ?? '';
+        const who = /ring (\S+) before you set off/.exec(warn)?.[1] ?? '';
+        const to = card.split(nl).find((l) => /\*Deliver to:\*/.test(l)) ?? '';
+        check('the door warning names who to ring, not just "ring"',
+          who !== '' && to.includes(who), warn || 'no warning on the card');
+      }
 
       // NOTHING ELSE CHANGED. A parcel's sender is still named at the uplift,
       // and an ordinary restaurant order still says who ordered it - there
@@ -1052,8 +1078,16 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       const parcel = repo.allOrders().filter((o) => o.kind === 'parcel').at(-1);
       if (parcel) {
         const pc = jobDetailsCard(repo.findOrder(String(parcel.orderNo))!);
-        check("a parcel's sender is still named at the uplift",
-          !/— the restaurant/.test(pc), pc.split(nl).find((l) => /\u{1F4DE}/u.test(l)) ?? 'no number on it');
+        // The sender's number is still THERE, which is what this was about -
+        // it is no longer labelled "the sender", because "*Collect:* Marcia
+        // Persaud" one line above it already is the label.
+        // A LABEL IS A TAIL ON A NUMBER, not the words "the sender" anywhere
+        // on the card: written the loose way, this failed on the sentence
+        // "Nothing to collect - the sender paid at the uplift", which is
+        // prose and belongs there.
+        check("a parcel's sender is still reachable at the uplift",
+          /\u{1F4DE}/u.test(pc) && !/\u{1F4DE}[^\n]*— the (sender|restaurant)\b/u.test(pc),
+          pc.split(nl).find((l) => /\u{1F4DE}/u.test(l)) ?? 'no number on it');
       }
       const bought = repo.allOrders().filter((o) => o.kind === 'restaurant').at(-1);
       if (bought) {
@@ -1351,6 +1385,7 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           text: repo.deliveryCodeFor(waiting.no),
           channel: 'whatsapp',
         })) as { kind?: string; text?: string }[];
+        let toHerAboutThePin = '';
         const toHer = answered.map((o) => o.text ?? '').join(nl);
         check('her own four digits reach her order, not the welcome menu',
           toHer.includes(waiting.no) && !/What can we help you with/i.test(toHer),
@@ -1358,6 +1393,34 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         check('and the answer names who is bringing it',
           /On the way to you now — /.test(toHer),
           toHer.split(nl).find((l) => /on the way/i.test(l)) ?? '');
+        // AND THE SPOT SHE IS ASKED FOR IS ACTUALLY TAKEN.
+        //
+        // Measured in the test run of 15 December: the base asked her for her
+        // exact spot, she tapped it, and the pin was answered with the service
+        // menu and "pick a number first and then send that again" - while the
+        // associate's card read "NO PIN FOR THE DOOR - ring before you set
+        // off" and she was holding the answer. Nothing had recorded WHICH
+        // order the asking was about, and a pin with no owner belongs to no
+        // conversation.
+        check('asking her for her spot writes down which order it is for',
+          repo.pinWantedFor(hers) === waiting.no, repo.pinWantedFor(hers));
+        const pinned = await watching(async () => {
+          const got = (await handleIncoming({
+            phone: hers,
+            text: '',
+            channel: 'whatsapp',
+            location: { latitude: 6.8094, longitude: -58.1561, label: 'the blue gate' },
+          })) as { text?: string }[];
+          toHerAboutThePin = got.map((o) => o.text ?? '').join(nl);
+        });
+        check('and her tap lands on the order rather than the service menu',
+          repo.findOrder(waiting.no)?.location !== null &&
+            !/What can we help you with/i.test(toHerAboutThePin),
+          toHerAboutThePin.split(nl)[0]);
+        check('and goes to the associate carrying it, in her own words for the place',
+          pinned.some((m) => /the new address is pinned/i.test(m.body) && /the blue gate/.test(m.body)),
+          pinned.map((m) => m.body.split(nl)[0]).join(' | '));
+
         // AND A SHOP ACTUALLY IN PROGRESS STILL WINS. Four digits from
         // somebody adding to a basket right now are an aisle or a quantity
         // before they are anybody's door code.
@@ -1754,8 +1817,14 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       for (const [which, card] of cards) {
         check(`${which} prints a number for the kitchen`,
           card.includes(kitchen.whatsapp), card.replace(/\n/g, ' / ').slice(0, 90));
-        check(`and says whose number it is on ${which}`,
-          new RegExp(`${kitchen.whatsapp}[^\\n]*the restaurant`).test(card),
+        // WHERE IT SITS IS WHAT SAYS WHOSE IT IS. The label after the digits
+        // is gone - it repeated the heading one line above it - so what has
+        // to hold on all three cards is that the kitchen's number is in the
+        // pickup block and not down among the customer's.
+        const dropLine = card.split(nl).findIndex((l) => /\*(Deliver|Take) to:\*/.test(l));
+        const numAt = card.split(nl).findIndex((l) => l.includes(kitchen.whatsapp));
+        check(`and the kitchen's number sits in the pickup block on ${which}`,
+          numAt >= 0 && (dropLine < 0 || numAt < dropLine),
           card.split(nl).find((l) => l.includes(kitchen.whatsapp)));
       }
       check('and the accepted card carries the pin for that counter',
