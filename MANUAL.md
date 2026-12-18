@@ -15990,6 +15990,31 @@ never told, so each line says it in its own words:
 *Name not given* rather than a blank, because on the base's own screens it is a
 fact worth seeing.
 
+### The ninth place, found the same way
+
+UPL-00110, on the message an associate gets after typing a code that does not
+match: **"Ask A to read it from our message."**
+
+Same fault, in a line the sweep for UPL-00109 missed. Eight places were
+repointed; this was the ninth, so the fault outlived its own fix. The wording
+proves the cause on its own — that sentence is only printed when **no name was
+stored for the person at the door**:
+
+| what the kitchen typed | what the associate was told |
+|---|---|
+| nothing | *Ask A to read it from our message.* |
+| Shawn Jacobs | *Ask Shawn for the code A Taste of Guyana… passed on.* |
+
+Had any name been stored, the second line would have printed. It printed the
+first, so the name was empty and the line borrowed the booker's.
+
+It now reads **"Ask the customer to read it from our message."**
+
+Every remaining place that can borrow a booker's name has since been listed
+rather than eyeballed: one in the pickup block, already guarded so it yields
+nothing when the booker *is* the pickup, and two in the customer's own
+messages that fall back to *the recipient* and can never reach a kitchen.
+
 ### Still open
 
 The base accepts a booking with no name for the person receiving it. Asking the

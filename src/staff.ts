@@ -2805,11 +2805,21 @@ export async function handleDriverMessage(
                     // the sender sends an associate looking for somebody who is
                     // across town.
                     ...(() => {
-                      const receiver = target.recipientName || target.customerName;
-                      const first = receiver.split(/\s+/)[0] || 'them';
+                      // THE NINTH PLACE, and the one UPL-00110 was still
+                      // showing: "Ask A to read it from our message", A being
+                      // the first word of "A Taste of Guyana Roti Shop &
+                      // Bakery". That booking named nobody at the door, so
+                      // this line borrowed the booker's name - which on a
+                      // telephoned-in job is the kitchen. The other eight were
+                      // repointed when UPL-00109 was reported; this one was
+                      // missed, so the fault outlived its own fix.
+                      const named = repo.atTheDoorName(target);
+                      const first = named.split(/\s+/)[0] || 'the customer';
                       const tries = `${left} ${left === 1 ? 'try' : 'tries'} left.`;
                       return [
-                        target.recipientName && target.recipientName !== target.customerName
+                        named &&
+                        target.recipientName &&
+                        target.recipientName !== target.customerName
                           ? `Ask ${first} for the code ${target.customerName} passed on. ${tries}`
                           : `Ask ${first} to read it from our message. ${tries}`,
                       ];

@@ -1489,6 +1489,19 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
                 /code from the customer to close it/.test(leaving) &&
                   !new RegExp(`code from ${borrowed} to close`).test(leaving),
                 leaving.split(nl).find((l) => /code from/.test(l)) ?? leaving);
+
+              // AND THE NINTH PLACE, which UPL-00110 was still showing after
+              // the other eight were repointed: a wrong code typed at a gate
+              // must not send him asking a roti shop to read it out.
+              const wrong = (
+                (await handleDriverMessage(`${short} 0000`, who.phone)) as { text?: string }[]
+              )
+                .map((o) => o.text ?? '')
+                .join(nl);
+              check('a wrong code asks the customer to read it, never the kitchen',
+                /Ask the customer to read it from our message/.test(wrong) &&
+                  !new RegExp(`Ask ${borrowed} to read it`).test(wrong),
+                wrong.split(nl).find((l) => /^Ask /.test(l)) ?? wrong);
             }
           }
         }
