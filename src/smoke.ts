@@ -9503,6 +9503,19 @@ section('A wrong code on a kitchen order says one thing');
   repo.saveCustomer(phone, { name: 'Marcia Persaud', address: '26 Brickdam', contactPhone: phone });
   repo.setCartQty(phone, pid, 1, '');
   const o = repo.placeOrder({ phone, customerName: 'Marcia Persaud', address: '26 Brickdam', contactPhone: phone, deliveryNote: '', paymentMethod: 'cash', location: null });
+  // EMPTY HANDS FIRST, which is this block's premise and was never true.
+  //
+  // Measured: at this point the shared rider is assigned ORD-00012,
+  // ORD-00013 and ORD-00014, confirmed and ready - jobs earlier checks gave
+  // him and never closed. Real associates do not accumulate those, and the
+  // cap now counts everything in their hands, so putting a fourth on the
+  // road is refused. The refusal is right; the leavings are the suite's.
+  db.prepare(
+    `UPDATE orders SET driver_phone = '', driver_name = '', driver_vehicle = ''
+    WHERE driver_phone = ?
+      AND status NOT IN ('delivered','cancelled','returned')
+      AND order_no != ?`,
+  ).run(rider.replace(/[^0-9]/g, ''), o.orderNo);
   const n = String(Number(o.orderNo.replace(/[^0-9]/g, '')));
   repo.setOrderStatus(o.orderNo, 'ready');
   await drive(`${n} uplifted`, rider);
@@ -9621,6 +9634,19 @@ section('Anything can come back from a locked gate');
     repo.setCartQty(phone, pid, 1, '');
     const o = repo.placeOrder({ phone, customerName: 'Marcia Persaud', address: '26 Brickdam', contactPhone: phone, deliveryNote: '', paymentMethod: 'cash', location: null });
     const n = String(Number(o.orderNo.replace(/[^0-9]/g, '')));
+    // EMPTY HANDS FIRST, which is this block's premise and was never true.
+    //
+    // Measured: at this point the shared rider is assigned ORD-00012,
+    // ORD-00013 and ORD-00014, confirmed and ready - jobs earlier checks gave
+    // him and never closed. Real associates do not accumulate those, and the
+    // cap now counts everything in their hands, so putting a fourth on the
+    // road is refused. The refusal is right; the leavings are the suite's.
+    db.prepare(
+      `UPDATE orders SET driver_phone = '', driver_name = '', driver_vehicle = ''
+        WHERE driver_phone = ?
+          AND status NOT IN ('delivered','cancelled','returned')
+          AND order_no != ?`,
+    ).run(rider.replace(/[^0-9]/g, ''), o.orderNo);
     repo.setOrderStatus(o.orderNo, 'ready');
     await drive(`${n} uplifted`, rider);
 
@@ -13298,6 +13324,19 @@ section('Who carried it');
   if (order) {
     const no = order.orderNo;
     repo.setOrderStatus(no, 'ready');
+    // EMPTY HANDS FIRST, which is this block's premise and was never true.
+    //
+    // Measured: at this point the shared rider is assigned ORD-00012,
+    // ORD-00013 and ORD-00014, confirmed and ready - jobs earlier checks gave
+    // him and never closed. Real associates do not accumulate those, and the
+    // cap now counts everything in their hands, so putting a fourth on the
+    // road is refused. The refusal is right; the leavings are the suite's.
+    db.prepare(
+      `UPDATE orders SET driver_phone = '', driver_name = '', driver_vehicle = ''
+        WHERE driver_phone = ?
+          AND status NOT IN ('delivered','cancelled','returned')
+          AND order_no != ?`,
+    ).run('5926001111'.replace(/[^0-9]/g, ''), no);
     db.prepare(`UPDATE orders SET driver_phone = '', driver_name = '', driver_vehicle = '' WHERE order_no = ?`).run(no);
     await handleDriverMessage(`${no} on the way`, '5926001111');
 
@@ -15006,6 +15045,17 @@ section('One order in hand, start to end');
   check('even with that order\'s real code', /not correct for ORD-90202/.test(rightCodeWrongOrder), rightCodeWrongOrder);
   check('and it is still not delivered', repo.findOrder('ORD-90202')?.status === 'on_the_way');
   check('nor verified', repo.deliveryCodeState('ORD-90202').verifiedAt === '');
+
+  // EMPTY HANDS BUT FOR THIS BLOCK'S OWN ORDERS. Same reason as the three
+  // above: the shared rider is still assigned ORD-00012 and friends from
+  // earlier checks, and the cap counts them - rightly. Without this, "the next
+  // one can now be uplifted" fails on a job he really is still holding.
+  db.prepare(
+    `UPDATE orders SET driver_phone = '', driver_name = '', driver_vehicle = ''
+      WHERE driver_phone = ?
+        AND status NOT IN ('delivered','cancelled','returned')
+        AND order_no NOT LIKE 'ORD-902%'`,
+  ).run(rider.replace(/[^0-9]/g, ''));
 
   /* --- no second delivery until the first is done -------------------- */
 
@@ -25775,6 +25825,10 @@ await (await import('./checks/ride-callback.ts')).rideCallbackChecks(section, ch
 // And the one word a kitchen types instead of walking to its own sticker.
 // `src/checks/kitchen-one-word.ts` holds what was measured before it.
 await (await import('./checks/kitchen-one-word.ts')).kitchenOneWordChecks(section, check);
+
+// And the cap on what one associate may hold, which two roads reached and
+// counted differently. `src/checks/one-at-a-time.ts` says what was measured.
+await (await import('./checks/one-at-a-time.ts')).oneAtATimeChecks(section, check);
 
 section('The server actually boots');
 {

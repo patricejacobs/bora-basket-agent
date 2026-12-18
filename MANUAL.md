@@ -16024,6 +16024,58 @@ own messages cannot greet her. That is not built.
 
 ---
 
+## One at a time, counted the same way on both roads to it
+
+This base lets an associate hold one job at a time. There are two ways to put
+a job on the road, and until now they counted his load differently.
+
+Measured, cap of one:
+
+    he accepts UPL-00059            holding 1
+    he tries to take UPL-00060      "You already have UPL-00059."   holding 1
+    he says "60 on the way"         "UPL-00060 on the way"          holding 2
+
+The refusal worked on the word *take* and not on the words *on the way*.
+Accepting counted everything in his hands; putting a job on the road counted
+only what was **already on the road**, so a job accepted and not yet collected
+counted as nothing. The acceptance path's own note had warned about exactly
+this: accepting *is* holding it now.
+
+What that costs: two kitchens expecting the same man, one bag of food going
+cold while he is at the other counter, and this shop's record of who is
+carrying what simply wrong.
+
+Both roads now count the same thing — everything in his hands, this job aside.
+And the assignment was moved to **after** the check, because a refusal that
+still handed him the job was no refusal at all.
+
+    he says "60 on the way"   ->   🛑 Finish UPL-00059 first.
+                                   *UPL-00059* — Shawn Jacobs
+                                   12 Lamaha Street, Queenstown
+                                   📞 +5926001234
+                                   ⚠️ No pin — ring them
+                                   Collect $500 cash
+                                   UPL-00060 stays where it is.
+
+The refused job stays unassigned, so somebody else can take it.
+
+The narrower count keeps its own job elsewhere: it answers *how loaded are
+they?* when deciding who to offer work to, and only what is out on the road
+belongs in that answer. The two readings are not merged.
+
+### The cap lets go
+
+Measured in the same run, because a guard that never releases is worse than no
+guard: once UPL-00059 is delivered, *"60 take"* answers **"UPL-00060 is yours.
+Nobody else can take it now."**
+
+### Still open
+
+Raising the cap to 2 remains a judgement about trade, not a fault. Two orders
+from the same kitchen are one trip, and one at a time refuses the second.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

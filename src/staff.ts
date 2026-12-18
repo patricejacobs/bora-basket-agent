@@ -3701,7 +3701,6 @@ export async function handleDriverMessage(
       ];
     }
   }
-  if (mayAccept && phone) repo.assignDriver(order.orderNo, phone);
   // One delivery at a time, and the refusal doubles as the reminder.
   //
   // Somebody already carrying food across town cannot also be collecting from
@@ -3712,20 +3711,36 @@ export async function handleDriverMessage(
   // and this refuses the second. An associate standing at that counter is the
   // right person for it. Raise the limit to 2 if that trade is worth more than
   // the certainty of knowing exactly what each associate is holding.
+  //
+  // COUNTED THE WAY THE ACCEPTANCE PATH COUNTS IT, which it was not.
+  //
+  // Measured on UPL-00059/60, cap of one: he accepts the first, is correctly
+  // refused the second with "You already have UPL-00059" - and then says "60
+  // on the way" instead, which was allowed. He ended up holding both, one
+  // pending and one on the road, with two kitchens expecting him.
+  //
+  // The two guards counted differently. Accepting counts everything in their
+  // hands; this one counted `holding`, which is only what is already on the
+  // road, so a job accepted and not yet collected counted as nothing. That is
+  // exactly what the acceptance path warns about: accepting IS holding it now.
+  //
+  // `holding` keeps its own meaning everywhere else - it answers "how loaded
+  // are they?" for offers, and must stay the narrower reading.
+  const inTheirHands = repo.openJobsFor(phone).filter((o) => o.orderNo !== order.orderNo);
   if (
     status === 'on_the_way' &&
     config.maxJobsPerAssociate > 0 &&
     order.driverPhone !== phone.replace(/[^0-9]/g, '') &&
-    holding.length >= config.maxJobsPerAssociate
+    inTheirHands.length >= config.maxJobsPerAssociate
   ) {
     return reply(
       [
-        `🛑 Finish ${holding.map((o) => o.orderNo).join(', ')} first.`,
+        `🛑 Finish ${inTheirHands.map((o) => o.orderNo).join(', ')} first.`,
         '',
         // What is still out, in full, because the reminder is only useful if
         // it says where to go - and the card that said so is now buried up
         // the chat under everything that has happened since.
-        ...holding.flatMap((o) => [
+        ...inTheirHands.flatMap((o) => [
           `*${o.orderNo}* — ${repo.atTheDoorName(o) || 'name not given'}`,
           ...(o.address ? [o.address] : []),
           `📞 +${o.recipientPhone || o.contactPhone || o.phone}`,
@@ -3737,6 +3752,10 @@ export async function handleDriverMessage(
       ].join(chr10),
     );
   }
+
+  // Only now, with the cap honoured: a move that is refused must not leave the
+  // job assigned to the person it was refused to.
+  if (mayAccept && phone) repo.assignDriver(order.orderNo, phone);
 
   // Uplifting food nobody has prepared is how an order gets marked delivered
   // while it is still in a fryer.
