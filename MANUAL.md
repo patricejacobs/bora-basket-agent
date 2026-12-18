@@ -16175,6 +16175,68 @@ outlet's order number, so the shop cannot be used to probe for them.
 
 ---
 
+## What this shop calls somebody in a sentence
+
+A first name is how you say it out loud. *"Type the code from Shawn"* reads
+like a person standing at a gate; *"from Shawn Jacobs"* reads like a form being
+filled in. So seventeen messages cut a name to its first word before speaking
+it — the door code, the warning to ring ahead, the cash line, the taxi
+greetings, the loyalty sticker, the base's own staff lines.
+
+On a name a cook takes down a telephone, that is wrong:
+
+| the kitchen typed | the associate was told |
+|---|---|
+| Shawn Jacobs | *from Shawn* ✅ |
+| A. Singh | *from A.* |
+| J Ramnarine | *from J* |
+| Mrs. Persaud | *ring Mrs. before you set off* |
+
+Of the 7 names for people in the live book, none was being cut badly. That was
+luck — the base has no say in what a cook writes on a ticket.
+
+### The rule
+
+**Cut to the first word only when the first word is a name.** An initial or a
+title means say the whole thing.
+
+    Shawn Jacobs   ->  Shawn
+    Shawn          ->  Shawn
+    A. Singh       ->  A. Singh
+    J Ramnarine    ->  J Ramnarine
+    Mrs. Persaud   ->  Mrs. Persaud
+    (no name)      ->  ''   so each line keeps its own words:
+                            "the customer", "them", "the passenger"
+
+Measured on the real cards afterwards:
+
+    A. Singh      ring A. Singh before you set off
+                  Collect $500 cash from A. Singh
+                  🔐 Type the four-digit code from A. Singh to close it.
+                  Ask A. Singh for the code A Taste of Guyana… passed on.
+
+    Shawn Jacobs  ring Shawn before you set off
+                  🔐 Type the four-digit code from Shawn to close it.
+
+### Four titles, and deliberately not more
+
+**Mr, Mrs, Ms, Dr** — chosen by Patrice on 18 December 2026.
+
+Miss, Sir and Rev were offered and not taken. So were **Aunty** and **Uncle**,
+which are used as respectful address in Guyana; including them would mean a
+card reading *"the code from Aunty Pat"* rather than *"from Aunty"*, and which
+of those reads right to an associate at a gate is his call, not a guess made
+here.
+
+So *Miss Fraser* is still spoken as **Miss**. That is a decision, not an
+oversight, and the suite checks it out loud — Miss, Aunty, Sir and Rev each
+have a check saying they are *not* in the list, so the four cannot drift
+without somebody meaning it.
+
+Adding one is a word in that list and a check. Nothing else.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

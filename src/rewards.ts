@@ -37,6 +37,7 @@
  *    never awarded rather than a reward given twice.
  */
 import { config, money } from './config.ts';
+import { spokenName } from './spoken-name.ts';
 import { t, type Language } from './language.ts';
 import { zoneFeeFor } from './zones.ts';
 import * as repo from './db/repo.ts';
@@ -191,7 +192,7 @@ export function signedUpLines(phone: string, lang: Language = 'en'): string[] {
   const nl = '';
 
   return [
-    named ? `⭐ You're in, ${named.split(/\s+/)[0]}.` : "⭐ You're in.",
+    named ? `⭐ You're in, ${spokenName(named)}.` : "⭐ You're in.",
     nl,
     `Every delivery to this number earns points — ${pointsFor(
       500 * config.currency.minorPerUnit,

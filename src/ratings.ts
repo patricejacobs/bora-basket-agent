@@ -17,6 +17,7 @@
  *    wrong; asking for a score is salt in it.
  */
 import * as repo from './db/repo.ts';
+import { spokenName } from './spoken-name.ts';
 import { config } from './config.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
@@ -86,7 +87,7 @@ export function shouldAsk(order: repo.OrderRecord, now = new Date()): boolean {
 export function ratingAsk(order: repo.OrderRecord): OutboundMessage {
   const what =
     order.kind === 'taxi'
-      ? `How was the trip, ${order.customerName.split(/\s+/)[0] ?? 'there'}?`
+      ? `How was the trip, ${spokenName(order.customerName) || 'there'}?`
       : order.kind === 'parcel'
         ? `How did we do with ${order.orderNo}?`
         : `How did we do with ${order.orderNo}?`;

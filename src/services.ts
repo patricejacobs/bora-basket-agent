@@ -12,6 +12,7 @@
  * quoted reply, and for the customer who would rather type.
  */
 import { config, money } from './config.ts';
+import { spokenName } from './spoken-name.ts';
 import { t, isLanguage, type Language } from './language.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
@@ -106,7 +107,7 @@ export function languageFor(phone: string): Language {
 
 export function welcomeMessage(phone: string): string {
   const customer = repo.getCustomer(phone);
-  const firstName = customer.name?.trim().split(/\s+/)[0] ?? '';
+  const firstName = spokenName(customer.name);
 
   // The first thing a customer reads, in the language they wrote in. Known
   // only if something they sent gave it away; English otherwise, which is the

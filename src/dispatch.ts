@@ -13,6 +13,7 @@
  * companies lose delivery associates.
  */
 import { config, money } from './config.ts';
+import { spokenName } from './spoken-name.ts';
 import { pinForLandmark } from './landmark-memory.ts';
 import { coordsFor } from './place-coords.ts';
 import * as repo from './db/repo.ts';
@@ -623,7 +624,7 @@ export function taxiPickupCard(order: repo.OrderRecord, head?: string): string {
       ? { latitude: pickup.latitude, longitude: pickup.longitude }
       : null;
   const code = repo.safetyCodeFor(order.orderNo);
-  const firstName = order.customerName.split(/\s+/)[0] || 'the passenger';
+  const firstName = spokenName(order.customerName) || 'the passenger';
 
   return [
     // The caller's own heading where it has one — `7 details` is not the
@@ -672,7 +673,7 @@ export function taxiPickupCard(order: repo.OrderRecord, head?: string): string {
  * going now, and what to collect when they get there.
  */
 export function taxiOnboardCard(order: repo.OrderRecord, head?: string): string {
-  const firstName = order.customerName.split(/\s+/)[0] || 'the passenger';
+  const firstName = spokenName(order.customerName) || 'the passenger';
 
   return [
     // The caller's own first line, where it has one, rather than this card's
@@ -1820,7 +1821,7 @@ export function dropLines(order: repo.OrderRecord): string[] {
   const sameNumber = receiverPhone === ordererPhone;
   const atTheDoor = toSomebodyElse
     ? sameNumber
-      ? `📞 no number for ${receiverName.split(/\s+/)[0] || 'them'} — ring ${order.customerName} above`
+      ? `📞 no number for ${spokenName(receiverName) || 'them'} — ring ${order.customerName} above`
       : `📞 ${dial(receiverPhone)} — ring at the door`
     : `📞 ${dial(receiverPhone)}`;
 
@@ -1913,7 +1914,7 @@ export function dropLines(order: repo.OrderRecord): string[] {
           // printing a second number beside it. "Ring Shawn" can only be the
           // number under Shawn's name.
           `⚠️ *NO PIN FOR THE DOOR* — ring ${
-            receiverName.split(/\s+/)[0] || 'them'
+            spokenName(receiverName) || 'them'
           } before you set off`,
           '',
         ]),
@@ -2124,7 +2125,7 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
     ...(repo.deliveryCodeExpected(order.orderNo)
       ? [
           '',
-          `🔐 ${repo.atTheDoorName(order).split(/\s+/)[0] || 'The customer'} has four digits — type them to close it.`,
+          `🔐 ${spokenName(repo.atTheDoorName(order)) || 'The customer'} has four digits — type them to close it.`,
           isParcel
             ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
             : 'No code? Reply *no code*.',
@@ -2228,7 +2229,7 @@ export function onTheWayCard(
   return [
     head + noPin,
     '',
-    `🔐 Type the four-digit code from ${repo.atTheDoorName(order).split(/\s+/)[0] || 'the customer'} to close it.`,
+    `🔐 Type the four-digit code from ${spokenName(repo.atTheDoorName(order)) || 'the customer'} to close it.`,
     order.kind === 'parcel'
       ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
       : 'No code? Reply *no code*.',
@@ -2265,7 +2266,7 @@ export async function tellTransferred(
     ...(() => {
       const code = repo.safetyCodeFor(order.orderNo);
       if (!code) return [];
-      const firstName = order.customerName.split(/\s+/)[0] || 'the passenger';
+      const firstName = spokenName(order.customerName) || 'the passenger';
       return [
         '',
         `🔐 *Safety code ${code}*`,
@@ -2275,7 +2276,7 @@ export async function tellTransferred(
     ...(repo.deliveryCodeExpected(order.orderNo)
       ? [
           '',
-          `🔐 Type the four-digit code from ${repo.atTheDoorName(order).split(/\s+/)[0] || 'the customer'} to close it.`,
+          `🔐 Type the four-digit code from ${spokenName(repo.atTheDoorName(order)) || 'the customer'} to close it.`,
           order.kind === 'parcel'
             ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
             : 'No code? Reply *no code*.',

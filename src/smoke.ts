@@ -25834,6 +25834,10 @@ await (await import('./checks/one-at-a-time.ts')).oneAtATimeChecks(section, chec
 // ends and a wrong answer. `src/checks/kitchen-where.ts` holds the measurement.
 await (await import('./checks/kitchen-where.ts')).kitchenWhereChecks(section, check);
 
+// And what this shop calls somebody in a sentence, which turned a name taken
+// down a telephone into a single letter. `src/checks/spoken-name.ts` says why.
+await (await import('./checks/spoken-name.ts')).spokenNameChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started

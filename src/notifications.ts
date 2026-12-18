@@ -1,4 +1,5 @@
 import { config, money } from './config.ts';
+import { spokenName } from './spoken-name.ts';
 import { t, type Language } from './language.ts';
 import { languageFor } from './services.ts';
 import * as repo from './db/repo.ts';
@@ -175,7 +176,7 @@ export async function notifyStaffOfNewOrder(orderNo: string): Promise<void> {
  */
 function cancelledMessage(order: repo.OrderRecord): string {
   const known = CANCEL_REASONS.find((r) => r.internal === order.cancelReason);
-  const firstName = order.customerName.split(/\s+/)[0] ?? '';
+  const firstName = spokenName(order.customerName);
   const lang = languageFor(order.phone);
 
   const byOutlet = order.cancelledBy === 'outlet' && Boolean(order.outlet?.name);
@@ -746,7 +747,7 @@ export async function notifyCustomerOfStatus(
   const lang = languageFor(order.phone);
   const message = customerStatusMessage(order, status, lang);
   if (!message) return 'skipped';
-  const firstName = order.customerName.split(/\s+/)[0] ?? order.customerName;
+  const firstName = spokenName(order.customerName) || order.customerName;
 
   if (repo.withinServiceWindow(order.phone)) {
     const traced = movedBy
@@ -859,7 +860,7 @@ export function customerStatusMessage(
   status: repo.OrderStatus,
   lang: Language = 'en',
 ): string {
-  const firstName = order.customerName.split(/\s+/)[0] ?? order.customerName;
+  const firstName = spokenName(order.customerName) || order.customerName;
 
   const freeForm: Partial<Record<repo.OrderStatus, string>> = {
     // A taxi is confirmed the moment an associate takes the job, and what the

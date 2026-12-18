@@ -66,6 +66,7 @@ import { fareAnswerFor } from './fare-ask.ts';
 import { streetCommandFor } from './street-command.ts';
 const servedPin = (p: { latitude: number; longitude: number }): boolean => servedPinSpot(p).served;
 import type { OutboundMessage } from './channels/types.ts';
+import { spokenName } from './spoken-name.ts';
 
 export const isStaff = (phone: string): boolean => config.staffNumbers.includes(phone);
 /**
@@ -2843,7 +2844,7 @@ export async function handleDriverMessage(
                       // repointed when UPL-00109 was reported; this one was
                       // missed, so the fault outlived its own fix.
                       const named = repo.atTheDoorName(target);
-                      const first = named.split(/\s+/)[0] || 'the customer';
+                      const first = spokenName(named) || 'the customer';
                       const tries = `${left} ${left === 1 ? 'try' : 'tries'} left.`;
                       return [
                         named &&
@@ -3482,7 +3483,7 @@ export async function handleDriverMessage(
     // that offered them the job, and the code is said once — a gate shown
     // twice is a decoration.
     const theirCode = repo.safetyCodeFor(order.orderNo);
-    const firstName = order.customerName.split(/\s+/)[0] || 'them';
+    const firstName = spokenName(order.customerName) || 'them';
     return [
       {
         kind: 'buttons',
@@ -3881,7 +3882,7 @@ export async function handleDriverMessage(
   // answered - the button is gone from the card, the word is not gone from the
   // language.
   if (status === 'delivered' && repo.deliveryCodeExpected(order.orderNo)) {
-    const who = order.customerName.split(/\s+/)[0] || 'the customer';
+    const who = spokenName(order.customerName) || 'the customer';
     return [
       {
         kind: 'buttons',
