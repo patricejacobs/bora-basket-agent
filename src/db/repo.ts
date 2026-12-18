@@ -7081,3 +7081,55 @@ export function customerRecord(phone: string, orderLimit = 20): CustomerRecord {
     orders: rows.map(hydrateOrder),
   };
 }
+
+/**
+ * This kitchen's own orders that are not finished with, newest first.
+ *
+ * Separate from `openOrders`, which is the dispatcher's global queue and takes
+ * its limit BEFORE anybody filters it by outlet. Measured: a kitchen sending
+ * `orders` with a $500 delivery of its own on the road was answered "Nothing
+ * waiting on you right now 🎉", because the twenty orders that queue returns
+ * were all older taxis and the kitchen's never came into view. A kitchen
+ * asking about its own work must be asked of the book by outlet, not handed
+ * a slice of somebody else's queue.
+ *
+ * `ready` counts too. It is the stage a cook cares most about - food made, on
+ * the counter, waiting for somebody to come for it - and the global queue
+ * leaves it out.
+ */
+export function liveOrdersForOutlet(outletId: number, limit = 20): OrderRecord[] {
+  const rows = db
+    .prepare(
+      `SELECT * FROM orders
+        WHERE outlet_id = ?
+          AND status NOT IN ('delivered','cancelled','returned')
+        ORDER BY id DESC LIMIT ?`,
+    )
+    .all(outletId, limit) as unknown as Parameters<typeof hydrateOrder>[0][];
+  return rows.map(hydrateOrder);
+}
+
+/**
+ * The orders of this kitchen's that those four digits belong to.
+ *
+ * EVERY MATCH, NOT THE FIRST, because four digits are not a unique key here.
+ * The digits are random, and a kitchen can have twenty orders out at once, so
+ * two of them sharing four digits is possible. The customer's own lookup does
+ * not have this problem: there the digits must arrive FROM the number the
+ * order is going to, and the number is the proof. A kitchen has no such
+ * anchor, so an ambiguity has to be said out loud rather than guessed between.
+ *
+ * NOT A FAULT ANYBODY HAS SEEN. It was written as one - read off a check that
+ * was failing for an entirely different reason - and that reading was wrong.
+ * It is a guard, and this note says so rather than claiming a measurement.
+ *
+ * The digits a kitchen holds are the ones it forwarded to its customer, so
+ * this is the natural thing for a cook to quote when the customer telephones
+ * asking where the food is. Only this kitchen's own orders are searched: four
+ * digits are not a key anybody may use to read another outlet's deliveries.
+ */
+export function outletOrdersByCode(outletId: number, digits: string): OrderRecord[] {
+  const four = digits.replace(/[^0-9]/g, '');
+  if (!/^\d{4}$/.test(four)) return [];
+  return liveOrdersForOutlet(outletId, 50).filter((o) => deliveryCodeFor(o.orderNo) === four);
+}

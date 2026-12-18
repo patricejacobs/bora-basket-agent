@@ -1383,6 +1383,8 @@ const OUTLET_HELP = [
   '*Kitchen commands*',
   '',
   '`orders` — orders waiting on you',
+  '`where` — where your deliveries have got to',
+  '`2907` — or the four digits you forwarded, for that one',
   '`7 confirm` — accept order 7',
   '`ORD-00007 ready` — food is up, a delivery associate is sent',
   '`7 cancel` — you cannot make it',
@@ -1570,6 +1572,24 @@ export async function handleOutletMessage(
   // two figures at one gate, which is the fault `delivery-place.ts` exists to
   // prevent.
   //
+  // A KITCHEN ASKING WHERE ITS DELIVERY HAS GOT TO.
+  //
+  // Before the booking readers, because that is what was wrong: a cook with a
+  // customer on the telephone typed the four digits it had forwarded and was
+  // answered "I did not catch a number in that. Who is it for, and what is
+  // their number?" - asked to book ANOTHER delivery. `src/outlet-where.ts`
+  // holds the whole measurement.
+  //
+  // It claims only what it can answer: four digits that match a live delivery
+  // of this kitchen's, or a question with "where" in it. Everything else falls
+  // through untouched, so `pause`, `orders`, `7 confirm`, an order number and
+  // the booking line itself are not swallowed by this.
+  if (trimmed) {
+    const { whereAnswerFor } = await import('./outlet-where.ts');
+    const found = whereAnswerFor(outlet, trimmed);
+    if (found) return reply(found);
+  }
+
   // `wasAskedForTheLine` and `looksLikeTheLine` say why BOTH gates are
   // needed, and why `pause`, `orders`, `7 confirm` and an order number cannot
   // be swallowed by this.
@@ -2117,7 +2137,16 @@ export async function handleOutletMessage(
   }
 
   if (/^(orders|open|queue|list)$/i.test(trimmed)) {
-    const mine = repo.openOrders(20).filter((o) => o.outlet?.id === outlet.id);
+    // ASKED OF THE BOOK BY OUTLET, which it was not.
+    //
+    // `openOrders(20)` is the dispatcher's global queue and takes its twenty
+    // BEFORE anybody filters by outlet. Measured: a kitchen with a $500
+    // delivery of its own on the road sent `orders` and was told "Nothing
+    // waiting on you right now 🎉", because those twenty were all older taxis
+    // - TXI-00011 to TXI-00026 - and its own order never came into view. The
+    // global queue also leaves out `ready`, which is the stage a cook cares
+    // most about: food made, on the counter, waiting for somebody to come.
+    const mine = repo.liveOrdersForOutlet(outlet.id);
     if (mine.length === 0) return reply('Nothing waiting on you right now. 🎉');
     return reply(
       [`*${mine.length} order(s) for ${outlet.name}*`, ...mine.map(describeForKitchen)].join('\n\n'),

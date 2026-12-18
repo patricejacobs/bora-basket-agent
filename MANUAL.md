@@ -16076,6 +16076,105 @@ from the same kitchen are one trip, and one at a time refuses the second.
 
 ---
 
+## "Where is my delivery?" — the kitchen's own question
+
+The restaurant's telephone is the one that rings. A customer who ordered roti
+by phone does not message this base when the food is late; she rings the shop
+she ordered from. Until now the shop had no way to ask.
+
+Measured, with a $500 delivery of theirs on the road:
+
+| what the cook typed | what came back |
+|---|---|
+| the four digits they forwarded | *I did not catch a number in that. Who is it for, and what is their number?* |
+| `UPL-00059` | the same |
+| *where is UPL-00059?* | the same |
+| *where is my delivery?* | the same |
+| `orders` | *Nothing waiting on you right now.* 🎉 |
+
+Four dead ends and a wrong answer — and the dead end was worse than silence: a
+cook with a customer waiting was asked to **book another delivery**.
+
+`orders` had two separate faults. It took twenty rows off the dispatcher's
+global queue *before* filtering by outlet, and those twenty were all older
+taxis — TXI-00011 to TXI-00026 — so the kitchen's own order never came into
+view. It also left out `ready`, the stage a cook cares most about: food made,
+on the counter, waiting for somebody to come for it.
+
+### What answers now
+
+The four digits are the key, because the kitchen already holds them — they
+travel inside the block it forwards to its customer. Those same digits have
+always worked for the customer and died at the kitchen.
+
+    🛵 *UPL-00059*
+    Associate One has it and is on the way.
+    🚗 NEW 5678
+    📞 +5926001111
+
+    *Going to:* Shawn Jacobs
+    12 Lamaha Street, Queenstown
+    📞 +5926001234
+
+    *$500* at the door for the delivery.
+
+    Their four digits are *7675* — they read them to the associate at the door.
+
+The associate's name and vehicle are there because that is what a cook repeats
+down the telephone. The money is there because *how much at the door?* is
+asked as often as *where is it?*. The digits are repeated last, for the
+customer who has lost them and rings the shop.
+
+Three roads reach it, because a cook in a hurry takes whichever is nearest:
+the four digits alone, a question naming the order, and the bare question with
+nothing in it. The last is the one a cook actually types, and answering it is
+the difference between this being a feature and being a syntax.
+
+Before anybody has taken the job, the answer says so — *"Nobody has taken it
+yet. I am still asking around"* — rather than inventing progress.
+
+A dispatcher's stage name is no longer read back at a kitchen: a telephoned-in
+job used to be headed *"new, not yet confirmed"*, which named a stage for a job
+there is nothing for a kitchen to confirm.
+
+### When four digits are not enough
+
+Four digits are not a unique key here. They are random, and a kitchen can have
+twenty orders out at once, so two of them holding the same four is possible.
+The customer's own lookup does not have this problem: there the digits must
+arrive *from the number the order is going to*, and the number is the proof,
+not the digits. A kitchen has no such anchor.
+
+Guessing would be worse than the old dead end — the cook would be given a
+stranger's address and a different associate's name, and read them down the
+telephone believing them. So an ambiguity is said out loud:
+
+    2 of yours are holding *7675* right now.
+
+    *UPL-00047* — Devika, 14 Light Street, Alberttown
+    *UPL-00059* — Shawn Jacobs, 12 Lamaha Street, Queenstown
+
+    Send the order number and I will say where that one is.
+
+The order number is unique, so it always answers with one order.
+
+**This is a guard, not a fault anybody has seen.** An earlier version of this
+section said it had been measured on a kitchen with twenty orders out. That was
+wrong. Three of this section's own checks were failing because the associate
+they used already had jobs in his hands, so the cap rightly refused him the
+delivery and it never went on the road; the answers all named the correct
+order. I read "nobody has taken it yet" as a collision. The guard is worth
+keeping on its own merits; the measurement never happened.
+
+### What stays shut
+
+Four digits are not a key for reading other people's deliveries. Only this
+kitchen's own orders are searched, and four digits belonging to nobody get
+*"I have nothing of yours under those digits"* — the same answer as another
+outlet's order number, so the shop cannot be used to probe for them.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

@@ -25830,6 +25830,10 @@ await (await import('./checks/kitchen-one-word.ts')).kitchenOneWordChecks(sectio
 // counted differently. `src/checks/one-at-a-time.ts` says what was measured.
 await (await import('./checks/one-at-a-time.ts')).oneAtATimeChecks(section, check);
 
+// And a kitchen asking where its delivery has got to, which was four dead
+// ends and a wrong answer. `src/checks/kitchen-where.ts` holds the measurement.
+await (await import('./checks/kitchen-where.ts')).kitchenWhereChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
