@@ -1445,6 +1445,68 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
           }
         }
 
+        // --- A KITCHEN THAT NAMES NOBODY AT THE DOOR ----------------------
+        //
+        // Reported from the live base about UPL-00109: "Type the four-digit
+        // code from A to close it." A is the restaurant - the first word of
+        // "A Taste of Guyana Roti Shop & Bakery" - because that booking named
+        // no recipient and every one of these lines fell back to the name on
+        // the order, which on a telephoned-in job is the KITCHEN. Eight places
+        // read a receiver's name that way; on an ordinary order the fallback
+        // is right, and on one booked for somebody else it is a stranger.
+        {
+          const nameless = await handleOutletMessage(
+            kitchen,
+            'deliver to 592 600 1234, 12 Lamaha Street, Queenstown',
+          );
+          const un =
+            (nameless as { text?: string }[])
+              .map((o) => o.text ?? '')
+              .join(' ')
+              .match(/UPL-\d{5}/)?.[0] ?? '';
+          await new Promise((r) => setTimeout(r, 200));
+          if (un) {
+            madeHere.push(un);
+            const job = repo.findOrder(un)!;
+            check('a kitchen that names nobody leaves the receiver unnamed, not borrowed',
+              repo.atTheDoorName(job) === '',
+              `recipient ${JSON.stringify(job.recipientName ?? '')}, ` +
+                `order name ${JSON.stringify(job.customerName)}, ` +
+                `at the door ${JSON.stringify(repo.atTheDoorName(job))}`);
+
+            const who = repo.listAssociates().find((x) => repo.openJobsFor(x.phone).length === 0);
+            if (who) {
+              const short = String(Number(un.replace(/[^0-9]/g, '')));
+              await handleDriverMessage(`${short} take`, who.phone);
+              const leaving = (
+                (await handleDriverMessage(`${short} on the way`, who.phone)) as { text?: string }[]
+              )
+                .map((o) => o.text ?? '')
+                .join(nl);
+              // THE RESTAURANT'S FIRST WORD, which is what was on the card.
+              const borrowed = kitchen.name.split(/\s+/)[0] ?? '';
+              check('and the card asks for the code from the customer, not from "A"',
+                /code from the customer to close it/.test(leaving) &&
+                  !new RegExp(`code from ${borrowed} to close`).test(leaving),
+                leaving.split(nl).find((l) => /code from/.test(l)) ?? leaving);
+            }
+          }
+        }
+
+        // AND A JOB THAT DOES NAME HER STILL USES HER NAME, which is the half
+        // of this that was already right and had to stay right.
+        {
+          const named = repo
+            .allOrders()
+            .map((o) => repo.findOrder(o.orderNo)!)
+            .find((o) => o.kind === 'uplift' && (o.recipientName ?? '').trim() !== '');
+          if (named) {
+            check('a job booked with a name still names her',
+              repo.atTheDoorName(named) === named.recipientName?.trim(),
+              `${named.orderNo}: ${JSON.stringify(repo.atTheDoorName(named))}`);
+          }
+        }
+
         // --- WHAT SHE HAS EARNED, IN THE ONLY MESSAGE THAT REACHES HER ---
         //
         // The sticker says the scheme exists, once. After that the base may

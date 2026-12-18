@@ -2124,7 +2124,7 @@ export function jobDetailsCard(order: repo.OrderRecord): string {
     ...(repo.deliveryCodeExpected(order.orderNo)
       ? [
           '',
-          `🔐 ${(order.recipientName || order.customerName).split(/\s+/)[0] || 'The customer'} has four digits — type them to close it.`,
+          `🔐 ${repo.atTheDoorName(order).split(/\s+/)[0] || 'The customer'} has four digits — type them to close it.`,
           isParcel
             ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
             : 'No code? Reply *no code*.',
@@ -2228,7 +2228,7 @@ export function onTheWayCard(
   return [
     head + noPin,
     '',
-    `🔐 Type the four-digit code from ${(order.recipientName || order.customerName).split(/\s+/)[0] || 'the customer'} to close it.`,
+    `🔐 Type the four-digit code from ${repo.atTheDoorName(order).split(/\s+/)[0] || 'the customer'} to close it.`,
     order.kind === 'parcel'
       ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
       : 'No code? Reply *no code*.',
@@ -2275,7 +2275,7 @@ export async function tellTransferred(
     ...(repo.deliveryCodeExpected(order.orderNo)
       ? [
           '',
-          `🔐 Type the four-digit code from ${(order.recipientName || order.customerName).split(/\s+/)[0] || 'the customer'} to close it.`,
+          `🔐 Type the four-digit code from ${repo.atTheDoorName(order).split(/\s+/)[0] || 'the customer'} to close it.`,
           order.kind === 'parcel'
             ? 'Wrong code, or nobody there? Reply *nobody there* and bring it back.'
             : 'No code? Reply *no code*.',

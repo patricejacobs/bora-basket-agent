@@ -3154,7 +3154,7 @@ export async function handleDriverMessage(
         return reply(`${order.orderNo} is already settled — nothing further to answer.`);
       }
       const { destAnswerButtons: answers } = await import('./order-status.ts');
-      const who = order.recipientName || order.customerName;
+      const who = repo.atTheDoorName(order) || 'the customer';
       return [
         {
           kind: 'buttons',
@@ -3716,7 +3716,7 @@ export async function handleDriverMessage(
         // it says where to go - and the card that said so is now buried up
         // the chat under everything that has happened since.
         ...holding.flatMap((o) => [
-          `*${o.orderNo}* — ${o.recipientName || o.customerName}`,
+          `*${o.orderNo}* — ${repo.atTheDoorName(o) || 'name not given'}`,
           ...(o.address ? [o.address] : []),
           `📞 +${o.recipientPhone || o.contactPhone || o.phone}`,
           ...(o.location ? [mapsLink(o.location)] : ['⚠️ No pin — ring them']),
@@ -3946,7 +3946,7 @@ const describeForDriver = (o: repo.OrderRecord): string => {
   return [
     `*${o.orderNo}* — ${STATUS_LABEL[o.status]}`,
     ...(o.outlet ? [`Pick up: ${o.outlet.name}${o.outlet.pickupAddress ? `, ${o.outlet.pickupAddress}` : ''}`] : []),
-    `To: ${o.recipientName || o.customerName}`,
+    `To: ${repo.atTheDoorName(o) || 'name not given'}`,
     ...(o.address ? [o.address] : []),
     `📞 +${o.recipientPhone || o.contactPhone || o.phone}`,
     ...(settled ? [] : o.location ? [mapsLink(o.location)] : ['⚠️ No pin — ring the customer']),

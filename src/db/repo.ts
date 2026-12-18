@@ -4343,6 +4343,30 @@ export function nameAtTheDoor(phone: string): string {
 }
 
 /**
+ * WHO IS AT THE DOOR, or nothing where this shop was never told.
+ *
+ * Reported from the live base about UPL-00109: the associate's card read
+ * "Type the four-digit code from A to close it." A is the restaurant - the
+ * first word of "A Taste of Guyana Roti Shop & Bakery" - because the kitchen
+ * booked that delivery without naming the person receiving it, and every one
+ * of these lines fell back to `customerName`, which on a telephoned-in job is
+ * the KITCHEN. On an ordinary order that fallback is right: the buyer is the
+ * one at the door. On a job booked for somebody else it is a different person
+ * entirely, and naming them is worse than naming nobody.
+ *
+ * Returns '' rather than a guess, so each line says it in its own words: an
+ * associate reads "the customer", the base's own listings read "name not
+ * given", which is a fact worth seeing rather than a blank.
+ */
+export function atTheDoorName(order: OrderRecord): string {
+  const named = (order.recipientName ?? '').trim();
+  if (named) return named;
+  return order.kind === 'uplift' || order.kind === 'parcel'
+    ? ''
+    : (order.customerName ?? '').trim();
+}
+
+/**
  * WHOSE MONEY IT WAS.
  *
  * The scheme pays back a share of what somebody paid to be carried, so it has

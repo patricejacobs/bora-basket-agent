@@ -55,7 +55,7 @@ function jobs(): Job[] {
     orderNo: o.orderNo,
     kind: o.kind,
     status: o.status,
-    customer: o.recipientName || o.customerName,
+    customer: repo.atTheDoorName(o) || 'name not given',
     phone: o.recipientPhone || o.contactPhone || o.phone,
     // The zone where nobody wrote a street. A customer who taps their
     // village and sends a pin never types an address, and a dispatcher
@@ -307,7 +307,7 @@ export function mountDispatchMap(app: express.Express): void {
       days,
       done: done.map((o) => ({
         orderNo: o.orderNo,
-        customer: o.recipientName || o.customerName,
+        customer: repo.atTheDoorName(o) || 'name not given',
         address: o.address || o.deliveryZone,
         total: money(o.total),
         lat: o.location?.latitude ?? null,

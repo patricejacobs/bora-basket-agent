@@ -15959,6 +15959,46 @@ shown the balance of whoever bought the thing being delivered to her.
 
 ---
 
+## "Type the four-digit code from A to close it"
+
+Reported from the live base about UPL-00109. **A is the restaurant** — the
+first word of *A Taste of Guyana Roti Shop & Bakery*.
+
+That booking named nobody at the door. The kitchen gave a number and a street
+and no name, so the line reaching for the receiver's name found it empty and
+fell back to the name on the order — which on a telephoned-in delivery is the
+**kitchen**, not the customer. Reproduced exactly:
+
+    UPL-00059  recipientName: ""  customerName: "A Taste of Guyana Roti Shop & Bakery"
+
+    🔐 Type the four-digit code from A to close it.
+
+Eight places read a receiver's name the same way: three cards an associate
+sees, three of the base's own listings, and two fields on the live board. On an
+ordinary order that fallback is correct — the buyer is the one at the door. On
+a job booked for somebody else it is a different person entirely, and naming
+the wrong person is worse than naming nobody.
+
+They now all go through one reading, which answers **''** where this shop was
+never told, so each line says it in its own words:
+
+| where | with a name | without one |
+|---|---|---|
+| the associate's cards | *from Shawn* | *from the customer* |
+| the base's listings and board | *Shawn Jacobs* | *name not given* |
+
+*Name not given* rather than a blank, because on the base's own screens it is a
+fact worth seeing.
+
+### Still open
+
+The base accepts a booking with no name for the person receiving it. Asking the
+kitchen *"who is it for?"* would be better than carrying the gap down the whole
+job — the associate still has nobody to ask for at a gate, and the customer's
+own messages cannot greet her. That is not built.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature
