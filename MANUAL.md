@@ -1712,8 +1712,9 @@ Bank, and the check called it a disagreement.
 It also looks at the things **named after** a place, which is the file's own
 precedent — *"a health centre called Moblissa Health Centre is evidence of
 where Moblissa is"* — and that is a lookup rather than an afternoon now the
-landmark book carries 957 buildings with coordinates. It correctly refused
-`dora play and day care`, a Georgetown nursery 26 km from the highway Dora.
+landmark book carries 1,275 landmark-and-place pairs, every one of them with
+coordinates. It correctly refused `dora play and day care`, a Georgetown
+nursery 26 km from the highway Dora.
 
 #### The flag that was worth having
 
@@ -2583,11 +2584,12 @@ looks like it is guessing.
 
 ### The things a passenger names instead of an address
 
-The tariff is 428 village and ward names. "Brickdam Police Station" is not one
+The tariff is 440 village and ward names. "Brickdam Police Station" is not one
 of them, and nor is "St Stanislaus College" or "Bourda Market" — and each is a
 place somebody stands waiting for a car, said far more readily than a lot
 number. It is the same loss the street book was built to stop, in a second
-book: **`data/landmarks.csv`, 957 landmark-and-place pairs**, written by the
+book: **`data/landmarks.csv`, 1,275 landmark-and-place pairs** under 1,229
+names, written by the
 same `npm run streets` and read at first use.
 
 OpenStreetMap holds **7,725 named features inside Guyana across 294 kinds**,
@@ -2761,7 +2763,10 @@ book is read on first use rather than at boot, so asking for that figure is
 what loads it — which is the point. **A deploy that shipped the code and not
 the CSV reads `0` there and is otherwise indistinguishable from a working
 one:** every landmark simply goes unrecognised, and a fare that was never
-quoted leaves no trace. It should read **957**, the same figure the CSV holds
+quoted leaves no trace. It should read **1,275**, the same figure the CSV
+holds — and the live base reports exactly that, under `config.landmarks`,
+beside `deliveryZones` 440 and `placesLocated` 649. If the two ever differ, a
+row is being refused at load
 — and if the two ever differ, a row is being refused at load, for one of the
 five reasons above. That gap is how the *42 Timehri* row was found.
 
@@ -5272,7 +5277,8 @@ not recognised to go and put it there.
 The same booking read **"The fare is agreed with the chauffeur"**, and it
 should not have.
 
-The tariff is 185 village names. `Lot 20 Garnet Street` is not one of them —
+The tariff was 185 village names when this was written, and is 440 now.
+`Lot 20 Garnet Street` is not one of them —
 but **`Lot 20 Garnet Street, Kitty` is Kitty**, and Kitty to Parika is
 $5,000. The fare was lost for want of one word.
 
@@ -6491,11 +6497,44 @@ Never the customer's address or telephone number.
 | `7 cancel` | You cannot make it — you are asked why |
 | `deliver 592 600 1234 for Sharon, 12 Lamaha Street, Queenstown, 4500` | An order you took on your own telephone — number, who to ask for, address, meal price; a second line says what is in the bag |
 | `pause` / `open` | Stop and restart new orders |
+| `We are open` | The same as `open`. See below |
 | `sold out CHK-01` / `back CHK-01` | One dish off and on the menu |
 
 **Ready is not offered until you have confirmed.** WhatsApp has no greyed-out
 button, so the only way to stop a cook marking food ready for an order nobody
 has accepted is to leave the button off until then.
+
+### Saying you are open each morning
+
+**Send `open` at the start of every day.** A sentence does just as well: *We are
+open*, *Good morning, we are open and ready to take orders*, *We are open for
+orders*, or your restaurant's own name, *A Taste of Guyana is open*.
+
+It does two things. It switches your orders on if you had paused, and it opens
+WhatsApp's 24-hour window, without which your order tickets are held.
+
+The first time each day you get this, always with the fact on the first line:
+
+> Thank you, A Taste of Guyana. You are now taking orders. ✅
+> Have a productive day!
+
+After a pause later the same day it is short: *Thank you. A Taste of Guyana is
+taking orders again. ✅*
+
+If you write outside your own hours, it says when your orders begin instead of
+saying they have. Your hours still hold customers back until then, so if you are
+open earlier than usual, ring the base to change them.
+
+**What does not count.** The whole message has to say you are open and nothing
+else. *Are we open?*, *We are not open today*, *We open at 10*, *We will be open
+later* and *We are open but no chicken* all leave your orders exactly as they
+were. Opening also does not confirm an order, change your hours, or put a
+sold-out dish back.
+
+There are twenty-one greetings. Each restaurant goes through them in order and
+sees every one that suits the hour before any comes round again, so a kitchen
+that writes each morning goes fourteen days without a repeat. A grocery is not
+sent the ones about cooking. They are in `src/kitchen-open.ts`.
 
 ---
 
@@ -10907,7 +10946,7 @@ So a pickup the tariff cannot place now asks before it books:
 **What they typed is never quoted back at them.** The first wording was
 *"I cannot find *King St* on the map"* — the base telling a customer their
 own address is wrong, in a country where most addresses are landmarks and
-the tariff is 185 village names. The base's inability to place a street is
+the tariff was then 185 village names. The base's inability to place a street is
 the base's business. It asks for what it needs and leaves it at that.
 
 **And the other way out is a landmark, not a village.** *"Opposite the
@@ -10919,7 +10958,7 @@ the trip books with that description on the driver's card. A second ask is
 the base arguing with a man standing on a road, and the second ask is the
 one that loses the fare.
 
-**And the pin prices the trip.** The tariff is 185 village names, so a trip
+**And the pin prices the trip.** The tariff was then 185 village names, so a trip
 that starts on King Street could not be priced at all: the card read *Fare
 not set — agree it with the passenger*, and a figure got haggled at a kerb
 by two people with no figure in front of either of them.
@@ -15183,6 +15222,29 @@ The mend now skips orders that are still pending, since a settled order cannot
 be owed a ticket. If you have a pile of pending restaurant orders and a kitchen
 saying it never saw them, this is why.
 
+#### The base is told at opening time
+
+When a restaurant or grocery opens for the day and has not written in, every
+staff number is sent:
+
+> 📵 **A Taste of Guyana** has not written to us for 30 hours.
+>
+> WhatsApp will hold their order tickets until they do.
+>
+> Ring them on +592… and ask them to send **open**.
+
+It adds a line if they are also still paused. It is sent once a day for each
+shop, and never on a day it is closed. A place open round the clock, or whose
+hours cannot be read, is asked about from 8:00 am; `SILENT_KITCHEN_HOUR` moves
+that, and -1 switches the whole watch off.
+
+If their 24 hours run out later in the working day, the base is told then. An
+hour is kept in hand, so the notice comes from 23 hours.
+
+**A staff phone has a 24-hour window too.** If no staff phone has written in, the
+notice waits, and goes out when one does, provided the shop is still open that
+day.
+
 ### Who accepts a restaurant order
 
 **Only the kitchen.** The desk's own alert no longer carries a *Confirm*
@@ -15371,6 +15433,7 @@ Render setting at all.
 | `BACKUP_KEEP` | 14 | Snapshots kept before the oldest is dropped |
 | `BACKUP_TOKEN` | — | Enables the download links. No token, no routes |
 | `STALL_ALERT_MINUTES` | 15 | How long an order may sit before the base is warned |
+| `SILENT_KITCHEN_HOUR` | 8 | The hour from which a place open round the clock should have written in. -1 = never warn about a silent shop |
 
 ---
 
@@ -16371,3 +16434,27 @@ this file.
 It is written from the code rather than from memory, which is the only way it
 stays true: the first pass over it caught commands described that did not exist
 and a parcel refusal category that was missing.
+
+### What the books hold, and where to check it
+
+Figures go stale quietly. The landmark book was written up as **957** in three
+places in this file and had grown to **1,275** without one of them changing,
+which is exactly the kind of wrong a manual written from memory produces.
+
+**The live base is the answer, not this file.** `/health` reports all three
+under `config`:
+
+| | reported as | what it is |
+|---|---|---|
+| `config.deliveryZones` | **440** | priced village and ward names in the tariff |
+| `config.landmarks` | **1,275** | landmark-and-place pairs, under 1,229 names |
+| `config.placesLocated` | **649** | places carrying a coordinate |
+
+Checked against the files on 19 December 2026: `data/landmarks.csv` holds 1,275
+rows under 1,229 distinct names, every one with a coordinate, a place and a
+kind, and the live base reported 1,275. They agree.
+
+**Older sections quote what was measured at the time** — a tariff of 185, a
+book of 1,196, 299 landmarks with no kind — and those are the record of a
+measurement, not a claim about today. Where one of them reads as though it
+described the present, that is a fault in this file.
