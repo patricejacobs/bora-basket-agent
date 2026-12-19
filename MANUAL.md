@@ -8,7 +8,7 @@ This is the **manual**. [README.md](README.md) is the engineering record — why
 things were built the way they were. If the two ever disagree, the code is
 right and both documents are wrong; tell us and we will fix them.
 
-**Last updated:** 14 November 2026 — tracks `main`. This file ships in the same
+**Last updated:** 19 December 2026 — tracks `main`. This file ships in the same
 commit as the change it describes, so if it is behind the agent, that is a bug.
 
 ---
@@ -10014,15 +10014,15 @@ says:
 
 > Delivery from Parika to Diamond is $6,300.
 
-**A taxi has no fare to quote, so it says so before anything is booked.** The
-line is fixed text from the base, sent the moment the customer chooses Taxi —
-not left to the model:
+**A taxi is quoted from the same tariff, before anything is booked.** The
+opening line is fixed text from the base, not left to the model, and it
+promises the figure:
 
 ```
 A car it is. 🚕 Where are we collecting you from, where are you going, and
 when? Tell me how many of you as well, and I will find you a car.
 
-The fare is agreed between you and the driver — we do not set it.
+I will tell you the fare before anything is booked.
 ```
 
 ### What a delivery costs
@@ -11193,8 +11193,8 @@ on top of that agreed destination, never instead of it. Where the tariff does
 not recognise the pickup, the destination's own fee stands, exactly as before.
 
 **Deliveries and taxis are untouched.** A delivery has the base at one end, so
-one number describes it. A taxi is quoted no fare at all: the driver agrees it
-with the passenger.
+one number describes it. A taxi is priced from both ends of the same tariff —
+see *The fare*, under Taxis.
 
 ### What cannot be carried
 
@@ -14367,10 +14367,10 @@ Trip TXI-00019 complete — you have arrived. 🚕
 🚕 Trip: Stabroek Market → 14 Delph Street, Campbellville
 
 Fare $500
-Waiting 20 min $800
-*Total $1,300* — paid in cash
+Waiting 20 min $600
+*Total $1,100* — paid in cash
 
-You earned *50 points* on this trip.
+You earned *110 points* on this trip.
 
 Thank you for choosing Next Minute Delivery!
 See you next time! 👋
@@ -14384,8 +14384,8 @@ How was the trip, Marcia?
 ```
 
 **Points come off the whole trip** — the fare and the waiting together, at
-the same rate as a delivery charge: $10 is a point. A $500 fare with $800 of
-waiting is a $1,300 trip and earns 130, which is the total printed on the
+the same rate as a delivery charge: $10 is a point. A $500 fare with $600 of
+waiting is a $1,100 trip and earns 110, which is the total printed on the
 receipt the passenger is holding.
 
 **A trip the tariff could not price gets no receipt.** There is no fare to
@@ -14474,10 +14474,10 @@ running: the drop is when the car stopped being theirs to wait in.
 **Rounded down**, each stop. The figure decides money, so a driver tapping a
 few seconds late should not cost the passenger a minute.
 
-**The passenger is told none of this.** The base sets no fare, so it must not
-publish half of one — the driver states the waiting rate when the fare is
-agreed. Nothing is charged before pickup, and waiting is refused on a trip
-that has not started.
+**The passenger is told that waiting is extra, but not the rate.** The fare
+message says *"Waiting after pickup is charged separately"* and gives no
+figure, so the driver states the $30 a minute before the first stop. Nothing is
+charged before pickup, and waiting is refused on a trip that has not started.
 
 ### The fare
 
@@ -14507,7 +14507,7 @@ conversation:
 
 ```
 *Fare $500* — the passenger has been told this. Collect it from them.
-⏱ *Waiting:* $800 per 30 min — part of a block counts as a whole one.
+⏱ *Waiting:* $30 a minute, from the first minute.
 ```
 
 **A trip the tariff cannot place has no fare**, and falls back to the driver
@@ -14539,7 +14539,7 @@ Everything is cash on delivery unless `PAYMENT_METHODS` says otherwise.
 |---|---|---|
 | Grocery, restaurant | at the door, by whoever receives it | whoever **delivered** it |
 | Parcel | at the pickup, by the sender | whoever **uplifted** it |
-| Taxi | in the car, at a fare the driver agreed | **nothing** — the base never priced it |
+| Taxi | in the car, at the fare the base quoted, plus any waiting | **nothing** — the fare is kept apart from the cash to hand in |
 
 That difference matters when a job is transferred: a parcel's fee stays with
 the associate who collected it, because that is who has the notes.
@@ -14860,9 +14860,10 @@ door:
 > Order ORD-00083 has come back — there was nobody at the door to take it.
 > Message us when you are ready and we will arrange another delivery.
 
-**Stock is not put back.** Nothing in the base restocks a returned or cancelled
-order today, so a tracked item stays counted as sold until somebody corrects
-it.
+**Stock is put back by itself.** A returned or cancelled order's tracked items
+go back into the count, once per order — see *A cancelled order goes back on
+the shelf*. If the goods came back spoiled, correct the count by hand: the base
+cannot tell a sound bag of rice from a burst one.
 
 ### A parcel with no price on it
 
@@ -16026,8 +16027,10 @@ own messages cannot greet her. That is not built.
 
 ## One at a time, counted the same way on both roads to it
 
-This base lets an associate hold one job at a time. There are two ways to put
-a job on the road, and until now they counted his load differently.
+This applies only where a cap is set. The blueprint runs with
+`MAX_JOBS_PER_ASSOCIATE=0`, no limit; with it at `1`, an associate holds one
+job at a time. `/health` says which is in force. There are two ways to put a
+job on the road, and until now they counted his load differently.
 
 Measured, cap of one:
 
@@ -16071,8 +16074,9 @@ Nobody else can take it now."**
 
 ### Still open
 
-Raising the cap to 2 remains a judgement about trade, not a fault. Two orders
-from the same kitchen are one trip, and one at a time refuses the second.
+Whether to set a cap, and at what figure, remains a judgement about trade, not
+a fault. Two orders from the same kitchen are one trip, and a cap of one
+refuses the second.
 
 ---
 
@@ -16298,6 +16302,61 @@ it** — with the pin, the same parcel prices *Bourda to Diamond* — so a parce
 with a pin is already right. The destination end asks the customer to choose
 between candidates; the sender end has no such question, and building one is
 the next piece of this.
+
+---
+
+## When a passenger takes back what they said
+
+A passenger wrote, to the live base:
+
+    i want to go to campellville instead
+
+and the base answered *"Campbellville — got it, send your exact location and the
+chauffeur will come straight to you"*. They had said where they were **going**.
+The pickup was the empty blank, the blank won, and a car was about to go to a
+village the passenger was not standing in.
+
+Two things stop that. One reads **which end** a sentence is talking about. The
+other asks whether the message is **taking something back** at all — and when it
+is, the shop does not drop the place into whichever blank is empty. It asks
+which end they meant.
+
+That second one was reading five words: *instead, rather, actually, no wait,
+make it*. Against 24 ordinary ways of taking something back it caught **seven**.
+
+| | |
+|---|---|
+| read | campbellville instead · actually Diamond · make it Diamond · change it to Kitty · rather Kitty · no wait Diamond · better make it Kitty |
+| **missed** | no, Kitty · sorry, 14 Light Street · I meant Kitty · not Kitty, Campbellville · scratch that, Diamond · correction: Kitty · my mistake, Diamond · change to Kitty · let's say Diamond · on second thought Diamond · forget Kitty, Diamond · ignore that, Kitty · wrong, it is Diamond · oops Kitty · I said Kitty not Diamond · no no Diamond · sorry I meant Diamond |
+
+Every one of those seventeen is *"make it Diamond"* becoming a **pickup** in
+Diamond. It now reads **24 of 24**.
+
+### Why the list is generous, and where it stops
+
+The two mistakes do not cost the same. A **miss** sends a car to the wrong
+village. A **false reading** only means the shop asks which end they meant
+instead of guessing — slower, and never wrong. So the list is wide on purpose.
+
+But not so wide that it eats a village name. Typed answers are flattened before
+they are matched, and that turns **No. 78 Eliza and Mary** into *"no 78 eliza
+and mary"* — so a plain *no* would have read a real village of this country as
+a passenger changing their mind. A number after *no* is never a correction, and
+neither are *no problem*, *no rush*, *no worries*. *Not* is read, but not in
+*not far from Kitty* or *not sure*.
+
+It was then run over every name the shop holds:
+
+| | |
+|---|---|
+| 440 priced places in the tariff | **0** read as a correction |
+| the same 440 with a lot number in front | **0** |
+| 1,229 names in the landmark book | **0** |
+
+Nonpareil, North Ruimveldt, No. 2 Canal Polder, No. 63 Village — all left
+alone. Spanish, Portuguese and Chinese corrections are read too, since the base
+answers in them: *perdón, en realidad, quise decir, mejor, na verdade, 不是,
+改成, 其实*.
 
 ---
 

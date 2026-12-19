@@ -25842,6 +25842,10 @@ await (await import('./checks/spoken-name.ts')).spokenNameChecks(section, check)
 // not. `src/checks/parcel-both-ends.ts` holds what that cost.
 await (await import('./checks/parcel-both-ends.ts')).parcelBothEndsChecks(section, check);
 
+// And a passenger taking back something they said, which was read 7 times in
+// 24. `src/checks/taking-it-back.ts` says what each miss cost.
+await (await import('./checks/taking-it-back.ts')).takingItBackChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started

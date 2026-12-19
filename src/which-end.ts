@@ -113,6 +113,99 @@ export function endMeant(said: string): 'from' | 'to' | null {
  * something they already said. On its own it settles nothing — it only says
  * that filling the empty blank is the one thing this message is not.
  */
+const TAKING_IT_BACK = [
+  // The seven this started with.
+  /\binstead\b/,
+  /\brather\b/,
+  /\bactually\b/,
+  /\bno wait\b/,
+  /\bmake it\b/,
+
+  // "change to Kitty" as well as "change it to Kitty" - the object is how a
+  // person says it, not whether they mean it.
+  /\bchange (?:it |that |my )?to\b/,
+
+  // Saying what they meant.
+  /\bi (?:meant|mean)\b/,
+  /\bi said\b/,
+  /\bcorrection\b/,
+
+  // Apologising for it, which is how most people take something back.
+  /\bsorry\b/,
+  /\bmy (?:mistake|bad|error)\b/,
+  /\boops\b/,
+  /\bmistake\b/,
+
+  // Cancelling what they said.
+  /\bscratch that\b/,
+  /\bforget\b/,
+  /\bignore\b/,
+  /\bdisregard\b/,
+  /\bnot? that\b/,
+
+  // Thinking again.
+  /\bsecond thought/,
+  /\blet(?:s| us) say\b/,
+  /\bwrong\b/,
+
+  // "no, Kitty" and "no no Diamond". THE ONE THAT NEEDED CARE: `flat` turns
+  // "No. 78 Eliza and Mary" into "no 78 eliza and mary", and that is a
+  // village of this country, not somebody taking something back. So a number
+  // after it is never a correction - nor are the polite "no" phrases, which
+  // mean agreement rather than refusal.
+  /^no\b(?!\s*(?:\d|problem|worries|worry|rush|hurry|need))/,
+  // "not Kitty, Campbellville", but not "not far from Kitty" or "not sure".
+  /\bnot\b(?!\s*(?:far|sure|yet|really|much))/,
+
+  // Spanish and Portuguese, which the base answers in.
+  /\b(?:perdon|perdona|disculpa|desculpa)\b/,
+  /\b(?:en realidad|na verdade)\b/,
+  /\b(?:quise decir|quis dizer)\b/,
+  /\bmejor\b/,
+  /\bmelhor\b/,
+
+  // Chinese has no spaces to anchor to.
+  /不是/,
+  /改成/,
+  /其实/,
+];
+
+/**
+ * Whether this is changing an answer rather than giving a new one.
+ *
+ * "Instead" is the word that was in front of the base when it got this
+ * wrong, and it is the plainest sign that the passenger is correcting
+ * something they already said. On its own it settles nothing - it only says
+ * that filling the empty blank is the one thing this message is not.
+ *
+ * WHAT WAS MEASURED. Against 24 ordinary ways of taking something back, the
+ * five words this started with read SEVEN:
+ *
+ *     read   campbellville instead      MISS   no, Kitty
+ *     read   actually Diamond           MISS   sorry, 14 Light Street
+ *     read   make it Diamond            MISS   I meant Kitty
+ *     read   change it to Kitty         MISS   not Kitty, Campbellville
+ *     read   rather Kitty               MISS   scratch that, Diamond
+ *     read   no wait, Diamond           MISS   my mistake, Diamond
+ *     read   better make it Kitty       MISS   change to Kitty
+ *                                       MISS   forget Kitty, Diamond
+ *                                       ... 17 in all
+ *
+ * The seventeen misses are not a lost question. This flag is the one thing
+ * stopping a corrected place from dropping into whichever blank is empty, so
+ * every miss is "make it Diamond" becoming a PICKUP in Diamond, and a car
+ * sent to a village the passenger is not standing in.
+ *
+ * THE COSTS ARE NOT SYMMETRICAL, which is why this list is generous. A miss
+ * sends a car to the wrong place. A false reading only means the shop asks
+ * which end they meant instead of guessing - slower, and never wrong.
+ *
+ * BUT NOT SO GENEROUS THAT IT EATS A VILLAGE NAME. `flat` turns "No. 78
+ * Eliza and Mary" into "no 78 eliza and mary", and this country has a good
+ * many villages called No. something. A plain /\bno\b/ would have read every
+ * one of them as a passenger taking something back.
+ */
 export function changingTheirMind(said: string): boolean {
-  return /\b(instead|rather|actually|no wait|change (?:it|that|my)|make it)\b/.test(flat(said));
+  const t = flat(said);
+  return TAKING_IT_BACK.some((p) => p.test(t));
 }
