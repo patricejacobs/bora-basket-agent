@@ -25846,6 +25846,10 @@ await (await import('./checks/parcel-both-ends.ts')).parcelBothEndsChecks(sectio
 // 24. `src/checks/taking-it-back.ts` says what each miss cost.
 await (await import('./checks/taking-it-back.ts')).takingItBackChecks(section, check);
 
+// And a kitchen saying it is open in a sentence, which left it paused, and
+// the base hearing when one has said nothing. See `src/checks/kitchen-open.ts`.
+await (await import('./checks/kitchen-open.ts')).kitchenOpenChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
@@ -26825,10 +26829,10 @@ section('A meal the restaurant sold and the base only carries');
     // A sticker on a wall can be photographed by anybody who walks past it.
     // The gate is this shape of message, that restaurant, and only while the
     // scan is still worth something.
-    for (const command of ['pause', 'open', 'orders', 'sold out KFH-001', '1 confirm']) {
+    for (const command of ['pause', 'open', 'we are open', 'orders', 'sold out KFH-001', '1 confirm']) {
       const out = spoke7(await asClient7({ phone: waiter, text: command, channel: 'whatsapp' } as never));
       check(`a scanned phone is not the kitchen: ${JSON.stringify(command)}`,
-        !/no new orders will reach|is taking orders again|off the menu/i.test(out),
+        !/no new orders will reach|taking orders|set to take orders|orders are switched on|off the menu/i.test(out),
         out.slice(0, 120));
     }
     check('the gate is the booking line and nothing else',

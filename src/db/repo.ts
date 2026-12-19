@@ -3977,6 +3977,55 @@ export function nextAgainLine(outletId: number): number {
   return nth;
 }
 
+/** Is this the first time today this kitchen has said it is open? Marks it too. */
+export function openedFirstToday(outletId: number, today: string): boolean {
+  if (!today) return false;
+  const row = db.prepare(`SELECT opened_on FROM outlets WHERE id = ?`).get(outletId) as
+    | { opened_on?: string }
+    | undefined;
+  if (row === undefined || (row.opened_on ?? '') === today) return false;
+  db.prepare(`UPDATE outlets SET opened_on = ? WHERE id = ?`).run(today, outletId);
+  return true;
+}
+
+/**
+ * The next greeting for this kitchen out of the ones that suit the hour.
+ *
+ * Every one of them is sent before any comes round again. When they have all
+ * been sent, only those are forgotten, so a kitchen that opened at noon once
+ * does not lose its place in the morning's list.
+ */
+export function nextOpenGreeting(outletId: number, allowed: string[]): string {
+  if (allowed.length === 0) return '';
+  const row = db.prepare(`SELECT open_greetings_used AS used FROM outlets WHERE id = ?`).get(outletId) as
+    | { used?: string }
+    | undefined;
+  if (row === undefined) return '';
+  let used = String(row.used ?? '').split(',').filter(Boolean);
+  let next = allowed.find((id) => !used.includes(id));
+  if (!next) {
+    // The last one sent stays out of the first pick, or it could follow itself.
+    const last = used[used.length - 1];
+    used = used.filter((id) => !allowed.includes(id));
+    next = allowed.find((id) => id !== last) ?? allowed[0]!;
+  }
+  used.push(next);
+  db.prepare(`UPDATE outlets SET open_greetings_used = ? WHERE id = ?`).run(used.join(','), outletId);
+  return next;
+}
+
+/** The day the base was last told this kitchen had not written in, or ''. */
+export function silenceToldOn(outletId: number): string {
+  const row = db.prepare(`SELECT silence_told_on AS day FROM outlets WHERE id = ?`).get(outletId) as
+    | { day?: string }
+    | undefined;
+  return row?.day ?? '';
+}
+
+export function markSilenceTold(outletId: number, today: string): void {
+  db.prepare(`UPDATE outlets SET silence_told_on = ? WHERE id = ?`).run(today, outletId);
+}
+
 /** For the checks, which must be able to put a restaurant back to unmet. */
 export function forgetTheGreeting(outletId: number): void {
   db.prepare(

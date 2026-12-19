@@ -274,7 +274,8 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
         ['orders', /order\(s\) for|Nothing waiting on you/i],
         ['help', /Kitchen commands/],
         ['pause', /Paused/],
-        ['open', /taking orders again/],
+        ['open', /taking orders|set to take orders|orders are switched on/],
+        ['Good morning, we are open', /taking orders|set to take orders|orders are switched on/],
         ['sold out NO-SUCH-SKU', /No item/],
         // CHANGED DELIBERATELY, and this is the reasoning. `thanks` used to
         // fall through to "Didn't catch an order number" and 798 characters
@@ -2146,7 +2147,8 @@ export async function kitchenOneWordChecks(section: Section, check: Check): Prom
       const wrong: string[] = [];
       for (const [probe, want] of [
         ['pause', /Paused/],
-        ['open', /taking orders again/],
+        ['open', /taking orders|set to take orders|orders are switched on/],
+        ['Good morning, we are open', /taking orders|set to take orders|orders are switched on/],
         ['help', /Kitchen commands/],
         ['orders', /order\(s\) for|Nothing waiting on you/i],
       ] as [string, RegExp][]) {

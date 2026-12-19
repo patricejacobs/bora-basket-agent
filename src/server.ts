@@ -9,6 +9,7 @@ import { importOutletsText, importMenuText, fillMissingOutletDetails } from './c
 import { importAssociatesText } from './catalog/import-associates.ts';
 import { startStallWatch } from './stalls.ts';
 import { startDutyWatch } from './duty-check-in.ts';
+import { startSilentKitchenWatch } from './kitchen-open.ts';
 import { deliveryFault } from './delivery-watch.ts';
 import { learnStreetsFromHistory, loadStreetsFromMap, sweepRenamedStreets } from './db/repo.ts';
 import { getOutlet, whatsappNumber } from './db/repo.ts';
@@ -264,6 +265,7 @@ void flushHelpRequests().catch((err) =>
 );
 startStallWatch();
 startDutyWatch();
+startSilentKitchenWatch();
 // Once, if the table is empty: a shop with finished orders already knows
 // most of the streets it serves.
 learnStreetsFromHistory();

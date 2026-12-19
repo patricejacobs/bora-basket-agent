@@ -160,6 +160,38 @@ function nextOpening(clauses: Clause[], today: number): string | null {
   return null;
 }
 
+/** Minutes past midnight where the shop is, or null if the clock cannot be read. */
+export function minutesIntoTheDay(now = new Date()): number | null {
+  const parts = formatter({ hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  // Some ICU builds render midnight as 24.
+  return (hour % 24) * 60 + minute;
+}
+
+/**
+ * When a place opens and closes today, in minutes past midnight.
+ *
+ * 'shut' is a day it does not trade. Null is a place with no opening time to
+ * speak of: round the clock, or hours nobody can read.
+ */
+export function opensTodayAt(
+  hoursText: string,
+  now = new Date(),
+): { opens: number; closes: number } | 'shut' | null {
+  const hours = hoursText.trim();
+  if (!hours || ALWAYS_OPEN.test(hours)) return null;
+  const today = DAY_INDEX[
+    formatter({ weekday: 'short' }).format(now).slice(0, 3).toLowerCase()
+  ];
+  const clauses = parseHours(hours);
+  if (today === undefined || clauses.length === 0) return null;
+  const clause = clauseFor(clauses, today);
+  if (!clause || clause.shut) return 'shut';
+  return { opens: clause.opens, closes: clause.closes };
+}
+
 /** The shop's own hours. */
 export function shopStatus(now = new Date()): ShopStatus {
   return hoursStatus(config.store.hours, now);

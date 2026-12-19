@@ -662,6 +662,14 @@ addColumnIfMissing('outlets', 'greeted_count', 'INTEGER NOT NULL DEFAULT 0');
 // evening always opens with the first of those wordings rather than wherever
 // last night happened to leave the count.
 addColumnIfMissing('outlets', 'asked_count', 'INTEGER NOT NULL DEFAULT 0');
+// THE DAY THIS KITCHEN LAST SAID IT WAS OPEN, where the shop is, and which of
+// the greetings it has been sent. See `src/kitchen-open.ts`. Names rather than
+// a counter, because the hour decides which greetings may be used: one number
+// over a list that changes through the day would repeat some and skip others.
+addColumnIfMissing('outlets', 'opened_on', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('outlets', 'open_greetings_used', "TEXT NOT NULL DEFAULT ''");
+// THE DAY THE BASE WAS LAST TOLD that this kitchen had not written in.
+addColumnIfMissing('outlets', 'silence_told_on', "TEXT NOT NULL DEFAULT ''");
 // Modifier groups, in the compact text form the menu CSV uses. Empty for
 // groceries: a bag of rice has no size, spice level or "no onions".
 addColumnIfMissing('products', 'options', "TEXT NOT NULL DEFAULT ''");

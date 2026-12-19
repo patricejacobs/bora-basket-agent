@@ -251,6 +251,11 @@ services:
         value: "10"
       - key: STALL_DELIVERY_MINUTES
         value: "60"
+      # A restaurant that has not written in for 24 hours cannot be sent an
+      # order ticket, so the base is told at its opening time and can ring.
+      # One open round the clock is asked about from this hour. -1 is off.
+      - key: SILENT_KITCHEN_HOUR
+        value: "8"
       - key: TEMPLATE_ORDER_ON_THE_WAY
         value: ""
       - key: TEMPLATE_ORDER_DELIVERED

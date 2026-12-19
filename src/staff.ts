@@ -8,6 +8,7 @@
 import { config, money, dutyLimits } from './config.ts';
 import { savePhotoFor, skusWithLocalImages } from './product-images.ts';
 import * as repo from './db/repo.ts';
+import { openTheKitchen, saysItIsOpen } from './kitchen-open.ts';
 import {
   notifyCustomerOfStatus,
   notifyPassengerDriverOutside,
@@ -1403,7 +1404,7 @@ const OUTLET_HELP = [
   '      and hands you the meal money.',
   '',
   '`pause` — stop new orders coming',
-  '`open` — start taking them again',
+  '`open` — start taking them again. "We are open" does the same',
   '`sold out <SKU>` / `back <SKU>` — one dish off and on the menu',
 ].join('\n');
 
@@ -1442,6 +1443,7 @@ function isAKitchenCommand(said: string): boolean {
     /^(help|\?|commands)$/i.test(t) ||
     /^(pause|busy|stop)$/i.test(t) ||
     /^(open|resume|unpause)$/i.test(t) ||
+    saysItIsOpen(t) ||
     /^(orders|queue|list)$/i.test(t) ||
     /^(sold\s*out|out|finished|done)\s+[A-Za-z0-9-]+$/i.test(t) ||
     /^(back|available|on)\s*[A-Za-z0-9-]*$/i.test(t) ||
@@ -1480,6 +1482,11 @@ export async function handleOutletMessage(
   await flushOutletTickets(outlet.id);
 
   if (/^(help|\?|commands)$/i.test(trimmed)) return reply(OUTLET_HELP);
+
+  // "GOOD MORNING, WE ARE OPEN" IS `open`, said the way people say it. Read
+  // before the delivery words, because "we are open for delivery" is a kitchen
+  // opening up and not one booking a job.
+  if (saysItIsOpen(trimmed, outlet.name)) return reply(openTheKitchen(outlet));
 
   // THE KITCHEN SCANNING ITS OWN STICKER.
   //
@@ -2116,8 +2123,7 @@ export async function handleOutletMessage(
     return reply(`Paused — no new orders will reach ${outlet.name}. Send \`open\` when ready.`);
   }
   if (/^(open|resume|unpause|back)$/i.test(trimmed)) {
-    repo.setOutletAccepting(outlet.code, true);
-    return reply(`${outlet.name} is taking orders again.`);
+    return reply(openTheKitchen(outlet));
   }
 
   const soldOut = trimmed.match(/^(sold\s*out|out|finished|done)\s+([A-Za-z0-9-]+)$/i);

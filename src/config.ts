@@ -443,6 +443,13 @@ export const config = {
   deliveryCode: bool('DELIVERY_CODE', true),
 
   /**
+   * The hour from which a kitchen with no opening time of its own - one open
+   * round the clock - is expected to have written in. A kitchen with hours is
+   * asked about from the moment it opens. -1 switches the whole watch off.
+   */
+  silentKitchenHour: num('SILENT_KITCHEN_HOUR', 8),
+
+  /**
    * Watching for orders that have stopped moving.
    *
    * Every other stage of an order has somebody waiting on it who will chase:
