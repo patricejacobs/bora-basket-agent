@@ -14,6 +14,7 @@
  */
 import * as repo from './db/repo.ts';
 import { findZone, findZoneForDelivery, fareBetween } from './zones.ts';
+import { priceableEnd } from './taxi.ts';
 
 export type SettledPlace = {
   /** The tariff's own name for it. */
@@ -64,8 +65,33 @@ export function quoteDeliveryPlace(phone: string, place: string): SettledPlace |
   if (known.kind !== 'priced') return null;
 
   const forParcel = repo.getService(phone) === 'parcel';
-  const sender = forParcel ? repo.getParcelDraft(phone).sender.address : '';
-  const bothEnds = forParcel && sender ? fareBetween(sender, known.place) : null;
+  const draft = forParcel ? repo.getParcelDraft(phone) : null;
+
+  // THE SENDER'S END, READ BY THE BOOK THAT KNOWS BUILDINGS.
+  //
+  // `fareBetween` asks the tariff directly, and the tariff holds villages -
+  // not the named buildings people actually send parcels from. So a sender's
+  // address the tariff could not read made the second end vanish and the
+  // parcel was priced from the recipient's end alone, as though it had
+  // started at this shop's own door.
+  //
+  // MEASURED ACROSS THE WHOLE LANDMARK BOOK: of 1,229 names, the tariff reads
+  // a village out of 412. The other 817 reached `fareBetween` as words it
+  // could not place - 782 of them buildings this shop's own book knows
+  // exactly where to find. Against four ordinary destinations that is 1,324
+  // parcels undercharged and 209 overcharged out of 3,128, and the worst of
+  // them are not small:
+  //
+  //     Agape Ministries (Scottsburg) -> Kitty    charged $500, both ends $17,100
+  //     All Saints Anglican (Vryman's Erven) -> Kitty  charged $500, both ends $11,100
+  //
+  // `priceableEnd` is the reader that already decides which words a FARE is
+  // computed from, pin included, and it consults the landmark book. Sending
+  // the sender's end through it is the whole fix: one call, in the one place
+  // that knows a parcel is priced from both ends.
+  const said = draft?.sender.address ?? '';
+  const from = forParcel && (said || draft?.pickup) ? priceableEnd(said, draft?.pickup ?? null).place : '';
+  const bothEnds = from ? fareBetween(from, known.place) : null;
 
   return {
     place: known.place,

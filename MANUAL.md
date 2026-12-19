@@ -16237,6 +16237,70 @@ Adding one is a word in that list and a check. Nothing else.
 
 ---
 
+## A parcel priced from both of its ends
+
+A parcel is priced from both ends — the village it is collected in and the
+village it is going to. That is what makes it different from a delivery, and
+there is one place in the shop that knows it.
+
+It was only half true. The two-ended fare asks the **tariff** for each end, and
+the tariff holds 440 villages — not the named buildings people actually send
+parcels from. A sender's address the tariff could not read made the second end
+**vanish**, and the parcel was priced from the recipient's end alone, as though
+it had started at this shop's own door.
+
+Measured across the whole landmark book — 1,229 names:
+
+| | |
+|---|---|
+| the tariff reads a village out of the name | **412** |
+| the tariff cannot, but this shop's book knows the building | **782** |
+| neither can place | **35** |
+
+Those 782 were all priced one-ended. Against four ordinary destinations that is
+**1,324 parcels undercharged, 209 overcharged** and 1,595 identical — the last
+because both ends sat in the same band, which is most of Georgetown.
+
+The undercharges are not small:
+
+    Agape Ministries (Scottsburg) -> Kitty          charged $500, both ends $17,100
+    Al Falah Hifz Madrasa (No. 78) -> Kitty         charged $500, both ends $17,200
+    All Saints Anglican (Vryman's Erven) -> Kitty   charged $500, both ends $11,100
+
+### The fix
+
+One call, in the one place that knows a parcel has two ends. The sender's
+address now goes through `priceableEnd` — the reader that already decides which
+words a *fare* is computed from, which consults the landmark book and takes the
+pin into account — before the two-ended fare is asked for.
+
+    from "Brickdam Police Station"  to Kitty            $500     Werk-en-Rust to Kitty
+    from "St Stanislaus College"    to Beterverwagting  $1,200   Werk-en-Rust to Beterverwagting
+    from "Bourda Market"            to Diamond          $1,800   Bourda to Diamond
+    from "Agape Ministries"         to Kitty            $17,100  Scottsburg to Kitty
+    from nothing said yet           to Kitty            $500     (the destination alone)
+
+A basket is untouched: it is priced by where it is going and nothing else.
+
+### Two things this leaves open
+
+**184 of those senders are in places the tariff prices for a car, not a bag.**
+Scottsburg, Vryman's Erven, Number 78 Eliza and Mary. As a *destination* such a
+place is refused outright — *"priced for a car only"* — but as a sender it is
+accepted, and now quotes the real figure instead of $500. Which is right is a
+business decision: refuse to collect a bag there at all, as the destination end
+does, or quote $17,100 and let the customer decide. **Not decided here.**
+
+**A sender's words the tariff reads as ambiguous still lose their end.** *"12
+Lamaha Street, Queenstown"* prices from Diamond alone, because more than one
+place answers to Queenstown and nothing asks which. A **pickup pin resolves
+it** — with the pin, the same parcel prices *Bourda to Diamond* — so a parcel
+with a pin is already right. The destination end asks the customer to choose
+between candidates; the sender end has no such question, and building one is
+the next piece of this.
+
+---
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

@@ -25838,6 +25838,10 @@ await (await import('./checks/kitchen-where.ts')).kitchenWhereChecks(section, ch
 // down a telephone into a single letter. `src/checks/spoken-name.ts` says why.
 await (await import('./checks/spoken-name.ts')).spokenNameChecks(section, check);
 
+// And a parcel priced from both of its ends, which 782 named buildings were
+// not. `src/checks/parcel-both-ends.ts` holds what that cost.
+await (await import('./checks/parcel-both-ends.ts')).parcelBothEndsChecks(section, check);
+
 section('The server actually boots');
 {
   // THE CHECK THAT WAS NOT HERE. 4,986 checks and not one of them started
