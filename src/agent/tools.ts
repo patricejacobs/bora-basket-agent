@@ -2488,7 +2488,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           priced: false,
           offered_the_list: true,
           ask: found.candidates.map((c) => `${c.place} (${describeZone(c)})`),
-          note: `More than one place fits "${text}" and they are not the same price. They have ALREADY been sent the choice as buttons — say nothing further about it and wait for the tap.`,
+          note: `More than one place fits "${text}", on different roads out of town. They have ALREADY been sent the choice as buttons — say nothing further about it and wait for the tap.`,
         });
       }
 

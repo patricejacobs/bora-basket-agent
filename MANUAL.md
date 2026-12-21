@@ -409,7 +409,7 @@ brickdam police station   ->  Werk-en-Rust  (it was reaching nothing before)
 
 The village is what prices the trip, and it prices through `priceableEnd` —
 the same call a booking goes through — so the note and the fare cannot part
-company. A trip from Brickdam to Diamond is $1,800, and there is a check on
+company. A trip from Brickdam to Diamond is $1,700, and there is a check on
 each of those lines.
 
 #### And the destination was never asked out of these books at all
@@ -856,20 +856,21 @@ kilometres short of the town it goes to.
 
 | | road km | Fare |
 |---|---|---|
-| Amelia's Ward | 104 | $10,800 |
-| Wismar | 107 | $10,800 |
-| MacKenzie | 107 | $10,800 |
-| **Linden** | 107 | **$10,800** |
+| Amelia's Ward | 104 | $15,500 |
+| Wismar | 107 | $15,500 |
+| MacKenzie | 107 | $15,500 |
+| **Linden** | 107 | **$15,500** |
 
-**One town, one price.** Priced by their own distances the wards came out
-between $9,100 and $9,300, and the tariff treats candidates of *different*
+**One town, one price.** Priced by their own distances the wards come out
+between $13,700 and $16,500, and the tariff treats candidates of *different*
 prices as an ambiguity it has to ask about — so somebody on a street the map
 puts near both MacKenzie and Amelia's Ward would have been asked which, to
-settle two hundred dollars, about a town whose wards face each other across
-one bridge.
+settle a few hundred dollars, about a town whose wards face each other across
+one bridge. The band is the pricing unit, so the band carries one fare: the
+middle of its own spread.
 
 Taxi only, same as Berbice. Same corridor as the East Bank road it
-continues, so a trip up it is a difference: **Soesdyke to Linden is $8,100**,
+continues, so a trip up it is a difference: **Soesdyke to Linden is $11,300**,
 not the two fares added.
 
 **Priced on the one line from Georgetown, so the two roads agree with each
@@ -1301,7 +1302,7 @@ buy comes for free:
 
 ```
 🚕 *Providence* is more than one place. Which one?
-   • Providence East Bank — *$1,200*
+   • Providence East Bank — *$1,000*
    • Providence Canje — *$11,200*
 ```
 
@@ -1763,14 +1764,16 @@ Moved into the **West Coast section**, not merely given a West Coast band. That
 is the lesson Free and Easy taught an hour earlier: the section heading is the
 corridor, the corridor is the pricing trunk, and a band moved on its own
 leaves the row in the wrong pool. The check asserts the corridor by name, and
-asserts that Vreed-en-Hoop to Parika is still $3,400.
+asserts that Vreed-en-Hoop to Parika is still $5,700.
 
 #### Grove, which is three villages and a missing node
 
 Grove is **not** mispriced. Its row reads `East Bank, $2,000`, the East Bank
-village it names really is there, and its neighbours — Diamond $1,800, Great
-Diamond $1,800, Herstelling $1,600, Craig $2,800 — put $2,000 squarely in
-range.
+village it names really is there, and its neighbours — Diamond $1,700, Great
+Diamond $1,700, Herstelling $1,200, Craig $2,200 — put $2,000 squarely in
+range. It is one of the two rows the repricing left alone, for exactly the
+reason set out below: the distance book has it 26.8 km out as the crow flies,
+which is not where it is.
 
 Two separate things are wrong with it, and neither is fixable from the map:
 
@@ -1986,10 +1989,13 @@ Two comparators within 0.4 km of it on the same road, both $3,000. And `far`
 on this stretch begins at Canal Number Two's 24.9 km, so **18 km was never
 far** — the band was wrong as well as the figure.
 
-Two things that curve exposed and nobody has asked about yet: **Belle Vue is
-$3,500 at 17.2 km**, the one outlier in a band that is otherwise $2,900–$3,200;
-and **Sisters is measured at 120.6 road km** on the West Bank, which is not a
-distance any West Bank village can be.
+Two things that curve exposed: **Belle Vue was $3,500 at 17.2 km**, the one
+outlier in a band otherwise $2,900–$3,200 — since settled, because pricing the
+whole tariff off the measured road brought Belle Vue to $2,600 and took the
+outlier with it; and **Sisters is measured at 120.6 road km** on the West Bank,
+which is not a distance any West Bank village can be, and is still open. Every
+figure in the two tables above is the hand-written tariff as it stood during
+that investigation, kept because it is what the reasoning was done on.
 
 A note on where the measurements live, because it cost an hour: **`road-distances.csv`
 is an input, never regenerated.** Its distances are sound and its fee column is
@@ -16420,6 +16426,90 @@ Nonpareil, North Ruimveldt, No. 2 Canal Polder, No. 63 Village — all left
 alone. Spanish, Portuguese and Chinese corrections are read too, since the base
 answers in them: *perdón, en realidad, quise decir, mejor, na verdade, 不是,
 改成, 其实*.
+
+---
+
+## The tariff, priced against what the competition charges
+
+Every fare outside the flat bands is now **95% of what ZIP.GY charges to carry
+a small parcel the same distance**, worked out from the road distance this
+project measured with a router, not from a straight line on a map. ZIP publishes
+that ladder on its own pricing page: $500 covering the first two kilometres,
+then $150 a kilometre. Ninety-five per cent of it, rounded to the nearest
+hundred dollars, is what a customer pays here.
+
+What that did, over the 440 priced places: 335 went up, **44 came down**, three
+landed on the same figure. Added together the distance-priced rows went from
+$3.1 million to $4.4 million, which is 1.42 times what they were.
+
+The 44 that came down are the places ZIP was quietly beating us on — the near
+East Bank and the West Bank, where their $500 parcel floor undercut a flat
+village fee. Schoonord and La Grange went from $2,800 to $2,000, Belle Vue from
+$3,500 to $2,600, Eccles and Bagotstown from $1,200 to $800.
+
+### Three bands carry one fare, on purpose
+
+A band is the tariff's pricing unit, and three of them were written as a single
+figure for every place in them. They stay that way:
+
+| band | places | one fare |
+|---|---|---|
+| Georgetown | 54 wards | **$500** |
+| Greater Georgetown | 6 | **$1,400** |
+| Linden | 23 wards | **$15,500** |
+
+Georgetown is held at $500 by decision, not by measurement — the city is
+compact, ZIP's own ladder starts at $500 anyway, and one price for town is
+something they cannot quote. The other two are priced from the MIDDLE of their
+own spread: Linden's wards measure 95.1 km to 114.5 km out, and the whole town
+is charged what the middle of that costs, 107 km.
+
+Holding a band to one fare is what keeps a question off the passenger. Priced
+ward by ward, Linden's wards came out $13,700 to $16,500, and the lookup asks
+about candidates that cost different money — so somebody on a street the map
+puts near both MacKenzie and Amelia's Ward would have been asked which, to
+settle a few hundred dollars, about a town whose wards face each other across a
+bridge.
+
+### Two rows are not priced from the distance book
+
+**Grove** and **Golden Grove East Bank** keep the figure the hand-written
+tariff gave them, $2,000 each, and the tariff file says why in its own comment.
+A geocoder asked for "Golden Grove, Guyana" returned one point and both Golden
+Groves took it, which `data/places-found.csv` admits in a note of its own; and
+Grove is recorded 26.8 km away as the crow flies when it sits beside Diamond,
+ten. Both are the same confusion between a Grove on this bank and a Grove on
+the coast. Local knowledge beats a measurement of the wrong village, so they
+wait for somebody to drive the road.
+
+### What the repricing fixed by itself
+
+The hand-written tariff held **221 pairs where a nearer village cost more than
+a farther one** on the same road. Yarrowkabra, 33.9 km out, was $4,500 while
+Grove at 35.3 km was $2,000. Priced off the road there are **none** — nowhere
+nearer costs more than somewhere farther, anywhere in the country.
+
+### And what it broke, which was worth finding
+
+Both Golden Groves briefly came out at the same figure, because the distance
+book holds one coordinate for the pair. The lookup used to put a name to the
+customer **only when the candidates cost different money**, so a bare "Golden
+Grove" stopped being a question and quietly became the East Bank one — right
+money, wrong village, twenty kilometres down a different road.
+
+That test lived in four separate places in the lookup. All four now use one
+rule: **ask when the candidates sit on different roads out of town, whatever
+they cost.** A price is not what tells two villages apart; the road is. Places
+in the same band at the same price are still answered without a question, which
+is why the city's seventeen wards do not start asking anybody anything.
+
+Measured over every tariff name, every short form of one, and every village the
+landmark book names — 905 in all — the rule moved exactly two: `Golden Grove`
+and `Golden Grove East` now ask instead of guessing. Nothing else changed its
+answer. The cost is that two uplift stickers out of 1,669 no longer print a
+business name, because they stand in a village the base must ask about; that is
+the same already-documented fault that covers the two Good Hopes and the two
+Kingstons, two names wider.
 
 ---
 

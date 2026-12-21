@@ -290,7 +290,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pickup_area_no: 'Somewhere else',
     pickup_unplaced: 'Tap below to send your exact pickup point, so the chauffeur comes straight to you — or tell me where to look for you and which area it is in (Kitty, Diamond, Parika): opposite which place, or how far from which corner, and which way. The area is what lets me price it.',
     pick_button: 'Choose a place',
-    pick_which_place: 'There is more than one *{said}*, and they are not the same price. Which one?',
+    pick_which_place: 'There is more than one *{said}*, on different roads out of town. Which one?',
     checkout_street_ask: 'What is the street address at {place}? Lot number and road — or a landmark, like opposite the school or the third gate after the church. Whatever gets them to the right door.',
     checkout_name_ask: 'And what name is the delivery in?',
     checkout_name_ask_welcome:

@@ -92,114 +92,123 @@ Lamaha Gardens,Georgetown,500
 Lamaha Springs,Georgetown,500
 Thomas Lands,Georgetown,500
 Eve Leary,Georgetown,500
-Rahaman's Park,Greater Georgetown,800
-Sophia,Greater Georgetown,800
-Cummings Lodge,Greater Georgetown,800
-Turkeyen,Greater Georgetown,800
-Liliendaal,Greater Georgetown,800
-Pattensen,Greater Georgetown,800
+Rahaman's Park,Greater Georgetown,1400
+Sophia,Greater Georgetown,1400
+Cummings Lodge,Greater Georgetown,1400
+Turkeyen,Greater Georgetown,1400
+Liliendaal,Greater Georgetown,1400
+Pattensen,Greater Georgetown,1400
 
 # ------------------------------------------- East Coast Demerara, going east
-Industry,East Coast near,1000
-Goedverwagting,East Coast near,1000
-Ogle,East Coast near,1000
-Sparendaam,East Coast near,1000
-Plaisance,East Coast near,1000
-Better Hope,East Coast near,1000
-La Bonne Intention,East Coast near,1000
-Beterverwagting,East Coast near,1200
-Vryheid's Lust,East Coast near,1200
-Montrose,East Coast near,1200
-Le Ressouvenir,East Coast near,1200
-Chateau Margot,East Coast near,1200
-Triumph,East Coast near,1200
-Mon Repos,East Coast near,1200
-Success,East Coast near,1200
-Felicity,East Coast,1800
-Good Hope,East Coast,1800
-Lusignan,East Coast,1800
-Annandale,East Coast,1800
-Bachelor's Adventure,East Coast,1800
-Buxton,East Coast,1800
-Friendship East Coast,East Coast,1800
-Vigilance,East Coast,1800
-Strathspey,East Coast,1800
-Foulis,East Coast,2000
-Bladen Hall,East Coast,2200
-Enmore,East Coast,2200
-Non Pareil,East Coast,2200
-Enterprise,East Coast,2200
-Melanie Damishana,East Coast,2200
-Hope East Coast,East Coast far,2800
-Hope Lowlands,East Coast far,2800
-Paradise,East Coast far,2800
-Golden Grove East Coast,East Coast far,2800
-Nabaclis,East Coast far,2800
-Haslington,East Coast far,2800
-Victoria,East Coast far,2800
-Cove and John,East Coast far,3000
-Ann's Grove,East Coast far,3000
-Two Friends,East Coast far,3000
-Dochfour,East Coast far,3200
-Clonbrook,East Coast far,3200
-Belfield,East Coast far,3200
-Bee Hive,East Coast far,3200
-Unity,East Coast far,3200
-Lancaster,East Coast far,3500
-Fairfield,East Coast far,3500
-Greenfield,East Coast far,3500
-Enterprise Gardens,East Coast far,3500
-Cane Grove,East Coast far,3500
-Mahaica,East Coast far,3500
-Mahaicony,Outer,5000
+Industry,East Coast near,2100
+Goedverwagting,East Coast near,2100
+Ogle,East Coast near,1300
+Sparendaam,East Coast near,2000
+Plaisance,East Coast near,2100
+Better Hope,East Coast near,2200
+La Bonne Intention,East Coast near,2600
+Beterverwagting,East Coast near,2700
+Vryheid's Lust,East Coast near,2200
+Montrose,East Coast near,2500
+Le Ressouvenir,East Coast near,2600
+Chateau Margot,East Coast near,2500
+Triumph,East Coast near,2700
+Mon Repos,East Coast near,2700
+Success,East Coast near,2400
+Felicity,East Coast,2400
+Good Hope,East Coast,2900
+Lusignan,East Coast,3000
+Annandale,East Coast,3000
+Bachelor's Adventure,East Coast,3700
+Buxton,East Coast,3300
+Friendship East Coast,East Coast,2800
+Vigilance,East Coast,3300
+Strathspey,East Coast,3400
+Foulis,East Coast,3900
+Bladen Hall,East Coast,3400
+Enmore,East Coast,4000
+Non Pareil,East Coast,3100
+Enterprise,East Coast,3700
+Melanie Damishana,East Coast,3100
+Hope East Coast,East Coast far,4000
+Hope Lowlands,East Coast far,5300
+Paradise,East Coast far,3800
+Golden Grove East Coast,East Coast far,3600
+Nabaclis,East Coast far,4100
+Haslington,East Coast far,4000
+Victoria,East Coast far,4300
+Cove and John,East Coast far,4300
+Ann's Grove,East Coast far,4700
+Two Friends,East Coast far,4300
+Dochfour,East Coast far,4800
+Clonbrook,East Coast far,5000
+Belfield,East Coast far,4500
+Bee Hive,East Coast far,4800
+Unity,East Coast far,5400
+Lancaster,East Coast far,5500
+Fairfield,East Coast far,6600
+Greenfield,East Coast far,5100
+Enterprise Gardens,East Coast far,3100
+Cane Grove,East Coast far,6500
+Mahaica,East Coast far,5600
+Mahaicony,Outer,8300
 
 # -------------------------------------------- East Bank Demerara, going south
-Hermitage East Bank,East Bank,2200
-Voorburg East Bank,East Bank far,2800
-Agricola,East Bank near,800
-McDoom,East Bank near,800
-Houston,East Bank near,800
-Rome,East Bank near,1000
-Eccles,East Bank near,1200
-Eccles New Scheme,East Bank near,1200
-Nandy Park,East Bank near,1200
-Republic Park,East Bank near,1200
-Bagotstown,East Bank near,1200
-Peter's Hall,East Bank near,1200
-Providence East Bank,East Bank near,1200
-Mocha,East Bank,1600
-Mocha Arcadia,East Bank,1600
-Prospect,East Bank,1600
-Herstelling,East Bank,1600
-Farm,East Bank,1800
-Little Diamond,East Bank,1800
-Diamond,East Bank,1800
-Great Diamond,East Bank,1800
-Covent Garden,East Bank,2000
+Hermitage East Bank,East Bank,4100
+Voorburg East Bank,East Bank far,4800
+Agricola,East Bank near,700
+McDoom,East Bank near,900
+Houston,East Bank near,900
+Rome,East Bank near,800
+Eccles,East Bank near,800
+Eccles New Scheme,East Bank near,900
+Nandy Park,East Bank near,900
+Republic Park,East Bank near,900
+Bagotstown,East Bank near,800
+Peter's Hall,East Bank near,1000
+Providence East Bank,East Bank near,1000
+Mocha,East Bank,1500
+Mocha Arcadia,East Bank,1800
+Prospect,East Bank,1700
+Herstelling,East Bank,1200
+Farm,East Bank,1500
+Little Diamond,East Bank,1600
+Diamond,East Bank,1700
+Great Diamond,East Bank,1700
+Covent Garden,East Bank,1400
+# TWO ROWS ON THIS CORRIDOR ARE NOT PRICED FROM THE DISTANCE BOOK, because
+# the distance book is wrong about them and says so itself. A geocoder asked
+# for "Golden Grove, Guyana" returned ONE point and both Golden Groves took
+# it, which places-found.csv records in its own note; and Grove is recorded
+# 26.8 km away as the crow flies when it sits beside Diamond, ten. Both are
+# the same confusion between a Grove on this bank and a Grove on the coast.
+# They keep the fee the hand-written tariff gave them until somebody drives
+# the road, because local knowledge beats a measurement known to be of the
+# wrong village.
 Grove,East Bank,2000
 Golden Grove East Bank,East Bank,2000
-Friendship East Bank,East Bank,2200
-Free and Easy,East Bank,2200
-Garden of Eden,East Bank,2200
-Sarah Johanna,East Bank,2200
-Caledonia,East Bank,2400
-Supply,East Bank,2400
-New Hope,East Bank,2600
-Land of Canaan,East Bank far,2800
-Craig,East Bank far,2800
-Soesdyke,East Bank far,3200
-Timehri,East Bank far,3800
-Madewini,Highway,4000
-Dora,Highway,4500
-Kuru Kururu,Highway,4500
+Friendship East Bank,East Bank,2600
+Free and Easy,East Bank,3900
+Garden of Eden,East Bank,3000
+Sarah Johanna,East Bank,3800
+Caledonia,East Bank,4000
+Supply,East Bank,3100
+New Hope,East Bank,2200
+Land of Canaan,East Bank far,3500
+Craig,East Bank far,2200
+Soesdyke,East Bank far,4700
+Timehri,East Bank far,5900
+Madewini,Highway,5200
+Dora,Highway,8900
+Kuru Kururu,Highway,5300
 Loo Creek,Highway,4500
-Yarrowkabra,Highway,4500
-Long Creek,Highway,4500
-Moblissa,Highway,5000
+Yarrowkabra,Highway,5000
+Long Creek,Highway,8400
+Moblissa,Highway,13300
 
 # ------------------------------- West Bank Demerara, over the bridge and south
-Resource West Bank,West Bank,3000
-Vreed-en-Hoop,West Bank,2900
+Resource West Bank,West Bank,3100
+Vreed-en-Hoop,West Bank,2500
 # Two localities that sat in the GEORGETOWN block at $500, which is the flat
 # city fare, while standing a few hundred metres from Vreed-en-Hoop on the
 # far side of the Demerara. Every neighbour in that cluster is $2,500-$3,000
@@ -222,28 +231,28 @@ Vreed-en-Hoop,West Bank,2900
 # Banded with Vreed-en-Hoop on Patrice's word, which is also how the
 # hand-written part of this file has always banded: the fare of the nearest
 # already-priced village on the same stretch.
-Plantain Walk,West Bank,2900
-Plastic City,West Bank,2900
-Pouderoyen,West Bank,3000
-Klien Pouderoyen,West Bank near,2500
-Malgre Tout,West Bank near,2800
-Meer Zorg,West Bank near,2600
-Versailles,West Bank near,2800
-Schoonord,West Bank near,2800
-Goed Fortuin,West Bank near,2800
-La Grange,West Bank near,2800
-Nismes,West Bank,3000
-Bagotville,West Bank near,2800
-Stanleytown,West Bank,3000
-Toevlugt,West Bank,2900
-Patentia,West Bank,3200
-Vive-la-Force,West Bank,3200
+Plantain Walk,West Bank,2200
+Plastic City,West Bank,2300
+Pouderoyen,West Bank,2700
+Klien Pouderoyen,West Bank near,2300
+Malgre Tout,West Bank near,2300
+Meer Zorg,West Bank near,2000
+Versailles,West Bank near,2300
+Schoonord,West Bank near,2000
+Goed Fortuin,West Bank near,2100
+La Grange,West Bank near,2000
+Nismes,West Bank,2500
+Bagotville,West Bank near,2300
+Stanleytown,West Bank,2800
+Toevlugt,West Bank,2500
+Patentia,West Bank,3400
+Vive-la-Force,West Bank,3800
 Wales,West Bank,3100
-Belle Vue,West Bank,3500
-Goed Intent,West Bank,3000
+Belle Vue,West Bank,2600
+Goed Intent,West Bank,2800
 Sisters West Bank,West Bank far,4000
 Canal Number One,West Bank far,4500
-Canal Number Two,West Bank far,4500
+Canal Number Two,West Bank far,3700
 
 # Six names that meant two places and held one. The tariff had the name and
 # a fare, so a passenger at the OTHER place was quoted it: Hermitage on the
@@ -259,36 +268,36 @@ Canal Number Two,West Bank far,4500
 #
 # Found by scripts/splits.mjs; the evidence is in data/unfinished-splits.csv.
 # ------------------------------------------ West Coast Demerara, going west
-Java West Coast,West Coast,3500
-Union West Coast,West Coast near,3000
-Sans Souci West Coast,West Coast,3500
-Crane,West Coast near,3000
-Nouvelle Flanders,West Coast near,3000
-Blankenburg,West Coast near,3000
+Java West Coast,West Coast,2700
+Union West Coast,West Coast near,2700
+Sans Souci West Coast,West Coast,3200
+Crane,West Coast near,2900
+Nouvelle Flanders,West Coast near,2900
+Blankenburg,West Coast near,3600
 Windsor Forest,West Coast near,3200
 La Jalousie,West Coast near,3200
-Den Amstel,West Coast near,3200
-Fellowship,West Coast near,3200
-Hague,West Coast,3500
-Hague Back,West Coast,3500
-Cornelia Ida,West Coast,3500
-Anna Catherina,West Coast,3500
-Leonora,West Coast,3500
-Stewartville,West Coast,3800
-Edinburgh,West Coast,3800
-Uitvlugt,West Coast,3800
-Meten-Meer-Zorg,West Coast,4000
-Zeeburg,West Coast,4000
-De Kinderen,West Coast,4000
-Barnwell,West Coast far,4200
-Philadelphia,West Coast far,4200
-Tuschen,West Coast far,4200
-Zeelugt,West Coast far,4200
-Vergenoegen,West Coast far,4500
-Naamryck,West Coast far,4500
-Greenwich Park,West Coast far,4800
-Hydronie,West Coast far,4800
-Parika,West Coast far,5000
+Den Amstel,West Coast near,3700
+Fellowship,West Coast near,3900
+Hague,West Coast,4000
+Hague Back,West Coast,3800
+Cornelia Ida,West Coast,4200
+Anna Catherina,West Coast,3200
+Leonora,West Coast,4500
+Stewartville,West Coast,4600
+Edinburgh,West Coast,4300
+Uitvlugt,West Coast,4900
+Meten-Meer-Zorg,West Coast,5100
+Zeeburg,West Coast,5000
+De Kinderen,West Coast,7100
+Barnwell,West Coast far,5800
+Philadelphia,West Coast far,5700
+Tuschen,West Coast far,5500
+Zeelugt,West Coast far,5400
+Vergenoegen,West Coast far,6000
+Naamryck,West Coast far,7200
+Greenwich Park,West Coast far,5900
+Hydronie,West Coast far,6400
+Parika,West Coast far,6700
 
 # >>>>>> priced by npm run berbice — everything below is regenerated
 # ================================================================
@@ -323,237 +332,237 @@ Parika,West Coast far,5000
 # ================================================================
 
 # ---------------------------------------------------------------- East Coast Demerara
-Zes Kinderen,West Coast Berbice near,5600,taxi
-Perth,West Coast Berbice near,5700,taxi
-Retrieve West Coast Berbice,West Coast Berbice near,5700,taxi
-Huntley,West Coast Berbice near,5700,taxi
-Airy Hall,West Coast Berbice near,5800,taxi
-Dundee,West Coast Berbice near,5900,taxi
-Novar,West Coast Berbice near,6000,taxi
-Good Faith,West Coast Berbice near,6000,taxi
-Recess,West Coast Berbice near,6100,taxi
-Calcutta,West Coast Berbice near,6100,taxi
-Catherine,West Coast Berbice near,6200,taxi
-Abary,West Coast Berbice near,6200,taxi
-Sans Souci West Coast Berbice,West Coast Berbice near,6200,taxi
-Eldorado,West Coast Berbice near,6800,taxi
-Belladrum,West Coast Berbice near,6900,taxi
-Golden Fleece,West Coast Berbice near,7000,taxi
-Weldaad,West Coast Berbice near,7100,taxi
-Hope West Coast Berbice,West Coast Berbice near,7100,taxi
-Washington,West Coast Berbice near,7200,taxi
-Rising Sun West Coast Berbice,West Coast Berbice near,7200,taxi
-Seafield,West Coast Berbice near,7300,taxi
-Belle Vue West Coast Berbice,West Coast Berbice near,7400,taxi
-Lichfield,West Coast Berbice near,7500,taxi
-Cottage,West Coast Berbice near,7500,taxi
-Jacoba,West Coast Berbice near,7600,taxi
-Moorpark,West Coast Berbice near,7600,taxi
-Phoenix,West Coast Berbice near,7600,taxi
-Kingelly,West Coast Berbice near,7700,taxi
-Brahan,West Coast Berbice near,7700,taxi
-Ross,West Coast Berbice near,7700,taxi
-Yeovil,West Coast Berbice near,7800,taxi
-Chester,West Coast Berbice near,7800,taxi
-Britania,West Coast Berbice near,7900,taxi
-Tempie,West Coast Berbice near,7900,taxi
-Union West Coast Berbice,West Coast Berbice near,8000,taxi
-Trafalgar,West Coast Berbice,8100,taxi
-Second Compound,West Coast Berbice,8200,taxi
-Onverwagt,West Coast Berbice,8200,taxi
-Lovely Lass,West Coast Berbice,8200,taxi
-Bush Lot West Coast Berbice,West Coast Berbice,8300,taxi
-Armadale,West Coast Berbice,8400,taxi
-St. John,West Coast Berbice,8500,taxi
-Hopetown,West Coast Berbice,8500,taxi
-Onderneeming,West Coast Berbice,8500,taxi
-Fort Wellington,West Coast Berbice,8600,taxi
-Naarstigheid,West Coast Berbice,8700,taxi
-Experiment,West Coast Berbice,8900,taxi
-Waterloo Jib,West Coast Berbice,8900,taxi
-Woodley Park,West Coast Berbice,9000,taxi
-Woodlands,West Coast Berbice,9100,taxi
-Friends Retreat,West Coast Berbice,9200,taxi
-Expectation,West Coast Berbice,9300,taxi
-Inverness,West Coast Berbice,9300,taxi
-Willemstad,West Coast Berbice,9400,taxi
-Zeelugt West Coast Berbice,West Coast Berbice,9500,taxi
-Edderton,West Coast Berbice,9600,taxi
-Mon Choisi,West Coast Berbice,9700,taxi
-Zee Zeight,West Coast Berbice,9700,taxi
-Cotton Tree,West Coast Berbice,9900,taxi
-D'Edward,West Coast Berbice,10000,taxi
-Shieldstown,West Coast Berbice,10200,taxi
-Rosignol,West Coast Berbice,10100,taxi
-Voorburg Canje,New Amsterdam and Canje,10900,taxi
-Prospect Canje,New Amsterdam and Canje,10500,taxi
-Smythstown,New Amsterdam and Canje,11100,taxi
-Sheet Anchor,New Amsterdam and Canje,10900,taxi
-West Canje,New Amsterdam and Canje,11000,taxi
-East Canje,New Amsterdam and Canje,10800,taxi
-Vryman's Erven,New Amsterdam and Canje,11100,taxi
-New Amsterdam,New Amsterdam and Canje,11100,taxi
-Smythfield,New Amsterdam and Canje,11100,taxi
-Treumeit,New Amsterdam and Canje,10700,taxi
-Stanleytown Canje,New Amsterdam and Canje,11200,taxi
+Zes Kinderen,West Coast Berbice near,8000,taxi
+Perth,West Coast Berbice near,8200,taxi
+Retrieve West Coast Berbice,West Coast Berbice near,8200,taxi
+Huntley,West Coast Berbice near,8300,taxi
+Airy Hall,West Coast Berbice near,8400,taxi
+Dundee,West Coast Berbice near,8500,taxi
+Novar,West Coast Berbice near,8600,taxi
+Good Faith,West Coast Berbice near,8700,taxi
+Recess,West Coast Berbice near,8700,taxi
+Calcutta,West Coast Berbice near,8900,taxi
+Catherine,West Coast Berbice near,8900,taxi
+Abary,West Coast Berbice near,8900,taxi
+Sans Souci West Coast Berbice,West Coast Berbice near,9000,taxi
+Eldorado,West Coast Berbice near,9800,taxi
+Belladrum,West Coast Berbice near,9900,taxi
+Golden Fleece,West Coast Berbice near,10100,taxi
+Weldaad,West Coast Berbice near,10200,taxi
+Hope West Coast Berbice,West Coast Berbice near,10300,taxi
+Washington,West Coast Berbice near,10300,taxi
+Rising Sun West Coast Berbice,West Coast Berbice near,10400,taxi
+Seafield,West Coast Berbice near,10500,taxi
+Belle Vue West Coast Berbice,West Coast Berbice near,10700,taxi
+Lichfield,West Coast Berbice near,10800,taxi
+Cottage,West Coast Berbice near,10800,taxi
+Jacoba,West Coast Berbice near,10900,taxi
+Moorpark,West Coast Berbice near,10900,taxi
+Phoenix,West Coast Berbice near,10900,taxi
+Kingelly,West Coast Berbice near,11000,taxi
+Brahan,West Coast Berbice near,11100,taxi
+Ross,West Coast Berbice near,11100,taxi
+Yeovil,West Coast Berbice near,11200,taxi
+Chester,West Coast Berbice near,11300,taxi
+Britania,West Coast Berbice near,11300,taxi
+Tempie,West Coast Berbice near,11400,taxi
+Union West Coast Berbice,West Coast Berbice near,11500,taxi
+Trafalgar,West Coast Berbice,11700,taxi
+Second Compound,West Coast Berbice,11800,taxi
+Onverwagt,West Coast Berbice,11800,taxi
+Lovely Lass,West Coast Berbice,11800,taxi
+Bush Lot West Coast Berbice,West Coast Berbice,12000,taxi
+Armadale,West Coast Berbice,12100,taxi
+St. John,West Coast Berbice,12100,taxi
+Hopetown,West Coast Berbice,12200,taxi
+Onderneeming,West Coast Berbice,12300,taxi
+Fort Wellington,West Coast Berbice,12300,taxi
+Naarstigheid,West Coast Berbice,12400,taxi
+Experiment,West Coast Berbice,12800,taxi
+Waterloo Jib,West Coast Berbice,12800,taxi
+Woodley Park,West Coast Berbice,12900,taxi
+Woodlands,West Coast Berbice,13100,taxi
+Friends Retreat,West Coast Berbice,13200,taxi
+Expectation,West Coast Berbice,13300,taxi
+Inverness,West Coast Berbice,13400,taxi
+Willemstad,West Coast Berbice,13500,taxi
+Zeelugt West Coast Berbice,West Coast Berbice,13700,taxi
+Edderton,West Coast Berbice,13800,taxi
+Mon Choisi,West Coast Berbice,13900,taxi
+Zee Zeight,West Coast Berbice,14000,taxi
+Cotton Tree,West Coast Berbice,14200,taxi
+D'Edward,West Coast Berbice,14400,taxi
+Shieldstown,West Coast Berbice,14600,taxi
+Rosignol,West Coast Berbice,14500,taxi
+Voorburg Canje,New Amsterdam and Canje,15600,taxi
+Prospect Canje,New Amsterdam and Canje,15100,taxi
+Smythstown,New Amsterdam and Canje,16000,taxi
+Sheet Anchor,New Amsterdam and Canje,15600,taxi
+West Canje,New Amsterdam and Canje,15800,taxi
+East Canje,New Amsterdam and Canje,15500,taxi
+Vryman's Erven,New Amsterdam and Canje,15900,taxi
+New Amsterdam,New Amsterdam and Canje,16000,taxi
+Smythfield,New Amsterdam and Canje,15900,taxi
+Treumeit,New Amsterdam and Canje,15400,taxi
+Stanleytown Canje,New Amsterdam and Canje,16100,taxi
 Providence Canje,New Amsterdam and Canje,11200,taxi
-Canje,New Amsterdam and Canje,10900,taxi
-Stanleytown Savannah,New Amsterdam and Canje,11300,taxi
-Mount Sinai,New Amsterdam and Canje,11200,taxi
-Hermitage Canje,New Amsterdam and Canje,10800,taxi
-Cumberland,New Amsterdam and Canje,10900,taxi
-Susannah,New Amsterdam and Canje,10900,taxi
-No. 15 Susannah,New Amsterdam and Canje,10900,taxi
-Tapinsburg,New Amsterdam and Canje,11000,taxi
-Overwinning,New Amsterdam and Canje,11300,taxi
-Cane Field,New Amsterdam and Canje,11000,taxi
-Bohemia,New Amsterdam and Canje,11000,taxi
-No. 17 Bohemia,New Amsterdam and Canje,11000,taxi
-Kendalls,New Amsterdam and Canje,11000,taxi
-No. 19 Kendalls,New Amsterdam and Canje,11000,taxi
-Sisters Canje,New Amsterdam and Canje,12100,taxi
-Belladrum Canje,New Amsterdam and Canje,11000,taxi
-Warren,New Amsterdam and Canje,11000,taxi
-No. 21 Warren,New Amsterdam and Canje,11000,taxi
-Wilhelmina,New Amsterdam and Canje,11100,taxi
-Dunrobin,New Amsterdam and Canje,11100,taxi
-No. 23 Dunrobin,New Amsterdam and Canje,11100,taxi
-No. 25 Industry,New Amsterdam and Canje,11100,taxi
-Promised Land,New Amsterdam and Canje,11100,taxi
-Retmeyer,New Amsterdam and Canje,11300,taxi
-No. 27 Hammersmith,New Amsterdam and Canje,11200,taxi
-Rising Sun New Amsterdam and Canje,New Amsterdam and Canje,11700,taxi
-No. 29 Mervil,New Amsterdam and Canje,11300,taxi
-No. 31 Cheswick,New Amsterdam and Canje,11400,taxi
-East Lothian,New Amsterdam and Canje,11500,taxi
-No. 33 East Lothian,New Amsterdam and Canje,11500,taxi
-Marysburg,New Amsterdam and Canje,11500,taxi
-No. 35 Marysburg,New Amsterdam and Canje,11500,taxi
-Gibraltar,Corentyne near,11900,taxi
-Courtland,Corentyne near,11900,taxi
-Fyrish,New Amsterdam and Canje,11800,taxi
-KIlcoy Chesney,Corentyne near,11900,taxi
-Albion,Corentyne near,11900,taxi
-Chesney,Corentyne near,12100,taxi
-Nigg,Corentyne near,12000,taxi
-Belvedere,Corentyne near,12100,taxi
-Guava Bush,Corentyne near,12100,taxi
-Hampshire,Corentyne near,12100,taxi
-Topoo,Corentyne near,12200,taxi
-Williamsburg,Corentyne near,12200,taxi
-Rose Hall,Corentyne near,12200,taxi
-Portuguese Quarter,Corentyne near,12300,taxi
-Port Mourant,Corentyne near,12300,taxi
-Free Yard,Corentyne near,12300,taxi
-Bound Yard,Corentyne near,12400,taxi
-Ankersville,Corentyne near,12300,taxi
-Haswell,Corentyne near,12400,taxi
-Bangladesh,Corentyne near,12400,taxi
-Resource Corentyne,Corentyne near,12400,taxi
-Miss Phoebe,Corentyne near,12500,taxi
-Tain,Corentyne near,12500,taxi
-Clifton,Corentyne near,12500,taxi
-John,Corentyne near,12600,taxi
-Bloomfield,Corentyne near,12700,taxi
-Letter Kenny,Corentyne near,12700,taxi
-Auchlyne,Corentyne near,12700,taxi
-Whim,Corentyne near,12800,taxi
-Lancaster Corentyne,Corentyne near,12800,taxi
-Liverpool,Corentyne near,12900,taxi
-Manchester,Corentyne near,12900,taxi
-Ulverston,Corentyne near,13000,taxi
-Alness,Corentyne near,13000,taxi
-Salton,Corentyne near,13100,taxi
-Hogstye,Corentyne near,13200,taxi
-Adventure Corentyne,Corentyne near,13200,taxi
-Limlair,Corentyne near,13300,taxi
-Friendship Corentyne,Corentyne near,13300,taxi
-Nurney,Corentyne near,13400,taxi
-Kildonan Ketting,Corentyne near,13400,taxi
-Bush Lot Corentyne,Corentyne near,13400,taxi
-Bush Lot Farm,Corentyne near,13600,taxi
-Maida,Corentyne near,13600,taxi
-KIlmarnock,Corentyne near,13600,taxi
-Phiilippi,Corentyne near,13700,taxi
-Cromarty,Corentyne near,13800,taxi
-Wellington Park,Corentyne near,13900,taxi
-Tarlogie,Corentyne near,13900,taxi
-Macedonia,Corentyne near,14000,taxi
-Neville,Corentyne,14100,taxi
-Brighton,Corentyne,14300,taxi
-Kiltairn,Corentyne,14300,taxi
-Eversham,Corentyne,14400,taxi
-Dingwall,Corentyne,14500,taxi
-Java Corentyne,Corentyne,14600,taxi
-No. 41 Java,Corentyne,14600,taxi
-Bengal,Corentyne,14600,taxi
-No. 42 Bengal,Corentyne,14600,taxi
-Jappa,Corentyne,14700,taxi
-Good Hope Corentyne,Corentyne,14800,taxi
-Rising Sun Corentyne,Corentyne,15100,taxi
-Floyd Ward,Corentyne,15100,taxi
-Mary's Hope Corentyne,Corentyne,15200,taxi
-Leeds,Corentyne,15200,taxi
-Union Corentyne,Corentyne,15600,taxi
-Dead Tree,Corentyne,15900,taxi
-Benab,Corentyne,16200,taxi
-Babylon,Corentyne,16300,taxi
-New Market,Corentyne,16300,taxi
-Carnarvon,Corentyne,16500,taxi
-No. 69 Friendship,Corentyne far,16600,taxi
-Massiah,Corentyne far,16700,taxi
-Little Massiah,Corentyne far,16800,taxi
-Hong Kong,Corentyne far,16800,taxi
-Clonbrook Corentyne,Corentyne far,16900,taxi
-La Printemps,Corentyne far,16900,taxi
-Stockholm,Corentyne far,16900,taxi
-Balaam,Corentyne far,16900,taxi
-Spring Garden,Corentyne far,17000,taxi
-Harriet,Corentyne far,17200,taxi
-Scottsburg,Corentyne far,17100,taxi
-New Scheme,Corentyne far,17200,taxi
-No. 77 New Scheme,Corentyne far,17200,taxi
-Dukestown,Corentyne far,17100,taxi
-Princetown,Corentyne far,17200,taxi
-Eliza and Mary,Corentyne far,17200,taxi
-Number 78 Eliza and Mary,Corentyne far,17200,taxi
-Corriverton,Corentyne far,17300,taxi
-Queenstown Corentyne,Corentyne far,17400,taxi
-Springlands,Corentyne far,17300,taxi
-Kingston Corentyne,Corentyne far,17400,taxi
-Line Path,Corentyne far,17600,taxi
-Grant 1806,Corentyne far,17800,taxi
-Grant 1805,Corentyne far,17800,taxi
-Grant 1804,Corentyne far,17800,taxi
-Grant 1803,Corentyne far,17900,taxi
-Crabwood Creek,Corentyne far,17900,taxi
-Grant 1802,Corentyne far,17900,taxi
-Grant 1651,Corentyne far,18000,taxi
-Grant 1779,Corentyne far,18100,taxi
-Moleson Creek,Corentyne far,18500,taxi
+Canje,New Amsterdam and Canje,15600,taxi
+Stanleytown Savannah,New Amsterdam and Canje,16200,taxi
+Mount Sinai,New Amsterdam and Canje,16100,taxi
+Hermitage Canje,New Amsterdam and Canje,15500,taxi
+Cumberland,New Amsterdam and Canje,15700,taxi
+Susannah,New Amsterdam and Canje,15700,taxi
+No. 15 Susannah,New Amsterdam and Canje,15700,taxi
+Tapinsburg,New Amsterdam and Canje,15700,taxi
+Overwinning,New Amsterdam and Canje,16200,taxi
+Cane Field,New Amsterdam and Canje,15800,taxi
+Bohemia,New Amsterdam and Canje,15700,taxi
+No. 17 Bohemia,New Amsterdam and Canje,15700,taxi
+Kendalls,New Amsterdam and Canje,15800,taxi
+No. 19 Kendalls,New Amsterdam and Canje,15800,taxi
+Sisters Canje,New Amsterdam and Canje,17400,taxi
+Belladrum Canje,New Amsterdam and Canje,15700,taxi
+Warren,New Amsterdam and Canje,15800,taxi
+No. 21 Warren,New Amsterdam and Canje,15800,taxi
+Wilhelmina,New Amsterdam and Canje,16000,taxi
+Dunrobin,New Amsterdam and Canje,15900,taxi
+No. 23 Dunrobin,New Amsterdam and Canje,15900,taxi
+No. 25 Industry,New Amsterdam and Canje,16000,taxi
+Promised Land,New Amsterdam and Canje,16000,taxi
+Retmeyer,New Amsterdam and Canje,16100,taxi
+No. 27 Hammersmith,New Amsterdam and Canje,16100,taxi
+Rising Sun New Amsterdam and Canje,New Amsterdam and Canje,16700,taxi
+No. 29 Mervil,New Amsterdam and Canje,16300,taxi
+No. 31 Cheswick,New Amsterdam and Canje,16300,taxi
+East Lothian,New Amsterdam and Canje,16400,taxi
+No. 33 East Lothian,New Amsterdam and Canje,16400,taxi
+Marysburg,New Amsterdam and Canje,16500,taxi
+No. 35 Marysburg,New Amsterdam and Canje,16500,taxi
+Gibraltar,Corentyne near,17000,taxi
+Courtland,Corentyne near,17100,taxi
+Fyrish,New Amsterdam and Canje,17000,taxi
+KIlcoy Chesney,Corentyne near,17000,taxi
+Albion,Corentyne near,17100,taxi
+Chesney,Corentyne near,17300,taxi
+Nigg,Corentyne near,17200,taxi
+Belvedere,Corentyne near,17300,taxi
+Guava Bush,Corentyne near,17400,taxi
+Hampshire,Corentyne near,17400,taxi
+Topoo,Corentyne near,17500,taxi
+Williamsburg,Corentyne near,17400,taxi
+Rose Hall,Corentyne near,17500,taxi
+Portuguese Quarter,Corentyne near,17600,taxi
+Port Mourant,Corentyne near,17600,taxi
+Free Yard,Corentyne near,17600,taxi
+Bound Yard,Corentyne near,17700,taxi
+Ankersville,Corentyne near,17700,taxi
+Haswell,Corentyne near,17700,taxi
+Bangladesh,Corentyne near,17800,taxi
+Resource Corentyne,Corentyne near,17800,taxi
+Miss Phoebe,Corentyne near,17900,taxi
+Tain,Corentyne near,17900,taxi
+Clifton,Corentyne near,18000,taxi
+John,Corentyne near,18100,taxi
+Bloomfield,Corentyne near,18100,taxi
+Letter Kenny,Corentyne near,18200,taxi
+Auchlyne,Corentyne near,18200,taxi
+Whim,Corentyne near,18300,taxi
+Lancaster Corentyne,Corentyne near,18400,taxi
+Liverpool,Corentyne near,18400,taxi
+Manchester,Corentyne near,18500,taxi
+Ulverston,Corentyne near,18600,taxi
+Alness,Corentyne near,18700,taxi
+Salton,Corentyne near,18700,taxi
+Hogstye,Corentyne near,18900,taxi
+Adventure Corentyne,Corentyne near,18900,taxi
+Limlair,Corentyne near,19000,taxi
+Friendship Corentyne,Corentyne near,19000,taxi
+Nurney,Corentyne near,19100,taxi
+Kildonan Ketting,Corentyne near,19200,taxi
+Bush Lot Corentyne,Corentyne near,19200,taxi
+Bush Lot Farm,Corentyne near,19400,taxi
+Maida,Corentyne near,19500,taxi
+KIlmarnock,Corentyne near,19500,taxi
+Phiilippi,Corentyne near,19600,taxi
+Cromarty,Corentyne near,19700,taxi
+Wellington Park,Corentyne near,19900,taxi
+Tarlogie,Corentyne near,20000,taxi
+Macedonia,Corentyne near,20100,taxi
+Neville,Corentyne,20200,taxi
+Brighton,Corentyne,20400,taxi
+Kiltairn,Corentyne,20500,taxi
+Eversham,Corentyne,20600,taxi
+Dingwall,Corentyne,20800,taxi
+Java Corentyne,Corentyne,20900,taxi
+No. 41 Java,Corentyne,20900,taxi
+Bengal,Corentyne,21000,taxi
+No. 42 Bengal,Corentyne,21000,taxi
+Jappa,Corentyne,21000,taxi
+Good Hope Corentyne,Corentyne,21200,taxi
+Rising Sun Corentyne,Corentyne,21600,taxi
+Floyd Ward,Corentyne,21700,taxi
+Mary's Hope Corentyne,Corentyne,21700,taxi
+Leeds,Corentyne,21800,taxi
+Union Corentyne,Corentyne,22300,taxi
+Dead Tree,Corentyne,22700,taxi
+Benab,Corentyne,23200,taxi
+Babylon,Corentyne,23300,taxi
+New Market,Corentyne,23400,taxi
+Carnarvon,Corentyne,23700,taxi
+No. 69 Friendship,Corentyne far,23800,taxi
+Massiah,Corentyne far,23900,taxi
+Little Massiah,Corentyne far,24000,taxi
+Hong Kong,Corentyne far,24100,taxi
+Clonbrook Corentyne,Corentyne far,24200,taxi
+La Printemps,Corentyne far,24200,taxi
+Stockholm,Corentyne far,24200,taxi
+Balaam,Corentyne far,24200,taxi
+Spring Garden,Corentyne far,24300,taxi
+Harriet,Corentyne far,24600,taxi
+Scottsburg,Corentyne far,24500,taxi
+New Scheme,Corentyne far,24600,taxi
+No. 77 New Scheme,Corentyne far,24600,taxi
+Dukestown,Corentyne far,24500,taxi
+Princetown,Corentyne far,24600,taxi
+Eliza and Mary,Corentyne far,24700,taxi
+Number 78 Eliza and Mary,Corentyne far,24700,taxi
+Corriverton,Corentyne far,24700,taxi
+Queenstown Corentyne,Corentyne far,24900,taxi
+Springlands,Corentyne far,24700,taxi
+Kingston Corentyne,Corentyne far,24900,taxi
+Line Path,Corentyne far,25200,taxi
+Grant 1806,Corentyne far,25400,taxi
+Grant 1805,Corentyne far,25500,taxi
+Grant 1804,Corentyne far,25500,taxi
+Grant 1803,Corentyne far,25500,taxi
+Crabwood Creek,Corentyne far,25600,taxi
+Grant 1802,Corentyne far,25600,taxi
+Grant 1651,Corentyne far,25800,taxi
+Grant 1779,Corentyne far,25900,taxi
+Moleson Creek,Corentyne far,26500,taxi
 
 # ---------------------------------------------------------------- East Bank Demerara
-Bamia,Linden,10800,taxi
-The Village of Dallawalla,Linden,10800,taxi
-Amelia's Ward,Linden,10800,taxi
-Victory Valley,Linden,10800,taxi
-Wismar Housing Scheme,Linden,10800,taxi
-Speightland,Linden,10800,taxi
-Kara Kara,Linden,10800,taxi
-Christianburg,Linden,10800,taxi
-Retrieve Linden,Linden,10800,taxi
-Blueberry Hill,Linden,10800,taxi
-Wismar,Linden,10800,taxi
-MacKenzie,Linden,10800,taxi
-Linden,Linden,10800,taxi
-Wismar Hill,Linden,10800,taxi
-One Mile,Linden,10800,taxi
-Wisroc,Linden,10800,taxi
-Noitgedacht Linden Highway,Linden,10800,taxi
-Watooka,Linden,10800,taxi
-Half Mile,Linden,10800,taxi
-Silvertown,Linden,10800,taxi
-Green Valley,Linden,10800,taxi
-Northinghamshire,Linden,10800,taxi
-Washer Pond,Linden,10800,taxi
-Three Friends,Linden far,12000,taxi
+Bamia,Linden,15500,taxi
+The Village of Dallawalla,Linden,15500,taxi
+Amelia's Ward,Linden,15500,taxi
+Victory Valley,Linden,15500,taxi
+Wismar Housing Scheme,Linden,15500,taxi
+Speightland,Linden,15500,taxi
+Kara Kara,Linden,15500,taxi
+Christianburg,Linden,15500,taxi
+Retrieve Linden,Linden,15500,taxi
+Blueberry Hill,Linden,15500,taxi
+Wismar,Linden,15500,taxi
+MacKenzie,Linden,15500,taxi
+Linden,Linden,15500,taxi
+Wismar Hill,Linden,15500,taxi
+One Mile,Linden,15500,taxi
+Wisroc,Linden,15500,taxi
+Noitgedacht Linden Highway,Linden,15500,taxi
+Watooka,Linden,15500,taxi
+Half Mile,Linden,15500,taxi
+Silvertown,Linden,15500,taxi
+Green Valley,Linden,15500,taxi
+Northinghamshire,Linden,15500,taxi
+Washer Pond,Linden,15500,taxi
+Three Friends,Linden far,17200,taxi

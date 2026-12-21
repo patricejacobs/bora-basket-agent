@@ -76,7 +76,7 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
     const sharon = '5926004701';
     const one = callbackMessage(held(sharon, 'Kitty', 'Diamond'), 'en');
     check('the news and the fare arrive together',
-      /car on the road now/.test(textOf(one)) && /\$1,800/.test(textOf(one)),
+      /car on the road now/.test(textOf(one)) && /\$1,700/.test(textOf(one)),
       textOf(one).replace(nl, ' / ').slice(0, 120));
     check('with both ends read back so nobody has to remember them',
       /\*Kitty\* to \*Diamond\*/.test(textOf(one)), textOf(one).slice(0, 80));
@@ -98,7 +98,7 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
     // second time - which is the exact fault this was written to remove,
     // reappearing at the other end.
     check('and the figure is recorded as seen, or the tap would quote it again',
-      repo.taxiFareShown(sharon) === 1800, String(repo.taxiFareShown(sharon)));
+      repo.taxiFareShown(sharon) === 1700, String(repo.taxiFareShown(sharon)));
 
     // ---- 3. Book it books, once, with no second price. ----
     const tapped = handlePick(sharon, 'pick:fare:book', 'en') as { kind?: string; note?: string };
@@ -115,7 +115,7 @@ export async function rideCallbackChecks(section: Section, check: Check): Promis
       ),
     ) as { booked?: boolean; fare?: string; error?: string };
     check('the car is booked at the figure that was shown',
-      done.booked === true && done.fare === '$1,800',
+      done.booked === true && done.fare === '$1,700',
       JSON.stringify({ booked: done.booked, fare: done.fare, error: done.error?.slice(0, 60) }));
     check('and the price does not go up a second time',
       !ctx.outbound.some((o) => /Your fare is/i.test(textOf(o))),

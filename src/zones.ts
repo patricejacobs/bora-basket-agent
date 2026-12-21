@@ -81,9 +81,11 @@ export type ZoneLookup =
   /** One place, and the base is sure of it. Still read it back before quoting. */
   | { kind: 'found'; match: ZoneMatch }
   /**
-   * Several places fit and they are not the same price, so nothing can be
-   * quoted until the customer says which. Two villages share the name Golden
-   * Grove on different corridors, eight hundred dollars apart.
+   * Several places fit, so nothing can be quoted or dispatched until the
+   * customer says which. Two villages share the name Golden Grove on
+   * different corridors, and the question is about WHICH VILLAGE and not
+   * about the fare - see `hasToBeAsked` for the day that distinction cost
+   * somebody a car down the wrong road.
    */
   | { kind: 'ambiguous'; candidates: ZoneMatch[] }
   /** Nothing in the tariff is close enough to say out loud. */
@@ -295,6 +297,40 @@ export function loadZonesFromDisk(): number {
 }
 
 /* ------------------------------------------------------------- the matching */
+
+/**
+ * Whether several places that fit equally well have to be put to the customer.
+ *
+ * TWO TESTS, NOT ONE. The fee used to be the whole of it, and that was a
+ * coincidence holding a correctness rule up: the tariff priced the two Golden
+ * Groves eight hundred dollars apart, so the question got asked. Repricing
+ * the tariff off measured road distance put both at $3,600 - the distance
+ * book holds ONE coordinate for the pair, which it admits in its own note -
+ * and the fee test then answered the East Bank one in silence to somebody who
+ * may have meant the East Coast one, twenty kilometres down a different road.
+ * The money would have been right and the car in the wrong village, which is
+ * the worse of the two: a fare can be corrected afterwards and a journey
+ * cannot. The two carry different fares again now, because the East Bank one
+ * keeps its hand-written figure rather than a measurement of the wrong
+ * village - but the rule must not rest on that happening to be so.
+ *
+ * So a DIFFERENT CORRIDOR is a question even at the same price. The same
+ * corridor at the same price is not: Georgetown's wards are seventeen names
+ * for one flat fare on one road, and asking which ward would be asking
+ * somebody to choose between answers that do the same thing.
+ *
+ * This is the rule `findZoneForDelivery` already states in words further up -
+ * "two places a bag could reach is still a question even when the two cost
+ * the same" - now true of the lookup itself rather than only of its caller.
+ */
+function hasToBeAsked(candidates: { fee: number; corridor: string }[]): boolean {
+  if (candidates.length < 2) return false;
+  return (
+    new Set(candidates.map((c) => c.fee)).size > 1 ||
+    new Set(candidates.map((c) => c.corridor)).size > 1
+  );
+}
+
 
 /**
  * Punctuation and case gone, so "Vreed-en-Hoop" and "vreed en hoop" are one.
@@ -811,7 +847,7 @@ function asOneWord(said: string): ZoneLookup {
   const hits = exact.length > 0 ? exact : sounded.length > 0 ? sounded : nearly;
   if (hits.length === 0) return { kind: 'unknown' };
   if (hits === nearly && hits.length > 1) return { kind: 'unknown' };
-  if (hits.length > 1 && new Set(hits.map((z) => z.fee)).size > 1) {
+  if (hasToBeAsked(hits)) {
     return {
       kind: 'ambiguous',
       candidates: hits.map((z) => ({ ...z, exact: false, distance: 0 })),
@@ -912,12 +948,13 @@ function lookupZone(raw: string): ZoneLookup {
 
   /* What they said is PART of a longer name - "Golden Grove" against "Golden
      Grove East Bank". That is a question rather than an answer when the
-     candidates disagree about the price: two villages share that name on
-     different corridors, eight hundred dollars apart. */
+     candidates sit on different roads out of town, whatever they cost. This
+     branch used to ask only when the prices disagreed, and the two Golden
+     Groves were eight hundred dollars apart, so it asked. They are not any
+     more. */
   const wider = table.filter((z) => holds(plain(z.place), said));
   if (wider.length > 0) {
-    const fees = new Set(wider.map((c) => c.fee));
-    if (wider.length === 1 || fees.size === 1) {
+    if (!hasToBeAsked(wider)) {
       // The shortest, being the nearest to what they actually said.
       const nearest = [...wider].sort((a, b) => a.place.length - b.place.length)[0]!;
       return { kind: 'found', match: { ...nearest, exact: true, distance: 0 } };
@@ -1109,7 +1146,7 @@ function lookupZone(raw: string): ZoneLookup {
   const tied = all.filter(
     (c) => c.words === top.words && c.distance === top.distance && c.exact === top.exact,
   );
-  if (tied.length > 1 && new Set(tied.map((t) => t.fee)).size > 1) {
+  if (hasToBeAsked(tied)) {
     return { kind: 'ambiguous', candidates: tied };
   }
   return { kind: 'found', match: top };
@@ -1263,8 +1300,7 @@ function namedInsideSpan(said: string): { answer: ZoneLookup; span: number } {
       // same question rather than a different one.
       const answer = kept.length === sayable.length ? kept : sayable;
 
-      const fees = new Set(answer.map((c) => c.fee));
-      if (answer.length === 1 || fees.size === 1) {
+      if (!hasToBeAsked(answer)) {
         // The shortest, being the nearest to what they actually said.
         const nearest = [...answer].sort((a, b) => a.place.length - b.place.length)[0]!;
         return {

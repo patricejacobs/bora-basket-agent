@@ -1918,7 +1918,7 @@ export async function handleOutletMessage(
     if (priced.kind === 'ask') {
       return reply(
         [
-          `I have *${address}* — but there is more than one place I deliver to by that name, and they are not the same price.`,
+          `I have *${address}* — but there is more than one place I deliver to by that name, on different roads out of town.`,
           '',
           'Send the line again with one of these on the end:',
           ...priced.candidates.map((c) => `    \u2022 ${c}`),
