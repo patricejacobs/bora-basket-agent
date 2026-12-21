@@ -32,7 +32,13 @@ import { t } from '../language.ts';
 import { available, availabilityLabel, refuseQty } from '../availability.ts';
 import { parseOptionSpec, describeOptions, applySelection } from '../menu-options.ts';
 import { checkRange, formatDistance, saysTheSamePlace } from '../location.ts';
-import { savedPinIsIn, settleDeliveryPlace, savedStreetIsIn } from '../delivery-place.ts';
+import {
+  savedPinIsIn,
+  settleDeliveryPlace,
+  quoteDeliveryPlace,
+  savedStreetIsIn,
+} from '../delivery-place.ts';
+import { sizeList, sizeOf, isParcelSize } from '../parcel-size.ts';
 import { servedSpot, checkPin } from '../pin-check.ts';
 import { endPicker } from '../place-picker.ts';
 import { proposeAddressToAssociate } from '../dispatch.ts';
@@ -657,6 +663,11 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
           type: 'string',
           description:
             "What is in the parcel, in the customer's own words, plus rough size or weight. Required — a delivery associate has to know what they are carrying.",
+        },
+        size: {
+          type: 'string',
+          description:
+            "How big it is, IN THE CUSTOMER'S OWN WORDS — 'a shoe box', 'two barrels', 'just papers', or the word they tapped. The base reads it and works out what the load adds; do not convert it yourself and never invent a figure for it. Only needed when they said it in words instead of tapping the list.",
         },
         sender_name: {
           type: 'string',
@@ -2422,6 +2433,37 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         const settled = settleDeliveryPlace(ctx.phone, known.match.place)!;
         const charge = settled.fee;
 
+        // THE JOURNEY IS HALF THE PRICE OF A PARCEL. The other half is what
+        // is being carried, and this is the moment to ask it: the village is
+        // settled, so the figure on the screen is about to be quoted, and a
+        // parcel quoted before anybody asked how big it is gets quoted twice.
+        if (forParcel && !isParcelSize(repo.getParcelDraft(ctx.phone).size)) {
+          ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+          return ok({
+            confirmed: true,
+            place: settled.place,
+            zone: settled.zone,
+            delivery_fee: money(charge),
+            ...(settled.pricedBy ? { priced_by: settled.pricedBy } : {}),
+            size_needed: true,
+            offered_the_list: true,
+            // STILL READ BACK, because a village somebody just confirmed must
+            // not be taken in silence - but named as the JOURNEY and not as
+            // the delivery, because the load has yet to be added and a figure
+            // quoted flat here would be a figure the booking charges more
+            // than.
+            say: settled.pricedBy
+              ? `The journey ${settled.pricedBy} is ${money(charge)}.`
+              : `The journey to ${settled.place} is ${money(charge)}.`,
+            note:
+              `${money(charge)} is the SMALL-parcel price — every fare in the tariff was set from their ` +
+              `small-parcel ladder. How big it is has ALREADY been asked as a list of four sizes, so say ` +
+              `nothing further about size and wait for the tap. Read back the journey figure if you like, ` +
+              `but do NOT call it the delivery charge or the total: a shoe box adds $500, a suitcase ` +
+              `$1,400, a barrel $2,900, and create_parcel_job will charge the sum of the two.`,
+          });
+        }
+
         return ok({
           confirmed: true,
           place: settled.place,
@@ -3444,26 +3486,32 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         return `${p.name}, ${p.address}, +${p.phone}`;
       };
 
-      const zoneHeld = draft.zone ? zoneFeeFor(draft.zone) : null;
-      // The same two-ended figure the booking will use, so nobody is quoted
-      // one price and charged another - and on the same condition: the
-      // destination has to have been agreed first.
-      const bothEndsHeld = zoneHeld
-        ? fareBetween(draft.sender.address, zoneHeld.place)
-        : null;
+      // THROUGH THE ONE FUNCTION THAT PRICES A PARCEL, and not a second sum of
+      // its own. This used to ask `fareBetween` directly with the sender's
+      // written address, which is a DIFFERENT reading of the sender's end from
+      // the one the booking uses - that one goes through the landmark book -
+      // and now that the load adds money as well, a second sum here would have
+      // quoted a figure the booking would not charge. The whole point of
+      // `quoteDeliveryPlace` is that there is one of it.
+      const held = draft.zone ? quoteDeliveryPlace(ctx.phone, draft.zone) : null;
 
       return ok({
         sender: half(draft.sender),
         recipient: half(draft.recipient),
         contents: draft.contents || 'not said yet',
-        ...(bothEndsHeld
-          ? { delivery_fee: money(bothEndsHeld.fee), priced_by: bothEndsHeld.explanation }
-          : zoneHeld
-            ? { delivery_fee: money(zoneHeld.fee), priced_by: `${zoneHeld.place} (${zoneHeld.zone})` }
-            : {
-                delivery_fee:
-                  "not agreed yet — confirm the recipient's area with delivery_zone",
-              }),
+        size: draft.size || 'not said yet',
+        ...(held
+          ? {
+              delivery_fee: money(held.fee),
+              priced_by: held.pricedBy || `${held.place} (${held.zone})`,
+              ...(held.sizeUplift > 0
+                ? { size_adds: money(held.sizeUplift) }
+                : {}),
+            }
+          : {
+              delivery_fee:
+                "not agreed yet — confirm the recipient's area with delivery_zone",
+            }),
         pickup_pin: draft.pickup ? `on file${draft.pickup.label ? ` (${draft.pickup.label})` : ''}` : 'not yet',
         destination_pin: draft.destination
           ? `on file${draft.destination.label ? ` (${draft.destination.label})` : ''}`
@@ -3511,6 +3559,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // only then be refused.
       const allowed = checkContents(contents);
       if (!allowed.allowed) return fail(allowed.reason);
+
 
       // Whatever was agreed earlier stands in for what is not passed here.
       //
@@ -3566,6 +3615,35 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       if (!draft.destination && !destinationNote) {
         return fail(
           'Nothing says where it is going. Ask for a pin with request_location, or take the address in words and pass it as destination_note.',
+        );
+      }
+
+      // AND HOW BIG IT IS, because the journey is only half the price.
+      //
+      // Taken from the words if they answered in words, from the list if they
+      // tapped, and ASKED if neither — with the list sent from here rather
+      // than a sentence from the model, so the four sizes and what each adds
+      // are the base's own. Booking is refused until it is answered: an
+      // unsized parcel adds nothing, which would carry a barrel at an
+      // envelope's price and nobody would ever see it happen.
+      const saidSize = asString(input.size) || '';
+      const readSize = saidSize ? sizeOf(saidSize) : null;
+      if (readSize) repo.saveParcelSize(ctx.phone, readSize);
+      else if (saidSize) {
+        // They said something about size the base could not read. The list
+        // goes out rather than a second question in words: asking the same
+        // thing twice in a row is what makes somebody put the phone down.
+        ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+        return fail(
+          `Cannot book it yet — "${'$'}{saidSize}" is not a size the base can price. The four sizes have ` +
+            'ALREADY been sent as a list: say nothing further about size and wait for the tap.',
+        );
+      }
+      if (!isParcelSize(repo.getParcelDraft(ctx.phone).size)) {
+        ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+        return fail(
+          'Cannot book it yet — nobody has said how big it is, and the size is part of the price. The ' +
+            'four sizes have ALREADY been sent as a list: say nothing further about it and wait for the tap.',
         );
       }
 

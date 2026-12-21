@@ -15,6 +15,7 @@
 import * as repo from './db/repo.ts';
 import { findZone, findZoneForDelivery, fareBetween } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
+import { upliftFor } from './parcel-size.ts';
 
 export type SettledPlace = {
   /** The tariff's own name for it. */
@@ -25,6 +26,14 @@ export type SettledPlace = {
   fee: number;
   /** "Parika to Diamond", where both ends did the pricing. */
   pricedBy: string;
+  /**
+   * What the LOAD added, over and above the journey.
+   *
+   * Reported separately because the two answer different questions at a gate.
+   * "Why is it $4,600?" is answered by "Parika to Diamond is $3,200 and a
+   * barrel adds $1,400", and a single total answers nothing.
+   */
+  sizeUplift: number;
 };
 
 /**
@@ -93,11 +102,28 @@ export function quoteDeliveryPlace(phone: string, place: string): SettledPlace |
   const from = forParcel && (said || draft?.pickup) ? priceableEnd(said, draft?.pickup ?? null).place : '';
   const bothEnds = from ? fareBetween(from, known.place) : null;
 
+  // AND WHAT IS BEING CARRIED, which the journey says nothing about.
+  //
+  // The tariff is the SMALL-parcel price - every fare in it was set at 95% of
+  // what the competition charges to carry a small parcel that far - so an
+  // envelope adds nothing and everything bigger adds the step between their
+  // published size bases at the same 95%: a shoe box $500, a suitcase $1,400,
+  // a barrel $2,900. Until this existed a stove to Diamond cost what an
+  // envelope to Diamond cost, $1,700, while they would have charged $4,790
+  // for the stove.
+  //
+  // HERE, with the both-ends rule, because this is the one function that
+  // prices a parcel and a figure quoted by one rule and charged by another is
+  // the fault this whole file exists to prevent.
+  const uplift = forParcel ? upliftFor(draft?.size ?? '') : 0;
+  const journey = bothEnds ? bothEnds.fee : known.fee;
+
   return {
     place: known.place,
     zone: known.zone,
-    fee: bothEnds ? bothEnds.fee : known.fee,
+    fee: journey + uplift,
     pricedBy: bothEnds ? bothEnds.explanation : '',
+    sizeUplift: uplift,
   };
 }
 

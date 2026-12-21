@@ -1985,6 +1985,15 @@ section("The shop's own checkout");
     check('and not on the customer', repo.getCustomer(sender).location === null,
       JSON.stringify(repo.getCustomer(sender).location));
 
+    // The size list came out with the place, because a parcel's price is the
+    // journey AND the load. A box of documents is a small one, so the figure
+    // above does not move.
+    check('the size is asked the moment a parcel\'s village is tapped',
+      repo.getParcelDraft(sender).size === '', repo.getParcelDraft(sender).size);
+    await sayParcel('psize:small');
+    check('and the tap is written down', repo.getParcelDraft(sender).size === 'small',
+      repo.getParcelDraft(sender).size);
+
     await sayParcel('pick:drop:skip');
     const gate = await sayParcel('Ring the bell twice');
     const text = gate[0]?.text ?? '';
@@ -4190,6 +4199,7 @@ section('Parcel delivery');
   );
 
   const booked = parcel('create_parcel_job', {
+    size: 'a padded bag',
     contents: 'a laptop in a padded bag, about 2kg',
     sender_name: 'Anita Persaud',
     sender_phone: '592 655 0101',
@@ -10123,7 +10133,7 @@ section('A parcel, one end at a time');
   // model retype six facts it has already confirmed, where one of them could
   // come back subtly different.
   repo.saveLocationPin(booker, { latitude: 6.8101, longitude: -58.1575, label: 'Brickdam' });
-  const booked = call('create_parcel_job', { contents: 'documents in an envelope' });
+  const booked = call('create_parcel_job', { contents: 'documents in an envelope', size: 'an envelope' });
   const no = String(booked.job_number ?? booked.order_number ?? '');
   check('the parcel books with no details repeated', no.startsWith('PCL-'), JSON.stringify(booked).slice(0, 200));
 
@@ -10766,7 +10776,7 @@ section('A parcel is priced like any other delivery');
   // ORD-00007 went out unpriced: a parcel was costed only by the distance
   // between two pins, and since an address alone became enough to book one,
   // most parcels have fewer than two pins.
-  const booked = call('create_parcel_job', { contents: 'documents in an envelope' });
+  const booked = call('create_parcel_job', { contents: 'documents in an envelope', size: 'an envelope' });
   const no = String(booked.job_number ?? '');
   check('the parcel books', no.startsWith('PCL-'), JSON.stringify(booked).slice(0, 160));
   check('with a fee, not a promise to confirm one', String(booked.fee).includes('1,700'), JSON.stringify(booked.fee));
@@ -10783,7 +10793,7 @@ section('A parcel is priced like any other delivery');
   repo.clearParcelDraft(booker);
   call('parcel_party', { side: 'sender', name: 'Patrice', address: '26 Brickdam', phone: '5926129920' });
   call('parcel_party', { side: 'recipient', name: 'Joe', address: 'somewhere out by the creek', phone: '5926100088' });
-  const vague = call('create_parcel_job', { contents: 'a box of books' });
+  const vague = call('create_parcel_job', { contents: 'a box of books', size: 'a carton' });
   const no2 = String(vague.job_number ?? '');
   if (config.parcel.baseFee <= 0) {
     check('an unpriced parcel is still taken', no2.startsWith('PCL-'), JSON.stringify(vague).slice(0, 160));
@@ -17337,7 +17347,8 @@ section('Nobody is charged a fee they were not told');
   check('so the figure they heard is the figure agreed', repo.feeAgreed(sender) === 7900, String(repo.feeAgreed(sender)));
 
   const booked = pask('create_parcel_job', {
-    contents: 'a box', sender_name: 'Ravi', sender_phone: '5926100099',
+    contents: 'papers in an envelope', size: 'an envelope',
+    sender_name: 'Ravi', sender_phone: '5926100099',
     recipient_name: 'Marcia', recipient_phone: '5926100077',
     pickup_note: 'Lot 2, Parika', destination_note: 'Lot 9, Diamond',
   });
@@ -17425,7 +17436,8 @@ section('A parcel is priced from both ends');
   check('and it says which two', /Parika to Diamond/.test(String(quoted.priced_by)), String(quoted.priced_by));
 
   const booked = call('create_parcel_job', {
-    contents: 'a box of papers', sender_name: 'Ravi', sender_phone: '5926100088',
+    contents: 'papers in an envelope', size: 'an envelope',
+    sender_name: 'Ravi', sender_phone: '5926100088',
     recipient_name: 'Marcia', recipient_phone: '5926100077',
     pickup_note: 'Lot 2, Parika', destination_note: 'Lot 9, Diamond, East Bank',
   });
@@ -25859,6 +25871,7 @@ await (await import('./checks/spoken-name.ts')).spokenNameChecks(section, check)
 // And a parcel priced from both of its ends, which 782 named buildings were
 // not. `src/checks/parcel-both-ends.ts` holds what that cost.
 await (await import('./checks/parcel-both-ends.ts')).parcelBothEndsChecks(section, check);
+await (await import('./checks/parcel-by-size.ts')).parcelBySizeChecks(section, check);
 
 // And a passenger taking back something they said, which was read 7 times in
 // 24. `src/checks/taking-it-back.ts` says what each miss cost.

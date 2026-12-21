@@ -3795,6 +3795,14 @@ export type ParcelDraft = {
   /** What is in it, once they have said. */
   contents: string;
   /**
+   * How big it is: `small`, `medium`, `large`, `extra` - or empty.
+   *
+   * EMPTY IS A QUESTION, not a size. A parcel nobody has sized adds nothing
+   * to the journey, which is also what a small one adds, so an unanswered
+   * question cannot overcharge. Booking refuses until it is answered.
+   */
+  size: string;
+  /**
    * The zone this parcel is priced under: the recipient's, by name.
    *
    * On the draft and not on the customer, because a parcel goes where the
@@ -3833,6 +3841,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
         recipient_phone: string | null;
         contents: string | null;
         zone: string | null;
+        size: string | null;
         updated_at: string | null;
       }
     | undefined;
@@ -3844,6 +3853,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
       recipient: NOBODY,
       contents: '',
       zone: '',
+      size: '',
       updatedAt: null,
     };
   }
@@ -3861,6 +3871,7 @@ export function getParcelDraft(phone: string): ParcelDraft {
     },
     contents: row.contents ?? '',
     zone: row.zone ?? '',
+    size: row.size ?? '',
     pickup:
       row.pickup_lat !== null && row.pickup_lng !== null
         ? { latitude: row.pickup_lat, longitude: row.pickup_lng, label: row.pickup_label ?? '' }
@@ -4229,6 +4240,20 @@ export function saveParcelContents(phone: string, contents: string): void {
     `INSERT INTO parcel_drafts (phone, contents, updated_at) VALUES (?, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET contents = excluded.contents, updated_at = excluded.updated_at`,
   ).run(phone, contents.trim(), nowIso());
+}
+
+/**
+ * How big the parcel is, kept with the rest of the draft.
+ *
+ * On the DRAFT and not on the customer, for the same reason the zone is: the
+ * next parcel this person sends is a different parcel, and somebody who sent
+ * a barrel at Christmas must not have an envelope priced as one in March.
+ */
+export function saveParcelSize(phone: string, size: string): void {
+  db.prepare(
+    `INSERT INTO parcel_drafts (phone, size, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(phone) DO UPDATE SET size = excluded.size, updated_at = excluded.updated_at`,
+  ).run(phone, size.trim(), nowIso());
 }
 
 /**

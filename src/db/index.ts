@@ -607,6 +607,13 @@ addColumnIfMissing('parcel_drafts', 'contents', "TEXT NOT NULL DEFAULT ''");
 // customer is not, so a zone confirmed while booking one to Diamond must not
 // price their own groceries next week as if they lived there.
 addColumnIfMissing('parcel_drafts', 'zone', "TEXT NOT NULL DEFAULT ''");
+// How big it is, which is what the LOAD costs on top of the journey.
+//
+// Empty means NOT YET ASKED, and that is not the same as small. Nothing is
+// added for an unanswered question, so it can never overcharge anybody - and
+// `create_parcel_job` refuses to book until it has an answer, so it cannot
+// quietly undercharge either.
+addColumnIfMissing('parcel_drafts', 'size', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('orders', 'contact_phone', "TEXT NOT NULL DEFAULT ''");
 // A publicly reachable HTTPS image for the product. WhatsApp fetches the URL
 // itself, so nothing is stored here but the address.

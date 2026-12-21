@@ -11221,11 +11221,11 @@ priced from the crossing, not through it.
 
 | Parcel | Destination only | Both ends |
 |---|---|---|
-| Georgetown → Diamond | $1,800 | **$1,800** — identical |
-| Parika → Vergenoegen | $4,500 | **$1,000** — same coast, ten minutes |
-| Parika → Diamond | $1,800 | **$6,300** — 70 km |
-| Vreed-en-Hoop → Parika | $5,000 | **$3,000** — the bridge, once |
-| Parika → Georgetown | $500 | **$5,000** — a long trip for a town fare |
+| Georgetown → Diamond | $1,700 | **$1,700** — identical |
+| Parika → Vergenoegen | $6,000 | **$1,200** — same coast, ten minutes |
+| Parika → Diamond | $1,700 | **$7,900** — 70 km |
+| Vreed-en-Hoop → Parika | $6,700 | **$5,700** — the bridge, once |
+| Parika → Georgetown | $500 | **$6,700** — a long trip for a town fare |
 
 **It reduces to the old figure whenever the pickup is in town**, which is most
 parcels. This is the same tariff asked a better question, not a second set of
@@ -11233,7 +11233,7 @@ prices.
 
 **The destination must still be agreed first.** A zone is a price, and the
 only thing that may set one is the customer saying yes to the place read back
-to them — "Golden Grove" is two villages $800 apart. The pickup end is added
+to them — "Golden Grove" is two villages on different roads out of town. The pickup end is added
 on top of that agreed destination, never instead of it. Where the tariff does
 not recognise the pickup, the destination's own fee stands, exactly as before.
 
@@ -16510,6 +16510,79 @@ answer. The cost is that two uplift stickers out of 1,669 no longer print a
 business name, because they stand in a village the base must ask about; that is
 the same already-documented fault that covers the two Good Hopes and the two
 Kingstons, two names wider.
+
+## A parcel priced by how big it is
+
+**An envelope and a stove used to cost the same.** The tariff priced the
+journey and nothing priced the load, so a parcel to Diamond was $1,700 whether
+it was a folder of papers or a kitchen stove. The competition charges by size
+and we did not, which is how a $500 envelope rate came to undercut us in the
+first place.
+
+**The tariff already IS the envelope price.** Every fare outside the flat bands
+was set at 95% of what ZIP.GY charges to carry a *small* parcel that far, so
+the journey figure does not move at all. Size is a step added on top, taken
+from their own published size bases at the same 95%:
+
+| How big | Theirs | The step | **Ours, rounded** |
+|---|---|---|---|
+| Small — documents, envelope, phone | $500 | — | **nothing added** |
+| Medium — shoe box, handbag, laptop | $1,000 | $500 | **+$500** |
+| Large — suitcase, carton, cooler | $2,000 | $1,500 | **+$1,400** |
+| Extra large — barrel, fridge, more than one | $3,500 | $3,000 | **+$2,900** |
+
+What that means on a real parcel, from Parika to Diamond, where the journey
+alone is $7,900:
+
+| | Before | Now |
+|---|---|---|
+| A folder of papers | $7,900 | **$7,900** — unchanged |
+| A shoe box | $7,900 | **$8,400** |
+| A suitcase | $7,900 | **$9,300** |
+| A barrel | $7,900 | **$10,800** |
+
+**It is asked the moment the village settles, not at the gate.** Wherever a
+parcel's destination is agreed — by the base reading back a place, or by a tap
+on the places list — the four sizes go out as a list immediately after,
+because that is the moment the price is half-known and the other half is one
+question away. The list is sent by the base, so the four sizes and what each
+adds are never a model's invention.
+
+**The journey is read back, and called the journey.** Somebody who has just
+confirmed their village hears "The journey Parika to Diamond is $7,900" and not
+"delivery is $7,900", because the load has yet to be added. Quoting a total
+before the size is known is how somebody comes to be charged more than they
+agreed.
+
+**Nobody says "medium".** They say a shoe box, two barrels, a suitcase, just
+papers — so the base reads the things people actually send, biggest first,
+because the words nest: "extra large" contains "large", and reading the other
+way round would answer *large* to somebody who said extra large, a difference of
+$1,500. A barrel is extra large on its own, because the shipping barrel is a
+Guyanese unit of its own and nobody who says barrel means anything that fits in
+a car boot.
+
+**A village is not a size.** The word list was swept against all 440 tariff
+names and all 1,229 names in the landmark book. *Little Diamond* and *Little
+Massiah* read as small parcels, *Letter Kenny* read as small, *Washer Pond*
+read as extra large, and a dozen named places with *food* or *lunch* in them
+read as medium. Those five words are gone: what is left are things of known
+size, not what is inside them, and the sweep is now a standing check, so
+widening the list again cannot pass unnoticed. No tariff village reads as a
+size; six pharmacy and passport-office names still do, which is harmless
+because an address never reaches that question.
+
+**Booking refuses an unsized parcel.** An unanswered size adds nothing, which
+is also what a small one adds — so the question going unasked can never
+overcharge anybody. It can undercharge, by carrying a barrel at an envelope's
+price with nobody ever seeing it happen, so `create_parcel_job` will not book
+until the question has an answer, and sends the list itself rather than asking
+again in words.
+
+**It is kept on the parcel, not on the customer.** Somebody who sent a barrel
+at Christmas has an envelope priced as an envelope in March.
+
+---
 
 ---
 

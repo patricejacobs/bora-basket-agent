@@ -42,6 +42,7 @@ import {
 } from './zones.ts';
 import type { Meant } from './did-you-mean.ts';
 import { settleDeliveryPlace } from './delivery-place.ts';
+import { sizeList, isParcelSize } from './parcel-size.ts';
 import { priceableEnd } from './taxi.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
@@ -572,6 +573,15 @@ export function spotAsk(
   place: string,
   lang: Language = 'en',
   fee = '',
+  /**
+   * Whether the figure is only the JOURNEY, with the load still to be added.
+   *
+   * True for a parcel nobody has sized yet. The sentence is otherwise the
+   * same; the one word that changes is the one that would otherwise promise a
+   * total this booking is about to exceed. Somebody who hears "delivery is
+   * $7,900" and is charged $9,300 was misled by a word, and the word was ours.
+   */
+  journeyOnly = false,
 ): OutboundMessage {
   // A DELIVERY asks for the map directly: WhatsApp's own location request,
   // whose single button opens the map picker itself.
@@ -602,7 +612,7 @@ export function spotAsk(
       kind: 'location_request',
       text:
         side === 'drop'
-          ? t('spot_ask_drop', lang, { place, fee })
+          ? t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
           : t('spot_ask_from', lang, { place }),
     };
   }
@@ -1256,10 +1266,21 @@ export function handleDropPick(
     return { kind: 'reply', outbound: [endPicker(phone, 'drop', lang)] };
   }
 
+  // AND HOW BIG IT IS, when the thing being carried is a parcel.
+  //
+  // THE SAME RULE IN THE SECOND PLACE A VILLAGE SETTLES. `delivery_zone` asks
+  // this when the model settles a place; a tap on this list settles one
+  // without the model, and a parcel that arrived this way would have reached
+  // the gate with the load unpriced - a barrel carried at an envelope's price,
+  // and nobody would ever have seen it happen.
+  const needsSize =
+    repo.getService(phone) === 'parcel' && !isParcelSize(repo.getParcelDraft(phone).size);
+
   return {
     kind: 'reply',
     outbound: [
-      spotAsk('drop', settled.place, lang, money(settled.fee)),
+      spotAsk('drop', settled.place, lang, money(settled.fee), needsSize),
+      ...(needsSize ? [sizeList(lang)] : []),
     ],
   };
 }

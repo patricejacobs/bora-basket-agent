@@ -49,7 +49,8 @@ import {
   isAisleId,
   withWayOut,
 } from './aisles.ts';
-import { settleDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
+import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
+import { isSizeId, readSizeId, sizeInWords } from './parcel-size.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import {
   DEST_AGAIN,
@@ -1943,6 +1944,53 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   // back. Only a finished choice reaches the agent, as a note.
   /* ----------------------------------------- the shop's own checkout */
 
+  // HOW BIG THE PARCEL IS, tapped off the base's own list.
+  //
+  // Read here and not by the model for the reason every price is: the four
+  // sizes and what each adds are the base's, the figure is worked out by the
+  // same function that quotes and charges it, and a model inventing a fifth
+  // size or a different step would be inventing money. The read-back carries
+  // the new total, because a size tapped without a figure coming back is the
+  // customer wondering what they just agreed to.
+  if (isSizeId(text)) {
+    const size = readSizeId(text);
+    const lang = languageFor(msg.phone);
+    if (size && repo.getService(msg.phone) === 'parcel') {
+      repo.saveParcelSize(msg.phone, size);
+      const zone = repo.getParcelDraft(msg.phone).zone;
+      // Re-quoted and re-agreed through the one function that prices a
+      // parcel, so the figure the customer now sees is the figure
+      // `create_parcel_job` will charge - it refuses to charge more.
+      const settled = zone ? settleDeliveryPlace(msg.phone, zone) : null;
+      if (settled) {
+        return shopAnswered(
+          msg,
+          [{
+            kind: 'text',
+            text: t('parcel_size_got', lang, {
+              size: sizeInWords(size, lang),
+              fee: money(settled.fee),
+            }),
+          }],
+          `[They tapped *${sizeInWords(size, 'en')}* for the parcel's size. The delivery is now ` +
+            `${money(settled.fee)} — the journey ${settled.pricedBy || `to ${settled.place}`} plus ` +
+            `${money(settled.sizeUplift)} for the load. The base has ALREADY told them that figure: do not ` +
+            `repeat it. Carry on with the booking.]`,
+        );
+      }
+      // Sized before the village was settled, which is the other order a
+      // conversation can arrive in. Nothing to quote yet, so say nothing
+      // about money and let the agent ask where it is going.
+      text =
+        `[They tapped *${sizeInWords(size, 'en')}* for the parcel's size, and it is written down. ` +
+        `Where it is going is still not settled, so there is no figure yet — ask for the destination.]`;
+    }
+  }
+
+  // BEFORE the fixed checkout sequence below, which would otherwise swallow
+  // it: that sequence reads every tap arriving mid-booking as one of its own
+  // six steps, and a size is not one of them - the tap was written down
+  // nowhere and the parcel reached the gate still unsized.
   // A fixed sequence, run here rather than by the model: the place, the pin,
   // the street if there was no pin, anything for the door, a name if the
   // shop has none, and the price with its three answers. Every one of those
