@@ -747,13 +747,45 @@ function describeAge(mins: number): string {
  */
 function blockedReport(): string {
   const stopped = repo.blockedNumbers();
+  const { blocking, limit } = config.noShow;
+
+  // WHILE IT IS OFF, the useful answer is not "none" but "these, if you say so".
+  // Telling staff the base stops a number by itself would be a lie as things
+  // stand, and a list of candidates is what a decision gets made on.
+  const waiting = blocking ? [] : repo.runsAtOrOver(limit);
+  const wouldBe =
+    waiting.length === 0
+      ? ''
+      : [
+          '',
+          `*Nobody is being stopped, but ${waiting.length} number${waiting.length === 1 ? ' has' : 's have'} ${limit} or more in a row:*`,
+          ...waiting
+            .slice(0, 10)
+            .map((w) =>
+              [
+                `*${w.phone}*${w.name ? ` — ${w.name}` : ''} — ${w.jobs.length} in a row`,
+                `   ${w.jobs.slice(0, 5).join(', ')}`,
+              ].join(chr10),
+            ),
+          waiting.length > 10 ? `…and ${waiting.length - 10} more.` : '',
+        ]
+          .filter((l) => l !== '')
+          .join(chr10 + chr10);
+
   if (stopped.length === 0) {
+    const how = blocking
+      ? `The base stops one by itself after ${limit} jobs in a row that were never ` +
+        'delivered — nobody at the door, or the customer cancelling. A delivered job ' +
+        'clears the run.'
+      : 'The base is *not* stopping anybody by itself at the moment — that is switched ' +
+        'off, and only a `block` typed by one of you stops a number. The runs below are ' +
+        'counted all the same, so they are here to look at whenever you want to turn it on.';
     return (
       'No numbers are blocked.\n\n' +
-      'The base stops one by itself after three jobs in a row that were never ' +
-      'delivered — nobody at the door, or the customer cancelling. A delivered job ' +
-      'clears the run. Nothing of the shop\'s own is ever stopped: staff, associates ' +
-      'and the outlets are left alone.'
+      how +
+      '\n\nNothing of the shop\'s own is ever stopped: staff, associates ' +
+      'and the outlets are left alone.' +
+      (wouldBe ? chr10 + wouldBe : '')
     );
   }
 
@@ -769,11 +801,13 @@ function blockedReport(): string {
     ].join(chr10);
   });
 
-  return [
-    `🛑 *${stopped.length} number${stopped.length === 1 ? '' : 's'} blocked*`,
-    '',
-    lines.join(chr10 + chr10),
-  ].join(chr10);
+  const heading = blocking
+    ? `🛑 *${stopped.length} number${stopped.length === 1 ? '' : 's'} blocked*`
+    : `🛑 *${stopped.length} number${stopped.length === 1 ? '' : 's'} blocked*` +
+      chr10 +
+      '_stopped by hand — the base is not stopping anybody by itself_';
+
+  return [heading, '', lines.join(chr10 + chr10)].join(chr10) + (wouldBe ? chr10 + wouldBe : '');
 }
 
 const HELP = [
@@ -800,7 +834,7 @@ const HELP = [
   '`stand <name> <place>` — the place an associate works from',
   '`change number <name> <new number>` — they have a new SIM',
   '',
-  '`blocked` — numbers the base has stopped, for review',
+  '`blocked` — stopped numbers, and the runs the base is only watching',
   '`block 592 600 1234 <why>` — stop one by hand',
   '`unblock 592 600 1234` — let it book again',
   '',

@@ -33,6 +33,19 @@ function effortLevel(): Effort {
   return 'low';
 }
 
+/**
+ * The three figures behind "three undelivered in a row stops the number".
+ *
+ * Passed about rather than read from `config` inside each function, so the
+ * checks can prove the arithmetic at a known limit while the live base runs
+ * with the rule switched off.
+ */
+export type NoShowRule = {
+  readonly blocking: boolean;
+  readonly warnAfter: number;
+  readonly limit: number;
+};
+
 const decimals = num('CURRENCY_DECIMALS', 0);
 /** Multiplier between a display price (e.g. 12.50) and stored minor units (1250). */
 const minorPerUnit = 10 ** decimals;
@@ -327,10 +340,16 @@ export const config = {
    * bad luck; three is a pattern, and the third is where a human has to be
    * asked before the base sends a fourth car.
    *
-   * Set NO_SHOW_LIMIT to 0 to stop refusing anybody, which leaves the
-   * counting and the warning in place and is how this behaved before.
+   * BUILT, AND SWITCHED OFF. `blocking` ships false on Patrice's word: the
+   * arithmetic is proven and the review list works, but no customer is warned
+   * and no booking is refused until somebody decides to turn it on. Refusing a
+   * real customer is the one mistake here that cannot be taken back, so it
+   * waits for a person rather than for a deploy. Set NO_SHOW_BLOCKING=true to
+   * start, NO_SHOW_LIMIT to 0 to stop refusing while still counting.
    */
   noShow: {
+    /** Whether the base acts on a run at all. False counts and refuses nobody. */
+    blocking: bool('NO_SHOW_BLOCKING', false),
     /** Empty doors before the base warns them the next one costs them the service. */
     warnAfter: Math.max(0, num('NO_SHOW_WARN_AFTER', 2)),
     /** Empty doors before the base refuses to book until staff clear it. 0 never refuses. */

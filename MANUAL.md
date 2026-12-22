@@ -16586,15 +16586,32 @@ at Christmas has an envelope priced as an envelope in March.
 
 ## Three undelivered in a row, and the number is stopped
 
+> ### ⏸ Built, and switched off
+>
+> **`NO_SHOW_BLOCKING` ships `false`. No customer is being refused and none is
+> being warned.** Patrice said not to put the block in yet, and refusing a real
+> customer is the one mistake here that cannot be taken back — so it waits on a
+> person, not on a deploy.
+>
+> What is still running: **the counting**, and a staff member's own `block`. The
+> runs are on the books from the day they happened, so the question *"who would
+> this have caught?"* has an answer already — `blocked` lists them — rather than
+> starting from the day somebody switches it on.
+>
+> **To turn it on:** set `NO_SHOW_BLOCKING=true` on the base. Nothing else
+> changes; the figures below are already what it will run at.
+
 **A prank cost its author nothing.** Everything here is cash on delivery, so
 somebody who books a car to an empty house pays not a dollar for it. The
 associate pays: 21 km there and back to Diamond for nothing, or 107 km each way
 to Linden, which is more road wasted than nine real Diamond trips earn. A meal
 phoned in to a kitchen is food cooked and thrown away.
 
-**The rule.** Three consecutive jobs on one number that were never delivered
-— nobody at the door, or the customer cancelling — and the base stops taking
-bookings from it and lists it for review.
+**The rule, as it will run.** Three consecutive jobs on one number that were
+never delivered — nobody at the door, or the customer cancelling — and the base
+stops taking bookings from it and lists it for review. Everything described in
+this section is built and measured; read it as *what happens when
+`NO_SHOW_BLOCKING` is on*, which today it is not.
 
 **Consecutive is the whole design.** A customer with forty deliveries behind
 them who misses one is not a prankster. Three in a row with nothing delivered
@@ -16631,10 +16648,11 @@ outlets themselves. **29 of the 110 orders on the live base are cancellations
 from the administrator's own number**, testing the agent. A rule that counted
 those would have locked the owner out of their own shop on the third test.
 
-> **⚠️ `STAFF_NUMBERS` is empty on the live base.** Until the administrator's
-> own number is in it, their test bookings are counted like anyone's. Three
-> cancellations in a row from that number will block it — recoverably, with
-> `unblock`, but it will happen.
+> **⚠️ `STAFF_NUMBERS` is empty on the live base.** Nothing happens while the
+> blocking is off. But it is the first thing to fix *before* switching it on:
+> until the administrator's own number is in it, their test bookings count like
+> anyone's, and three cancellations in a row from that number would block it —
+> recoverably, with `unblock`, but it would happen.
 
 ### Warned at two, stopped at three
 
@@ -16643,6 +16661,11 @@ through, and the base asks them to be at the door and says plainly that the
 next one costs them the service. A customer who loses it at three and was never
 told the first two were counting has been caught by a rule the shop kept to
 itself.
+
+**And the warning is silent while the blocking is off.** *"After three the base
+stops taking bookings"* is a threat, and a threat the base will not carry out is
+a lie told to a paying customer. Switching the rule on is what gives the shop
+the standing to say it.
 
 ### Four ways a job is created, one rule
 
@@ -16659,6 +16682,11 @@ base has already stopped — so the base tells them, **before** the food is cook
 | `blocked` | every stopped number, why, and the job numbers as evidence |
 | `block 592 600 1234 <why>` | stop one by hand, reason on file |
 | `unblock 592 600 1234` | let it book again, **with a clean slate** |
+
+**While the blocking is off, `blocked` is the watch list.** It says plainly that
+the base is not stopping anybody by itself, and then lists every number already
+at three or more in a row, with its job numbers — the numbers the rule would
+have caught. That list is what the decision to switch it on should be made on.
 
 The job numbers are the point. *"Blocked for three undelivered"* is a verdict;
 `TXI-93, TXI-92, TXI-91` is evidence somebody can open and look at, which is
@@ -16683,10 +16711,18 @@ knew to use it: on the live base, of 110 orders, **not one has ever been marked
 returned.** The line is in the list now. Nothing can be counted that nobody can
 report.
 
-### The two figures, if you want to move them
+### The three figures
 
-`NO_SHOW_WARN_AFTER` (2) and `NO_SHOW_LIMIT` (3). Setting the limit to 0 stops
-refusing anybody and leaves the counting and the warning in place.
+| | | |
+|---|---|---|
+| `NO_SHOW_BLOCKING` | **`false`** | whether the base acts on a run at all |
+| `NO_SHOW_WARN_AFTER` | `2` | failures before the customer is warned |
+| `NO_SHOW_LIMIT` | `3` | failures before a booking is refused |
+
+With `NO_SHOW_BLOCKING` false — which is how it ships — the other two are
+figures waiting to be used: nobody is warned, nobody is refused, nothing is
+written to the review list, and the runs are counted all the same. Setting the
+limit to `0` instead keeps the warning and drops only the refusal.
 
 ---
 

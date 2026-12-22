@@ -43,7 +43,7 @@
  * are cancellations from the administrator's own number, testing the agent.
  * Whoever owns the shop must not be locked out of it by their own testing.
  */
-import { config } from './config.ts';
+import { config, type NoShowRule } from './config.ts';
 import * as repo from './db/repo.ts';
 
 export type Standing = {
@@ -62,13 +62,20 @@ export type Standing = {
 /** Nobody at the shop is ever blocked by their own testing. */
 export const isOurOwn = (phone: string): boolean => repo.isShopNumber(phone);
 
-/** Where a number stands with the shop. */
-export function standing(phone: string): Standing {
+/**
+ * Where a number stands with the shop.
+ *
+ * SWITCHED OFF, the run is still counted and a block a staff member put on by
+ * hand still holds — only the arithmetic stops having the last word. That is
+ * the shape Patrice asked for: see who it would have caught before it catches
+ * anybody.
+ */
+export function standing(phone: string, rule: NoShowRule = config.noShow): Standing {
   const blockedBy = repo.blockReason(phone);
   const { jobs } = repo.undeliveredRun(phone);
   const run = jobs.length;
-  const { limit } = config.noShow;
-  const tooMany = limit > 0 && run >= limit && !isOurOwn(phone);
+  const { blocking, limit } = rule;
+  const tooMany = blocking && limit > 0 && run >= limit && !isOurOwn(phone);
 
   return {
     run,
@@ -90,10 +97,14 @@ export function standing(phone: string): Standing {
  * in the shower when the car pulls up. The warning exists so the person about
  * to lose the service hears it from the shop first, rather than finding out
  * when a booking is refused.
+ *
+ * AND IT IS SILENT WHILE THE RULE IS OFF. "After three the base stops taking
+ * bookings" is a threat, and a threat the base will not carry out is a lie
+ * told to a paying customer.
  */
-export function shouldWarn(phone: string): boolean {
-  const { warnAfter, limit } = config.noShow;
-  if (warnAfter <= 0 || isOurOwn(phone)) return false;
+export function shouldWarn(phone: string, rule: NoShowRule = config.noShow): boolean {
+  const { blocking, warnAfter, limit } = rule;
+  if (!blocking || warnAfter <= 0 || isOurOwn(phone)) return false;
 
   const run = repo.undeliveredRun(phone).jobs.length;
   return run >= warnAfter && (limit <= 0 || run < limit);
@@ -107,8 +118,8 @@ export function shouldWarn(phone: string): boolean {
  * by arithmetic is exactly the case where arithmetic should not have the last
  * word.
  */
-export function bookingRefusal(phone: string): string {
-  const where = standing(phone);
+export function bookingRefusal(phone: string, rule: NoShowRule = config.noShow): string {
+  const where = standing(phone, rule);
   if (where.mayBook) return '';
 
   if (where.blockedBy) {
@@ -121,7 +132,7 @@ export function bookingRefusal(phone: string): string {
 
   return (
     `This number's last ${where.run} jobs were never delivered, and the shop stops at ` +
-    `${config.noShow.limit} in a row. Tell them a car went out and the job did not ` +
+    `${rule.limit} in a row. Tell them a car went out and the job did not ` +
     'complete three times over, so the base needs somebody to clear the number before ' +
     'it can book again. Do not blame them for any one of those and do not offer to ' +
     'override it yourself — you cannot.'
@@ -129,11 +140,11 @@ export function bookingRefusal(phone: string): string {
 }
 
 /** The warning that rides along with a booking that was allowed. */
-export function warningNote(phone: string): string {
-  if (!shouldWarn(phone)) return '';
+export function warningNote(phone: string, rule: NoShowRule = config.noShow): string {
+  if (!shouldWarn(phone, rule)) return '';
 
   const run = repo.undeliveredRun(phone).jobs.length;
-  const { limit } = config.noShow;
+  const { limit } = rule;
   return limit > 0
     ? `Tell them, kindly and once: the last ${run} jobs on this number were not delivered, ` +
         `and after ${limit} in a row the base stops taking bookings. Ask them to be at the door.`

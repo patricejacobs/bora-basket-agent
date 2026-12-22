@@ -28,14 +28,24 @@ type Check = (label: string, condition: boolean, detail?: string) => void;
 export async function blockedNumberChecks(section: Section, check: Check): Promise<void> {
   section('Three undelivered in a row stops the number');
   {
-    const { standing, bookingRefusal, warningNote, shouldWarn, isOurOwn } = await import(
-      '../blocked-numbers.ts'
-    );
+    const policy = await import('../blocked-numbers.ts');
     const { config } = await import('../config.ts');
     const { db } = await import('../db/index.ts');
 
-    const limit = config.noShow.limit;
-    check('the shop stops at three in a row', limit === 3, String(limit));
+    // SWITCHED ON, for the arithmetic below only. The live base ships with the
+    // rule off, on Patrice's word, and the block further down proves it; these
+    // figures are handed in so the counting is still measured at the limit it
+    // will one day run at, rather than going untested until the day it does.
+    const ON = { blocking: true, warnAfter: 2, limit: 3 } as const;
+    const { isOurOwn } = policy;
+    const standing = (phone: string): ReturnType<typeof policy.standing> => policy.standing(phone, ON);
+    const bookingRefusal = (phone: string): string => policy.bookingRefusal(phone, ON);
+    const warningNote = (phone: string): string => policy.warningNote(phone, ON);
+    const shouldWarn = (phone: string): boolean => policy.shouldWarn(phone, ON);
+    const blockIfRunIsUp = (phone: string): string => repo.blockIfRunIsUp(phone, ON);
+
+    check('the shop stops at three in a row, once it is switched on',
+      config.noShow.limit === 3, String(config.noShow.limit));
     check('and warns at two', config.noShow.warnAfter === 2, String(config.noShow.warnAfter));
 
     /* --- a number with a run of three --------------------------------- */
@@ -93,7 +103,7 @@ export async function blockedNumberChecks(section: Section, check: Check): Promi
 
     // The rule says blocked *and listed for review*. A block nobody can see is
     // a customer lost in silence.
-    repo.blockIfRunIsUp(prankster);
+    blockIfRunIsUp(prankster);
     const listed = repo.blockedNumbers().find((b) => b.phone === prankster);
     check('the block is written down, so staff can see it',
       Boolean(listed), JSON.stringify(listed));
@@ -115,7 +125,7 @@ export async function blockedNumberChecks(section: Section, check: Check): Promi
     check('clearing a number by hand wipes the run behind it',
       cleared.run === 0 && cleared.mayBook, JSON.stringify(cleared).slice(0, 110));
     check('so it has three fresh chances, not one',
-      repo.blockIfRunIsUp(prankster) === '', repo.blockReason(prankster));
+      blockIfRunIsUp(prankster) === '', repo.blockReason(prankster));
 
     /* --- one delivered job clears the run ------------------------------ */
 
@@ -184,7 +194,7 @@ export async function blockedNumberChecks(section: Section, check: Check): Promi
         isOurOwn(ours) && standing(ours).mayBook && bookingRefusal(ours) === '',
         `${ours}: ${JSON.stringify(standing(ours)).slice(0, 90)}`);
       check('and the base refuses to write a block against one of its own',
-        repo.blockIfRunIsUp(ours) === '' && repo.blockReason(ours) === '',
+        blockIfRunIsUp(ours) === '' && repo.blockReason(ours) === '',
         repo.blockReason(ours));
       db.prepare(`DELETE FROM orders WHERE phone = ?`).run(ours);
     } else {
@@ -205,9 +215,56 @@ export async function blockedNumberChecks(section: Section, check: Check): Promi
     check('and a person can lift it again',
       standing(byHand).mayBook && repo.blockReason(byHand) === '');
 
+    /* --- AND IT SHIPS SWITCHED OFF ------------------------------------- */
+
+    // Everything above ran with the rule handed in switched on. These run it
+    // the way the live base is actually configured, which is off: Patrice said
+    // not to put the block in yet, and the thing that proves it is off is a
+    // check, not a sentence in the manual. The same three failures that stop a
+    // number above must stop nobody here.
+    check('the rule ships switched off, so no customer is refused yet',
+      config.noShow.blocking === false, String(config.noShow.blocking));
+
+    const waiting = '5926140004';
+    db.prepare(`DELETE FROM orders WHERE phone = ?`).run(waiting);
+    repo.setBlocked(waiting, '');
+    for (let i = 0; i < 4; i += 1) giveTo(waiting, 'returned', 'nobody_there');
+
+    check('four empty doors in a row, and the number still books',
+      policy.standing(waiting).mayBook && policy.bookingRefusal(waiting) === '',
+      JSON.stringify(policy.standing(waiting)).slice(0, 110));
+    check('nothing is said to the customer about a limit that is not being kept',
+      policy.warningNote(waiting) === '' && !policy.shouldWarn(waiting),
+      policy.warningNote(waiting).slice(0, 60));
+    check('and no entry is written for staff to have to lift by hand',
+      repo.blockIfRunIsUp(waiting) === '' && repo.blockReason(waiting) === '',
+      repo.blockReason(waiting));
+
+    // THE COUNTING NEVER STOPPED, which is the whole point of leaving it on:
+    // when Patrice asks who this would have caught, the answer is on the books
+    // already rather than starting from the day it is switched on.
+    check('but the run behind the number is counted all the same, ready to be read',
+      policy.standing(waiting).run === 4 && policy.standing(waiting).jobs.length === 4,
+      String(policy.standing(waiting).run));
+    check('and switching it on refuses that same number, with no deploy',
+      !standing(waiting).mayBook && /never delivered/i.test(bookingRefusal(waiting)),
+      bookingRefusal(waiting).slice(0, 70));
+
+    // AND THE REPORT MUST NOT LIE TO STAFF. It used to say, in its own words,
+    // that the base stops a number by itself after three in a row. With the
+    // rule off that sentence is false, and a staff member reading it would
+    // leave a prankster running on the belief that the base had it in hand.
+    const { handleStaffMessage } = await import('../staff.ts');
+    const review = (await handleStaffMessage('blocked'))[0]?.text ?? '';
+    check('the review list does not claim the base is stopping anybody',
+      /not\W*stopping anybody by itself/i.test(review) && !/stops one by itself/i.test(review),
+      review.slice(0, 120));
+    check('and it names the number the rule would have caught',
+      review.includes(waiting), review.slice(0, 200));
+
     /* --- tidy up ------------------------------------------------------- */
 
-    db.prepare(`DELETE FROM orders WHERE phone IN (?, ?)`).run(prankster, unlucky);
-    for (const p of [prankster, unlucky, byHand]) repo.setBlocked(p, '');
+    db.prepare(`DELETE FROM orders WHERE phone IN (?, ?, ?)`).run(prankster, unlucky, waiting);
+    for (const p of [prankster, unlucky, byHand, waiting]) repo.setBlocked(p, '');
   }
 }

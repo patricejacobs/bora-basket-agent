@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { db, nowIso, HOUSE_GROCERY_CODE } from './index.ts';
 import { readFileSync } from 'node:fs';
-import { config, dayAtTheShop, dutyLimits } from '../config.ts';
+import { config, dayAtTheShop, dutyLimits, type NoShowRule } from '../config.ts';
 import { searchCatalog, invalidateSearchIndex } from '../catalog/search.ts';
 import { parseOptionSpec, applySelection, summariseStored } from '../menu-options.ts';
 import { parseCoordinates, type LocationPin, type SavedPin } from '../location.ts';
@@ -6939,11 +6939,15 @@ export function isShopNumber(phone: string): boolean {
  * lost in silence. Writing it puts the number in front of staff with the job
  * numbers beside it, which is what "listed for review" means.
  *
+ * SWITCHED OFF, this writes nothing at all. A block on the list is a thing a
+ * staff member then has to lift by hand, so the rule being off has to mean no
+ * entry appears, not merely that nobody is turned away.
+ *
  * Returns the reason written, or '' when nothing changed.
  */
-export function blockIfRunIsUp(phone: string): string {
-  const limit = config.noShow.limit;
-  if (limit <= 0 || !phone || isShopNumber(phone)) return '';
+export function blockIfRunIsUp(phone: string, rule: NoShowRule = config.noShow): string {
+  const limit = rule.limit;
+  if (!rule.blocking || limit <= 0 || !phone || isShopNumber(phone)) return '';
   if (blockReason(phone)) return '';
 
   const { jobs } = undeliveredRun(phone);
@@ -6952,6 +6956,40 @@ export function blockIfRunIsUp(phone: string): string {
   const reason = `${jobs.length} in a row never delivered: ${jobs.join(', ')} — for review`;
   setBlocked(phone, reason);
   return reason;
+}
+
+/**
+ * Numbers whose run of undelivered jobs has reached `limit`, worst first.
+ *
+ * WHAT THE RULE WOULD CATCH, asked of the books rather than of the future.
+ * While the blocking is switched off this is the whole value of having counted
+ * anyway: Patrice can look at the actual numbers it would have stopped, with
+ * their job numbers, and decide on those rather than on the idea of them. The
+ * shop's own numbers are left out, exactly as they are when it is running.
+ */
+export function runsAtOrOver(limit: number): { phone: string; name: string; jobs: string[] }[] {
+  if (limit <= 0) return [];
+
+  const maybe = db
+    .prepare(
+      `SELECT DISTINCT phone FROM orders
+        WHERE (status = 'returned'  AND return_reason = 'nobody_there')
+           OR (status = 'cancelled' AND cancelled_by  = 'customer')`,
+    )
+    .all() as { phone: string }[];
+
+  return maybe
+    .filter((m) => m.phone && !isShopNumber(m.phone))
+    .map((m) => ({
+      phone: m.phone,
+      name:
+        (db.prepare(`SELECT name FROM customers WHERE phone = ?`).get(m.phone) as
+          | { name: string }
+          | undefined)?.name ?? '',
+      jobs: undeliveredRun(m.phone).jobs,
+    }))
+    .filter((r) => r.jobs.length >= limit)
+    .sort((a, b) => b.jobs.length - a.jobs.length || a.phone.localeCompare(b.phone));
 }
 
 /** Every number with an empty door against it, worst first, for staff to read. */
