@@ -5,6 +5,7 @@
  * twenty orders wants the same words to do the same thing every time, instantly
  * and at no cost per message. Conversation is the wrong tool for a work queue.
  */
+import { bookingRefusal } from './blocked-numbers.ts';
 import { config, money, dutyLimits } from './config.ts';
 import { savePhotoFor, skusWithLocalImages } from './product-images.ts';
 import * as repo from './db/repo.ts';
@@ -736,6 +737,45 @@ function describeAge(mins: number): string {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
+/**
+ * The review list: every number the base has stopped, and why.
+ *
+ * THE JOB NUMBERS ARE THE POINT. "Blocked for three undelivered" is a verdict;
+ * `TXI-41, ORD-39, TXI-38` is evidence somebody can open and look at, which is
+ * what a review is for. A staff member reading this has to be able to tell a
+ * prankster from a customer whose street floods.
+ */
+function blockedReport(): string {
+  const stopped = repo.blockedNumbers();
+  if (stopped.length === 0) {
+    return (
+      'No numbers are blocked.\n\n' +
+      'The base stops one by itself after three jobs in a row that were never ' +
+      'delivered — nobody at the door, or the customer cancelling. A delivered job ' +
+      'clears the run. Nothing of the shop\'s own is ever stopped: staff, associates ' +
+      'and the outlets are left alone.'
+    );
+  }
+
+  const lines = stopped.map((b) => {
+    const run = repo.undeliveredRun(b.phone).jobs;
+    const noShows = repo.noShowCount(b.phone);
+    return [
+      `*${b.phone}*${b.name ? ` — ${b.name}` : ''}`,
+      `   ${b.reason}`,
+      run.length > 0 ? `   still undelivered: ${run.join(', ')}` : '   run is clear now',
+      `   empty doors in all: ${noShows}`,
+      `   \`unblock ${b.phone}\` to let it book again`,
+    ].join(chr10);
+  });
+
+  return [
+    `🛑 *${stopped.length} number${stopped.length === 1 ? '' : 's'} blocked*`,
+    '',
+    lines.join(chr10 + chr10),
+  ].join(chr10);
+}
+
 const HELP = [
   '*Staff commands*',
   '',
@@ -759,6 +799,10 @@ const HELP = [
   '`zones` — where the work is, against where the people are',
   '`stand <name> <place>` — the place an associate works from',
   '`change number <name> <new number>` — they have a new SIM',
+  '',
+  '`blocked` — numbers the base has stopped, for review',
+  '`block 592 600 1234 <why>` — stop one by hand',
+  '`unblock 592 600 1234` — let it book again',
   '',
   '`ratings` — what customers thought of it',
   '`cash` — what each associate collected today',
@@ -1141,6 +1185,39 @@ export async function handleStaffMessage(
   // Where everyone is, and a way to ask one of them for a fresh pin.
   if (/^(where|associates|drivers|riders)$/i.test(trimmed)) {
     return reply(await describeAssociates());
+  }
+
+  // THE NUMBERS THE BASE HAS STOPPED, which is the review list. A block that
+  // nobody can see is a customer lost in silence, so the first thing this
+  // feature owes staff is a way to look at it.
+  if (/^(blocked|blocks|block\s*list|review)$/i.test(trimmed)) {
+    return reply(blockedReport());
+  }
+
+  // `block 592 600 1234 ringing the kitchen for fun`
+  const blockAsked = /^block\s+([0-9][0-9\s-]{5,})(?:\s+(.*))?$/i.exec(trimmed);
+  if (blockAsked) {
+    const number = (blockAsked[1] ?? '').replace(/[^0-9]/g, '');
+    const why = (blockAsked[2] ?? '').trim() || 'blocked by staff';
+    if (repo.isShopNumber(number)) {
+      return reply(`${number} is one of ours — staff, an associate or an outlet. Not blocking it.`);
+    }
+    repo.setBlocked(number, why);
+    return reply(`🛑 Blocked *${number}*. Reason on file: ${why}.\n\nLift it with \`unblock ${number}\`.`);
+  }
+
+  // `unblock 592 600 1234` - a person undoing what arithmetic or a person did.
+  const unblockAsked = /^(?:un\s*block|clear|allow)\s+([0-9][0-9\s-]{5,})$/i.exec(trimmed);
+  if (unblockAsked) {
+    const number = (unblockAsked[1] ?? '').replace(/[^0-9]/g, '');
+    const was = repo.blockReason(number);
+    if (!was) return reply(`*${number}* is not blocked.`);
+    repo.setBlocked(number, '');
+    return reply(
+      `✅ *${number}* can book again, with a clean slate. It was stopped for: ${was}.\n\n` +
+        'The jobs behind it no longer count against it, so it has three fresh chances ' +
+        'before the base stops it again.',
+    );
   }
 
   // What customers thought of it.
@@ -1958,6 +2035,19 @@ export async function handleOutletMessage(
     const asFigure = toMinorUnits(Number(moneyField.replace(/[^0-9.]/g, '')) || 0);
     const meal = asFigure >= toMinorUnits(100) ? asFigure : 0;
 
+    // THE FOURTH WAY A JOB IS CREATED, guarded by the same rule as the other
+    // three. A prank caller who has been stopped on WhatsApp can still ring
+    // the roti shop and have the kitchen book it for them, and the kitchen has
+    // no way of knowing the number is one the base has already stopped — so
+    // the base tells them, before the food is cooked rather than after.
+    const stopped = bookingRefusal(digitsIn(phoneField));
+    if (stopped) {
+      return reply(
+        `🛑 The base has stopped taking bookings from *${phoneField.trim()}*. ` +
+          'Do not cook it. If you think that is wrong, somebody at the base can clear the number.',
+      );
+    }
+
     const fee = priced.fee;
     const job = repo.createOutletDelivery({
       // The band it was priced in, written down with the job. Without it the
@@ -2347,6 +2437,7 @@ const DRIVER_HELP = [
   '`7 onboard` — a taxi: the passenger is in the car',
   '`7 delivered` — dropped off, cash taken',
   '`7 arrived` — a taxi: the passenger is where they were going',
+  '`7 nobody there` — nobody came out, nothing was handed over',
   '',
   '`7 pin` — ask the customer for the exact spot, when you cannot find the door',
   '`pin` on its own does the same, when you are carrying only one',

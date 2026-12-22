@@ -16584,6 +16584,112 @@ at Christmas has an envelope priced as an envelope in March.
 
 ---
 
+## Three undelivered in a row, and the number is stopped
+
+**A prank cost its author nothing.** Everything here is cash on delivery, so
+somebody who books a car to an empty house pays not a dollar for it. The
+associate pays: 21 km there and back to Diamond for nothing, or 107 km each way
+to Linden, which is more road wasted than nine real Diamond trips earn. A meal
+phoned in to a kitchen is food cooked and thrown away.
+
+**The rule.** Three consecutive jobs on one number that were never delivered
+— nobody at the door, or the customer cancelling — and the base stops taking
+bookings from it and lists it for review.
+
+**Consecutive is the whole design.** A customer with forty deliveries behind
+them who misses one is not a prankster. Three in a row with nothing delivered
+between them is a pattern no run of bad luck explains, and **any delivered job
+breaks the run** and starts the number clean.
+
+### What counts, and what the base refuses to hold against anybody
+
+| | Counts? | |
+|---|---|---|
+| Nobody at the door | **yes** | the trip was wasted |
+| The customer cancelled | **yes** | they called it off |
+| The **kitchen** cancelled | no | sold out is not the customer's doing |
+| **Staff** cancelled | no | the shop's own decision |
+| A parcel refused on a bad code | no | it may have been our wrong door |
+| Still in flight | no | it has no outcome to judge yet |
+
+A number blocked because the roti shop ran out of chicken would be the worst
+thing this could do. The orders already record **which** of the three cancelled
+a job, so it does not have to guess.
+
+### Read from the orders, never kept as a tally
+
+The run is counted by asking the orders, every time. A tally is a second copy
+of a fact, and a second copy can disagree with the first: an order corrected by
+hand, a job re-marked by an associate who tapped the wrong button, a restore
+from a backup. Asked of the orders, the count cannot be stale — and it was
+right about every order already on the books the moment it shipped.
+
+### Nothing of the shop's own is ever stopped
+
+Staff, associates on the roster, the numbers in the driver list, and the
+outlets themselves. **29 of the 110 orders on the live base are cancellations
+from the administrator's own number**, testing the agent. A rule that counted
+those would have locked the owner out of their own shop on the third test.
+
+> **⚠️ `STAFF_NUMBERS` is empty on the live base.** Until the administrator's
+> own number is in it, their test bookings are counted like anyone's. Three
+> cancellations in a row from that number will block it — recoverably, with
+> `unblock`, but it will happen.
+
+### Warned at two, stopped at three
+
+Somebody on their second failure is still a customer. The booking goes
+through, and the base asks them to be at the door and says plainly that the
+next one costs them the service. A customer who loses it at three and was never
+told the first two were counting has been caught by a rule the shop kept to
+itself.
+
+### Four ways a job is created, one rule
+
+Groceries and restaurant orders, a taxi, a parcel, and the kitchen's
+telephoned-in delivery. All four ask the same question before they create
+anything. The fourth matters most: a prank caller stopped on WhatsApp can still
+ring the roti shop, and the kitchen has no way of knowing the number is one the
+base has already stopped — so the base tells them, **before** the food is cooked.
+
+### What staff see and do
+
+| | |
+|---|---|
+| `blocked` | every stopped number, why, and the job numbers as evidence |
+| `block 592 600 1234 <why>` | stop one by hand, reason on file |
+| `unblock 592 600 1234` | let it book again, **with a clean slate** |
+
+The job numbers are the point. *"Blocked for three undelivered"* is a verdict;
+`TXI-93, TXI-92, TXI-91` is evidence somebody can open and look at, which is
+what a review is for.
+
+**Clearing a number wipes the run behind it.** The first build of this did not,
+and a number staff had just cleared was stopped again by its very next failure
+— no clean slate at all, and felt hardest by exactly the customer who had been
+caught unfairly.
+
+**The customer is never told why they were blocked**, and the base is forbidden
+from arguing the point or overriding it. A number stopped by arithmetic is
+exactly the case where arithmetic should not have the last word, so the way
+back is a person.
+
+### What the associate could always do, and nobody had written down
+
+`7 nobody there` has set a job to *returned* since long before this, and the
+customer has been told in four languages that their order came back with nobody
+at the door. It was missing from the associate's own command list, so nobody
+knew to use it: on the live base, of 110 orders, **not one has ever been marked
+returned.** The line is in the list now. Nothing can be counted that nobody can
+report.
+
+### The two figures, if you want to move them
+
+`NO_SHOW_WARN_AFTER` (2) and `NO_SHOW_LIMIT` (3). Setting the limit to 0 stops
+refusing anybody and leaves the counting and the warning in place.
+
+---
+
 ---
 
 ## Keeping this manual honest

@@ -310,6 +310,33 @@ export const config = {
    * removes the charge and the line on the driver's card with it, which is
    * the shop saying waiting is the driver's business too.
    */
+  /**
+   * What a number has to do before the base stops sending cars to it.
+   *
+   * COUNTED FROM EMPTY DOORS ONLY, never from cancellations. A cancelled
+   * order is somebody changing their mind, which is allowed and costs
+   * nothing; a NO-SHOW is an associate who drove to Diamond and back for
+   * nothing, or a kitchen that cooked a meal nobody came for. The two must
+   * never be added together: at the time of writing 29 of the 110 orders on
+   * the live base are cancellations from the administrator's own number,
+   * testing the agent, and a rule that counted those would have blocked the
+   * person who owns the shop.
+   *
+   * WARNED, THEN STOPPED, and never on the first one. A phone dies in
+   * traffic, a gate is locked, somebody is in the shower. One empty door is
+   * bad luck; three is a pattern, and the third is where a human has to be
+   * asked before the base sends a fourth car.
+   *
+   * Set NO_SHOW_LIMIT to 0 to stop refusing anybody, which leaves the
+   * counting and the warning in place and is how this behaved before.
+   */
+  noShow: {
+    /** Empty doors before the base warns them the next one costs them the service. */
+    warnAfter: Math.max(0, num('NO_SHOW_WARN_AFTER', 2)),
+    /** Empty doors before the base refuses to book until staff clear it. 0 never refuses. */
+    limit: Math.max(0, num('NO_SHOW_LIMIT', 3)),
+  },
+
   taxi: {
     /** Free minutes before the meter starts. 0 charges from the first. */
     waitFreeMinutes: Math.max(0, num('TAXI_WAIT_FREE_MINUTES', 0)),

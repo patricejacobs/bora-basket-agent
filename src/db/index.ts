@@ -1057,6 +1057,26 @@ addColumnIfMissing('orders', 'recipient_pin', 'INTEGER NOT NULL DEFAULT 0');
 // not verify means the parcel may have been offered to the wrong person, and
 // the sender is the only one who can find out which.
 addColumnIfMissing('orders', 'return_reason', "TEXT NOT NULL DEFAULT ''");
+// A number staff have stopped taking bookings from, in their own words.
+//
+// ON THE CUSTOMER and not in a list of its own, because that is where the
+// question gets asked: every booking already reads this row. The reason is
+// kept rather than a flag, so the staff member who unblocks it six weeks
+// later can see what the one who blocked it was looking at.
+//
+// Empty means not blocked. The empty-door count is NOT kept here - it is
+// counted from the orders themselves, so it cannot drift from them.
+addColumnIfMissing('customers', 'blocked_reason', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('customers', 'blocked_at', "TEXT NOT NULL DEFAULT ''");
+// When a person last gave this number a clean slate.
+//
+// WITHOUT THIS, "unblock" barely means anything. The run of failures is
+// counted from the orders, so a number a staff member had just cleared still
+// carried three undelivered jobs behind it and the very next one that failed
+// stopped it again - which is no clean slate at all, and would have been felt
+// hardest by exactly the customer who was caught unfairly in the first place.
+// Orders from before this moment are not counted against them again.
+addColumnIfMissing('customers', 'cleared_at', "TEXT NOT NULL DEFAULT ''");
 
 // Who uplifted it, which is not always who delivers it.
 //

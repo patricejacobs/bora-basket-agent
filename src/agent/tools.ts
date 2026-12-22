@@ -39,6 +39,7 @@ import {
   savedStreetIsIn,
 } from '../delivery-place.ts';
 import { sizeList, sizeOf, isParcelSize } from '../parcel-size.ts';
+import { bookingRefusal, warningNote } from '../blocked-numbers.ts';
 import { servedSpot, checkPin } from '../pin-check.ts';
 import { endPicker } from '../place-picker.ts';
 import { proposeAddressToAssociate } from '../dispatch.ts';
@@ -2004,6 +2005,18 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
     }
 
     case 'place_order': {
+      // A NUMBER THAT HAS ALREADY BURNED THIS SHOP, stopped here.
+      //
+      // Before anything else this booking does, because every other refusal in
+      // this handler is about something the customer can fix by answering a
+      // question, and this one is not. The same four words guard all four
+      // ways a job can be created — here, the taxi, the parcel, and the
+      // kitchen's telephoned-in delivery — because a rule that lives in three
+      // of the four places a thing can happen is a rule somebody will find
+      // the fourth way around.
+      const stopped = bookingRefusal(ctx.phone);
+      if (stopped) return fail(stopped);
+
       const paymentMethod = asString(input.payment_method);
       const allowed = config.paymentMethods.map((m) => `${m}_on_delivery`);
       if (!allowed.includes(paymentMethod)) {
@@ -2313,6 +2326,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           placed: true,
           received_not_confirmed: true,
           order_number: order.orderNo,
+          // THE SECOND ONE IS WHERE THEY HEAR ABOUT IT, not the third. A customer
+        // who loses the service at three in a row and was never told the first
+        // two were counting has been caught by a rule the shop kept to itself.
+        ...(warningNote(ctx.phone) ? { warning: warningNote(ctx.phone) } : {}),
+
           say: `Got it — ${order.orderNo} received, but not yet confirmed. The moment ${whoConfirms} confirms it, we'll let you know.`,
           next: [
             'Send `say` as your whole reply, word for word.',
@@ -2702,6 +2720,19 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       const wrong = requireService(ctx.phone, 'taxi');
       if (wrong) return fail(wrong);
 
+      // A NUMBER THAT HAS ALREADY BURNED THIS SHOP, stopped here.
+      //
+      // Before anything else this booking does, because every other refusal in
+      // this handler is about something the customer can fix by answering a
+      // question, and this one is not. The same four words guard all four
+      // ways a job can be created — here, the taxi, the parcel, and the
+      // kitchen's telephoned-in delivery — because a rule that lives in three
+      // of the four places a thing can happen is a rule somebody will find
+      // the fourth way around.
+      const stopped = bookingRefusal(ctx.phone);
+      if (stopped) return fail(stopped);
+
+
       if (!repo.anyoneOnDuty()) {
         const picks = repo.taxiPicks(ctx.phone);
         const ride = repo.getParcelDraft(ctx.phone);
@@ -3084,6 +3115,10 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       return ok({
         booked: true,
         job_number: job.orderNo,
+        // THE SECOND ONE IS WHERE THEY HEAR ABOUT IT, not the third. A customer
+        // who loses the service at three in a row and was never told the first
+        // two were counting has been caught by a rule the shop kept to itself.
+        ...(warningNote(ctx.phone) ? { warning: warningNote(ctx.phone) } : {}),
         passenger: passengerName,
         confirmation_sent: true,
         ...(quoted
@@ -3532,6 +3567,19 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       const wrong = requireService(ctx.phone, 'parcel');
       if (wrong) return fail(wrong);
 
+      // A NUMBER THAT HAS ALREADY BURNED THIS SHOP, stopped here.
+      //
+      // Before anything else this booking does, because every other refusal in
+      // this handler is about something the customer can fix by answering a
+      // question, and this one is not. The same four words guard all four
+      // ways a job can be created — here, the taxi, the parcel, and the
+      // kitchen's telephoned-in delivery — because a rule that lives in three
+      // of the four places a thing can happen is a rule somebody will find
+      // the fourth way around.
+      const stopped = bookingRefusal(ctx.phone);
+      if (stopped) return fail(stopped);
+
+
       // Same rule as a delivery: a parcel nobody can uplift is a promise the
       // shop cannot keep, and a sender waiting at a door is worse than a
       // customer waiting for groceries.
@@ -3748,6 +3796,10 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       return ok({
         booked: true,
         job_number: job.orderNo,
+        // THE SECOND ONE IS WHERE THEY HEAR ABOUT IT, not the third. A customer
+        // who loses the service at three in a row and was never told the first
+        // two were counting has been caught by a rule the shop kept to itself.
+        ...(warningNote(ctx.phone) ? { warning: warningNote(ctx.phone) } : {}),
         distance: formatDistance(quote.distanceKm),
         ...(bothEnds
           ? {

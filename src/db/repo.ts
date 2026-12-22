@@ -6348,6 +6348,17 @@ export function setOrderStatus(orderNo: string, status: OrderStatus): void {
     awardWelcomePoints(orderNo, config.store.welcomePoints);
   }
   if (status === 'cancelled' || status === 'returned') refundPoints(orderNo);
+
+  // THREE IN A ROW NEVER DELIVERED, and the number is stopped and listed.
+  //
+  // Here because every road to an ending passes through this one function -
+  // the same reason the street-learning and the points sit here. A rule put in
+  // the three callers that cancel an order would have been forgotten in the
+  // fourth, and the fourth is the one somebody would find.
+  if (status === 'cancelled' || status === 'returned') {
+    const who = findOrder(orderNo)?.phone ?? '';
+    if (who) blockIfRunIsUp(who);
+  }
 }
 
 /* ------------------------------------------------- an associate's number */
@@ -6823,6 +6834,187 @@ export function setReturnReason(orderNo: string, reason: ReturnReason): void {
     reason,
     orderNo,
   );
+}
+
+/**
+ * The run of jobs on this number that were never delivered, newest first.
+ *
+ * STOPS AT THE LAST DELIVERED ONE. A customer with forty deliveries behind
+ * them who misses one is not a prankster; the question is how many in a ROW
+ * failed, so one delivered job ends the run and the number starts clean.
+ *
+ * WHAT ENDS A RUN, WHAT ADDS TO IT, AND WHAT IS PASSED OVER:
+ *
+ *     delivered                    ends it, and the count stops there
+ *     returned, nobody there       adds to it
+ *     cancelled BY THE CUSTOMER    adds to it
+ *     cancelled by outlet or staff passed over - not the customer's doing
+ *     returned on a wrong code     passed over - it may have been the wrong door
+ *     still open                   passed over - it has no outcome yet
+ *
+ * Passed over means neither counted nor treated as a success: a kitchen that
+ * sold out says nothing either way about the person who ordered.
+ */
+export function undeliveredRun(phone: string): { jobs: string[]; since: string } {
+  // A CLEAN SLATE IS A CLEAN SLATE. Anything from before a staff member
+  // cleared this number is behind them: counting it again would re-block, on
+  // the next piece of bad luck, the very customer somebody had just decided
+  // was not a prankster.
+  const cleared =
+    (
+      db.prepare(`SELECT cleared_at AS at FROM customers WHERE phone = ?`).get(phone) as
+        | { at: string }
+        | undefined
+    )?.at ?? '';
+
+  const rows = db
+    .prepare(
+      `SELECT order_no AS orderNo, status, return_reason AS reason,
+              cancelled_by AS by, created_at AS at
+         FROM orders WHERE phone = ? AND created_at > ? ORDER BY id DESC`,
+    )
+    .all(phone, cleared) as
+    { orderNo: string; status: string; reason: string; by: string; at: string }[];
+
+  const jobs: string[] = [];
+  let since = '';
+  for (const r of rows) {
+    if (r.status === 'delivered') {
+      since = r.at;
+      break;
+    }
+    const nobodyThere = r.status === 'returned' && r.reason === 'nobody_there';
+    const theirOwnCancel = r.status === 'cancelled' && r.by === 'customer';
+    if (nobodyThere || theirOwnCancel) jobs.push(r.orderNo);
+  }
+  return { jobs, since };
+}
+
+/**
+ * How many jobs on this number ended with nobody at the door, ever.
+ *
+ * The lifetime figure, which is not what blocks anybody — that is the run
+ * above — but is what staff want beside a number they are reviewing.
+ */
+export function noShowCount(phone: string): number {
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM orders
+        WHERE phone = ? AND status = 'returned' AND return_reason = 'nobody_there'`,
+    )
+    .get(phone) as { n: number } | undefined;
+  return row?.n ?? 0;
+}
+
+/**
+ * Whether this number belongs to the shop rather than to a customer.
+ *
+ * Staff, associates on the roster, the numbers in the driver list, and the
+ * outlets themselves. None of them is ever blocked: the shop's own people book
+ * test jobs and cancel them, and 29 of the 110 orders on the live base are
+ * cancellations from the administrator's own number testing the agent. A rule
+ * that locked the owner out of their own shop on the third test would be worse
+ * than no rule.
+ *
+ * HERE rather than with the rest of the blocking policy, because
+ * `setOrderStatus` has to ask it and this file is the one that file imports.
+ */
+export function isShopNumber(phone: string): boolean {
+  const digits = phone.replace(/[^0-9]/g, '');
+  if (!digits) return false;
+  return (
+    config.staffNumbers.includes(digits) ||
+    config.driverNumbers.includes(digits) ||
+    isActiveAssociate(digits) ||
+    outletByWhatsapp(digits) !== null
+  );
+}
+
+/**
+ * Blocks a number whose run of undelivered jobs has reached the limit.
+ *
+ * WRITTEN, not merely worked out. The refusal would function without this -
+ * every booking counts the run for itself - but a number refused by arithmetic
+ * alone appears on nobody's list, and a block nobody can see is a customer
+ * lost in silence. Writing it puts the number in front of staff with the job
+ * numbers beside it, which is what "listed for review" means.
+ *
+ * Returns the reason written, or '' when nothing changed.
+ */
+export function blockIfRunIsUp(phone: string): string {
+  const limit = config.noShow.limit;
+  if (limit <= 0 || !phone || isShopNumber(phone)) return '';
+  if (blockReason(phone)) return '';
+
+  const { jobs } = undeliveredRun(phone);
+  if (jobs.length < limit) return '';
+
+  const reason = `${jobs.length} in a row never delivered: ${jobs.join(', ')} — for review`;
+  setBlocked(phone, reason);
+  return reason;
+}
+
+/** Every number with an empty door against it, worst first, for staff to read. */
+export function worstNoShows(limit = 20): { phone: string; name: string; noShows: number }[] {
+  return db
+    .prepare(
+      `SELECT o.phone AS phone,
+              COALESCE(MAX(c.name), '') AS name,
+              COUNT(*) AS noShows
+         FROM orders o
+         LEFT JOIN customers c ON c.phone = o.phone
+        WHERE o.status = 'returned' AND o.return_reason = 'nobody_there'
+        GROUP BY o.phone
+        ORDER BY noShows DESC, o.phone ASC
+        LIMIT ?`,
+    )
+    .all(limit) as { phone: string; name: string; noShows: number }[];
+}
+
+/**
+ * Why staff stopped taking bookings from this number, or '' if they have not.
+ *
+ * A SENTENCE AND NOT A FLAG. The person who unblocks a number weeks later is
+ * rarely the person who blocked it, and "blocked" on its own tells them
+ * nothing they can weigh.
+ */
+export function blockReason(phone: string): string {
+  const row = db
+    .prepare(`SELECT blocked_reason AS reason FROM customers WHERE phone = ?`)
+    .get(phone) as { reason: string } | undefined;
+  return row?.reason ?? '';
+}
+
+/**
+ * Stops the base taking bookings from a number. An empty reason lifts it.
+ *
+ * LIFTING IT ALSO WIPES THE SLATE, because a person deciding this number may
+ * book again has decided about the jobs behind it too. Without that the next
+ * failure would stop them instantly — see `cleared_at`.
+ */
+export function setBlocked(phone: string, reason: string): void {
+  const blocking = Boolean(reason.trim());
+  const at = blocking ? nowIso() : '';
+  db.prepare(
+    `INSERT INTO customers (phone, name, address, blocked_reason, blocked_at, cleared_at,
+                            created_at, updated_at)
+     VALUES (?, '', '', ?, ?, ?, ?, ?)
+     ON CONFLICT(phone) DO UPDATE SET
+       blocked_reason = excluded.blocked_reason,
+       blocked_at = excluded.blocked_at,
+       cleared_at = CASE WHEN ? THEN customers.cleared_at ELSE excluded.cleared_at END,
+       updated_at = excluded.updated_at`,
+  ).run(phone, reason.trim(), at, blocking ? '' : nowIso(), nowIso(), nowIso(), blocking ? 1 : 0);
+}
+
+/** Every number staff have stopped, newest first. */
+export function blockedNumbers(): { phone: string; name: string; reason: string; at: string }[] {
+  return db
+    .prepare(
+      `SELECT phone, name, blocked_reason AS reason, blocked_at AS at
+         FROM customers WHERE blocked_reason <> '' ORDER BY blocked_at DESC`,
+    )
+    .all() as { phone: string; name: string; reason: string; at: string }[];
 }
 
 export function returnReason(orderNo: string): string {
