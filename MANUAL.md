@@ -14669,6 +14669,56 @@ nothing overwrites it.
 `npm run check` tells you if it has no number, because a grocery nobody can
 reach is a grocery with nobody packing.
 
+### One kitchen, one number
+
+A shop is found **by** its WhatsApp number — `outletByWhatsapp` takes the first
+active row with that number and there is no second answer. So two shops cannot
+share one, and the failure is quiet rather than loud. Measured, with both on
+`5926767471`:
+
+```
+a message from 5926767471 resolves to:  A Taste of Guyana [TOG]
+
+placed ORD-09001 with Fatima's Kitchen — a Snapper Stew
+
+the kitchen types "9001 confirmed":
+  "No order 9001 for A Taste of Guyana. Send `orders` to see yours."
+the kitchen types "orders":
+  "Nothing waiting on you right now. 🎉"
+
+ORD-09001 status: pending
+```
+
+The ticket reaches the phone and then cannot be accepted by it. The refusal is
+right — it is the same answer for *"no such order"* and *"not yours"*, so one
+kitchen cannot probe another's order numbers — it simply cannot tell two shops
+on one handset apart. The second kitchen's orders are unacceptable and
+invisible at once.
+
+**And a shop with no number must not be left active.** `listOutlets` filters on
+`active` alone and never looks at the number, so a numberless shop is still
+offered, still takes orders, and tells nobody: dispatch logs `no_number` and
+the food is never cooked. Taking the number off a shop and leaving it on is
+worse than closing it.
+
+### Who is on the base today
+
+As of 22 December 2026:
+
+| | | |
+|---|---|---|
+| `GROCERY` | Centro de Gangas | grocery, Meadowbank |
+| `FK` | Fatima's Kitchen | restaurant, Wortmanville |
+| `TOG` | A Taste of Guyana Roti Shop & Bakery | **paused — not trading** |
+
+A Taste of Guyana is `active=0` in `data/outlets.csv`, not deleted: its menu
+and its order history are intact and one character brings it back. Its number
+went to Fatima's Kitchen, so it needs one of its own before it returns.
+
+It still appears all through this manual as the worked example for menus,
+stickers and welcome messages. Those examples are about how the base behaves,
+and they are no less true for the shop being shut this week.
+
 Renaming it is a command rather than an edit to the file, because the file is
 not re-read on a hosted deployment. The name is copied onto each order when it
 is placed, so orders from before a rename keep the old name — that is their
