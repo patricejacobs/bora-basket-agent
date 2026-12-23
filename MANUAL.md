@@ -9585,6 +9585,26 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A measure in brackets, where there is one — and nothing where there is not.**
+A tin is sold as a *400 g tin* and rice as a *5 kg bag*, so the brackets earn
+their place in a grocery. A cooked meal often has no measure at all, and the
+brackets used to be printed regardless:
+
+```
+  Snapper Stew — $3,000 ()
+```
+
+which reads as something the base mislaid rather than something that was never
+there. The list now leaves them off, and the photo caption likewise stops
+trailing a bare `/`. The importers no longer substitute `each` for a blank
+unit either: a measure that was not given is not a measure of "each", and
+*"Snapper Stew — $3,000 (each)"* says nothing the name had not already said.
+
+Where a kitchen does sell by something, it says so in its own words. Fatima's
+Kitchen sells a **meal** — *"A full meal, prepared and served in a box"* sits
+in each dish's description, so a customer who asks how it comes is told, and
+one who searches *box* finds all five.
+
 **Aisles are numbered; items are lettered, in brackets.** Both were numbered to begin with,
 and it went wrong in the obvious way: once an aisle was open, `1` meant the
 first product — and `1` is also exactly what somebody types when they want the

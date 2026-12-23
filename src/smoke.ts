@@ -16854,6 +16854,44 @@ section('Offering a photo of the groceries');
   // then taking it back makes the shop look like it is losing things.
   check('it is told to invite them to ask', /ask to see any of those/.test(String(aisle.next)), String(aisle.next).slice(-140));
 
+  /* --- a measure, where there is one, and silence where there is not --- */
+
+  // A tin is sold as a 400 g tin; a Snapper Stew is sold as a Snapper Stew.
+  // The brackets used to be printed regardless, so a dish with no measure
+  // read "$3,000 ()" — which looks like the base mislaid something.
+  check('an item with a measure still shows it',
+    /Shot Bora — \$320 \(bundle\)/.test(lines),
+    lines.split(String.fromCharCode(10)).find((l) => l.includes('Shot Bora')) ?? '');
+
+  repo.upsertProduct({
+    sku: 'SHOT-003', name: 'Shot Stew', description: '', category: 'Fresh Produce',
+    unit: '', price: 3000, stock: 10, keywords: 'shot stew', active: 1,
+  } as never);
+  const noUnit = call('browse_category', { category: 'Fresh Produce' });
+  const noUnitLines = (noUnit.lines as string[]).join(String.fromCharCode(10));
+  const stewLine = noUnitLines.split(String.fromCharCode(10)).find((l) => l.includes('Shot Stew')) ?? '';
+
+  check('one with none shows the name and the price alone',
+    /Shot Stew — \$3,000$/.test(stewLine.trim()), stewLine);
+  check('and never an empty pair of brackets',
+    !/\(\s*\)/.test(noUnitLines), noUnitLines.slice(0, 120));
+
+  // The photo caption is built the same way and had the same fault, where it
+  // trailed a bare slash: "Shot Stew — $3,000 / ".
+  savePhotoFor('SHOT-003', {
+    base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    mediaType: 'image/png',
+  });
+  const captioned: { kind: string; text: string }[] = [];
+  executeTool('show_product_photo', { sku: 'SHOT-003' }, { phone: shopper, outbound: captioned } as never);
+  check('nor a photo captioned with a trailing slash',
+    captioned[0]?.text === 'Shot Stew — $3,000', JSON.stringify(captioned[0]?.text));
+
+  repo.upsertProduct({
+    sku: 'SHOT-003', name: 'Shot Stew', description: '', category: 'Fresh Produce',
+    unit: '', price: 3000, stock: 10, keywords: 'shot stew', active: 0,
+  } as never);
+
   const sent = JSON.parse(
     executeTool('show_product_photo', { sku: withPhoto }, { phone: shopper, outbound: [] as never[] } as never),
   ) as Record<string, unknown>;

@@ -361,7 +361,12 @@ export function importMenuText(text: string): MenuImportResult {
         name,
         description: get('description'),
         category: get('category') || 'Menu',
-        unit: get('unit') || 'each',
+        // A BLANK UNIT IS A DECISION, not an omission to be filled in. A tin
+        // is sold as a 400 g tin and rice as a 5 kg bag, but a Snapper Stew is
+        // sold as a Snapper Stew, and "Snapper Stew — $3,000 (each)" says
+        // nothing the name did not. This defaulted to "each" only because the
+        // list could not print an empty bracket; it can now.
+        unit: get('unit'),
         price,
         // A kitchen cooks to order, so there is no quantity to hold and nothing
         // may decrement one. Availability is the sold-out flag instead.

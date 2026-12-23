@@ -1175,7 +1175,12 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           // and then not having one for most of it is worse than not
           // offering: the base looks like it is losing things.
           const camera = productImageUrl(p.sku, p.imageUrl) ? ' 📷' : '';
-          return `(${label}) ${p.name} — ${money(p.price)} (${p.unit})${note}${camera}`;
+          // A grocery is sold by a measure — 5 kg bag, 400 g tin — and a
+          // cooked meal often is not. Printing the brackets regardless gave
+          // "Snapper Stew — $3,000 ()", which reads as a thing the base has
+          // lost rather than a thing that was never there.
+          const size = p.unit.trim() ? ` (${p.unit})` : '';
+          return `(${label}) ${p.name} — ${money(p.price)}${size}${note}${camera}`;
         }).concat(
           // How to answer, where the letters actually are. It used to be on
           // the front page of the base, three screens before anybody saw a
@@ -1425,7 +1430,8 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         });
       }
       const caption =
-        asString(input.caption) || `${product.name} — ${money(product.price)} / ${product.unit}`;
+        asString(input.caption) ||
+        `${product.name} — ${money(product.price)}${product.unit.trim() ? ` / ${product.unit}` : ''}`;
       ctx.outbound.push({ kind: 'image', text: caption, imageUrl });
       return ok({ sent: true, product: product.name, note: 'Photo queued — do not repeat the caption.' });
     }

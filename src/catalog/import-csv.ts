@@ -203,7 +203,10 @@ export function importCsvText(
         name,
         description: get('description'),
         category: get('category') || 'General',
-        unit: get('unit') || 'each',
+        // Blank stays blank, as in the menu importer: a measure that was not
+        // given is not the same as a measure of "each", and the aisle list
+        // leaves the brackets off rather than printing an empty pair.
+        unit: get('unit'),
         price,
         stock,
         active,
