@@ -14799,14 +14799,34 @@ npm run photos:find
 looks for matches on Open Food Facts, which is an open database of **branded
 packaged goods**. That is the catch: this shop sells bora, callaloo, plantain,
 snapper and tennis rolls, and a database of packaged brands does not hold a
-photograph of them. A whole-catalogue run found nothing it would apply.
+photograph of them.
 
-It does hold some — a Tennis Roll, a callaloo — that the scorer rated too low
-to propose. Every candidate is now written to `data/photo-candidates.csv`
-whatever it scored, so a person can see the near-misses and accept the right
-ones. The bar for applying a photo automatically is unchanged: a wrong photo
+> **It asked the wrong question for a long time.** This called
+> `/api/v2/search?search_terms=…`, and v2 takes structured filters rather than
+> free text. It does not reject a parameter it has never heard of — it ignores
+> it. So every search returned page one of the unfiltered database:
+> `"count": 4981200`, five million products, the first of which is a French
+> cream cheese. Seventy-two searches for rice, bleach and nappies all came back
+> *Fromage Blanc Nature*, scored 0.00, and the scorer correctly rejected every
+> one. The run looked like it was working and reporting an empty database.
+> Free text lives on `search.openfoodfacts.org` instead. Against the right
+> endpoint the same catalogue returns **55 of 72 above the bar**, including a
+> CHIEF green seasoning and tennis rolls from Shivram's Bakery.
+
+**A score of 1.00 still is not a yes.** The scorer checks that our distinctive
+words appear in theirs, so it cannot see words they add that change what the
+thing is: *Plantain* sits perfectly inside *Plantain Chips*, *Pineapple* inside
+*Pineapple Fruit Tea*, *Salted Peanuts* inside *Milk Chocolate with Salted
+Peanuts*. All three score a flawless 1.00 and all three are the wrong product.
+Every candidate is written to `data/photo-candidates.csv` whatever it scored,
+and nothing is applied without `--apply`. The bar is unchanged: a wrong photo
 is worse than none, and a customer shown a ketchup bottle for tomatoes trusts
 nothing else on the screen.
+
+**And the licence travels with the picture.** Open Food Facts photographs are
+CC-BY-SA, which asks for attribution and for derivatives to carry the same
+terms. A supplier's own product shot, given for the purpose, carries no such
+string.
 
 To see every card for all three kinds of business side by side, run
 `node cards-gallery.ts`. It drives the real notify and dispatch functions and

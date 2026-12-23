@@ -76,10 +76,26 @@ function score(ourName: string, theirName: string, theirBrand: string): number {
 
 type Candidate = { name: string; brand: string; imageUrl: string; code: string };
 
+/**
+ * THE ENDPOINT THAT ACTUALLY TAKES WORDS.
+ *
+ * This asked `/api/v2/search?search_terms=…` for a year and got nonsense back,
+ * and the nonsense was not obvious: v2 takes structured filters — a category
+ * tag, a brand tag — and it does not reject a parameter it has never heard of,
+ * it ignores it. So every single query returned page one of the unfiltered
+ * database: `"count": 4981200`, five million products, the first of which is a
+ * French cream cheese. Seventy-two searches for rice, curry powder, bleach and
+ * nappies all came back "Fromage Blanc Nature", scored 0.00, and the scorer
+ * dutifully rejected every one. The matcher looked like it was working and
+ * reporting an empty database. It was asking the wrong question.
+ *
+ * Free text lives on the search service instead, which answers with `hits`,
+ * scores them itself, and knows what curry powder is.
+ */
 async function searchOFF(term: string): Promise<Candidate[]> {
   const url =
-    'https://world.openfoodfacts.org/api/v2/search?page_size=5' +
-    '&fields=product_name,brands,image_front_url,code&search_terms=' +
+    'https://search.openfoodfacts.org/search?page_size=10' +
+    '&fields=product_name,brands,image_front_url,code&q=' +
     encodeURIComponent(term);
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -92,14 +108,29 @@ async function searchOFF(term: string): Promise<Candidate[]> {
       }
       if (!res.ok) return [];
 
+      // `hits`, not `products`, and `brands` arrives as a list rather than the
+      // comma-joined string v2 returned — with a language prefix on each entry
+      // ("xx:Badia"), which is for the database's own bookkeeping and not
+      // something to show a shopper.
       const body = (await res.json()) as {
-        products?: { product_name?: string; brands?: string; image_front_url?: string; code?: string }[];
+        hits?: {
+          product_name?: string;
+          brands?: string[] | string;
+          image_front_url?: string;
+          code?: string;
+        }[];
       };
-      return (body.products ?? [])
+      const brandOf = (b: string[] | string | undefined): string =>
+        (Array.isArray(b) ? b : [b ?? ''])
+          .map((one) => one.replace(/^[a-z]{2}:/i, '').trim())
+          .filter((one) => one !== '')
+          .join(', ');
+
+      return (body.hits ?? [])
         .filter((p) => p.image_front_url && p.product_name)
         .map((p) => ({
           name: p.product_name ?? '',
-          brand: p.brands ?? '',
+          brand: brandOf(p.brands),
           imageUrl: p.image_front_url ?? '',
           code: p.code ?? '',
         }));

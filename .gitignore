@@ -47,3 +47,6 @@ data/overpass-cache/
 # run asks nothing and is billed nothing. Regenerable, and not ours to
 # redistribute.
 data/maps-cache/
+photo-review.html
+photo-review.json
+data/photo-review/
