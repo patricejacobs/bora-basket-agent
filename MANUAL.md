@@ -9690,9 +9690,20 @@ meal, prepared and served in a box"* — which is what reaches the agent when
 they ask how it comes, and `box` is in the keywords so searching for it finds
 all five.
 
-**Five measures were kept**, because they say what you get rather than what
-you ordered: `1 cup`, `2 pieces`, `3 pieces`, `pack` and `side order`. A
-grocery keeps all of its own — a *400 g tin* is the whole difference between
+**Four measures were kept**, because they answer what the dish's own name
+cannot — how much you get for the money: `1 cup`, `2 pieces`, `3 pieces` and
+`pack`. *$400 of dhal* could be a spoonful or a tub, and somebody choosing
+between *Cassava Balls — $250* and *Bara — $250* is choosing between two of
+one and three of the other. Without the brackets both look like the same deal
+at the same price, and the customer finds out when the box arrives, which is a
+complaint rather than a choice.
+
+**`side order` was the fifth and is gone.** It sat on Jerk Chicken at $1,400
+in *Main Dishes*, where it read as though a main course were somehow a side,
+and nothing in the row said whether it meant the chicken comes with one or is
+a smaller portion of it. A measure nobody can resolve is worse than none.
+
+A grocery keeps all of its own — a *400 g tin* is the whole difference between
 two tins on a shelf.
 
 **Aisles are numbered; items are lettered, in brackets.** Both were numbered to begin with,
