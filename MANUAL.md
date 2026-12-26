@@ -16994,7 +16994,67 @@ landmarks and every dish, exactly as the service words are. A guard that fires
 on a village is worse than no guard, because it eats a good answer and nobody
 can see why.
 
-### And eight more that are asked for
+### A delivery time the customer did not ask for
+
+The base already checked three things about a time, all of them at the edges:
+that it can be read at all, that it is not in the past, and that it is not
+more than a week out. **The middle was on trust** — whether the clock time
+written down is the time the customer actually asked for. A customer says
+*"five in the evening"*, the agent writes five in the morning, and the base
+sees a perfectly valid timestamp twelve hours away and takes it. Or nobody
+mentioned a time at all and the field was filled in because the field was
+there.
+
+**Their own words are the authority now**, the way their own figure is for a
+price they named:
+
+| They wrote | Agent filed | What happens |
+|---|---|---|
+| `5 in the evening` | 5pm | filed |
+| `5 in the evening` | **5am** | refused |
+| `any time this evening` | 9am | refused |
+| `tomorrow morning please` | 8pm | refused |
+| `two tins of beans and a roti` | 5pm | refused — nobody asked for a time |
+| `send it as soon as it's packed` | 5pm | refused |
+| `after work` | 6pm | filed |
+| `after work` | 3am | refused |
+
+**Not just this turn, unlike the price rule.** A price repeated from an
+earlier order is forbidden; a delivery time agreed three messages ago is the
+whole point of having asked. The shop asks *"when would you like it?"*, they
+answer, and the order is placed a turn or two later — so the recent
+conversation is the source, not the last message. Their side of it only: what
+the shop suggested is not evidence of what they asked for.
+
+**A vague answer is still an answer.** The instructions tell the agent to work
+a clock time out of *"after work"* and pass their own words alongside it,
+which is the right design — the person at the door needs to read what they
+actually said. So a phrase like that permits a working day rather than
+nothing, and refuses three in the morning.
+
+**A number is a quantity far more often than an hour**, which is this rule's
+version of the carrot. *"Two tins of beans and a roti"* names no time, and
+reading the two as two o'clock would quietly permit an hour nobody asked for.
+A number counts only when something makes it a time — a marker before it, am
+or pm after it, a colon in the middle, or a part of the day it can be resolved
+into.
+
+**And one the base will not guess at.** *"Half five"* is half past four to
+some people here and half past five to others, an hour apart on somebody's
+doorstep. It is neither read nor treated as silence: the agent is sent back to
+ask. *"Half past five"* is a time they named.
+
+**Generous wherever it is unsure**, because every refusal costs a real order.
+An hour either side of what they said is allowed — *"before six"* and half
+past five are the same arrangement. The fault being caught is a time nobody
+mentioned or one that contradicts them, never a time half an hour off.
+
+**And the refusal is an instruction, not a complaint.** The sentences go to
+the model mid-order, so each says what to do: *"A bare hour is half a time:
+ask which they meant in four words — '5 in the evening?' — and file it only
+once they have answered."*
+
+### And seven more that are asked for
 
 Patrice approved eight service standards on 26 December 2026, and they sit
 under one heading in the agent's instructions — together, so that none of them
@@ -17016,8 +17076,7 @@ reads as advice:
    passed on becomes the version everybody afterwards works from.
 7. **No time quoted that was not given.** The same rule as a price. A time the
    CUSTOMER named is theirs to be answered about; one the agent worked out is
-   not. **This one is asked for and not yet enforced** — the only one of the
-   eight that could be built the way the price rule was built.
+   not. **This one is now enforced too** — see the section above.
 8. **A regular is treated as one.** Not asked their name again, not asked
    where they live again. Being recognised is the whole value of a shop
    knowing your number.

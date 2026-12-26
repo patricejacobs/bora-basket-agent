@@ -130,6 +130,111 @@ export async function guardRailChecks(section: Section, check: Check): Promise<v
       last?.said === invented && last?.figure === 2200, JSON.stringify(last));
   }
 
+  section('A delivery time the customer did not ask for');
+  {
+    const { unaskedTime, timeAsked, localHour } = await import('../delivery-time.ts');
+
+    /** A timestamp for a given hour where the shop is, today or tomorrow. */
+    const at = (hour: number): string => {
+      const d = new Date();
+      d.setUTCHours(hour + 4, 0, 0, 0); // the base keeps UTC-4
+      if (d.getTime() < Date.now()) d.setUTCDate(d.getUTCDate() + 1);
+      return d.toISOString();
+    };
+    check('an hour reads back as the hour where the shop is',
+      localHour(at(17)) === 17 && localHour(at(5)) === 5,
+      `${localHour(at(17))} / ${localHour(at(5))}`);
+
+    const filed = (hour: number, words: string): boolean => unaskedTime(at(hour), words) === '';
+
+    /* --- the fault this exists for ------------------------------------ */
+
+    // "Five in the evening" is five in the evening. Filing five in the
+    // MORNING against it passed every check the base had: a readable time,
+    // not in the past, not a fortnight out.
+    check('five in the evening does not file as five in the morning',
+      !filed(5, '5 in the evening') && filed(17, '5 in the evening'));
+
+    check('nor does this evening file as nine in the morning',
+      !filed(9, 'any time this evening') && filed(19, 'any time this evening'));
+
+    check('nor tomorrow morning as eight at night',
+      !filed(20, 'tomorrow morning please') && filed(8, 'tomorrow morning please'));
+
+    // NOBODY MENTIONED A TIME, so the field should have been left empty.
+    check('a time against a customer who never mentioned one is refused',
+      !filed(17, 'two tins of beans and a roti'));
+    check('and so is one against somebody who asked for it as soon as possible',
+      !filed(17, 'send it as soon as it is packed'));
+
+    /* --- A NUMBER IS A QUANTITY FAR MORE OFTEN THAN AN HOUR ----------- */
+
+    // This file's version of the carrot. "Two tins of beans" names no time,
+    // and reading the two as two o'clock would quietly permit an hour nobody
+    // asked for - which is the guard weakening itself.
+    check('"two tins of beans" is not two o\'clock',
+      !filed(14, 'two tins of beans and a roti') && timeAsked('two tins of beans').silent);
+    check('"three pieces of bara" is not three o\'clock',
+      !filed(15, 'three pieces of bara please'));
+    check('but "by 5" is, in either reading, because they named it',
+      filed(17, 'can you bring it by 5') && filed(5, 'can you bring it by 5'));
+
+    /* --- a vague answer is still an answer ---------------------------- */
+
+    // The instructions tell the agent to work a clock time out of "after
+    // work" and keep their words beside it, which is the right design. So
+    // this permits a working day and refuses the small hours.
+    check('"after work" permits an evening',
+      filed(18, 'after work') && filed(17, 'after work'));
+    check('and refuses three in the morning',
+      !filed(3, 'after work'));
+
+    /* --- and one this base will not guess at -------------------------- */
+
+    check('"half five" is asked about rather than guessed',
+      !filed(17, 'half five') &&
+      /half past the hour before/.test(unaskedTime(at(17), 'half five')),
+      unaskedTime(at(17), 'half five'));
+    check('while "half past five" is a time they named',
+      filed(17, 'half past five'));
+
+    /* --- generous wherever it is unsure ------------------------------- */
+
+    // Every refusal costs a real order, so an hour either side is allowed:
+    // "before six" and half past five are the same arrangement.
+    check('an hour either side of what they said is allowed',
+      filed(17, 'before six') && filed(18, 'before six') && filed(19, 'before six'));
+    check('and nothing is refused when no time was filed at all',
+      unaskedTime('', 'two tins of beans') === '');
+
+    /* --- all four languages ------------------------------------------- */
+
+    check('the afternoon is read in Spanish',
+      filed(15, 'por la tarde por favor') && !filed(9, 'por la tarde por favor'));
+    check('and the evening in Portuguese',
+      filed(19, 'hoje a noite') && !filed(9, 'hoje a noite'));
+    // The lesson this file had to learn twice: a word boundary cannot hold
+    // Chinese, so the Chinese terms sit in a list of their own.
+    check('and in Chinese, which a word boundary cannot hold',
+      filed(19, '晚上送过来') && !filed(9, '晚上送过来'),
+      unaskedTime(at(19), '晚上送过来'));
+
+    /* --- the refusal is an instruction, not a complaint ---------------- */
+
+    // These sentences are read by the model mid-order, so each one has to say
+    // what to DO. "Ask them" is the only useful thing any of them can say.
+    for (const [label, words, hour] of [
+      ['a contradicted hour', '5 in the evening', 5],
+      ['a time nobody mentioned', 'two tins of beans', 17],
+      ['as soon as possible', 'as soon as possible', 17],
+      ['a half hour', 'half five', 17],
+    ] as [string, string, number][]) {
+      const note = unaskedTime(at(hour), words);
+      check(`the refusal for ${label} tells the agent to ask`,
+        note !== '' && /\bask\b/i.test(note), note);
+    }
+  }
+
   section('The eight that are the standard of service');
   {
     const { SYSTEM_PROMPT } = await import('../agent/system-prompt.ts');

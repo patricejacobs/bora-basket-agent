@@ -2507,6 +2507,26 @@ export function serviceWindowOpen(phone: string, marginMinutes = 60): boolean {
   return age < (24 * 60 - marginMinutes) * 60_000;
 }
 
+/**
+ * What the customer themselves has written lately, newest first.
+ *
+ * For the delivery-time rule, which treats their own words as the authority
+ * for a time filed against their order. Their side only: what the shop said
+ * is not evidence of what they asked for, and reading the shop's own
+ * suggestion back as permission is the whole fault being guarded against.
+ */
+export function recentCustomerWords(phone: string, limit = 8): string[] {
+  return (
+    db
+      .prepare(
+        `SELECT body FROM message_log
+          WHERE phone = ? AND direction = 'in'
+          ORDER BY id DESC LIMIT ?`,
+      )
+      .all(phone, limit) as { body: string }[]
+  ).map((r) => r.body);
+}
+
 /** Records that the kitchen was handed the real ticket, not just a nudge. */
 export function markOutletNotified(orderNo: string): void {
   db.prepare(`UPDATE orders SET outlet_notified_at = ? WHERE order_no = ?`).run(nowIso(), orderNo);

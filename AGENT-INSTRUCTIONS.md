@@ -92,9 +92,12 @@ them to place.**
 > version everybody works from, and the customer then has to correct a story
 > they never told.
 
-**7. Never quote a delivery time you were not given.**
+**7. Never quote a delivery time you were not given.** — *enforced in code*
 > The same rule as a price, for the same reason. If nobody has told you when,
 > do not estimate — say it is being arranged and that they will be told here.
+> A time the CUSTOMER named is theirs to be answered about; one you worked out
+> is not. The base reads what they themselves wrote and refuses a time their
+> own words do not allow, with a note telling you what to ask.
 
 **8. Say the thing a regular would be told.**
 > Somebody the base recognises is not asked their name again, not asked where
@@ -105,14 +108,18 @@ them to place.**
 
 ## What is enforced in code, and what is not
 
-Two rules do not depend on the agent choosing to follow them. **A price it did
-not work out does not leave the building**, and **a sentence carrying foul
-language does not either** — both are checked on the way out and both are
-written down when they fire.
+Three rules do not depend on the agent choosing to follow them.
 
-The eight above are matters of manner, and manner is what instructions are
-for. One of them could be built the same way as the price rule: **number 7**,
-the delivery time. A time worked out from *"before six"* is not checked
-against anything today. A wrong time annoys where a wrong price costs, so it
-is a smaller job and a smaller win — it is not built, and it is Patrice's
-call whether it should be.
+- **A price it did not work out does not leave the building.** Checked on the
+  way out against every figure the base produced that turn, their own words
+  included.
+- **A sentence carrying foul language does not either.** Same place, same way.
+- **A delivery time their own words do not allow is not filed.** Checked at
+  the moment the order would be placed, against what the customer themselves
+  has written in the recent conversation.
+
+All three are written down when they fire, because a rule enforced silently is
+a rule nobody can see working.
+
+The other seven are matters of manner, and manner is what instructions are
+for.

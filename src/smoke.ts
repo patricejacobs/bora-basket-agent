@@ -10187,13 +10187,24 @@ section('When the customer wants it');
 
   /* --- a time, and the words that came with it ------------------------- */
 
-  const at = new Date(Date.now() + 3 * 3600_000);
-  const timed = order({ deliver_at: at.toISOString(), deliver_note: 'after 5pm' });
+  // FIVE O'CLOCK, NOT THREE HOURS FROM NOW. This was a timestamp of now plus
+  // three hours carrying the note "after 5pm", and the two had nothing to do
+  // with each other - which did not matter until the base started refusing a
+  // time the customer's own words do not allow. Then it became a check that
+  // passed or failed by the hour the suite was run at: fine in the early
+  // afternoon, a refusal by evening. It passed by luck the day the rule went
+  // in. The note is what the customer said, so the time is now the time they
+  // said it about.
+  const askedFor = 'after 5pm';
+  const at = new Date();
+  at.setUTCHours(17 + 4, 0, 0, 0); // five in the evening where the base is
+  if (at.getTime() < Date.now()) at.setUTCDate(at.getUTCDate() + 1);
+  const timed = order({ deliver_at: at.toISOString(), deliver_note: askedFor });
   const held = repo.findOrder(String(timed.order_number ?? ''))!;
   check('the time is kept', held.deliverAt === at.toISOString(), held.deliverAt);
   // Both halves. "Before six" is not a point in time, and a card showing
   // 18:00 has lost the half of it that matters.
-  check('and their own words with it', held.deliverNote === 'after 5pm', held.deliverNote);
+  check('and their own words with it', held.deliverNote === askedFor, held.deliverNote);
 
   const line = wantedBy(held);
   check('the line leads with what they said', /Wanted after 5pm/.test(line), line);
@@ -10210,6 +10221,23 @@ section('When the customer wants it');
 
   // The commonest way this goes wrong: somebody says "five o'clock" at six,
   // and an order wanted an hour ago sorts to the front of the queue for ever.
+  // THE RAIL, THROUGH THE TOOL ITSELF. Everything above proves the reader;
+  // this proves it is wired to the thing that files the order.
+  const contradicted = order({
+    deliver_at: at.toISOString(),
+    deliver_note: 'tomorrow morning please',
+  });
+  check('a time their own words contradict is refused by place_order',
+    contradicted.order_number === undefined &&
+      /not a time they asked for/.test(String(contradicted.error ?? '')),
+    JSON.stringify(contradicted).slice(0, 140));
+
+  const unasked = order({ deliver_at: at.toISOString() });
+  check('and so is one against a customer who never mentioned a time',
+    unasked.order_number === undefined &&
+      /Nobody asked for a delivery time/.test(String(unasked.error ?? '')),
+    JSON.stringify(unasked).slice(0, 140));
+
   const gone = order({ deliver_at: new Date(Date.now() - 3600_000).toISOString() });
   check('a time that has passed is refused', typeof gone.error === 'string', JSON.stringify(gone).slice(0, 100));
   check('and asks which day they meant', /later today or tomorrow/.test(String(gone.error)), String(gone.error));

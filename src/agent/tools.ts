@@ -48,6 +48,7 @@ import { asTariffPlace, findZone, zoneCount, describeZone, zoneFeeFor, fareBetwe
 import { fareButtons, fareButtonRow } from '../place-picker.ts';
 import { itemLabel, labelPosition } from '../categories.ts';
 import { readLocationSync, isDoorstep } from '../maps-link.ts';
+import { unaskedTime } from '../delivery-time.ts';
 
 const chr10 = String.fromCharCode(10);
 
@@ -2249,6 +2250,18 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           );
         }
         deliverAt = at.toISOString();
+
+        // AND IS IT THE TIME THEY ASKED FOR? The three checks above are all
+        // at the edges - readable, not past, not a fortnight out - and a
+        // time nobody mentioned passes every one of them. Their own words
+        // are the authority, taken from the recent conversation rather than
+        // the last message, because the shop asks when they would like it
+        // and the order is placed a turn or two after they answer.
+        const unasked = unaskedTime(
+          deliverAt,
+          [wantedNote, ...repo.recentCustomerWords(ctx.phone)].join(' \n '),
+        );
+        if (unasked) return fail(unasked);
       }
 
       try {
