@@ -9400,6 +9400,54 @@ of them. Not one product does.
 **`auto` was measured and left out.** It read car washes and spares shops in
 the landmark book as somebody wanting a ride.
 
+### A place is not a request
+
+**47 landmarks and one village were being read as a service, and are not any
+more.** A name is allowed to contain a service word — Bourda Market is a
+market, Kamboat Restaurant is a restaurant, and *E and M Car Wash* has a car
+in it. Somebody whose first message is nothing but one of those names has told
+the shop WHERE THEY ARE, most often so a car can come and get them, and the
+word inside the name was being taken for what they wanted:
+
+| They wrote | They used to get | They get now |
+|---|---|---|
+| `Bourda Market` | the grocery aisles | the menu, with the name read back |
+| `Kamboat Restaurant` | a kitchen's menu | the menu, with the name read back |
+| `E and M Car Wash` | the taxi service | the menu, with the name read back |
+| `New Market` (a village) | the grocery aisles | the menu, with the name read back |
+
+**The fix is that a known name is taken out of the message before the service
+is read**, which is what the shop already did for a place standing where a
+trip end stands — after *from* or *to*. That reached most of them and not a
+bare name standing alone. Now `taxi to Bourda Market` still books a car,
+`Bourda Market taxi` does too, `lunch from Kamboat Restaurant` still opens
+that kitchen, and `Bourda Market` on its own chooses nothing.
+
+**Only names of two words or more.** A name that is nothing but the service
+word carries no identifying information, so it is a request and not a name —
+and a bare `parcel` once stopped opening the parcel service for exactly this
+reason, because the place reader resolved it to somewhere that sounded like
+it. Measured before relying on it: of the 1,669 names in the books not one is
+a bare service word, and all 48 that carry one are two words or longer.
+
+**The name goes back to them, in their own language**, because answering a
+place with nothing but a menu reads as a shop that did not look at the
+message:
+
+```
+📍 *Bourda Market* — got it. I cannot tell yet whether you want a car
+there, food, shopping, or something sent.
+
+Welcome to Next Minute Delivery! 👋
+What can we help you with today?
+1. Taxi
+...
+```
+
+One message, not two, and the same line exists in Spanish, Portuguese and
+Chinese. Every one of the 440 priced villages and 1,229 landmarks is swept
+through the real path on every run, and both figures are held at nought.
+
 **Two services named is a question, not a request.** *"can i get lunch and a
 car after"* goes to the menu, because starting the wrong job is worse than
 asking which.
@@ -9633,10 +9681,19 @@ trailing a bare `/`. The importers no longer substitute `each` for a blank
 unit either: a measure that was not given is not a measure of "each", and
 *"Snapper Stew — $3,000 (each)"* says nothing the name had not already said.
 
-Where a kitchen does sell by something, it says so in its own words. Fatima's
-Kitchen sells a **meal** — *"A full meal, prepared and served in a box"* sits
-in each dish's description, so a customer who asks how it comes is told, and
-one who searches *box* finds all five.
+**A cooked dish shows no measure at all.** `meal`, `plate`, `portion` and
+`each` were all tried on the menu and all say nothing the dish's own name had
+not: *"Snapper Stew — $3,000 (meal)"* spends a bracket telling somebody that
+a meal is a meal. Twenty-nine rows carried one and none do now. What a
+customer actually wants to know lives in the description instead — *"A full
+meal, prepared and served in a box"* — which is what reaches the agent when
+they ask how it comes, and `box` is in the keywords so searching for it finds
+all five.
+
+**Five measures were kept**, because they say what you get rather than what
+you ordered: `1 cup`, `2 pieces`, `3 pieces`, `pack` and `side order`. A
+grocery keeps all of its own — a *400 g tin* is the whole difference between
+two tins on a shelf.
 
 **Aisles are numbered; items are lettered, in brackets.** Both were numbered to begin with,
 and it went wrong in the obvious way: once an aisle was open, `1` meant the

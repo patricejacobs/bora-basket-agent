@@ -52,7 +52,7 @@ import {
 } from './db/repo.ts';
 import { fareBetween } from './zones.ts';
 import { money } from './config.ts';
-import { parseServiceChoice } from './services.ts';
+import { parseServiceChoice, namesOneService } from './services.ts';
 
 const NL = String.fromCharCode(10);
 
@@ -1526,8 +1526,42 @@ function throughTheTariff(words: string): string | null {
  * sentence the reader cannot place is judged on every word it has.
  */
 export function withoutNamedPlaces(text: string): string {
-  const said = String(text ?? '');
-  if (!said) return '';
+  const whole = String(text ?? '');
+  if (!whole) return '';
+
+  // A SERVICE WORD INSIDE A NAME IS PART OF THE NAME, not a request.
+  //
+  // FIRST, before the ends are read, because the end reader gets there
+  // otherwise and takes the name away as a trip end - leaving nothing, which
+  // the guard at the bottom then restores as "the places were all there
+  // was". That restoration is right for a bare word and wrong for a name:
+  // "Bourda Market" came back whole and the word "market" inside it was read
+  // as a request to go shopping.
+  //
+  // Measured over the whole landmark book: 47 names did this, among them
+  // "Kamboat Restaurant", "Andrews Supermarket" and "E and M Car Wash" - a
+  // car wash opening the taxi service - plus the village of New Market.
+  // Somebody standing outside Bourda Market wanting a car home was put into
+  // the grocery aisles instead.
+  //
+  // ONLY NAMES OF TWO WORDS OR MORE. A name that is nothing but the service
+  // word carries no identifying information, so it is a request and not a
+  // name, and this is the bottom guard's rule in another form. Measured
+  // before relying on it: of the 1,669 names in the books not one is a bare
+  // service word, and all 48 that carry one are two words or longer. So the
+  // bare "parcel" that broke this before cannot reach the loop at all.
+  let said = whole;
+  let removedAName = false;
+  for (const name of namesCarryingAServiceWord()) {
+    const at = said.toLowerCase().indexOf(name);
+    if (at < 0) continue;
+    said = `${said.slice(0, at)} ${said.slice(at + name.length)}`;
+    removedAName = true;
+  }
+  // Nothing but the name: they named a place and asked for no service, and
+  // that emptiness is the answer rather than a failure to find one.
+  if (removedAName && said.replace(/\s+/gu, ' ').trim() === '') return '';
+
   const ends = readEnds(said);
   let out = said;
   for (const side of ['from', 'to'] as const) {
@@ -1577,8 +1611,74 @@ export function withoutNamedPlaces(text: string): string {
   // so a bare "parcel" stopped opening the parcel service at all. If the
   // places were all there was, there was no service word among them and the
   // original is the honest thing to judge.
+  //
+  // A named place carrying a service word never reaches here: it is taken
+  // out at the top of this function, where an empty result IS the answer.
   const left = out.replace(/\s+/gu, ' ').trim();
   return left === '' ? said.trim() : left;
+}
+
+/**
+ * Every name in the books that carries a service word inside it, longest
+ * first so the longer reading wins - "Asian Restaurant Hilton Restaurant" is
+ * taken out whole rather than leaving half of itself behind.
+ *
+ * Held between calls and thrown away when the landmark book is reloaded,
+ * which is what `landmarkGeneration` counts.
+ */
+let carrying: { generation: number; names: string[] } | null = null;
+function namesCarryingAServiceWord(): string[] {
+  const generation = landmarkGeneration();
+  if (carrying && carrying.generation === generation) return carrying.names;
+  const names = [...landmarkNames(), ...zones().map((z) => z.place)]
+    .map((n) => n.trim().toLowerCase())
+    .filter((n) => n.split(/\s+/u).length > 1 && namesOneService(n) !== null)
+    .sort((a, b) => b.length - a.length);
+  carrying = { generation, names: [...new Set(names)] };
+  return carrying.names;
+}
+
+/**
+ * Their own words, when the whole message is a place and nothing else.
+ *
+ * A place is not a request: somebody who writes "Bourda Market" may want a
+ * car there, shopping, lunch or a parcel sent, and the shop cannot tell
+ * which. What it must not do is take the name in silence and answer with a
+ * bare menu, which reads as a shop that did not look at the message - so the
+ * name goes back to them with the menu, in their own language.
+ *
+ * Nothing but filler may be left over: "to Bourda Market" names a place,
+ * "taxi to Bourda Market" names a service as well and is not this.
+ */
+export function placeNamedAlone(text: string): string | null {
+  const said = String(text ?? '').trim();
+  if (!said) return null;
+
+  const end = resolveEnd(said);
+  if (!end || end.kind !== 'settled') return null;
+
+  let out = said.toLowerCase();
+  for (const name of everyKnownName()) {
+    const at = out.indexOf(name);
+    if (at < 0) continue;
+    out = `${out.slice(0, at)} ${out.slice(at + name.length)}`;
+  }
+  const over = out
+    .replace(/\b(?:hi|hello|good\s+(?:morning|afternoon|evening|day)|please|pls|thanks|thank\s*you|the|a|an|at|in|to|from|is|me|i|am|my|near|by)\b/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .trim();
+  return over === '' ? said : null;
+}
+
+let known: { generation: number; names: string[] } | null = null;
+function everyKnownName(): string[] {
+  const generation = landmarkGeneration();
+  if (known && known.generation === generation) return known.names;
+  const names = [...new Set(
+    [...landmarkNames(), ...zones().map((z) => z.place)].map((n) => n.trim().toLowerCase()),
+  )].sort((a, b) => b.length - a.length);
+  known = { generation, names };
+  return known.names;
 }
 
 export function asksForACar(text: string): boolean {

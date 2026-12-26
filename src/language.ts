@@ -123,6 +123,8 @@ const STRINGS: Record<Language, Dictionary> = {
     service_parcel: 'Parcel delivery',
     service_other: 'Other',
     here_at: "📍 You're at *{place}*.",
+    named_a_place:
+      "📍 *{place}* — got it. I cannot tell yet whether you want a car there, food, shopping, or something sent.",
     here_car_only: '🚕 A car from here, then.',
     here_which: 'Do you want a car from here, or something collected from here and delivered?',
     here_taxi_btn: 'Taxi',
@@ -452,6 +454,8 @@ const STRINGS: Record<Language, Dictionary> = {
     service_parcel: 'Envío de paquetes',
     service_other: 'Otro',
     here_at: '📍 Estás en *{place}*.',
+    named_a_place:
+      '📍 *{place}* — anotado. Todavía no sé si quiere un coche hasta allí, comida, compras o enviar algo.',
     here_car_only: '🚕 Un carro desde aquí, entonces.',
     here_which: '¿Quieres un carro desde aquí, o que recojamos algo de aquí?',
     here_taxi_btn: 'Taxi',
@@ -733,6 +737,8 @@ const STRINGS: Record<Language, Dictionary> = {
     service_parcel: 'Entrega de encomendas',
     service_other: 'Outro',
     here_at: '📍 Você está em *{place}*.',
+    named_a_place:
+      '📍 *{place}* — anotado. Ainda não sei se quer um carro até lá, comida, compras ou enviar algo.',
     here_car_only: '🚕 Um carro daqui, então.',
     here_which: 'Quer um carro daqui, ou algo recolhido daqui?',
     here_taxi_btn: 'Táxi',
@@ -1014,6 +1020,8 @@ const STRINGS: Record<Language, Dictionary> = {
     service_parcel: '包裹递送',
     service_other: '其他',
     here_at: '📍 您在 *{place}*。',
+    named_a_place:
+      '📍 *{place}* — 收到。我还不确定您是要叫车、点餐、购物，还是寄送东西。',
     here_car_only: '🚕 好的，从这里给您叫车。',
     here_which: '您需要从这里叫车，还是从这里取件寄送？',
     here_taxi_btn: '出租车',

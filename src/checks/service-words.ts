@@ -28,6 +28,8 @@ export async function serviceWordChecks(section: Section, check: Check): Promise
   section('A service asked for in Spanish, Portuguese or Chinese');
   {
     const { namesOneService } = await import('../services.ts');
+    const { withoutNamedPlaces, placeNamedAlone } = await import('../taxi-ends.ts');
+    const { t } = await import('../language.ts');
     const { tariff } = await import('../zones.ts');
     const book = await import('../landmark-memory.ts');
 
@@ -107,21 +109,63 @@ export async function serviceWordChecks(section: Section, check: Check): Promise
     // one is a real name a customer may type as their very first message,
     // and a village read as a service starts the wrong job silently.
     const villages = tariff().map((z: { place: string }) => z.place);
-    const asService = (names: string[]): string[] =>
-      names.filter((n) => namesOneService(n) !== null);
+
+    // THE PATH A MESSAGE ACTUALLY TAKES, which is not the reader on its own.
+    // `withoutNamedPlaces` runs first and takes the named places out, and
+    // measuring the reader alone overstated the fault by every name that
+    // stands where a trip end stands. This is what the conversation does.
+    const read = (words: string): string | null => namesOneService(withoutNamedPlaces(words));
+    const asService = (names: string[]): string[] => names.filter((n) => read(n) !== null);
 
     const badVillages = asService(villages);
-    check(`of ${villages.length} tariff villages, only ${badVillages.length} reads as a service`,
-      badVillages.length <= 1, badVillages.slice(0, 5).join(' | '));
+    check(`not one of the ${villages.length} tariff villages reads as a service`,
+      badVillages.length === 0, badVillages.slice(0, 5).join(' | '));
 
     const names = book.landmarkNames();
     const badNames = asService(names);
-    // A landmark MAY legitimately name one — "Bourda Market" is a market and
-    // "Kamboat Restaurant" is a restaurant — so this is held rather than
-    // demanded at zero. The figure is what matters: it was 47 before the
-    // three languages were added and must not grow because of them.
-    check(`and of ${names.length} landmark names, ${badNames.length} do`,
-      badNames.length <= 47, badNames.slice(0, 5).join(' | '));
+    // WAS 47 OF THEM, AND IS NONE. "Bourda Market" names a market and
+    // "Kamboat Restaurant" names a restaurant, and neither is a customer
+    // asking to go shopping or to order lunch — they are somebody naming
+    // where they are, most often so a car can come and get them. "E and M
+    // Car Wash" was opening the taxi service for the same reason in reverse.
+    check(`nor any of the ${names.length} landmark names — it was 47 of them`,
+      badNames.length === 0, badNames.slice(0, 5).join(' | '));
+
+    /* --- and the name goes back to them -------------------------------- */
+
+    // The menu is the honest answer to a bare place name. Sending nothing BUT
+    // the menu is not: it reads as a shop that did not look at the message.
+    for (const words of ['bourda market', 'Bourda Market', 'E and M Car Wash', 'Diamond']) {
+      check(`"${words}" is read back as a place`,
+        placeNamedAlone(words) === words, String(placeNamedAlone(words)));
+    }
+    for (const words of ['taxi to Bourda Market', 'hello', 'carrots', 'parcel',
+      'I need a car from Regent Street to Timehri']) {
+      check(`"${words}" is not read back as a place`,
+        placeNamedAlone(words) === null, String(placeNamedAlone(words)));
+    }
+    check('and a named place still leaves the service unchosen',
+      read('Bourda Market') === null && read('kamboat restaurant') === null);
+    check('while the same name with a service word beside it chooses one',
+      read('taxi to Bourda Market') === 'taxi' && read('Bourda Market taxi') === 'taxi' &&
+      read('lunch from kamboat restaurant') === 'restaurant',
+      `${read('taxi to Bourda Market')} / ${read('Bourda Market taxi')} / ${read('lunch from kamboat restaurant')}`);
+
+    // THE BARE WORD THAT BROKE THIS ONCE BEFORE. A single word is never
+    // taken for a name, which is what keeps "parcel" opening the parcel
+    // service after the reader's fallback resolves it to somewhere.
+    check('a bare service word is still a service and not a place',
+      read('parcel') === 'parcel' && read('market') === 'grocery' &&
+      read('restaurant') === 'restaurant' && read('taxi') === 'taxi',
+      `${read('parcel')} / ${read('market')} / ${read('restaurant')} / ${read('taxi')}`);
+
+    // The read-back is a sentence the customer reads, so it exists in all
+    // four languages — the gaps test covers the key, this covers the name.
+    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+      const line = t('named_a_place', lang, { place: 'Bourda Market' });
+      check(`the read-back names the place in ${lang}`,
+        line.includes('Bourda Market') && !line.includes('{place}'), line);
+    }
 
     const products: string[] = [];
     const categories = new Set<string>();

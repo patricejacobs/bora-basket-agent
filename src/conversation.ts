@@ -1,5 +1,6 @@
 import {
-  asksForACar, endsNote, isAName, readEnds, resolveEnd, resolveEnds, withoutNamedPlaces,
+  asksForACar, endsNote, isAName, placeNamedAlone, readEnds, resolveEnd, resolveEnds,
+  withoutNamedPlaces,
 } from './taxi-ends.ts';
 import {
   runAgent,
@@ -1777,6 +1778,24 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // note or a pin. Those are not a service choice, and guessing one from a
       // picture would start the wrong job.
       const reply = serviceMenuReply(msg.phone);
+
+      // THEIR PLACE GOES BACK TO THEM, in their own language.
+      //
+      // A name is not a request: somebody writing "Bourda Market" may want a
+      // car there, shopping, lunch or a parcel sent, and the shop cannot tell
+      // which - so the menu IS the honest answer. Answering a name with
+      // nothing but the menu is not, because it reads as a shop that did not
+      // look at the message. The name is read back above the same menu, in
+      // one message rather than two.
+      const named = placeNamedAlone(text);
+      const first = reply[0];
+      if (named && first && first.kind === 'text') {
+        reply[0] = {
+          ...first,
+          text: `${t('named_a_place', languageFor(msg.phone), { place: named })}\n\n${first.text}`,
+        };
+      }
+
       if (msg.image || msg.location || !text) {
         reply.push({
           kind: 'text',
