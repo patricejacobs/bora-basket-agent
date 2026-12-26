@@ -16919,6 +16919,88 @@ limit to `0` instead keeps the warning and drops only the refusal.
 
 ---
 
+## The two rules the base enforces rather than asks for
+
+The agent's instructions run to hundreds of lines and are mostly about
+manners, where being wrong costs a little warmth. Two of them cost money and
+reputation, and both were requests until now.
+
+**An instruction is a request.** The order gate was built on that
+understanding and says so: *"Refused here and not left to the prompt, because
+this is the one refusal that costs nothing to get right and a great deal to
+get wrong."* The same reasoning has now been applied twice more.
+
+### A figure nobody worked out does not reach a customer
+
+The agent is told, in several places, never to quote a fare itself, never to
+do the cart arithmetic, never to invent a delivery charge and never to repeat
+one from an earlier order. The test suite checked that those instructions were
+PRESENT. Nothing checked that they were obeyed, so the one thing a
+well-behaved model could still do on an ordinary day was put a plausible
+number in a sentence:
+
+> *"That's Diamond to Georgetown — about $2,200, I'll get that booked."*
+
+The tariff says what it says. The first person to find the difference is the
+delivery associate arguing it at somebody's gate with the food already in the
+bag, and the customer is not wrong to be angry: they were told a price by the
+shop.
+
+**Every figure the base produced in a turn is collected** — from what the
+tools answered, from the messages the base queued, from the shop's own
+published charges, and from what the customer themselves wrote. A figure in
+the agent's own prose that is not among them is stopped.
+
+| The agent writes | What goes out |
+|---|---|
+| `That's Diamond to Georgetown — about $2,200.` | nothing; the fare message carries the real figure |
+| `On its way, about twenty minutes. That comes to $4,500.` | `On its way, about twenty minutes.` |
+| `Your total is $2,500 — shall I place it?` (the cart said $2,500) | unchanged |
+| `I can't do $2,000 on that one` (they asked for $2,000) | unchanged |
+
+**Sentence by sentence**, because a reply is usually right apart from the
+number and the rest of it is worth sending.
+
+**The conversation so far is deliberately not a source.** A fare quoted twenty
+minutes ago is exactly what the shop forbids repeating — the trip may have
+changed ends since, and a figure that was right then is a promise now. The
+fare message carries its own figure and its own buttons, so there was never
+anything for the agent to repeat.
+
+**Only figures written as money.** A bare number is a size, a count, an order
+number, a house lot or a telephone — *400 g tin*, *2 pieces*, *ORD-00007*,
+*Lot 14 Lamaha Street* — and a guard that ate those would stop more good
+sentences than bad ones. The shop writes every price with its currency mark
+and the agent is told to do the same.
+
+### The shop does not swear at anybody
+
+Not a customer, not a delivery associate, not a kitchen, in none of the four
+languages, whatever was said first and however fairly they are angry. The
+instruction was added to the agent's own rules and then enforced on the way
+out, because a shop that curses at one customer has told everybody in that
+customer's contacts what it thinks of them, and no apology afterwards reaches
+the people the screenshot reached.
+
+The instruction to **match the customer's register** was narrowed while this
+went in: their *language*, never their temper and never their swearing.
+
+**An apology must survive.** Mild words are deliberately left off the list —
+a customer associate saying *"that was a damn shame, let me fix it"* is
+apologising, and a guard that eats an apology costs more than it saves.
+
+**And every name in the books is swept through it**, 440 villages, 1,229
+landmarks and every dish, exactly as the service words are. A guard that fires
+on a village is worse than no guard, because it eats a good answer and nobody
+can see why.
+
+### Both are written down
+
+A stopped figure and a stopped sentence are each recorded with the whole
+wording, because a rule enforced silently is a rule nobody can see working.
+The wording is the part worth reading later: it shows how the agent came to
+think it had a figure.
+
 ## Keeping this manual honest
 
 This document is updated **with the change**, not afterwards. Every feature

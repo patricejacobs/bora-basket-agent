@@ -2668,6 +2668,40 @@ export function logMenuMiss(phone: string, said: string): void {
   ).run(phone, raw.slice(0, 200), tidied, nowIso());
 }
 
+/** A figure the agent quoted that the base never produced. */
+export function logStoppedFigure(phone: string, figure: number, said: string): void {
+  db.prepare(
+    `INSERT INTO stopped_figures (phone, figure, said, created_at) VALUES (?, ?, ?, ?)`,
+  ).run(phone, figure, String(said ?? '').slice(0, 500), nowIso());
+}
+
+/** A sentence the agent tried to send that carried a word the shop will not. */
+export function logStoppedWords(phone: string, said: string): void {
+  db.prepare(
+    `INSERT INTO stopped_words (phone, said, created_at) VALUES (?, ?, ?)`,
+  ).run(phone, String(said ?? '').slice(0, 500), nowIso());
+}
+
+export function stoppedWordCount(): number {
+  const row = db.prepare(`SELECT COUNT(*) AS n FROM stopped_words`).get() as { n: number };
+  return row.n;
+}
+
+/** How many were stopped, and the last few, for the staff report. */
+export function stoppedFigures(limit = 5): { phone: string; figure: number; said: string; at: string }[] {
+  return db
+    .prepare(
+      `SELECT phone, figure, said, created_at AS at FROM stopped_figures
+       ORDER BY id DESC LIMIT ?`,
+    )
+    .all(limit) as { phone: string; figure: number; said: string; at: string }[];
+}
+
+export function stoppedFigureCount(): number {
+  const row = db.prepare(`SELECT COUNT(*) AS n FROM stopped_figures`).get() as { n: number };
+  return row.n;
+}
+
 export type MenuMiss = {
   tidied: string;
   /** The most recent raw phrasing, for reading it back as it was sent. */

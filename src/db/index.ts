@@ -165,6 +165,35 @@ CREATE TABLE IF NOT EXISTS menu_misses (
 CREATE INDEX IF NOT EXISTS idx_menu_misses_tidied ON menu_misses(tidied);
 CREATE INDEX IF NOT EXISTS idx_menu_misses_at     ON menu_misses(created_at);
 
+-- A FIGURE THE BASE NEVER WORKED OUT, caught on its way to a customer.
+--
+-- The agent is told at length never to quote a fare itself, never to do the
+-- cart arithmetic and never to invent a delivery charge. This is where the
+-- times it tried anyway are written down, because a rule enforced silently
+-- is a rule nobody can see working. The sentence that was stopped is kept
+-- whole: the wording is what shows WHY the model thought it had a figure,
+-- which is the thing worth reading later.
+CREATE TABLE IF NOT EXISTS stopped_figures (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone      TEXT NOT NULL,
+  figure     INTEGER NOT NULL,
+  said       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_stopped_figures_at ON stopped_figures(created_at);
+
+-- A SENTENCE THE SHOP WOULD NOT SEND. Same reason as the table above: the
+-- instruction never to swear or insult anybody is the right instruction and
+-- was only ever an instruction. What was stopped is kept whole, because the
+-- wording is the only thing that shows how it came about.
+CREATE TABLE IF NOT EXISTS stopped_words (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone      TEXT NOT NULL,
+  said       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_stopped_words_at ON stopped_words(created_at);
+
 -- A parcel being put together, before it becomes an order.
 --
 -- Two pins are needed and they arrive in separate messages, so they are parked

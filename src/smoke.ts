@@ -25912,6 +25912,7 @@ await (await import('./checks/parcel-both-ends.ts')).parcelBothEndsChecks(sectio
 await (await import('./checks/parcel-by-size.ts')).parcelBySizeChecks(section, check);
 await (await import('./checks/blocked-numbers.ts')).blockedNumberChecks(section, check);
 await (await import('./checks/service-words.ts')).serviceWordChecks(section, check);
+await (await import('./checks/guard-rails.ts')).guardRailChecks(section, check);
 
 // And a passenger taking back something they said, which was read 7 times in
 // 24. `src/checks/taking-it-back.ts` says what each miss cost.

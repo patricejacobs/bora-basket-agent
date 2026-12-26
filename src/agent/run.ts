@@ -1,7 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { findZone } from '../zones.ts';
 import { t } from '../language.ts';
-import { config } from '../config.ts';
+import { config, money } from '../config.ts';
+import { figuresIn, withoutUnverifiedFigures } from './money-guard.ts';
+import { withoutFoulLanguage } from './clean-words.ts';
 import * as repo from '../db/repo.ts';
 import { SYSTEM_PROMPT } from './system-prompt.ts';
 import { TOOL_DEFS, executeTool, type ToolContext } from './tools.ts';
@@ -260,6 +262,11 @@ export async function runAgent(
   const ctx: ToolContext = { phone, outbound: [] };
   let finalText = '';
 
+  // WHAT THE BASE ITSELF WORKED OUT THIS TURN, kept so a figure in the
+  // agent's own prose can be checked against it. See `money-guard.ts`: the
+  // shop's instruction never to quote a fare itself was only ever a request.
+  const answered: string[] = [];
+
   for (let iteration = 0; iteration < config.anthropic.maxToolIterations; iteration++) {
     const response = await createMessage(messages);
 
@@ -313,6 +320,7 @@ export async function runAgent(
           error: 'That step failed unexpectedly. Apologise briefly and offer to try again.',
         });
       }
+      answered.push(content);
       return { type: 'tool_result', tool_use_id: tool.id, content };
     });
 
@@ -321,7 +329,72 @@ export async function runAgent(
 
   repo.saveHistory(phone, stripImages(trimHistory(messages)));
 
-  return { outbound: assembleReply(finalText, ctx.outbound) };
+  return {
+    outbound: assembleReply(standBehind(finalText, phone, userText, ctx, answered), ctx.outbound),
+  };
+}
+
+/**
+ * The prose, with any sentence quoting a figure nobody worked out taken out.
+ *
+ * A figure counts as the base's own when it came from what a tool answered,
+ * from a message the base queued, from the shop's own published charges, or
+ * from the customer's own words this turn - somebody who writes "can you do
+ * it for $2,000" must be able to be answered about $2,000.
+ *
+ * DELIBERATELY NOT THE CONVERSATION SO FAR. A fare quoted twenty minutes ago
+ * is exactly what the shop forbids repeating: the trip may have changed ends
+ * since, and the figure that was right then is a promise now. The fare
+ * message carries its own figure and its own buttons, so there is nothing
+ * for the agent to repeat in the first place.
+ */
+export function standBehind(
+  prose: string,
+  phone: string,
+  said: string,
+  ctx: ToolContext,
+  answered: string[],
+): string {
+  if (!prose) return prose;
+
+  const allowed = new Set<number>([
+    ...figuresIn(said),
+    ...answeredFigures(ctx),
+    ...figuresIn(answered.join(' ')),
+    // The shop's own published charges, which the agent is told to quote and
+    // which appear in its instructions rather than in any tool's answer.
+    config.store.deliveryFee,
+    config.store.freeDeliveryOver,
+    config.store.minOrderTotal,
+  ]);
+
+  const { text, blocked } = withoutUnverifiedFigures(prose, allowed);
+  for (const figure of blocked) {
+    console.warn(`[agent] stopped an unverified figure: ${money(figure)}`);
+    repo.logStoppedFigure(phone, figure, prose);
+  }
+
+  // AND THE WORDS, by the same rule and in the same place. The instructions
+  // say plainly that the shop never swears and never insults anybody, in any
+  // of the four languages, whatever was said to it first - and an instruction
+  // is a request. This is the part that is not.
+  const clean = withoutFoulLanguage(text);
+  for (const sentence of clean.stopped) {
+    console.warn(`[agent] stopped foul language on the way out: ${sentence.slice(0, 80)}`);
+    repo.logStoppedWords(phone, sentence);
+  }
+
+  // What is left may be nothing at all, and that is allowed: the messages
+  // the base queued - a fare with its buttons, a cart, a list of places -
+  // are untouched and still go out underneath, and a turn with nothing in it
+  // is already answered by the guard in `handleIncoming`, which is a better
+  // last word than a figure nobody can stand behind.
+  return clean.text;
+}
+
+/** Figures in the messages the base queued for sending. */
+function answeredFigures(ctx: ToolContext): number[] {
+  return ctx.outbound.flatMap((m) => figuresIn('text' in m ? (m.text ?? '') : ''));
 }
 
 /**
