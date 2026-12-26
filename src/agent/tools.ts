@@ -1093,6 +1093,22 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         return fail('This base has nothing in it. No products have been imported for it yet.');
       }
 
+      // A LIST OF ONE IS NOT A CHOICE. Fatima's Kitchen keeps all five of her
+      // dishes under one heading, and this handed back the single line
+      // "1. Main Dishes" with instructions to send it and wait for a number -
+      // so a customer asking what she has was shown the word "Main Dishes"
+      // and told to reply with a 1 to see the only thing there was. Reported
+      // from a live chat, where the agent named the heading and never listed
+      // the food.
+      //
+      // The aisle itself is what they wanted, so that is what goes back. Done
+      // by calling the aisle reader rather than copying it, because the two
+      // lists would otherwise drift - the letters, the camera for a photo,
+      // the way out and the way to answer all live there.
+      if (cats.length === 1) {
+        return executeTool('browse_category', { category: cats[0]!.category }, ctx);
+      }
+
       // Numbered by the base, and written down, so the number the customer
       // answers with is the number the base will resolve. A list renumbered
       // in the retelling sends somebody to the wrong aisle.
@@ -1604,11 +1620,27 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       }
 
       repo.setBrowsingOutlet(ctx.phone, outlet.id);
-      const menu = repo.searchProducts('', undefined, 60, outlet.id);
+      // THE HEADINGS COME FROM THE SHELF, not from a search of it. This read
+      // them off a search capped at sixty items, which is a different list
+      // whenever a kitchen has more than sixty things: a heading whose dishes
+      // all sat past the cap was missing from the menu the agent was handed,
+      // and nobody would have known which one. Measured when the one-heading
+      // rule went in - a shop with three aisles came back with one, and the
+      // note told the agent there was nothing to choose between.
+      const headings = repo.listCategories(outlet.id).map((c) => c.category);
       return ok({
         ordering_from: outletView(outlet),
-        menu_categories: [...new Set(menu.map((m) => m.category))],
-        note: 'Searches now return this menu only. Show a few categories or ask what they feel like rather than listing everything.',
+        menu_categories: headings,
+        // A KITCHEN WITH ONE HEADING HAS NO CATEGORIES TO SHOW, it has a
+        // menu. Reported from a live chat: the agent said "Main Dishes" to
+        // somebody asking about Fatima's Kitchen and stopped there, because
+        // that was the whole of what this note asked it to do - and Fatima's
+        // has exactly one heading over all five of her dishes. The customer
+        // was shown the word and not the food.
+        note:
+          headings.length === 1
+            ? `Searches now return this menu only. There is one heading, *${headings[0]}*, so there is nothing to choose between: send the dishes themselves with browse_category rather than naming the heading and waiting.`
+            : 'Searches now return this menu only. Show a few categories or ask what they feel like rather than listing everything.',
       });
     }
 

@@ -9666,6 +9666,37 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A list of one is not a choice.** Fatima's Kitchen keeps all five of her
+dishes under a single heading, *Main Dishes*, and the aisle reader handed back
+one line — `1. Main Dishes` — with instructions to send it and wait for a
+number. Reported from a live chat: the agent named the heading and never
+listed the food, which was exactly what it had been told to do. A customer
+asking what she has was shown a word and asked to type a 1 to see the only
+thing there was.
+
+Where there is nothing to choose between, the thing itself goes back:
+
+```
+(a) Black Eye Cook-up with Baked Chicken — $2,500
+(b) Chowmein with Beef — $2,500
+(c) Mixed Meat Soup — $2,800
+(d) Smoke Fish & Dhall — $2,500
+(e) Snapper Stew — $3,000
+```
+
+Done by calling the aisle reader rather than copying it, so the two lists
+cannot drift: the letters, the camera against a dish there is a photo of, the
+way to answer and the way out all live in one place. A shop with real aisles
+still gets its numbered list, and the same kitchen given a second heading goes
+back to one — both held by the suite.
+
+**And the headings come from the shelf, not from a search of it.** Choosing a
+kitchen read its headings off a product search capped at sixty items, which is
+a different list for any kitchen with more than sixty things: a heading whose
+dishes all sat past the cap was simply missing, and nobody would have known
+which one. Found while measuring the above, when a shop with three aisles came
+back holding one.
+
 **A measure in brackets, where there is one — and nothing where there is not.**
 A tin is sold as a *400 g tin* and rice as a *5 kg bag*, so the brackets earn
 their place in a grocery. A cooked meal often has no measure at all, and the
