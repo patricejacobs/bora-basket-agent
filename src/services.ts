@@ -22,6 +22,32 @@ import type { OutboundMessage } from './channels/types.ts';
 export const SERVICES = ['taxi', 'grocery', 'restaurant', 'parcel', 'other'] as const;
 export type Service = (typeof SERVICES)[number];
 
+/**
+ * CHINESE CANNOT USE A WORD BOUNDARY, and the failure is silent.
+ *
+ * `\b` in JavaScript is defined against `\w`, which is ASCII letters, digits
+ * and underscore. A Chinese character is none of those, so between two of
+ * them there is no boundary at all: `/\b出租车\b/` matches nothing, ever, and
+ * it does not complain — it simply never fires. Written inside the same
+ * bracket as the English words it would have looked right and done nothing.
+ *
+ * So the Chinese terms are a second alternative outside the bounded group.
+ * They need no boundary of their own: Chinese is written without spaces, and
+ * 出租车 appearing inside a longer phrase IS the word, not a fragment of
+ * another one.
+ */
+const CHINESE = {
+  taxi: /出租车|出租車|的士|打车|打車|叫车|叫車|计程车|計程車/,
+  grocery: /超市|杂货|雜貨|买菜|買菜|购物|購物|菜市场|菜市場/,
+  restaurant: /餐厅|餐廳|饭店|飯店|餐馆|餐館|外卖|外賣|吃饭|吃飯|午餐|晚餐|点餐|點餐/,
+  parcel: /包裹|快递|快遞|寄件|寄送|邮寄|郵寄/,
+  other: /其他|其它|帮助|幫助|投诉|投訴|经理|經理|问题|問題/,
+} as const;
+
+/** One pattern that matches the bounded words OR the Chinese ones. */
+const cjk = (words: RegExp, chinese: RegExp): RegExp =>
+  new RegExp(`${words.source}|${chinese.source}`, 'i');
+
 type Definition = {
   number: number;
   /** A key, not the words: the words depend on who is reading. */
@@ -39,24 +65,39 @@ export const SERVICE_MENU: Record<Service, Definition> = {
     labelKey: 'service_taxi',
     // Word boundaries matter more here than anywhere else in this list: this
     // shop sells carrots, and "car" sits inside the word. Without them a
-    // customer typing a shopping list would be offered a ride.
+    // customer typing a shopping list would be offered a ride. The Spanish
+    // and Portuguese "carro" is the same trap from the other end — it sits
+    // inside "carrots" too, and the boundary is what keeps a bag of carrots
+    // from being read as a request for a car.
     //
     // "Drop" and "pick up" are deliberately absent: they belong to a parcel,
     // and a customer saying "pick up something from the shop" means a parcel
     // every time. A taxi is asked for by naming the car or the ride.
-    spoken: /\b(taxi|cab|car|ride|hire\s*car|carry\s*me|take\s*me)\b/i,
+    //
+    // "Auto" is left out on purpose: measured against the landmark book it
+    // read car washes and spares shops as somebody wanting a ride.
+    spoken: cjk(
+      /\b(taxi|t[áa]xi|cab|car|ride|hire\s*car|carry\s*me|take\s*me|coche|carro|carona)\b/i,
+      CHINESE.taxi,
+    ),
     openingKey: 'opening_taxi',
   },
   grocery: {
     number: 2,
     labelKey: 'service_grocery',
-    spoken: /\b(grocer(y|ies)|shopping|shop|market|food\s*shop|supermarket|provisions?)\b/i,
+    spoken: cjk(
+      /\b(grocer(y|ies)|shopping|shop|market|food\s*shop|supermarket|provisions?|supermercado|mercado|mercearia|compras|abarrotes|v[íi]veres|comestibles|mantimentos)\b/i,
+      CHINESE.grocery,
+    ),
     openingKey: 'opening_grocery',
   },
   restaurant: {
     number: 3,
     labelKey: 'service_restaurant',
-    spoken: /\b(restaurant|takeaway|take\s*out|fast\s*food|cooked|hot\s*food|lunch|dinner|meal|eat)\b/i,
+    spoken: cjk(
+      /\b(restaurante?|takeaway|take\s*out|fast\s*food|cooked|hot\s*food|lunch|dinner|meal|eat|comida|almuerzo|almo[çc]o|cena|jantar|comer|refei[çc][ãa]o)\b/i,
+      CHINESE.restaurant,
+    ),
     // Unused: serviceOpening renders the live kitchen list for this one.
     openingKey: 'opening_restaurant',
   },
@@ -70,14 +111,19 @@ export const SERVICE_MENU: Record<Service, Definition> = {
     // word "parcel", so the match was shorter than the sentence, no service
     // was chosen, and a customer who scanned a parcel code was shown the
     // four-service menu and asked what they wanted.
-    spoken:
-      /\b((parcel|package|something|(?:a\s*)?thing)\s*(i\s*want\s*)?to\s*send|parcel|package|courier|delivery\s*only|send\s*(something|a\s*thing)|drop\s*off|pick\s*up\s*something)\b/i,
+    spoken: cjk(
+      /\b((parcel|package|something|(?:a\s*)?thing)\s*(i\s*want\s*)?to\s*send|parcel|package|courier|delivery\s*only|send\s*(something|a\s*thing)|drop\s*off|pick\s*up\s*something|paquete|encomienda|encomenda|env[íi]o|enviar|remessa|mensajer[íi]a)\b/i,
+      CHINESE.parcel,
+    ),
     openingKey: 'opening_parcel',
   },
   other: {
     number: 5,
     labelKey: 'service_other',
-    spoken: /\b(other|something\s*else|help|complain|complaint|speak\s*to|talk\s*to|manager|staff|problem)\b/i,
+    spoken: cjk(
+      /\b(other|something\s*else|help|complain|complaint|speak\s*to|talk\s*to|manager|staff|problem|otra?|outra?|ayuda|ajuda|queja|reclama[çc][ãa]o|problema|gerente|hablar\s*con|falar\s*com)\b/i,
+      CHINESE.other,
+    ),
     openingKey: 'opening_other',
   },
 };

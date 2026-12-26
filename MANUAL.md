@@ -9371,6 +9371,39 @@ four, and still only ever sets a language, never clears one: `ok` and a
 thumbs up give nothing away. What it cannot do is override a CHOICE, which is
 the difference between the two records the shop keeps.
 
+**And what they ASK for is read in all four, not just English.** A customer
+does not have to use the numbered menu: a sentence that plainly names one
+service goes straight to it. That reader knew English only, and the near-miss
+was the unkind part — `taxi` worked and `táxi` did not, so an accent was the
+difference between being understood and being handed a list. Chinese had no
+chance at all, for a reason that looked like nothing: a word boundary in code
+is defined against the English alphabet, so the pattern for 出租车 would have
+matched nothing, for ever, without once complaining.
+
+| They write | They get |
+|---|---|
+| `quiero un coche` / `quero um carro` / `叫车` | the taxi flow |
+| `al supermercado` / `mercearia` / `买菜` | the shop's aisles |
+| `quiero comida` / `quero almoço` / `外卖` | the kitchens |
+| `enviar un paquete` / `uma encomenda` / `寄快递` | a parcel |
+| `necesito ayuda` / `preciso de ajuda` / `我需要帮助` | a person |
+
+**The carrot is why every name in the books is swept through it.** This shop
+sells carrots, and `car` sits inside the word — and so does the Spanish and
+Portuguese `carro`. Without a boundary a shopping list would be read as
+somebody wanting a ride. So all 440 priced villages, all 1,229 landmarks and
+every product and dish are put through the reader on every run, and the
+figures are held: one village (*New Market*) and 47 landmarks name a service,
+which they did before the three languages went in and must not grow because
+of them. Not one product does.
+
+**`auto` was measured and left out.** It read car washes and spares shops in
+the landmark book as somebody wanting a ride.
+
+**Two services named is a question, not a request.** *"can i get lunch and a
+car after"* goes to the menu, because starting the wrong job is worse than
+asking which.
+
 ### Taxi
 
 First on the menu. There is no catalogue and no cart — two ends and a
