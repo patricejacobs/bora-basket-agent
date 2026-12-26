@@ -130,6 +130,44 @@ export async function guardRailChecks(section: Section, check: Check): Promise<v
       last?.said === invented && last?.figure === 2200, JSON.stringify(last));
   }
 
+  section('The eight that are the standard of service');
+  {
+    const { SYSTEM_PROMPT } = await import('../agent/system-prompt.ts');
+
+    // THE TEST READS THE FILE, as the suite does for every rule that lives in
+    // words rather than in code. Patrice approved these eight; an edit that
+    // drops one is an edit that quietly lowers the standard, and nothing else
+    // in the build would notice.
+    const eight: [string, RegExp][] = [
+      ['a reply always leaves them something to do next',
+        /Never leave a customer with nothing to do next/],
+      ['nothing extra is suggested to somebody complaining or waiting',
+        /Do not suggest anything extra to a customer who is complaining/],
+      ['bad news goes first and whole, never in instalments',
+        /Bad news goes first and whole/],
+      ['nobody is blamed — not the customer, the kitchen or the associate',
+        /Never blame the customer, the kitchen or the delivery associate/],
+      ['one apology, then the fix', /One apology, then the fix/],
+      ['their words go to the person who picks it up',
+        /Their words, not yours, when you hand it to a person/],
+      ['no time is quoted that was not given', /Never quote a time you were not given/],
+      ['a regular is treated as one', /Say what a regular would be told/],
+    ];
+    for (const [label, pattern] of eight) {
+      check(label, pattern.test(SYSTEM_PROMPT), pattern.source);
+    }
+    check('and all eight are under one heading, so none is read as advice',
+      /# The standard of service/.test(SYSTEM_PROMPT));
+
+    // The register line was narrowed when the swearing rule went in, and the
+    // narrowing is the part that matters: a shop told to match a customer's
+    // register could read that as licence to match their cursing.
+    check('matching their register means their language, not their temper',
+      /their LANGUAGE, never their temper and never their swearing/.test(SYSTEM_PROMPT));
+    check('and the agent is told plainly that it never swears',
+      /You never swear and you never insult anybody/.test(SYSTEM_PROMPT));
+  }
+
   section('The shop does not swear at anybody');
   {
     const { carriesFoulLanguage, withoutFoulLanguage } = await import('../agent/clean-words.ts');

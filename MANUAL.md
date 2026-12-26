@@ -16994,6 +16994,38 @@ landmarks and every dish, exactly as the service words are. A guard that fires
 on a village is worse than no guard, because it eats a good answer and nobody
 can see why.
 
+### And eight more that are asked for
+
+Patrice approved eight service standards on 26 December 2026, and they sit
+under one heading in the agent's instructions — together, so that none of them
+reads as advice:
+
+1. **Never leave a customer with nothing to do next.** A reply they have to
+   chase is one they will not chase; they will ring somebody else.
+2. **Nothing extra is suggested to somebody complaining or waiting.** An
+   upsell on top of a late delivery reads as a shop that has not understood
+   what just happened.
+3. **Bad news first and whole.** One disappointment told once is survivable;
+   three told in instalments is somebody leaving.
+4. **Nobody is blamed** — not the customer, not the kitchen, not the delivery
+   associate. Naming a colleague to a customer is the shop talking about
+   itself.
+5. **One apology, then the fix.** A second apology in the same message is
+   talking about yourself while they are waiting for food.
+6. **Their words, not an interpretation, when it goes to a person.** What gets
+   passed on becomes the version everybody afterwards works from.
+7. **No time quoted that was not given.** The same rule as a price. A time the
+   CUSTOMER named is theirs to be answered about; one the agent worked out is
+   not. **This one is asked for and not yet enforced** — the only one of the
+   eight that could be built the way the price rule was built.
+8. **A regular is treated as one.** Not asked their name again, not asked
+   where they live again. Being recognised is the whole value of a shop
+   knowing your number.
+
+**The test suite reads the file.** Each of the eight is checked for by the
+words it is written in, because an instruction quietly dropped in an edit is a
+standard quietly lowered, and nothing else in the build would notice.
+
 ### Both are written down
 
 A stopped figure and a stopped sentence are each recorded with the whole
