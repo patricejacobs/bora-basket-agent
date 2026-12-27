@@ -4364,6 +4364,60 @@ of how customers got stuck, taken against customers who are about to not
 exist, is not a measurement worth keeping.
 
 
+### What the base knows is written in one file
+
+`data/knowledge.md` holds the answers to *"how does this work?"* — paying, the
+delivery code, points, waiting, what a parcel may not hold, who sees an
+address. The agent looks the answer up with `how_it_works` instead of piecing
+one together, so two customers asking the same thing hear the same thing.
+
+One order, one price and one street still have their own tools. This is for
+everything in between.
+
+#### Adding or changing an answer
+
+Edit the file and restart. One answer is one block:
+
+```
+## taxi-waiting
+title: Does it cost extra if the taxi waits for me?
+only if: waiting_charge
+- Yes. Waiting is {{waiting_rate}} a minute, {{waiting_from}}, added to the fare.
+do: a line for the agent alone, never told to the customer
+```
+
+| Line | What it is |
+|---|---|
+| `title:` | What the agent chooses by. Write it the way a customer would ask |
+| `only if:` | Hides the answer while that setting is off |
+| `-` | A fact that may be told to a customer |
+| `do:` | For the agent only: which tool to use, what never to promise |
+
+Write it in English; the agent answers in the customer's language.
+
+**Never type a price.** Write the setting in double braces and the live figure
+is filled in. `store-settings.json` says free delivery starts at $10,000 and
+the live settings say $100,000, so a figure copied from either would be wrong
+somewhere. The names that can be used are `FIGURES` and `CONDITIONS` in
+`src/knowledge.ts`.
+
+**A mistake costs one answer, not the shop.** A block with a typed price, a
+misspelt setting or no facts is left out at boot, with a line in the log saying
+why. The test suite fails on the same thing.
+
+#### What nobody has written an answer to
+
+When nothing in the file fits, the agent does not invent an answer. It offers to
+put the question to a person, and the question is recorded in the customer's own
+words.
+
+| Where | What it says |
+|---|---|
+| Staff WhatsApp | `questions`, optionally with a day count, as `questions 7` |
+| `/health` | `unansweredQuestions30d`, and `knowledgeAnswers` — 0 means the file did not reach the machine |
+
+That list is what to write next. A reset clears it.
+
 ### Ask for what is needed; never tell them the shop does not know
 
 Reported from the live base. A passenger asked to be collected from Republic

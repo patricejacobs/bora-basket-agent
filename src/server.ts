@@ -3,7 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { config, assertWhatsAppConfigured, money, dutyLimits } from './config.ts';
-import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, listOutlets, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
+import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, unansweredCount, listOutlets, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
+import { topics } from './knowledge.ts';
 import { importCsvText } from './catalog/import-csv.ts';
 import { importOutletsText, importMenuText, fillMissingOutletDetails } from './catalog/import-menu.ts';
 import { importAssociatesText } from './catalog/import-associates.ts';
@@ -479,6 +480,11 @@ app.get('/health', (_req: Request, res: Response) => {
     // changed on the strength of a guess: `staff → ignored` lists the words.
     menuResent30d: menuMissCount(30),
     menuResentPeople30d: menuMissPeople(30),
+    // The knowledge base. 0 answers means data/knowledge.md did not reach the
+    // machine, and the agent is back to answering from nothing.
+    knowledgeAnswers: topics().length,
+    // Asked and not written down: `staff → questions` lists the words.
+    unansweredQuestions30d: unansweredCount(30),
     menuItems: menuItemCount(),
     outlets: listOutlets().length,
     outletsTakingOrders: listOutlets().filter((o) => o.accepting).length,

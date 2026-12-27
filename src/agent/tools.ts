@@ -49,6 +49,7 @@ import { fareButtons, fareButtonRow } from '../place-picker.ts';
 import { itemLabel, labelPosition } from '../categories.ts';
 import { readLocationSync, isDoorstep } from '../maps-link.ts';
 import { unaskedTime } from '../delivery-time.ts';
+import { lookUp, topics, NOT_LISTED } from '../knowledge.ts';
 
 const chr10 = String.fromCharCode(10);
 
@@ -339,6 +340,30 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
         },
       },
       required: ['street'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'how_it_works',
+    description:
+      "The base's written answers about how it works: paying, codes, points, waiting, parcels, cancelling, who sees their details, and the rest listed under topic. Call it whenever a customer asks how something works, whether something is possible, or what happens if — before you answer, every time, even when you think you know. It is not for one order, one price or one street: those have their own tools.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        topic: {
+          type: 'string',
+          enum: [...topics().map((e) => e.id), NOT_LISTED],
+          description:
+            topics()
+              .map((e) => `${e.id}: ${e.title}`)
+              .join('\n') + `\n${NOT_LISTED}: none of these answers it`,
+        },
+        question: {
+          type: 'string',
+          description: 'What they asked, in their own words.',
+        },
+      },
+      required: ['topic', 'question'],
       additionalProperties: false,
     },
   },
@@ -1910,6 +1935,25 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           found.length === 1
             ? `Say it is in ${found[0]!.place}, and ask them to confirm rather than asserting it — the base can be wrong about a street. Use no other place name.`
             : `That street name means ${found.length} different places: ${found.map((f) => f.place).join(', ')}. Ask which one they mean. Do not pick one for them and do not name any place that is not in this list.`,
+      });
+    }
+
+    case 'how_it_works': {
+      const entry = lookUp(asString(input.topic).trim());
+      if (!entry) {
+        // Written down before anything is said, because this list is how the
+        // base finds out which answer to write next.
+        repo.logUnansweredQuestion(ctx.phone, asString(input.question));
+        return ok({
+          answer: null,
+          next: 'There is no written answer to this, so do not make one up, and do not tell them you do not know. If a live fact settles it, use the tool for that. If you are not sure what they are asking, ask one short question. Otherwise offer to put it to a person, and on their yes call request_staff_help with their own words.',
+        });
+      }
+      return ok({
+        topic: entry.id,
+        facts: entry.facts,
+        ...(entry.todo ? { for_you_not_them: entry.todo } : {}),
+        next: 'Answer only what they asked, from these facts, in a sentence or two and in their language. Leave the rest out, and add nothing that is not here. If these facts do not settle it, call this again with topic not_listed.',
       });
     }
 

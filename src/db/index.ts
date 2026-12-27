@@ -165,6 +165,20 @@ CREATE TABLE IF NOT EXISTS menu_misses (
 CREATE INDEX IF NOT EXISTS idx_menu_misses_tidied ON menu_misses(tidied);
 CREATE INDEX IF NOT EXISTS idx_menu_misses_at     ON menu_misses(created_at);
 
+-- A QUESTION THE KNOWLEDGE BASE HAS NO ANSWER TO.
+--
+-- The same reading as the table above, for data/knowledge.md: what customers
+-- ask that nobody has written down. It is the list of what to write next, so
+-- the question is kept in the customer's own words.
+CREATE TABLE IF NOT EXISTS unanswered_questions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone      TEXT NOT NULL,
+  said       TEXT NOT NULL,
+  tidied     TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_unanswered_at ON unanswered_questions(created_at);
+
 -- A FIGURE THE BASE NEVER WORKED OUT, caught on its way to a customer.
 --
 -- The agent is told at length never to quote a fare itself, never to do the

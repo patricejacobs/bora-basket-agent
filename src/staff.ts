@@ -824,6 +824,7 @@ const HELP = [
   '',
   '`wanted` — what customers asked for and we did not have',
   '`ignored` — what the opening menu was sent back to, when a customer got it twice',
+  '`questions` — what customers asked that has no answer written down',
   '`streets` — streets customers asked about that we cannot place',
   '`returns` — cars coming free out of town, and when',
   '`street Garnet Street = Kitty` — tell the base where a street is',
@@ -925,6 +926,24 @@ function stuckReport(days: number): string {
     `${repo.menuMissCount(days)} message(s) from ${repo.menuMissPeople(days)} ` +
       `person(s) in total.`,
     'Ranked by how many different people sent it.',
+  ].join('\n');
+}
+
+/** What customers asked that `data/knowledge.md` has no answer to yet. */
+function questionsReport(days: number): string {
+  const asked = repo.unansweredQuestions(days, 15);
+  const window = days === 1 ? 'today' : `the last ${days} days`;
+  if (asked.length === 0) return `Every question in ${window} had an answer written down.`;
+
+  return [
+    `*Asked, with no answer written down* — ${window}`,
+    '',
+    ...asked.map((q) => {
+      const who = q.people === 1 ? '1 person' : `${q.people} people`;
+      return `• *${q.example}* — ${who}${q.times > q.people ? `, ${q.times} times` : ''}`;
+    }),
+    '',
+    `${repo.unansweredCount(days)} in total. Add the answer to data/knowledge.md.`,
   ].join('\n');
 }
 
@@ -1414,6 +1433,12 @@ ${ONBOARDING_HELP}`);
   if (stuck) {
     const days = Math.min(Math.max(Number(stuck[1] ?? 30), 1), 365);
     return reply(stuckReport(days));
+  }
+
+  const questions = trimmed.match(/^(?:questions|unanswered)(?:\s+(\d{1,3}))?$/i);
+  if (questions) {
+    const days = Math.min(Math.max(Number(questions[1] ?? 30), 1), 365);
+    return reply(questionsReport(days));
   }
 
   const orderRef = trimmed.match(/(?:ord[-\s]?)?0*(\d{1,6})/i);

@@ -73,6 +73,8 @@ const WIPED = [
   // reading of how customers got stuck, measured against customers who are
   // about to not exist, is not a reading worth keeping.
   'menu_misses',
+  // And what they asked that nobody had written an answer to.
+  'unanswered_questions',
 ] as const;
 
 export type ResetOutcome =

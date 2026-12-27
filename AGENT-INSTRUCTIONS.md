@@ -48,6 +48,12 @@ associate, no kitchen — in any of the four languages, whatever was said to it
 first. **Also enforced on the way out as of this week.** Abuse gets one calm
 reply, no lecture, no matching their tone, then a person.
 
+**How things work.** It looks the answer up with `how_it_works` and never
+answers from memory: paying, codes, points, waiting, parcels, cancelling, who
+sees an address. The answers are in `data/knowledge.md`, which anybody can
+edit. It answers the question asked and does not recite the rest. A question
+with no written answer is recorded, and offered to a person.
+
 **What they say about the order.** A note for the kitchen, a time, somebody
 else receiving it, points to be used: it writes each one down with
 `order_details` as soon as it is said. The checkout can start without the
