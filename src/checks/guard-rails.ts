@@ -108,13 +108,29 @@ export async function guardRailChecks(section: Section, check: Check): Promise<v
       turn('The fare is $1,800.', 'book it', ['Diamond to Georgetown — $1,800'])
         === 'The fare is $1,800.');
 
-    // THE CONVERSATION SO FAR IS DELIBERATELY NOT A SOURCE. A fare quoted
-    // twenty minutes ago is exactly what the shop forbids repeating: the trip
-    // may have changed ends since, and a figure that was right then is a
-    // promise now.
-    check('a figure from earlier in the chat is not a source',
-      turn('Still $1,800 like I said.', 'is it the same price?') === '',
-      turn('Still $1,800 like I said.', 'is it the same price?'));
+    // A FIGURE THE BASE ALREADY SHOWED THEM, which was left out at first and
+    // cost a fare the first time a real conversation was run through this.
+    // The passenger asked what the trip would cost, the agent answered
+    // correctly with the figure the tariff had worked out two turns earlier,
+    // and the sentence was deleted - so what reached them was "Want me to put
+    // the booking in?", a shop refusing to say a price until they commit.
+    //
+    // Safe because everything the base has sent passed this guard on the way
+    // out: a figure in that log is one the base stood behind, and an invented
+    // one never got into it.
+    const toldThem = '592test0003';
+    repo.logMessage(toldThem, 'out', 'whatsapp', 'Meadow Bank to Belfield — $1,800. Tap Book it.');
+    check('a figure the base already showed them can be said again',
+      standBehind('Still $1,800, like I said.', toldThem, 'is it the same price?',
+        { phone: toldThem, outbound: [] }, []) === 'Still $1,800, like I said.',
+      standBehind('Still $1,800, like I said.', toldThem, 'is it the same price?',
+        { phone: toldThem, outbound: [] }, []));
+
+    check('but one it never showed them is still stopped',
+      standBehind('That one is $9,900.', toldThem, 'and the other trip?',
+        { phone: toldThem, outbound: [] }, []) === '',
+      standBehind('That one is $9,900.', toldThem, 'and the other trip?',
+        { phone: toldThem, outbound: [] }, []));
 
     check('and foul language is stopped on the same path',
       turn('Your order is on the way. Stop being an idiot about it.', 'where is my order')

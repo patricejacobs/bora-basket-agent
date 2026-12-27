@@ -307,6 +307,10 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'nothing added',
     parcel_size_got: '{size} — got it. Delivery is {fee}.',
     checkout_street_ask: 'What is the street address at {place}? Lot number and road — or a landmark, like opposite the school or the third gate after the church. Whatever gets them to the right door.',
+    checkout_not_a_door:
+      "*{said}* answers a different question — I have that noted. What I still need is the door at {place}: lot number and road, or a landmark like opposite the school.",
+    checkout_not_a_name:
+      "*{said}* answers a different question — I have that noted. What should I call you? The associate asks for a name at the door.",
     checkout_name_ask: 'And what name is the delivery in?',
     checkout_name_ask_welcome:
       'And what name is the delivery in? First order with us, so we will put *{points} points* on your account once this delivery arrives — *{reward} points* is *{value}* off an order.',
@@ -606,6 +610,10 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'no añade nada',
     parcel_size_got: '{size} — anotado. El envío es {fee}.',
     checkout_street_ask: '¿Cuál es la dirección en {place}? Número de lote y calle — o una referencia, como frente a la escuela o el tercer portón después de la iglesia. Lo que sirva para llegar a la puerta correcta.',
+    checkout_not_a_door:
+      '*{said}* responde a otra pregunta — ya lo tengo anotado. Lo que me falta es la puerta en {place}: número de lote y calle, o una referencia como frente a la escuela.',
+    checkout_not_a_name:
+      '*{said}* responde a otra pregunta — ya lo tengo anotado. ¿Cómo lo llamo? El asociado pregunta por un nombre en la puerta.',
     checkout_name_ask: '¿A nombre de quién va la entrega?',
     checkout_name_ask_welcome:
       '¿A nombre de quién va la entrega? Es su primer pedido, así que le abonamos *{points} puntos* cuando llegue esta entrega — *{reward} puntos* son *{value}* de descuento en un pedido.',
@@ -889,6 +897,10 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'não acrescenta nada',
     parcel_size_got: '{size} — anotado. A entrega é {fee}.',
     checkout_street_ask: 'Qual é a morada em {place}? Número do lote e rua — ou uma referência, como em frente à escola ou o terceiro portão depois da igreja. O que servir para chegarem à porta certa.',
+    checkout_not_a_door:
+      '*{said}* responde a outra pergunta — já está anotado. O que me falta é a porta em {place}: número do lote e rua, ou uma referência como em frente à escola.',
+    checkout_not_a_name:
+      '*{said}* responde a outra pergunta — já está anotado. Como o devo tratar? O associado pergunta por um nome à porta.',
     checkout_name_ask: 'E em que nome fica a entrega?',
     checkout_name_ask_welcome:
       'E em que nome fica a entrega? É o seu primeiro pedido, por isso creditamos *{points} pontos* quando esta entrega chegar — *{reward} pontos* são *{value}* de desconto num pedido.',
@@ -1168,6 +1180,10 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: '不加收',
     parcel_size_got: '{size} — 收到。配送费 {fee}。',
     checkout_street_ask: '{place} 的详细地址是？门牌号和街道 — 或者一个地标，比如学校对面，或教堂过去第三个门。只要能送到正确的门口就行。',
+    checkout_not_a_door:
+      '*{said}* 回答的是另一个问题 — 我已经记下了。我还需要 {place} 的门牌：门牌号和街道，或者一个地标，比如学校对面。',
+    checkout_not_a_name:
+      '*{said}* 回答的是另一个问题 — 我已经记下了。请问怎么称呼您？配送员到门口时会问名字。',
     checkout_name_ask: '这次配送用什么名字？',
     checkout_name_ask_welcome:
       '这次配送用什么名字？首次下单，本单送到后即为您存入 *{points} 积分*——*{reward} 积分* 可抵订单 *{value}*。',

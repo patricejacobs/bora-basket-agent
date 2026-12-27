@@ -9666,6 +9666,41 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**An answer to a different question is not a door.** Asked "what is the street
+address at Werk-en-Rust?", a customer typed *cash* — answering the question
+before it, about how they would pay. The base wrote it down. The card then
+read *"For Patrice, at cash"*, and that card is what the associate carries to
+the door. The same word was accepted as a NAME one question later, so somebody
+would have knocked asking for Cash.
+
+A short answer that belongs to another question in the same checkout — how
+they are paying, yes or no, which service they wanted — is now read back
+instead of stored:
+
+> *cash* answers a different question — I have that noted. What I still need
+> is the door at Werk-en-Rust: lot number and road, or a landmark like opposite
+> the school.
+
+Only where it is the whole answer. *Cash Street* is a street, *26 Yes Lane* is
+a lot number, *by the taxi park* is a landmark, and a number is never refused
+— a lot number is the commonest right answer there is. None of the 1,669
+villages and landmarks is refused, and the four languages all say what was
+heard and ask again.
+
+**The base stands behind a figure it has already shown you.** The money rail
+checks every dollar figure in the agent's own words against what the base
+worked out, and at first it counted only this turn's answers. A passenger
+asked "how much that going to cost me?", the agent answered correctly with the
+$2,700 the tariff had worked out two turns earlier, and the rail deleted the
+sentence — so what reached them was *"Want me to put the booking in?"*. A shop
+refusing to say a price until you commit, which is the fault the taxi rules
+and the first standard of service both warn about.
+
+What the base has already sent is now a source. Safe for a reason worth
+stating: everything it has sent passed the rail on the way out, so a figure in
+that log is one the base stood behind. An invented one never reached the log.
+A figure it has never shown you is still stopped.
+
 **A list of one is not a choice.** Fatima's Kitchen keeps all five of her
 dishes under a single heading, *Main Dishes*, and the aisle reader handed back
 one line — `1. Main Dishes` — with instructions to send it and wait for a

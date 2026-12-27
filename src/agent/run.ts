@@ -342,11 +342,21 @@ export async function runAgent(
  * from the customer's own words this turn - somebody who writes "can you do
  * it for $2,000" must be able to be answered about $2,000.
  *
- * DELIBERATELY NOT THE CONVERSATION SO FAR. A fare quoted twenty minutes ago
- * is exactly what the shop forbids repeating: the trip may have changed ends
- * since, and the figure that was right then is a promise now. The fare
- * message carries its own figure and its own buttons, so there is nothing
- * for the agent to repeat in the first place.
+ * AND A FIGURE THE BASE HAS ALREADY SHOWN THEM. This was left out at first,
+ * on the reasoning that a fare quoted twenty minutes ago is the thing the
+ * shop forbids repeating - and that reasoning cost a fare the first time a
+ * real conversation was run through it. The passenger asked "how much that
+ * going to cost me?", the agent answered correctly with the $2,700 the tariff
+ * had worked out two turns earlier, and this function deleted the sentence.
+ * What reached them was "Want me to put the booking in?" - a shop refusing to
+ * say a price until they commit, which is the exact fault the taxi rules and
+ * the first standard of service both warn about.
+ *
+ * Safe for a reason worth stating: everything the base has sent passed this
+ * guard on its way out, so a figure in that log is by construction one the
+ * base stood behind. An invented figure never reached the log - it was
+ * stopped before sending. Staleness is handled where it belongs: the base
+ * clears the trip's ends when they change and re-quotes.
  */
 export function standBehind(
   prose: string,
@@ -361,6 +371,8 @@ export function standBehind(
     ...figuresIn(said),
     ...answeredFigures(ctx),
     ...figuresIn(answered.join(' ')),
+    // What the base has already told this customer, this conversation.
+    ...figuresIn(repo.recentBaseWords(phone).join(' ')),
     // The shop's own published charges, which the agent is told to quote and
     // which appear in its instructions rather than in any tool's answer.
     config.store.deliveryFee,

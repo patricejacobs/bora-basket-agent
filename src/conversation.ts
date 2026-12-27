@@ -100,6 +100,7 @@ import {
   isGateId,
   nextAfter,
   priceGate,
+  cannotBeADoor,
   looksLikeARequest,
   pinLooksWrong,
   placeTheOrder,
@@ -2195,6 +2196,28 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             endCheckout(msg.phone);
             // No return: this falls through to the agent, with the words the
             // customer actually said.
+          } else if (cannotBeADoor(text)) {
+            // Answered a different question in the same checkout - "cash",
+            // "yes", "taxi". Saved verbatim, this put "cash" in the base as
+            // somebody's address and printed "For Patrice, at cash" on the
+            // card that goes to the associate. Found by running a real
+            // conversation through the base rather than by a check.
+            //
+            // Read back rather than ignored, so they can see what the base
+            // heard and why it is asking again. The step does not move, so
+            // the next line they send is still taken as the door.
+            return [
+              {
+                kind: 'text',
+                text: t('checkout_not_a_door', languageFor(msg.phone), {
+                  said: text.trim().slice(0, 40),
+                  place:
+                    (chosen === 'parcel'
+                      ? repo.getParcelDraft(msg.phone).zone
+                      : repo.getCustomer(msg.phone).deliveryZone) || '',
+                }),
+              },
+            ];
           } else {
           const written = text.slice(0, 160);
           const going = (chosen === 'parcel'
@@ -2241,6 +2264,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // The same rule: a question is not somebody's name.
           if (looksLikeARequest(text)) {
             endCheckout(msg.phone);
+          } else if (cannotBeADoor(text)) {
+            // AND THE SAME FAULT AS THE DOOR, one question further on: "cash"
+            // in answer to "what should I call you?" was saved as somebody's
+            // name, and the associate would have knocked asking for Cash.
+            return [
+              {
+                kind: 'text',
+                text: t('checkout_not_a_name', languageFor(msg.phone), {
+                  said: text.trim().slice(0, 40),
+                }),
+              },
+            ];
           } else {
             repo.saveCustomer(msg.phone, { name: text.slice(0, 60) });
             return ask(nextAfter(msg.phone, 'name', lang), text);

@@ -2527,6 +2527,26 @@ export function recentCustomerWords(phone: string, limit = 8): string[] {
   ).map((r) => r.body);
 }
 
+/**
+ * What the BASE has already said to this customer, newest first.
+ *
+ * For the money guard, and safe to trust for a reason worth writing down:
+ * every one of these lines passed that guard on its way out, so a figure
+ * sitting in here is by construction a figure the base stood behind. An
+ * invented one never reached the log - it was stopped before sending.
+ */
+export function recentBaseWords(phone: string, limit = 12): string[] {
+  return (
+    db
+      .prepare(
+        `SELECT body FROM message_log
+          WHERE phone = ? AND direction = 'out'
+          ORDER BY id DESC LIMIT ?`,
+      )
+      .all(phone, limit) as { body: string }[]
+  ).map((r) => r.body);
+}
+
 /** Records that the kitchen was handed the real ticket, not just a nudge. */
 export function markOutletNotified(orderNo: string): void {
   db.prepare(`UPDATE orders SET outlet_notified_at = ? WHERE order_no = ?`).run(nowIso(), orderNo);
@@ -2686,6 +2706,41 @@ export function logMenuMiss(phone: string, said: string): void {
   db.prepare(
     `INSERT INTO menu_misses (phone, said, tidied, created_at) VALUES (?, ?, ?, ?)`,
   ).run(phone, raw.slice(0, 200), tidied, nowIso());
+}
+
+/** A question `data/knowledge.md` has no answer to, in the customer's words. */
+export function logUnansweredQuestion(phone: string, said: string): void {
+  const raw = String(said ?? '').trim().slice(0, 200);
+  if (raw === '') return;
+  db.prepare(
+    `INSERT INTO unanswered_questions (phone, said, tidied, created_at) VALUES (?, ?, ?, ?)`,
+  ).run(phone, raw, tidySaid(raw), nowIso());
+}
+
+/** What was asked and not written down, by how many different people asked. */
+export function unansweredQuestions(
+  days = 30,
+  limit = 20,
+): { example: string; times: number; people: number }[] {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  return db
+    .prepare(
+      `SELECT MAX(said) AS example, COUNT(*) AS times, COUNT(DISTINCT phone) AS people
+         FROM unanswered_questions
+        WHERE created_at >= ?
+        GROUP BY tidied
+        ORDER BY people DESC, times DESC, MAX(id) DESC
+        LIMIT ?`,
+    )
+    .all(since, limit) as { example: string; times: number; people: number }[];
+}
+
+export function unansweredCount(days = 30): number {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const row = db
+    .prepare(`SELECT COUNT(*) AS n FROM unanswered_questions WHERE created_at >= ?`)
+    .get(since) as { n: number };
+  return row.n;
 }
 
 /** A figure the agent quoted that the base never produced. */

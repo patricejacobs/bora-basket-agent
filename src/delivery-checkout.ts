@@ -569,6 +569,34 @@ export function saysSkip(text: string): boolean {
 const REQUEST_OPENERS =
   /\b(i need|i want|i would like|can i|could i|can you|could you|do you|please add|add another|another order|one more order|cancel|how much|how long|what time|instead of)\b/i;
 
+/**
+ * An answer that cannot be a door, whatever else it is.
+ *
+ * FOUND BY RUNNING A REAL CONVERSATION THROUGH THE BASE. Asked "what is the
+ * street address at Werk-en-Rust?", the customer typed "cash" - answering the
+ * question before it about how they would pay - and the base saved it. The
+ * confirmation card then read "For Patrice, at cash", and an associate would
+ * have been sent to a door called cash.
+ *
+ * `looksLikeARequest` already catches somebody changing the subject, which is
+ * why "I need another order" is no longer anybody's address. This catches the
+ * other shape: a short answer that belongs to a DIFFERENT question in the same
+ * checkout - how they are paying, yes or no, which service they wanted.
+ *
+ * ONLY WHERE IT IS THE WHOLE ANSWER. "Cash Street" is a street and "26 Yes
+ * Lane" is a lot number, so this fires on the bare word and nothing longer.
+ * A number is never blocked: a lot number is the commonest right answer there
+ * is.
+ */
+const NOT_A_DOOR =
+  /^(?:cash|card|credit|debit|mmg|mobile\s*money|money|transfer|efectivo|tarjeta|dinheiro|cart[ãa]o|现金|\u5361)$|^(?:yes|yeah|yep|yes\s*please|ok|okay|sure|right|correct|fine|no|nope|s[íi]|sim|claro|是|好|对)$|^(?:taxi|cab|car|grocery|groceries|shopping|restaurant|food|parcel|package|other|menu)$/iu;
+
+export function cannotBeADoor(text: string): boolean {
+  const said = text.trim().replace(/[.!,;:]+$/u, '');
+  if (said === '' || /\d/.test(said)) return false;
+  return NOT_A_DOOR.test(said);
+}
+
 export function looksLikeARequest(text: string): boolean {
   const said = text.trim();
   if (said === '') return false;
