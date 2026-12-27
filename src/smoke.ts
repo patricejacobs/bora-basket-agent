@@ -25943,6 +25943,7 @@ await (await import('./checks/service-words.ts')).serviceWordChecks(section, che
 await (await import('./checks/guard-rails.ts')).guardRailChecks(section, check);
 await (await import('./checks/one-heading.ts')).oneHeadingChecks(section, check);
 await (await import('./checks/not-a-door.ts')).notADoorChecks(section, check);
+await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);
 await (await import('./checks/knowledge.ts')).knowledgeChecks(section, check);
 
 // And a passenger taking back something they said, which was read 7 times in

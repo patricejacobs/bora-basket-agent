@@ -43,7 +43,7 @@ import { bookingRefusal, warningNote } from '../blocked-numbers.ts';
 import { servedSpot, checkPin } from '../pin-check.ts';
 import { endPicker } from '../place-picker.ts';
 import { proposeAddressToAssociate } from '../dispatch.ts';
-import { ADDR_PIN, ADDR_SKIP, askPlace } from '../delivery-checkout.ts';
+import { ADDR_PIN, ADDR_SKIP, askPlace, receiverDoor } from '../delivery-checkout.ts';
 import { asTariffPlace, findZone, zoneCount, describeZone, zoneFeeFor, fareBetween, tariff } from '../zones.ts';
 import { fareButtons, fareButtonRow } from '../place-picker.ts';
 import { itemLabel, labelPosition } from '../categories.ts';
@@ -475,6 +475,45 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
         },
       },
       required: ['payment_method'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'order_details',
+    description:
+      "Write down anything about this basket that is not a product or a place: a note for the kitchen or the packer, when they want it, who is receiving it if not them, and whether to use their points. Call it AS SOON AS they say it, not at the end — the checkout can begin without you, and it carries only what is written down here. The customer sees it all on the price before they tap Book it. Pass only what is new; everything already written stands. An empty string takes one back. It works before anything is in the basket: it waits for the first thing they choose.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        kitchen_note: {
+          type: 'string',
+          description:
+            'For the people making or packing it, in the customer\'s own words: "no onion", "allergic to peanuts". It replaces the note already there, so include what still stands. Under 120 characters. Nothing about the door.',
+        },
+        deliver_at: {
+          type: 'string',
+          description:
+            'The time they asked for, as a full ISO timestamp in the base\'s timezone. Never a time they did not ask for.',
+        },
+        deliver_note: {
+          type: 'string',
+          description: 'Their own words about the time — "before 6", "after work". Under 60 characters.',
+        },
+        recipient_name: {
+          type: 'string',
+          description: 'Who is receiving it, when it is not the customer.',
+        },
+        recipient_phone: { type: 'string', description: "The receiver's own number, digits only." },
+        delivery_address: {
+          type: 'string',
+          description:
+            "The RECEIVER's address, if they have given it. Leave it out otherwise: the checkout asks. Never the customer's own.",
+        },
+        use_reward: {
+          type: 'boolean',
+          description: 'True only when they have asked to use their points on this order.',
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -1080,6 +1119,43 @@ export function basketSummary(phone: string): string {
 
 const SAY_IT_THIS_WAY =
   'The wait is the base\'s, not theirs: they have already told you everything and they ARE ready, so never ask them to say when they are ready and never put the next move on them. Say plainly that there is nobody out yet, say nothing about when, and tell them you will come straight back to them the moment somebody is on the road — which the base will do by itself.';
+
+/** The time a customer asked for, or the reason it cannot be filed. '' is no time. */
+function wantedTime(phone: string, raw: string, note: string): { at: string } | { error: string } {
+  if (!raw) return { at: '' };
+  const at = new Date(raw);
+  if (Number.isNaN(at.getTime())) {
+    return {
+      error:
+        'deliver_at is not a time I can read. Pass a full ISO timestamp, or leave it out and say it in deliver_note instead.',
+    };
+  }
+  // Five minutes of slack, for the gap between them saying it and you
+  // writing it down.
+  if (at.getTime() < Date.now() - 5 * 60_000) {
+    return {
+      error:
+        'That time has already passed. Ask whether they meant later today or tomorrow — do not file an order wanted in the past.',
+    };
+  }
+  if (at.getTime() > Date.now() + 7 * 24 * 3600_000) {
+    return {
+      error:
+        'That is more than a week out, which this base does not take. Say so plainly and offer the nearest day it will take.',
+    };
+  }
+  // AND IS IT THE TIME THEY ASKED FOR? The three checks above are all at the
+  // edges - readable, not past, not a fortnight out - and a time nobody
+  // mentioned passes every one of them. Their own words are the authority,
+  // taken from the recent conversation rather than the last message, because
+  // the shop asks when they would like it and the order is placed a turn or
+  // two after they answer.
+  const unasked = unaskedTime(
+    at.toISOString(),
+    [note, ...repo.recentCustomerWords(phone)].join(' \n '),
+  );
+  return unasked ? { error: unasked } : { at: at.toISOString() };
+}
 
 export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): string {
   const input = (rawInput ?? {}) as Record<string, unknown>;
@@ -2086,6 +2162,12 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         );
       }
 
+      // WHAT WAS WRITTEN DOWN AGAINST THE BASKET, read here and nowhere else.
+      // The tap on Book it and the agent both arrive at this line, so neither
+      // can place an order that has forgotten the allergy.
+      const held = repo.basketDetails(ctx.phone);
+      const theirDoor = held.recipientName !== '';
+
       const customer = repo.getIdentity(ctx.phone);
       if (!customer.name) {
         return fail(
@@ -2111,7 +2193,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // The pin is still worth asking for and the prompt still asks, because
       // it is the only thing the delivery radius can be measured against. It
       // is a question now, not a gate.
-      if (!customer.location && !(customer.address ?? '').trim()) {
+      if (!customer.location && !(customer.address ?? '').trim() && !held.pin && !held.address) {
         return fail(
           'Cannot place the order with neither a pin nor a written address — the delivery associate would have nowhere to go and nothing to read out on the phone. Ask where it is going, save it with save_customer_details, or call request_location, then try again.',
         );
@@ -2137,8 +2219,17 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // all, so reading one off it gave undefined, which read as "this base
       // does not price by zone" and let every stale pin straight through.
       const goingTo = repo.getCustomer(ctx.phone).deliveryZone || '';
-      const doorPin =
-        !goingTo || savedPinIsIn(ctx.phone, goingTo) ? customer.location : null;
+      const theirs = receiverDoor(ctx.phone, goingTo);
+      const theirPin = theirs.pin
+        ? { ...theirs.pin, pinnedAt: new Date().toISOString() }
+        : input.recipient_pin_shared === true
+          ? customer.location
+          : null;
+      const doorPin = theirDoor
+        ? theirPin
+        : !goingTo || savedPinIsIn(ctx.phone, goingTo)
+          ? customer.location
+          : null;
 
       // A place in the tariff is a place somebody decided to serve, at a
       // figure they worked out. That outranks a circle drawn round the base:
@@ -2165,7 +2256,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // The door for THIS order, not the one on file: reading back a
         // Diamond address to somebody sending a bag to Beterverwagting
         // asks them to confirm the wrong thing.
-        const thisDoor = asString(input.delivery_address).trim();
+        const thisDoor = asString(input.delivery_address).trim() || theirs.address;
         const goingHome = !goingTo || savedStreetIsIn(ctx.phone, goingTo);
         const where =
           thisDoor || doorPin?.label || (goingHome ? customer.address : goingTo) || 'the pin they shared';
@@ -2217,8 +2308,8 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       //
       // An address the agent passes IN is this order's own and always wins:
       // that is the customer saying where, today.
-      const givenAddress = asString(input.delivery_address).trim();
-      const savedDoorFits = !goingTo || savedStreetIsIn(ctx.phone, goingTo);
+      const givenAddress = asString(input.delivery_address).trim() || theirs.address;
+      const savedDoorFits = !theirDoor && (!goingTo || savedStreetIsIn(ctx.phone, goingTo));
       const deliveryAddress = givenAddress || (savedDoorFits ? customer.address || '' : '');
 
       // With a pin and no usable street, the pin IS the address — written
@@ -2235,7 +2326,9 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
 
       if (!deliveryAddress && !doorPin) {
         return fail(
-          `Cannot place the order — the address on file is their home and this one is going to ${goingTo}, so it is not where this delivery goes. Ask where in ${goingTo} it should go: a lot number and road, or a landmark. Pass it as delivery_address, or save it with save_customer_details, then try again.`,
+          theirDoor
+            ? `Cannot place the order — there is no address for ${held.recipientName}. Ask for it, a lot number and road or a landmark, and write it down with order_details.`
+            : `Cannot place the order — the address on file is their home and this one is going to ${goingTo}, so it is not where this delivery goes. Ask where in ${goingTo} it should go: a lot number and road, or a landmark. Pass it as delivery_address, or save it with save_customer_details, then try again.`,
         );
       }
       // The saved pin, but only when the saved door is in the place this
@@ -2252,7 +2345,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // Capped the same way and for the same reason. Kept in the customer's
       // own words: the English is made once, at dispatch, and written down
       // beside this rather than over it.
-      const kitchenNote = asString(input.kitchen_note).trim().slice(0, 120);
+      const kitchenNote = asString(input.kitchen_note).trim().slice(0, 120) || held.kitchenNote;
 
       // When they asked for it, checked rather than trusted.
       //
@@ -2260,40 +2353,17 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // says "five o'clock" at six, and the base would file an order wanted
       // an hour ago and sort it to the front of the queue for ever.
       const wantedRaw = asString(input.deliver_at).trim();
-      const wantedNote = asString(input.deliver_note).trim().slice(0, 60);
+      const wantedNote = asString(input.deliver_note).trim().slice(0, 60) || held.deliverNote;
       let deliverAt = '';
       if (wantedRaw) {
-        const at = new Date(wantedRaw);
-        if (Number.isNaN(at.getTime())) {
-          return fail(
-            'deliver_at is not a time I can read. Pass a full ISO timestamp, or leave it out and say it in deliver_note instead.',
-          );
-        }
-        // Five minutes of slack, for the gap between them saying it and you
-        // writing it down.
-        if (at.getTime() < Date.now() - 5 * 60_000) {
-          return fail(
-            'That time has already passed. Ask whether they meant later today or tomorrow — do not file an order wanted in the past.',
-          );
-        }
-        if (at.getTime() > Date.now() + 7 * 24 * 3600_000) {
-          return fail(
-            'That is more than a week out, which this base does not take. Say so plainly and offer the nearest day it will take.',
-          );
-        }
-        deliverAt = at.toISOString();
-
-        // AND IS IT THE TIME THEY ASKED FOR? The three checks above are all
-        // at the edges - readable, not past, not a fortnight out - and a
-        // time nobody mentioned passes every one of them. Their own words
-        // are the authority, taken from the recent conversation rather than
-        // the last message, because the shop asks when they would like it
-        // and the order is placed a turn or two after they answer.
-        const unasked = unaskedTime(
-          deliverAt,
-          [wantedNote, ...repo.recentCustomerWords(ctx.phone)].join(' \n '),
-        );
-        if (unasked) return fail(unasked);
+        const wanted = wantedTime(ctx.phone, wantedRaw, wantedNote);
+        if ('error' in wanted) return fail(wanted.error);
+        deliverAt = wanted.at;
+      } else if (new Date(held.deliverAt).getTime() > Date.now()) {
+        // Checked when it was written down. One that has slipped past while
+        // they were choosing is dropped and their own words are kept: the
+        // order is late, not refused.
+        deliverAt = held.deliverAt;
       }
 
       try {
@@ -2324,10 +2394,10 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           // card would have printed the link under a Georgetown street.
           // Better NO PIN - ring the customer, which is true.
           location: doorPin,
-          recipientName: asString(input.recipient_name),
-          recipientPhone: asString(input.recipient_phone),
-          recipientPinShared: input.recipient_pin_shared === true,
-          useReward: input.use_reward === true,
+          recipientName: asString(input.recipient_name) || held.recipientName,
+          recipientPhone: asString(input.recipient_phone) || held.recipientPhone,
+          recipientPinShared: input.recipient_pin_shared === true || (theirDoor && theirs.pin !== null),
+          useReward: input.use_reward === true || held.useReward,
         });
         // Fire-and-forget: the base needs to know immediately, but the customer
         // should not wait on a Graph API round trip to see their confirmation.
@@ -2410,6 +2480,80 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
      * different corridors. A quote nobody agreed to is a quote the delivery
      * associate has to defend at a gate, with the order already in the bag.
      */
+    case 'order_details': {
+      const service = repo.getService(ctx.phone);
+      if (service === 'taxi' || service === 'parcel') {
+        return fail('This is for a grocery or restaurant order. A taxi and a parcel each have their own tools.');
+      }
+      const said = (key: string): string | undefined =>
+        typeof input[key] === 'string' ? asString(input[key]).trim() : undefined;
+      const changed: Partial<repo.BasketDetails> = {};
+
+      const kitchen = said('kitchen_note');
+      // Written at once, before anything below can turn the rest away: an
+      // allergy must not be lost because the time beside it was unreadable.
+      if (kitchen !== undefined) {
+        repo.saveBasketDetails(ctx.phone, { kitchenNote: kitchen.slice(0, 120) });
+      }
+
+      const words = said('deliver_note');
+      const at = said('deliver_at');
+      // One answer to one question. "Before 5" left beside a new seven o'clock
+      // is two times on one card, and the person at the door picks.
+      if (words !== undefined || at !== undefined) {
+        changed.deliverNote = (words ?? '').slice(0, 60);
+        changed.deliverAt = '';
+      }
+      if (at !== undefined) {
+        const wanted = wantedTime(ctx.phone, at, words ?? '');
+        if ('error' in wanted) return fail(wanted.error);
+        changed.deliverAt = wanted.at;
+      }
+
+      const who = said('recipient_name');
+      if (who !== undefined) {
+        // The order still belongs to the customer, and the door question
+        // later asks for one name. Asked with only the receiver known, the
+        // receiver's name would be written down as the customer's own.
+        if (who && !(repo.getCustomer(ctx.phone).name ?? '').trim()) {
+          return fail(
+            "The base does not know the customer's own name yet. Ask for it, save it with save_customer_details, then call this again with everything.",
+          );
+        }
+        changed.recipientName = who.slice(0, 60);
+        // Somebody else's door does not carry over to the next somebody.
+        if (who !== repo.basketDetails(ctx.phone).recipientName) {
+          Object.assign(changed, { recipientPhone: '', address: '', pin: null, doorZone: '' });
+        }
+      }
+      const theirs = { ...repo.basketDetails(ctx.phone), ...changed };
+      const number = said('recipient_phone');
+      const door = said('delivery_address');
+      if ((number || door) && !theirs.recipientName) {
+        return fail('Whose number or address is that? Ask who is receiving it, and pass recipient_name too.');
+      }
+      if (number !== undefined) changed.recipientPhone = number.replace(/[^0-9]/g, '');
+      if (door !== undefined) Object.assign(changed, { address: door.slice(0, 160), pin: null, doorZone: '' });
+
+      if (input.use_reward === true && valueOf(repo.pointsBalance(ctx.phone)) <= 0) {
+        return fail('They have not reached a reward yet, so nothing can come off. Call reward_points and send its lines.');
+      }
+      if (typeof input.use_reward === 'boolean') changed.useReward = input.use_reward;
+
+      const now = repo.saveBasketDetails(ctx.phone, changed);
+      return ok({
+        written_down: {
+          ...(now.kitchenNote ? { for_the_kitchen: now.kitchenNote } : {}),
+          ...(now.deliverAt || now.deliverNote ? { wanted: now.deliverNote || now.deliverAt } : {}),
+          ...(now.recipientName
+            ? { receiver: now.recipientName, receiver_number: now.recipientPhone || 'not given' }
+            : {}),
+          ...(now.useReward ? { points: `${money(REWARD_VALUE)} off` } : {}),
+        },
+        next: 'Say back in a few words what you wrote down. It goes on the order when it is placed, by the checkout or by you, so do not pass it again.',
+      });
+    }
+
     case 'start_delivery': {
       // A parcel has no basket. What it must have is both halves agreed and
       // something written down about what is in it - the facts a model is
@@ -4003,7 +4147,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         rate: `Every ${money(10 * config.currency.minorPerUnit)} of delivery charges earns 1 point. ${REWARD_POINTS} points is ${money(REWARD_VALUE)} off an order.`,
         next:
           value > 0
-            ? 'Send the lines exactly as they are. If they want it used, say so when you call place_order with use_reward true.'
+            ? 'Send the lines exactly as they are. If they want it used, call order_details with use_reward true.'
             : 'Send the lines exactly as they are. Do not promise a reward they have not reached.',
       });
     }
@@ -4073,7 +4217,6 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
 
       const cart = repo.getCart(ctx.phone);
       if (cart.lines.length === 0) {
-        repo.clearCart(ctx.phone);
         return fail(
           `Nothing from ${orderNo} can be had today: ${missing.map((m) => `${String(m.name)} (${String(m.reason)})`).join('; ')}. Say so plainly and offer the aisles.`,
         );

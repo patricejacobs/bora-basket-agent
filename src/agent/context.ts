@@ -100,6 +100,7 @@ export function buildTurnContext(phone: string): string {
     buildTimeContext(),
     languageLine(phone),
     serviceLine(phone),
+    detailsLine(phone),
     parkedLine(phone),
     taxiLine(phone),
     openJobsLine(phone),
@@ -220,6 +221,18 @@ function openJobsLine(phone: string): string | null {
  * may say "and what about my groceries?" twenty messages into a food order, and
  * an agent that has forgotten the list exists will tell them it is gone.
  */
+function detailsLine(phone: string): string | null {
+  const held = repo.basketDetails(phone);
+  const said = [
+    held.kitchenNote && `kitchen note "${held.kitchenNote}"`,
+    (held.deliverNote || held.deliverAt) && `wanted "${held.deliverNote || held.deliverAt}"`,
+    held.recipientName && `to be received by ${held.recipientName}`,
+    held.useReward && 'points to be used',
+  ].filter(Boolean);
+  if (said.length === 0) return null;
+  return `Written down against this basket: ${said.join('; ')}. It goes on the order by itself. A new kitchen note replaces this one, so include what still stands.`;
+}
+
 function parkedLine(phone: string): string | null {
   const parked = repo.listParkedCarts(phone);
   if (parked.length === 0) return null;
@@ -304,6 +317,8 @@ export function buildConversationContext(phone: string): string {
   if (uplift) lines.push(uplift);
   const parked = parkedLine(phone);
   if (parked) lines.push(parked);
+  const details = detailsLine(phone);
+  if (details) lines.push(details);
 
   const customer = repo.getCustomer(phone);
   const orders = repo.recentOrders(phone, 1);

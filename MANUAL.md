@@ -10410,6 +10410,42 @@ answers, not two: send the spot, skip it, or just type *“blue gate, ring
 twice”* — which is written down as the note and goes straight on to the
 price. It used to be a question of its own.
 
+#### What the checkout carries, and shows
+
+The checkout used to pass on the goods, the village and the doorstep note, and
+drop everything else that had been said. *“Allergic to peanuts”* was agreed to
+in the chat and never reached the kitchen. Four things now travel with the
+basket and are printed on the price, before *Book it*:
+
+| Said | On the price | On the order |
+|---|---|---|
+| *“allergic to peanuts”* | `📝 For the kitchen` | the kitchen or picking ticket |
+| *“after 5pm”* | `🕒 Wanted` | the wanted time, on every card |
+| *“it's for Jenny”* | her name and number, and that she pays at the door | the receiver |
+| *“use my points”* | `⭐ Points`, with the total already reduced | the points are spent |
+
+**Written down when it is said, not at the end.** The agent does it with
+`order_details`, because *“that's all”* starts the checkout without the agent.
+Only a customer with enough points for a reward can have one taken off, and a
+time is checked as before: not past, not over a week away, and one they asked for.
+
+**A receiver's door is kept apart from the buyer's.** The street and the pin
+given in the checkout belong to Jenny and to this basket. The buyer's saved
+address does not move, and is never used for her, even in the same village. If
+the destination changes to another village, her door is asked for again.
+
+**Food notes typed during the checkout are heard too.** An allergy, or
+*“no onions”*, typed where the base asks about the door or shows the price goes
+to the kitchen as well.
+
+**They belong to the basket.** A basket set aside comes back with its own, and
+cancelling at the price keeps them. They go when the order is placed or the
+basket is cleared. Swapping the only item keeps them; a basket started more than
+two hours after the last was emptied begins with none.
+
+**An allergy said first is kept.** Anything mentioned before the basket has
+something in it waits up to two hours and joins the first thing they choose.
+
 ### Changing where a delivery is going
 
 **A customer may move a delivery as often as they like, and the associate

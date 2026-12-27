@@ -40,6 +40,7 @@ const WIPED = [
   // Shopping in progress.
   'cart_items',
   'parked_cart_items',
+  'basket_details',
   'parcel_drafts',
   'menu_drafts',
   // The list last on somebody's screen, which means nothing once the

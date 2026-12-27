@@ -96,6 +96,9 @@ import {
   askPlace,
   askStreet,
   endCheckout,
+  isForTheKitchen,
+  addKitchenNote,
+  saveReceiverDoor,
   isCheckoutId,
   isGateId,
   nextAfter,
@@ -2092,7 +2095,9 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // place it is in.
           const settled = settleDeliveryPlace(msg.phone, moveTo);
           if (settled) {
-            if (chosen !== 'parcel') repo.setAddressZone(msg.phone, settled.place);
+            if (chosen !== 'parcel' && !repo.basketDetails(msg.phone).recipientName) {
+              repo.setAddressZone(msg.phone, settled.place);
+            }
             return ask(nextAfter(msg.phone, 'street', lang), `Change it to ${settled.place}`);
           }
           // The tariff has stopped carrying it between the message and the
@@ -2111,7 +2116,9 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         // The pin they sent is dropped: it is the one they have just said is
         // wrong, and leaving it on the record would have the next question
         // answered by the mistake.
-        if (chosen !== 'parcel') repo.clearLocationPin(msg.phone);
+        if (chosen !== 'parcel' && !repo.basketDetails(msg.phone).recipientName) {
+          repo.clearLocationPin(msg.phone);
+        }
         return shopAnswered(
           msg,
           [{ kind: 'location_request', text: t('spot_prompt_to', lang) }],
@@ -2132,7 +2139,11 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         const verdict = checkPin(msg.location, going);
 
         if (chosen === 'parcel') repo.addParcelPin(msg.phone, msg.location, 'destination');
-        else {
+        else if (repo.basketDetails(msg.phone).recipientName) {
+          // The receiver's door, kept with the basket. On the customer's
+          // record it would send next week's shopping to Jenny's.
+          saveReceiverDoor(msg.phone, going, { pin: verdict.state === 'ok' ? msg.location : null });
+        } else {
           recordLocationPin(msg.phone, msg.location);
           // Which village this pin is FOR — and only when it really is.
           //
@@ -2230,6 +2241,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
           if (chosen === 'parcel') {
             repo.saveParcelParty(msg.phone, 'recipient', { address: written });
+          } else if (repo.basketDetails(msg.phone).recipientName) {
+            saveReceiverDoor(msg.phone, elsewhere ?? going, { address: written });
           } else {
             repo.saveCustomer(msg.phone, { address: written });
             // Where the door IS, which is not always where this order is
@@ -2257,6 +2270,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // for rather than written down as a doorstep note — the
           // associate's card was carrying instructions reading `skip`.
           if (saysSkip(text)) return ask(nextAfter(msg.phone, 'skip', lang), text);
+          // On both, because one line can hold both: "blue gate, and no onions".
+          if (chosen !== 'parcel' && isForTheKitchen(text)) addKitchenNote(msg.phone, text);
           repo.setCheckoutNote(msg.phone, text);
           return ask(nextAfter(msg.phone, 'note', lang), text);
         }
@@ -2286,6 +2301,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         // it used to go, and the agent has no idea an order is waiting on
         // a tap.
         if (step === 'gate') {
+          if (chosen !== 'parcel' && isForTheKitchen(text)) addKitchenNote(msg.phone, text);
           return ask(priceGate(msg.phone, lang), text);
         }
       }

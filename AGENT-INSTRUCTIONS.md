@@ -48,6 +48,12 @@ associate, no kitchen — in any of the four languages, whatever was said to it
 first. **Also enforced on the way out as of this week.** Abuse gets one calm
 reply, no lecture, no matching their tone, then a person.
 
+**What they say about the order.** A note for the kitchen, a time, somebody
+else receiving it, points to be used: it writes each one down with
+`order_details` as soon as it is said. The checkout can start without the
+agent, and carries only what is written down. The customer sees all of it on
+the price before they tap *Book it*.
+
 **Reading back.** It says what it understood as it goes, so a mistake is
 theirs to catch rather than yours to discover at the door. It never asks twice
 for something already given.

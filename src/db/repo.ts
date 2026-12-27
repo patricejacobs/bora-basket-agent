@@ -1905,12 +1905,23 @@ export function setCartQty(phone: string, productId: number, qty: number, option
       productId,
       options,
     );
+    // Emptied, but perhaps only for a moment: "make that a large" takes the
+    // small one out first, and the allergy has to survive the swap. The clock
+    // starts here and is read when something next goes in.
+    if (!cartTouchedAt(phone)) {
+      db.prepare(`UPDATE basket_details SET updated_at = ? WHERE phone = ? AND outlet_key = ?`).run(
+        nowIso(), phone, outletKeyOf(productId),
+      );
+    }
     return;
   }
+  const starting = !cartTouchedAt(phone);
+  if (starting) forgetStaleDetails(phone, outletKeyOf(productId));
   db.prepare(
     `INSERT INTO cart_items (phone, product_id, options, qty, added_at) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(phone, product_id, options) DO UPDATE SET qty = excluded.qty`,
   ).run(phone, productId, options, qty, nowIso());
+  if (starting) claimWaitingDetails(phone);
 }
 
 /**
@@ -1953,7 +1964,113 @@ export function getCartQty(phone: string, productId: number, options = ''): numb
 }
 
 export function clearCart(phone: string): void {
+  forgetBasketDetails(phone, NOT_YET);
+  forgetBasketDetails(phone);
   db.prepare(`DELETE FROM cart_items WHERE phone = ?`).run(phone);
+}
+
+/* ------------------------------------- what a basket carries besides goods */
+
+/**
+ * Everything about an order that is not a product, a village or a doorstep.
+ *
+ * The base's own checkout used to hand `place_order` a payment method and a
+ * doorstep note and nothing else, so "allergic to peanuts" was heard, agreed
+ * to, and never reached the kitchen.
+ */
+export type BasketDetails = {
+  /** For the people making or packing it, in the customer's words. */
+  kitchenNote: string;
+  /** ISO, already checked, or ''. */
+  deliverAt: string;
+  /** Their own words about the time. */
+  deliverNote: string;
+  recipientName: string;
+  recipientPhone: string;
+  /** The receiver's door. Never the customer's own, which stays on their record. */
+  address: string;
+  pin: LocationPin | null;
+  /** The village that door is in, or '' when nobody has said yet. */
+  doorZone: string;
+  useReward: boolean;
+};
+
+const NO_DETAILS: BasketDetails = {
+  kitchenNote: '', deliverAt: '', deliverNote: '', recipientName: '',
+  recipientPhone: '', address: '', pin: null, doorZone: '', useReward: false,
+};
+
+/**
+ * Said before anything was in the basket, which is when people say it.
+ *
+ * "I'm allergic to peanuts" is an opening line. It waits here and joins the
+ * first basket they start, whichever shop that turns out to be.
+ */
+const NOT_YET = -1;
+
+function detailsKey(phone: string): number {
+  return cartTouchedAt(phone) ? (cartOutletId(phone) ?? 0) : NOT_YET;
+}
+
+/** What was waiting becomes this basket's. The newer thing said wins. */
+function claimWaitingDetails(phone: string): void {
+  const row = db
+    .prepare(`SELECT details, updated_at AS at FROM basket_details WHERE phone = ? AND outlet_key = ?`)
+    .get(phone, NOT_YET) as { details: string; at: string } | undefined;
+  if (!row) return;
+  forgetBasketDetails(phone, NOT_YET);
+  if (row.at < new Date(Date.now() - DETAILS_KEPT_MS).toISOString()) return;
+  const said = Object.fromEntries(
+    Object.entries(JSON.parse(row.details) as BasketDetails).filter(([, v]) => Boolean(v)),
+  ) as Partial<BasketDetails>;
+  saveBasketDetails(phone, said);
+}
+
+function outletKeyOf(productId: number): number {
+  const row = db.prepare(`SELECT outlet_id AS id FROM products WHERE id = ?`).get(productId) as
+    | { id: number | null }
+    | undefined;
+  return row?.id ?? 0;
+}
+
+export function basketDetails(phone: string): BasketDetails {
+  const row = db
+    .prepare(`SELECT details FROM basket_details WHERE phone = ? AND outlet_key = ?`)
+    .get(phone, detailsKey(phone)) as { details: string } | undefined;
+  return row ? { ...NO_DETAILS, ...(JSON.parse(row.details) as Partial<BasketDetails>) } : { ...NO_DETAILS };
+}
+
+/** Changes only what is given. The rest of what was said still stands. */
+export function saveBasketDetails(phone: string, changed: Partial<BasketDetails>): BasketDetails {
+  const now = { ...basketDetails(phone), ...changed };
+  db.prepare(
+    `INSERT INTO basket_details (phone, outlet_key, details, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(phone, outlet_key) DO UPDATE SET details = excluded.details,
+       updated_at = excluded.updated_at`,
+  ).run(phone, detailsKey(phone), JSON.stringify(now), nowIso());
+  return now;
+}
+
+/**
+ * A new basket does not inherit the last one's allergy, receiver or points.
+ *
+ * Two hours, which is a slow choice and not a second shop. A basket set aside
+ * keeps its details for as long as it is set aside.
+ */
+const DETAILS_KEPT_MS = 2 * 3600_000;
+
+function forgetStaleDetails(phone: string, key: number): void {
+  db.prepare(
+    `DELETE FROM basket_details WHERE phone = ? AND outlet_key = ? AND updated_at < ?
+        AND NOT EXISTS (SELECT 1 FROM parked_cart_items p
+                         WHERE p.phone = basket_details.phone
+                           AND p.outlet_key = basket_details.outlet_key)`,
+  ).run(phone, key, new Date(Date.now() - DETAILS_KEPT_MS).toISOString());
+}
+
+/** Spent with the basket, so the next order starts with none of it. */
+function forgetBasketDetails(phone: string, key = detailsKey(phone)): void {
+  db.prepare(`DELETE FROM basket_details WHERE phone = ? AND outlet_key = ?`).run(phone, key);
 }
 
 /* ------------------------------------------------------------------- orders */
@@ -2308,6 +2425,7 @@ export function placeOrder(args: {
       ).run(args.phone.replace(/[^0-9]/g, ''), orderNo, -rewardPoints, nowIso());
     }
 
+    forgetBasketDetails(args.phone);
     db.prepare(`DELETE FROM cart_items WHERE phone = ?`).run(args.phone);
     db.exec('COMMIT');
     // Stock moved, and stock affects ranking — the next search should see it.
@@ -3829,6 +3947,7 @@ export function restoreCart(phone: string, outletId: number | null): number {
       restored += row.qty;
     }
     db.prepare(`DELETE FROM parked_cart_items WHERE phone = ? AND outlet_key = ?`).run(phone, key);
+    if (restored > 0) claimWaitingDetails(phone);
     db.exec('COMMIT');
     return restored;
   } catch (err) {
@@ -3838,6 +3957,10 @@ export function restoreCart(phone: string, outletId: number | null): number {
 }
 
 export function discardParkedCart(phone: string, outletId: number | null): void {
+  // Unless the open basket is from the same shop, and they are its details too.
+  if (!cartTouchedAt(phone) || cartOutletId(phone) !== outletId) {
+    forgetBasketDetails(phone, cartKey(outletId));
+  }
   db.prepare(`DELETE FROM parked_cart_items WHERE phone = ? AND outlet_key = ?`).run(
     phone,
     cartKey(outletId),

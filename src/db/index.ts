@@ -239,6 +239,20 @@ CREATE TABLE IF NOT EXISTS parked_cart_items (
 );
 CREATE INDEX IF NOT EXISTS idx_parked_phone ON parked_cart_items(phone);
 
+-- WHAT A BASKET CARRIES BESIDES ITS GOODS: a note for the kitchen, when it is
+-- wanted, who is receiving it, and whether points are being spent.
+--
+-- Kept with the basket and not on the customer. "Allergic to peanuts" and
+-- "it's for Jenny" are about this order, and a set-aside basket has to come
+-- back with its own and not lend them to the next shop's.
+CREATE TABLE IF NOT EXISTS basket_details (
+  phone      TEXT    NOT NULL,
+  outlet_key INTEGER NOT NULL,
+  details    TEXT    NOT NULL,
+  updated_at TEXT    NOT NULL,
+  PRIMARY KEY (phone, outlet_key)
+);
+
 -- Where a delivery associate was last known to be.
 --
 -- WhatsApp does not report anyone's position, so this is only ever as good as

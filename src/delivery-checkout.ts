@@ -24,12 +24,18 @@
  * is ever about.
  */
 import * as repo from './db/repo.ts';
-import { money } from './config.ts';
+import { config, money } from './config.ts';
 import { t, type Language } from './language.ts';
 import { endPicker } from './place-picker.ts';
-import { savedPinIsIn, savedStreetIsIn, quoteDeliveryPlace } from './delivery-place.ts';
+import {
+  savedPinIsIn,
+  savedStreetIsIn,
+  streetNamesElsewhere,
+  quoteDeliveryPlace,
+} from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
-import { welcomeOnOffer, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
+import { welcomeOnOffer, valueOf, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
+import type { LocationPin } from './location.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
 /** Every step of it, in order. '' means they are not in checkout at all. */
@@ -230,6 +236,88 @@ export function askName(phone: string, lang: Language): OutboundMessage {
 }
 
 /**
+ * The door THIS basket is going to, as far as the base has been told.
+ *
+ * Somebody else's order has somebody else's door. The customer's saved street
+ * and pin are home, and home is the wrong house on a present for Jenny.
+ */
+function doorFor(phone: string, going: string): { street: string; pin: string | null } {
+  if (repo.basketDetails(phone).recipientName) {
+    const theirs = receiverDoor(phone, going);
+    return { street: theirs.address, pin: theirs.pin ? theirs.pin.label : null };
+  }
+  const customer = repo.getCustomer(phone);
+  const written = (customer.address ?? '').trim();
+  return {
+    street: written !== '' && savedStreetIsIn(phone, going) ? written : '',
+    pin: savedPinIsIn(phone, going) ? (customer.location?.label ?? '') : null,
+  };
+}
+
+/**
+ * The receiver's door, when it is in the village this order is going to.
+ *
+ * Asked of the receiver for the same reason it is asked of the customer: a
+ * destination changed at the price leaves a door behind in the old village,
+ * and a confident wrong door is worse than being asked again.
+ */
+export function receiverDoor(phone: string, going: string): { address: string; pin: LocationPin | null } {
+  const held = repo.basketDetails(phone);
+  const known = held.doorZone.trim().toLowerCase();
+  if (known !== '' && known !== going.trim().toLowerCase()) return { address: '', pin: null };
+  if (known === '' && streetNamesElsewhere(held.address, going)) return { address: '', pin: null };
+  return { address: held.address, pin: held.pin };
+}
+
+/** Writes down one half of it, and drops the other if that was elsewhere. */
+export function saveReceiverDoor(
+  phone: string,
+  zone: string,
+  door: { address: string } | { pin: LocationPin | null },
+): void {
+  const had = receiverDoor(phone, zone);
+  repo.saveBasketDetails(phone, { ...had, ...door, doorZone: zone });
+}
+
+/** A clock time as this customer reads one. */
+function clockIn(iso: string, lang: Language): string {
+  return new Date(iso).toLocaleString({ en: 'en-GB', es: 'es', pt: 'pt', zh: 'zh' }[lang], {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: config.store.timezone,
+  });
+}
+
+/**
+ * A note for whoever MAKES it, typed where the base was asking about a door.
+ *
+ * "Is there anything they should know?" invites it, and "allergic to peanuts"
+ * was then written on the associate's card and on nothing the kitchen reads.
+ * Narrow on purpose: an allergy, or a food word with a no in front of it.
+ * "No bell, call me" is about the door and must stay there.
+ */
+const ALLERGY = /(?<!\p{L})(?:allerg\p{L}*|al[eé]rgic[oa]s?|alergias?)(?!\p{L})|过敏|過敏/iu;
+const FOOD_WORDS =
+  /(?:不要|不放|别放|少放)[^，。]{0,4}(?:洋葱|葱|蒜|盐|糖|辣|花生|蛋|奶)|(?<!\p{L})(?:no|not|without|less|extra|sin|sem|menos)\s+(?:\p{L}+\s+)?(?:onions?|peppers?|salt|sugar|garlic|peanuts?|nuts?|eggs?|milk|cheese|butter|ketchup|mayo\w*|mustard|sauce|gravy|spicy?|msg|ajinomoto|shrimps?|pork|cebollas?|sal|ajo|az[uú]car|man[ií]|picante|queso|huevos?|leche|cebola|alho|a[cç][uú]car|amendoim|pimenta|queijo|ovos?|leite)(?!\p{L})/iu;
+
+export function isForTheKitchen(text: string): boolean {
+  // "Please add extra eggs" is shopping. An allergy is one however it is said.
+  return ALLERGY.test(text) || (FOOD_WORDS.test(text) && !looksLikeARequest(text));
+}
+
+/** Adds to the kitchen's note, never over it. */
+export function addKitchenNote(phone: string, said: string): void {
+  const had = repo.basketDetails(phone).kitchenNote;
+  const line = said.trim();
+  if (had.toLowerCase().includes(line.toLowerCase())) return;
+  // Newest first, so if it runs out of room it is not the last thing they
+  // said that is cut.
+  repo.saveBasketDetails(phone, { kitchenNote: [line, had].filter(Boolean).join('; ').slice(0, 120) });
+}
+
+/**
  * The price, with its three answers.
  *
  * Read from the cart at the moment it is shown rather than from anything
@@ -262,7 +350,8 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
   // "(VMGW+PR7, Estate Rd, Uitvlugt, Guyana)" under a Mocha price, which is
   // a plus-code for a village he had not mentioned, and no way to tell
   // whether the base had understood him.
-  const pinIsHere = savedPinIsIn(phone, place);
+  const door = doorFor(phone, place);
+  const pinIsHere = door.pin !== null;
   // And the same question of the STREET, which was never asked here.
   //
   // The pin's label has been checked against the place since the Uitvlugt
@@ -274,28 +363,54 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
   // A pin IS the door, which is why no street is asked for once one
   // arrives. That is right, and it is exactly why the stale street must not
   // be printed as though it were the answer.
-  const doorIsHere = (customer.address ?? '').trim() !== '' && savedStreetIsIn(phone, place);
-  const label = pinIsHere ? (customer.location?.label ?? '') : '';
+  const doorIsHere = door.street !== '';
+  const label = door.pin ?? '';
 
   const where = doorIsHere
-    ? `${customer.address}${label ? ` (${label})` : ''}`
+    ? `${door.street}${label ? ` (${label})` : ''}`
     : pinIsHere
       ? t('checkout_at_pin', lang, { place })
       : place;
 
+  // EVERYTHING THE ORDER WILL CARRY, on the message their tap answers. A note
+  // that is kept and not shown is one they repeat, or worse, one they trust.
+  let held = repo.basketDetails(phone);
+  // An address the agent was given names no village. It is this one, now that
+  // they have chosen it, and it stops answering if they choose another.
+  if (held.recipientName && held.address && !held.doorZone && door.street) {
+    held = repo.saveBasketDetails(phone, { doorZone: place });
+  }
+  const off =
+    held.useReward && valueOf(repo.pointsBalance(phone)) > 0
+      ? Math.min(REWARD_VALUE, cart.total)
+      : 0;
+  const clock =
+    new Date(held.deliverAt).getTime() > Date.now() ? clockIn(held.deliverAt, lang) : '';
+  const wanted =
+    held.deliverNote && clock ? `${held.deliverNote} (${clock})` : held.deliverNote || clock;
+  const also = [
+    held.kitchenNote ? t('checkout_kitchen_note', lang, { note: held.kitchenNote }) : '',
+    wanted ? t('checkout_wanted', lang, { when: wanted }) : '',
+    held.recipientName ? t('checkout_receiver_pays', lang, { name: held.recipientName }) : '',
+  ].filter(Boolean);
+
   return {
     kind: 'buttons',
     text: t('checkout_gate', lang, {
-      items,
+      items: off > 0 ? `${items}${nl}${t('checkout_points_off', lang, { value: money(off) })}` : items,
       place,
       fee: money(cart.deliveryFee),
-      total: money(cart.total),
-      name: customer.name || '',
+      total: money(cart.total - off),
+      name: held.recipientName
+        ? `${held.recipientName}${held.recipientPhone ? ` (${held.recipientPhone})` : ''}`
+        : customer.name || '',
       where,
       // Said, rather than left out. Silence under an address reads as "they
       // have my exact spot" to somebody who skipped it three messages ago,
       // and the associate is the one who finds out otherwise.
-      spot: pinIsHere ? '' : `${nl}${t('checkout_no_spot', lang)}`,
+      spot: [...(pinIsHere ? [] : [t('checkout_no_spot', lang)]), ...also]
+        .map((line) => nl + line)
+        .join(''),
       nl,
     }),
     buttons: [
@@ -373,11 +488,11 @@ export function nextAfter(
   // the order is going home.
   const hasStreet = parcel
     ? (draft?.recipient.address ?? '').trim() !== ''
-    : (customer.address ?? '').trim() !== '' && savedStreetIsIn(phone, going);
+    : doorFor(phone, going).street !== '';
   // A pin carries no address of its own, so there is nothing to read it
   // against except the zone recorded when it was settled. Unrecorded, it
   // could be anywhere, and "anywhere" is not a door.
-  const hasPin = parcel ? draft?.destination !== null : savedPinIsIn(phone, going);
+  const hasPin = parcel ? draft?.destination !== null : doorFor(phone, going).pin !== null;
 
   // Nothing stands between the address and the price that is not strictly
   // needed to place the order. A name is asked only when the base has none;
