@@ -11561,7 +11561,9 @@ see *The fare*, under Taxis.
 - Cash, gold or jewellery — a bag of money on a motorbike is a robbery waiting
   to happen, and an argument afterwards about who lost it
 - Live animals
-- Fuel, gas, or anything corrosive or flammable
+- Fuel, gas, or anything corrosive or flammable — but a part or an appliance is
+  fine: a fuel pump, a gas stove. A tank, a can or a bottle is not, because that
+  is what fuel is carried in
 - Medical or human material
 - Alcohol and tobacco — the same rule that keeps them off the menus, because
   moving them is still selling them over this channel

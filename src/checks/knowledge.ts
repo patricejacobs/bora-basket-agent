@@ -82,18 +82,27 @@ export async function knowledgeChecks(section: Section, check: Check): Promise<v
   // must not part company.
   const { checkContents } = await import('../parcels.ts');
   const listed = lookUp('parcel-not-allowed')!.facts[0]!;
-  // What somebody would write, against the word the customer is told. "Fuel"
-  // itself is not in the filter - it would refuse a fuel pump - so it is the
-  // things that ARE fuel which are asked about.
+  // What somebody would write, against the word the customer is told.
   const pairs: [string, string][] = [
     ['a handgun', 'weapons'], ['cocaine', 'drugs'], ['cash', 'cash'], ['gold chain', 'gold'],
-    ['a puppy', 'live animals'], ['petrol', 'fuel'], ['blood', 'human material'],
+    ['a puppy', 'live animals'], ['petrol', 'fuel'], ['fuel', 'fuel'], ['gas', 'gas'], ['blood', 'human material'],
     ['rum', 'alcohol'], ['cigarettes', 'tobacco'],
   ];
   const parted = pairs.filter(([thing, word]) =>
     checkContents(thing).allowed || !listed.toLowerCase().includes(word));
   check('what a parcel may not hold is what the base refuses',
     parted.length === 0, parted.map(([thing]) => thing).join(', '));
+
+  // The two words the customer is told and the filter did not know, and the
+  // parts and appliances that are why it did not.
+  const fuel = ['Fuel', '5 gallons of fuel', 'fuel for the generator', 'a can of fuel', 'fuel can',
+    'fuel tank', 'cooking gas', 'gas bottle', '20lb gas cylinder', 'LPG', 'a fuel pump and some fuel'];
+  const carried = fuel.filter((w) => checkContents(w).allowed);
+  check('fuel and gas are refused however they are said', carried.length === 0, carried.join(' | '));
+  const parts = ['a fuel pump', 'fuel filter for a Toyota', 'fuel injectors', 'fuel tank cap', 'fuel-pump',
+    'gas stove', 'gas regulator and gas hose', 'gas bill', 'gasket set', 'Vegas shirt'];
+  const refused = parts.filter((w) => !checkContents(w).allowed);
+  check('and a part or a stove is not', refused.length === 0, refused.join(' | '));
 
   /* --- the tool -------------------------------------------------------- */
 

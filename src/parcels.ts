@@ -88,6 +88,17 @@ export function quoteParcel(from: Coordinates, to: Coordinates): ParcelQuote {
 /* -------------------------------------------------------------- what is in it */
 
 /**
+ * What makes "fuel" or "gas" the name of a part or an appliance instead.
+ *
+ * The customer is told "no fuel, gas" and both words were missing from the
+ * filter, because on their own they would refuse a fuel pump and a gas stove.
+ * So the word is refused unless the thing it belongs to comes straight after.
+ * A tank, a can and a bottle are not here: those are what fuel is carried in.
+ */
+const NOT_THE_FUEL =
+  'pumps?|filters?|injectors?|injection|lines?|hoses?|pipes?|caps?|tank\\s*caps?|ga?uges?|sensors?|senders?|rails?|valves?|regulators?|stoves?|cookers?|ovens?|burners?|grills?|rings?|masks?|detectors?|bills?|receipts?|cards?';
+
+/**
  * Things a delivery associate must not be asked to carry.
  *
  * Alcohol and tobacco come from the same Commerce Policy rule that filters
@@ -114,6 +125,10 @@ const FORBIDDEN: [RegExp, string][] = [
   [
     /\b(animal|animals|puppy|puppies|kitten|kittens|dog|dogs|cat|cats|bird|birds|fish|chicks?|livestock|pet|pets)\b/i,
     'live animals',
+  ],
+  [
+    new RegExp(`\\b(?:fuels?|gas|lpg)\\b(?!\\s*-?\\s*(?:${NOT_THE_FUEL})\\b)`, 'i'),
+    'fuel, gas or anything corrosive or flammable',
   ],
   [
     /\b(petrol|gasoline|diesel|kerosene|propane|butane|gas\s*cylinder|acid|bleach\s*drum|corrosive|flammable|poison|pesticide)\b/i,
