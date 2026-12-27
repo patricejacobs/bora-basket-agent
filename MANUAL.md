@@ -9720,6 +9720,42 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A button typed is a button tapped.** The order was built, priced and read
+back, the gate went up with *Book it* on it — and the customer typed "Book
+it". The base compared those words with the button's payload, found no match,
+and put the same card up again. Typed again, same card. A finished order, a
+customer saying yes in the shop's own words, and no way through.
+
+People type what they can see: a button that does not render, a copied
+message, a reply quoting the words. The words on any button on the screen are
+now read as that button, for every button in the base rather than the three
+that happen to send a *Book it*. Only when they are the whole message —
+"I want to check out my beans" is still a sentence for the agent, and reading
+a tap out of the middle of a sentence would be worse than missing one.
+
+**A delivery time said at the price is kept.** With the card up, "bring it
+before 6 tomorrow evening" was dropped without a word: the card went up again
+unchanged, so the base had heard them, said nothing, and kept nothing. It now
+goes onto the note that travels with the order — what the associate reads at
+the door — and is read back so they can see the base has it. The gate stays
+up; the order is still theirs to send.
+
+**Fifteen words the base could not read.** JavaScript's word boundary is
+defined against the English alphabet, so it does not know that "ã" or "小" is
+a letter. Nothing throws and nothing warns — the words are simply never
+matched. Found by sweeping every pattern in the base against its own words:
+
+| Where | What could not be read |
+|---|---|
+| Parcel sizes | all eight Chinese sizes — a customer asking for a 小件 was told the shop did not understand its own button |
+| Language detection | Portuguese *você*, *olá*, *até*; Spanish *cuánto*, *dónde*, *donde está* — somebody opening with "olá" was not read as Portuguese by the very word that is there to read it |
+| Delivery time | Portuguese *manhã*, Chinese 以后 — "amanhã de manhã" read as nobody having said when |
+
+This had been written three times, twice after being documented in a comment.
+So it is measured now instead: every non-ASCII word written into a pattern in
+this base must be matched by the pattern it is written in, and the check puts
+the three broken shapes back to prove it can still see the fault.
+
 **An answer to a different question is not a door.** Asked "what is the street
 address at Werk-en-Rust?", a customer typed *cash* — answering the question
 before it, about how they would pay. The base wrote it down. The card then
@@ -10490,7 +10526,7 @@ the destination changes to another village, her door is asked for again.
 
 **Food notes typed during the checkout are heard too.** An allergy, or
 *“no onions”*, typed where the base asks about the door or shows the price goes
-to the kitchen as well.
+to the kitchen as well. A time typed at the price replaces the earlier one.
 
 **They belong to the basket.** A basket set aside comes back with its own, and
 cancelling at the price keeps them. They go when the order is placed or the

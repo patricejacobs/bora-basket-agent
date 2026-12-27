@@ -27,6 +27,7 @@
  * notes.
  */
 import type { OutboundMessage } from './channels/types.ts';
+import { edged } from './word-edge.ts';
 import { t, type Language } from './language.ts';
 
 export type ParcelSize = 'small' | 'medium' | 'large' | 'extra';
@@ -121,11 +122,15 @@ const WORDS: [ParcelSize, RegExp][] = [
  * has answered the question, and refusing them because they typed would be
  * the base pretending not to understand its own buttons.
  */
+// EDGED, NOT BOUNDED. Every Chinese size here was dead: `\b` is ASCII, so
+// /\b(小|小件)\b/ matches nothing, ever, and a customer asking for a 小件 was
+// told the base did not understand its own button. `m[eé]dio` and
+// `peque[nñ]o` went the same way on their accented spellings.
 const PLAIN: [ParcelSize, RegExp][] = [
-  ['extra', /\b(extragrande|extra grande|muito grande|超大|特大)\b/],
-  ['large', /\b(grande|maleta|mala|大|大件)\b/],
-  ['medium', /\b(mediano|m[eé]dio|bolsa|中|中等)\b/],
-  ['small', /\b(peque[nñ]o|pequeno|sobre|carta|documentos?|小|小件)\b/],
+  ['extra', edged('extragrande|extra grande|muito grande|超大|特大')],
+  ['large', edged('grande|maleta|mala|大|大件')],
+  ['medium', edged('mediano|m[eé]dio|bolsa|中|中等')],
+  ['small', edged('peque[nñ]o|pequeno|sobre|carta|documentos?|小|小件')],
 ];
 
 /** The size in what somebody said, or null when they have not said. */

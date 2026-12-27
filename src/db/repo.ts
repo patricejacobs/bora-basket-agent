@@ -2646,6 +2646,33 @@ export function recentCustomerWords(phone: string, limit = 8): string[] {
 }
 
 /**
+ * The buttons last put on this customer's screen, so the words on them can be
+ * typed instead of tapped. Kept for two hours, the same as a numbered list:
+ * buttons stay visible in a chat long after the message they came with.
+ */
+export function rememberButtons(
+  phone: string,
+  buttons: readonly { id: string; title?: string }[],
+): void {
+  const named = buttons.filter((b) => (b.title ?? '').trim() !== '');
+  if (named.length === 0) return;
+  const now = new Date().toISOString();
+  db.prepare('DELETE FROM shown_buttons WHERE phone = ?').run(phone);
+  const put = db.prepare(
+    'INSERT OR REPLACE INTO shown_buttons (phone, id, title, shown_at) VALUES (?, ?, ?, ?)',
+  );
+  for (const b of named) put.run(phone, b.id, (b.title ?? '').slice(0, 60), now);
+}
+
+/** What is on their screen now, for reading typed words as a tap. */
+export function buttonsShown(phone: string): { id: string; title: string }[] {
+  const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  return db
+    .prepare('SELECT id, title FROM shown_buttons WHERE phone = ? AND shown_at >= ?')
+    .all(phone, since) as { id: string; title: string }[];
+}
+
+/**
  * What the BASE has already said to this customer, newest first.
  *
  * For the money guard, and safe to trust for a reason worth writing down:

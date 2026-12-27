@@ -37,6 +37,7 @@
  */
 
 import { config } from './config.ts';
+import { edged } from './word-edge.ts';
 
 export type TimeAsked = {
   /** They asked for it as soon as possible, so no time should be filed. */
@@ -69,16 +70,19 @@ export type TimeAsked = {
 const PARTS: ReadonlyArray<readonly [RegExp, RegExp | null, number, number]> = [
   // Morning starts early here: a five o'clock grocery run before work is
   // ordinary, not an error.
-  [/\b(morning|mornin|ma[ñn]ana|manh[ãa]|manha)\b/iu, /早上|上午|早晨/, 5, 11],
-  [/\b(midday|mid-?day|noon|lunch\s*time|mediod[íi]a|meio-?dia)\b/iu, /中午/, 11, 14],
-  [/\b(afternoon|arvo|tarde)\b/iu, /下午/, 12, 17],
-  [/\b(evening|evenin|to-?night|noche|noite)\b/iu, /晚上|傍晚|今晚/, 16, 23],
-  [/\b(night|midnight|madrugada)\b/iu, /深夜|半夜/, 18, 23],
+  [edged('morning|mornin|ma[ñn]ana|manh[ãa]|manha'), /早上|上午|早晨/, 5, 11],
+  [edged('midday|mid-?day|noon|lunch\\s*time|mediod[íi]a|meio-?dia'), /中午/, 11, 14],
+  [edged('afternoon|arvo|tarde'), /下午/, 12, 17],
+  [edged('evening|evenin|to-?night|noche|noite'), /晚上|傍晚|今晚/, 16, 23],
+  [edged('night|midnight|madrugada'), /深夜|半夜/, 18, 23],
 ];
 
 /** As soon as you can, in all four languages. */
 const NOW =
-  /\b(now|right\s*now|asap|as\s*soon\s*as\s*(?:possible|you\s*can|it'?s?\s*packed)|straight\s*away|immediately|whenever|any\s*time|anytime|soon(?:est)?|ahora|cuanto\s*antes|agora|j[áa])\b|马上|现在|尽快|随时/iu;
+  new RegExp(
+    `${edged("now|right\\s*now|asap|as\\s*soon\\s*as\\s*(?:possible|you\\s*can|it'?s?\\s*packed)|straight\\s*away|immediately|whenever|any\\s*time|anytime|soon(?:est)?|ahora|cuanto\\s*antes|agora|j[áa]").source}|马上|现在|尽快|随时`,
+    'iu',
+  );
 
 /**
  * A rough sense of when, with no hour in it.
@@ -88,7 +92,10 @@ const NOW =
  * rather than nothing at all.
  */
 const VAGUE =
-  /\b(after\s*work|after\s*my\s*shift|knock\s*off|when\s*i\s*(?:get|am)\s*(?:home|back|in)|later(?:\s*(?:today|on))?|sometime|some\s*time|before\s*(?:the\s*)?(?:kids|children)|after\s*school|m[áa]s\s*tarde|depois|mais\s*tarde|despu[ée]s\s*del?\s*trabajo)\b|晚点|下班(?:以?后)?/iu;
+  new RegExp(
+    `${edged('after\\s*work|after\\s*my\\s*shift|knock\\s*off|when\\s*i\\s*(?:get|am)\\s*(?:home|back|in)|later(?:\\s*(?:today|on))?|sometime|some\\s*time|before\\s*(?:the\\s*)?(?:kids|children)|after\\s*school|m[áa]s\\s*tarde|depois|mais\\s*tarde|despu[ée]s\\s*del?\\s*trabajo').source}|晚点|下班(?:以?后)?`,
+    'iu',
+  );
 
 /** The hours a named part of the day covers, if any is named. */
 function partsNamed(said: string): Set<number> {

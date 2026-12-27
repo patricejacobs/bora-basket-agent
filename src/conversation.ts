@@ -120,6 +120,8 @@ import {
   wantsLanguageScreen,
 } from './language-choice.ts';
 import { tellDriverOfNewDestination, tellDriverDestKept } from './dispatch.ts';
+import { timeAsked } from './delivery-time.ts';
+import { typedTheButton } from './typed-button.ts';
 import { money } from './config.ts';
 import {
   handleDropPick,
@@ -481,6 +483,28 @@ export function noteParcelUplift(phone: string, said: string): string | null {
   return written;
 }
 
+/**
+ * A message whose words are the title of a button on this customer's screen,
+ * turned into the tap it stands for.
+ *
+ * The order was built, priced and read back, the gate went up with *Book it*
+ * on it, and the customer typed "Book it". The base compared those words with
+ * the button's payload, found no match, and put the same card up again - and
+ * again. A finished order, a customer saying yes in the shop's own words, and
+ * no way through. People type what they can see.
+ *
+ * Only when the words are the WHOLE message: "I want to check out my beans"
+ * is a sentence for the agent.
+ */
+function asTypedTap(msg: IncomingMessage): IncomingMessage {
+  const said = String(msg.text ?? '');
+  if (said.trim() === '') return msg;
+  const id = typedTheButton(said, repo.buttonsShown(msg.phone));
+  if (id === null || id === said.trim()) return msg;
+  console.warn(`[typed] ${msg.phone} typed "${said.trim().slice(0, 40)}" -> ${id}`);
+  return { ...msg, text: id };
+}
+
 /** Serialises per-customer work so two fast messages can't race on the same cart. */
 const inFlight = new Map<string, Promise<OutboundMessage[]>>();
 
@@ -492,13 +516,26 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
   const previous = inFlight.get(msg.phone) ?? Promise.resolve<OutboundMessage[]>([]);
   const next = previous
     .catch(() => [])
-    .then(() => processMessage(msg))
+    // THE WORDS ON A BUTTON ARE AN ANSWER. Read here, at the one door every
+    // channel comes through, rather than at the three places that happen to
+    // send a *Book it* - a customer who types what they can see is answering
+    // every button in the base, not just that one.
+    .then(() => processMessage(asTypedTap(msg)))
     // THE FOOTNOTE GOES ON WHATEVER CAME BACK, wherever in the handler it was
     // decided. It used to be appended at the one place that opened a shop's
     // menu, so a taxi or parcel scan - whose language is guessed from the
     // sticker's own words just as much - was given a guess and no way out of
     // it. One exit, one place to say it, and no path that can forget.
     .then((out) => withLanguageWayOut(msg.phone, out))
+    // And what is on their screen now, so the next message can be read
+    // against it. Written after the footnote, so the buttons remembered are
+    // the buttons actually sent.
+    .then((out) => {
+      for (const m of out) {
+        if ('buttons' in m && Array.isArray(m.buttons)) repo.rememberButtons(msg.phone, m.buttons);
+      }
+      return out;
+    })
     .then((out) => {
       // A customer is NEVER left with nothing.
       //
@@ -2301,7 +2338,39 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         // it used to go, and the agent has no idea an order is waiting on
         // a tap.
         if (step === 'gate') {
+          // WHEN THEY WANT IT, SAID AT THE MOMENT THEY CONFIRM, which is the
+          // commonest moment to think of it. "Bring it before 6 tomorrow
+          // evening" used to be dropped without a word: the card went up
+          // again unchanged, so the base had heard them, said nothing, and
+          // kept nothing. Found by running a real conversation through it.
+          //
+          // Written onto the note that travels with the order, which is what
+          // the associate reads at the door, and read back so they can see
+          // the base has it. The gate stays up - the order is still theirs
+          // to send.
           if (chosen !== 'parcel' && isForTheKitchen(text)) addKitchenNote(msg.phone, text);
+          const when = timeAsked(text);
+          if (!when.silent && !looksLikeARequest(text)) {
+            const said = text.trim().slice(0, 60);
+            if (chosen === 'parcel') {
+              const had = repo.checkoutNote(msg.phone);
+              repo.setCheckoutNote(msg.phone, [had, said].filter(Boolean).join(' — ').slice(0, 160));
+            } else {
+              // A basket has a line of its own for this, which every card
+              // prints as *Wanted*. The newest answer replaces the last.
+              repo.saveBasketDetails(msg.phone, { deliverNote: said, deliverAt: '' });
+            }
+            return [
+              {
+                kind: 'text',
+                text: t('checkout_time_noted', lang, {
+                  said,
+                  book: t('fare_book', lang),
+                }),
+              },
+              priceGate(msg.phone, lang),
+            ];
+          }
           return ask(priceGate(msg.phone, lang), text);
         }
       }

@@ -15,6 +15,8 @@
  * price or a garbled cancellation reason would go out unreviewed.
  */
 
+import { edged } from './word-edge.ts';
+
 export const LANGUAGES = ['en', 'es', 'pt', 'zh'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
@@ -39,11 +41,17 @@ const MARKERS: [Language, RegExp][] = [
   // the other way round.
   [
     'pt',
-    /\b(não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|entrega|pedido de|até|pequeno-almoço)\b|[ãõ]/i,
+    // EDGED, NOT BOUNDED, or the accented spellings are dead: `você`, `olá`
+    // and `até` could never match, because `\b` is ASCII and an accent is not
+    // a word character to it. A Portuguese customer opening with "olá" was
+    // not read as Portuguese by the very word that is there to read it.
+    new RegExp(`${edged('não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|entrega|pedido de|até|pequeno-almoço').source}|[ãõ]`, 'iu'),
   ],
   [
     'es',
-    /\b(hola|gracias|quiero|cuánto|cuanto cuesta|dónde|donde está|buenos días|buenas tardes|buenas noches|usted|necesito|quisiera|pedido para)\b|[ñ¿¡]/i,
+    // Same fault, same fix: `cuánto`, `dónde`, `donde está` and `buenos días`
+    // all ended on or carried an accent, and went unread.
+    new RegExp(`${edged('hola|gracias|quiero|cuánto|cuanto cuesta|dónde|donde está|buenos días|buenas tardes|buenas noches|usted|necesito|quisiera|pedido para').source}|[ñ¿¡]`, 'iu'),
   ],
   // English last, and detected rather than assumed.
   //
@@ -311,6 +319,8 @@ const STRINGS: Record<Language, Dictionary> = {
       "*{said}* answers a different question — I have that noted. What I still need is the door at {place}: lot number and road, or a landmark like opposite the school.",
     checkout_not_a_name:
       "*{said}* answers a different question — I have that noted. What should I call you? The associate asks for a name at the door.",
+    checkout_time_noted:
+      "*{said}* — noted, and it goes on the order for your associate. Tap *{book}* when you are ready and I will send it.",
     checkout_name_ask: 'And what name is the delivery in?',
     checkout_name_ask_welcome:
       'And what name is the delivery in? First order with us, so we will put *{points} points* on your account once this delivery arrives — *{reward} points* is *{value}* off an order.',
@@ -618,6 +628,8 @@ const STRINGS: Record<Language, Dictionary> = {
       '*{said}* responde a otra pregunta — ya lo tengo anotado. Lo que me falta es la puerta en {place}: número de lote y calle, o una referencia como frente a la escuela.',
     checkout_not_a_name:
       '*{said}* responde a otra pregunta — ya lo tengo anotado. ¿Cómo lo llamo? El asociado pregunta por un nombre en la puerta.',
+    checkout_time_noted:
+      '*{said}* — anotado, y va en el pedido para su asociado. Toque *{book}* cuando esté listo y lo envío.',
     checkout_name_ask: '¿A nombre de quién va la entrega?',
     checkout_name_ask_welcome:
       '¿A nombre de quién va la entrega? Es su primer pedido, así que le abonamos *{points} puntos* cuando llegue esta entrega — *{reward} puntos* son *{value}* de descuento en un pedido.',
@@ -909,6 +921,8 @@ const STRINGS: Record<Language, Dictionary> = {
       '*{said}* responde a outra pergunta — já está anotado. O que me falta é a porta em {place}: número do lote e rua, ou uma referência como em frente à escola.',
     checkout_not_a_name:
       '*{said}* responde a outra pergunta — já está anotado. Como o devo tratar? O associado pergunta por um nome à porta.',
+    checkout_time_noted:
+      '*{said}* — anotado, e vai no pedido para o seu associado. Toque em *{book}* quando estiver pronto e eu envio.',
     checkout_name_ask: 'E em que nome fica a entrega?',
     checkout_name_ask_welcome:
       'E em que nome fica a entrega? É o seu primeiro pedido, por isso creditamos *{points} pontos* quando esta entrega chegar — *{reward} pontos* são *{value}* de desconto num pedido.',
@@ -1196,6 +1210,8 @@ const STRINGS: Record<Language, Dictionary> = {
       '*{said}* 回答的是另一个问题 — 我已经记下了。我还需要 {place} 的门牌：门牌号和街道，或者一个地标，比如学校对面。',
     checkout_not_a_name:
       '*{said}* 回答的是另一个问题 — 我已经记下了。请问怎么称呼您？配送员到门口时会问名字。',
+    checkout_time_noted:
+      '*{said}* — 已记下，会写在订单上给配送员。准备好就点 *{book}*，我马上发出去。',
     checkout_name_ask: '这次配送用什么名字？',
     checkout_name_ask_welcome:
       '这次配送用什么名字？首次下单，本单送到后即为您存入 *{points} 积分*——*{reward} 积分* 可抵订单 *{value}*。',
