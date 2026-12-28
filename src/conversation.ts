@@ -2541,8 +2541,46 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             );
           }
           // Not a place the tariff carries. The list again, rather than a
-          // third round of asking in words.
-          return ask(askPlace(msg.phone, lang), text);
+          // third round of asking in words - BUT NEVER IN SILENCE.
+          //
+          // "8am tomorrow" and then "Patrice" each got this same screen back,
+          // byte for byte, three times running, with nothing said about what
+          // had arrived and both facts thrown away. The base could read them
+          // perfectly well: the time reader gives hour 8 for "8am tomorrow"
+          // and goes silent for a name, a payment word or a shopping list. It
+          // had everything it needed to say "8am tomorrow, noted" and said
+          // nothing instead. Same fault as the service menu repeating itself,
+          // one step further in.
+          //
+          // A time is also KEPT, on the note that travels with the order, so
+          // the associate knows when they are wanted and nobody is asked
+          // twice. Whatever else it is gets read back and no more: the
+          // question has to stand, because an area is the one thing that
+          // prices a delivery.
+          const heard = timeAsked(text);
+          let saidBack: string;
+          if (!heard.silent) {
+            const already = repo.checkoutNote(msg.phone);
+            const line = t('drop_wants_at', lang, { said: text });
+            if (!already.includes(text)) {
+              repo.setCheckoutNote(msg.phone, already === '' ? line : `${already} ${line}`);
+            }
+            saidBack = t('drop_heard_time', lang, { said: text });
+          } else if (isAName(text)) {
+            // A PLACE THE BOOKS KNOW AND THE TARIFF CANNOT PRICE - a landmark
+            // rather than a village, like Stabroek Market. `isAName` asks the
+            // books of PLACES, not of people, so this is the honest branch
+            // for it: say we know the spot and ask which area it sits in,
+            // because the area is what prices a delivery. Never "I do not
+            // know that place" - a dead end loses the order.
+            saidBack = t('drop_heard_place', lang, { said: text });
+          } else {
+            saidBack = t('drop_heard_other', lang, { said: text });
+          }
+          return ask(
+            askPlace(msg.phone, lang, `${saidBack} ${t('drop_still_need', lang)}`),
+            text,
+          );
         }
         if (step === 'street') {
           // "skip" is not somewhere to drive to. It was being saved as the

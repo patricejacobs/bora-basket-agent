@@ -9720,6 +9720,27 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**An answer at the delivery step is never taken in silence.** A customer with
+$1,900 of shopping answered *"8am tomorrow"*, then *"Patrice"*, then *"cash"* —
+and got back the same *"Where are we delivering?"*, word for word, three times,
+with nothing said about what had arrived and every one of those facts thrown
+away. The base could read them perfectly well: the time reader gives hour 8 for
+*8am tomorrow* and five to eleven for *tomorrow morning*, and stays silent for
+a name, a payment word, an address or a shopping list. It had what it needed to
+say *"8am tomorrow, noted"* and said nothing instead — the same silent repeat
+as the service menu, one step further in.
+
+Now each of them is read back above the question, in all four languages, and a
+time is **kept** on the note that travels with the order, so the associate
+knows when they are wanted and nobody is asked twice. The question still stands
+underneath, because the area is the one thing that prices a delivery.
+
+A third case fell out of it. `isAName` asks the books of **places**, not of
+people, so a landmark the shop knows and the tariff cannot price — Stabroek
+Market — now gets *"I know Stabroek Market, I just need the area it is in to
+price the delivery"*, rather than being lumped in with *cash*. Never "I do not
+know that place": a dead end loses the order.
+
 **Three commits went out on a shop that could not start.** A new file was
 written, imported from three places, and never added to the repository. The
 suite reads the working tree, where it existed; the server boots from a clone,

@@ -194,10 +194,16 @@ export function streetLooksWrong(
   };
 }
 
-/** The list of places, and the first step. */
-export function askPlace(phone: string, lang: Language): OutboundMessage {
+/**
+ * The list of places, and the first step.
+ *
+ * `lead` is the line above the question - what arrived, said back. Without it
+ * somebody who answered with a time and then with their name got this screen
+ * three times, identical, with no sign either had been read.
+ */
+export function askPlace(phone: string, lang: Language, lead = ''): OutboundMessage {
   repo.setCheckoutStep(phone, 'place');
-  return endPicker(phone, 'drop', lang);
+  return endPicker(phone, 'drop', lang, lead);
 }
 
 /** The street, asked only of somebody who skipped the pin. */

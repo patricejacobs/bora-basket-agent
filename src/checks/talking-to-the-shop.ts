@@ -430,4 +430,64 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
     check('and a message with quotation marks in it survives',
       quoted.includes('do you sell "Red Bull"?'), quoted.slice(0, 70));
   }
+
+  section('An answer at the delivery step is never taken in silence');
+  {
+    // THREE IDENTICAL SCREENS. A customer with $1,900 of shopping answered
+    // "8am tomorrow", then "Patrice", then "cash", and got back the same
+    // "Where are we delivering?" word for word each time, with nothing said
+    // about what had arrived and every one of those facts thrown away.
+    //
+    // The base could read them perfectly: the time reader gives hour 8 for
+    // "8am tomorrow", 5 to 11 for "tomorrow morning", and goes silent for a
+    // name, a payment word, an address or a shopping list. It had what it
+    // needed to say "8am tomorrow, noted" and said nothing. The same silent
+    // repeat as the service menu, one step further in.
+    const { timeAsked } = await import('../delivery-time.ts');
+
+    const times = ['8am tomorrow', '8 am tomorrow', 'at 8am', 'tomorrow morning',
+      'before 6 this evening', 'as soon as possible', 'around 4'];
+    const unread = times.filter((m) => timeAsked(m).silent);
+    check(`all ${times.length} ways of naming a time are read at this step`,
+      unread.length === 0, unread.join(' | '));
+
+    // And everything that is NOT a time stays silent, or the shop would be
+    // writing "wants it Patrice" onto somebody's order.
+    const notTimes = ['Patrice', 'cash', 'Lot 12 Sheriff Street, Campbellville',
+      '2 kg white rice and a whole chicken', 'thats all', 'skip'];
+    const misread = notTimes.filter((m) => !timeAsked(m).silent);
+    check(`and none of ${notTimes.length} messages that name no time is read as one`,
+      misread.length === 0, misread.join(' | '));
+
+    // THE LINE SAYING WHAT ARRIVED EXISTS IN ALL FOUR LANGUAGES, because a
+    // Spanish customer answering with a time deserves the same courtesy.
+    const { t } = await import('../language.ts');
+    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+      for (const key of ['drop_heard_time', 'drop_heard_place', 'drop_heard_other',
+        'drop_still_need', 'drop_wants_at'] as const) {
+        const line = t(key, lang, { said: '8am' });
+        // Written, not missing, not the key echoed back, and with nothing
+        // left unfilled - a stray {said} on a customer's screen is the kind
+        // of thing that only ever shows up in the one language nobody reads.
+        check(`${key} is written in ${lang}`,
+          line !== '' && line !== key && !line.includes('{'), line);
+      }
+    }
+
+    // And the read-back actually carries their words.
+    check('the time they gave is in the line said back to them',
+      t('drop_heard_time', 'en', { said: '8am tomorrow' }).includes('8am tomorrow'),
+      t('drop_heard_time', 'en', { said: '8am tomorrow' }));
+    check('and the note that travels with the order carries it too',
+      t('drop_wants_at', 'en', { said: '8am tomorrow' }).includes('8am tomorrow'),
+      t('drop_wants_at', 'en', { said: '8am tomorrow' }));
+
+    // The question still STANDS. An area is the one thing that prices a
+    // delivery, so reading their answer back must not look like accepting it.
+    check('and the step still says what it needs',
+      /AREA|ZONA|地区/u.test(
+        t('drop_still_need', 'en') + t('drop_still_need', 'es') +
+        t('drop_still_need', 'pt') + t('drop_still_need', 'zh')),
+      t('drop_still_need', 'en'));
+  }
 }
