@@ -16300,9 +16300,14 @@ What comes back:
 >
 > You have *50 points* — *950 to go* for $500 off.
 >
-> Use them on an order you place with me yourself — a shop, a taxi or a
-> parcel. They do not come off the cash at the door; that one is the
-> associate's.
+> Use them on groceries or restaurant food you order here with me. They cannot
+> be used on a taxi, a parcel, or a delivery a restaurant sends you.
+
+All of it is in the customer's own language. It used to be mostly English, and
+to say that points could be spent on a taxi or a parcel, which they never could.
+
+One reward comes off each order. Somebody with 2,000 points is told *“that is
+$1,000, $500 off each order”*, not $1,000 off one.
 
 The balance is the real one. Deliveries telephoned in by her restaurant have
 been earning against her number already, so the scan reveals a figure rather

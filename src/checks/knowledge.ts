@@ -104,6 +104,28 @@ export async function knowledgeChecks(section: Section, check: Check): Promise<v
   const refused = parts.filter((w) => !checkContents(w).allowed);
   check('and a part or a stove is not', refused.length === 0, refused.join(' | '));
 
+  /* --- what the points sticker promises ------------------------------- */
+
+  // It offered points on a taxi and a parcel. Only `place_order` spends them.
+  const { signedUpLines, balanceLines, REWARD_POINTS, REWARD_VALUE } = await import('../rewards.ts');
+  const { t } = await import('../language.ts');
+  const langs = ['en', 'es', 'pt', 'zh'] as const;
+  const sticker = langs.map((l) => signedUpLines('5926990011', l).join('\n'));
+  check('the sticker says points are not for a taxi or a parcel',
+    /cannot be used on a taxi, a parcel/.test(sticker[0]!) && !/a shop, a taxi or a parcel/.test(sticker[0]!), sticker[0]);
+  check('and says it in the customer\'s own language',
+    sticker.every((said, i) => said.includes(t('points_where', langs[i]!)) && !/[{}]/.test(said)) &&
+      sticker.slice(1).every((said) => !/You're in|Every delivery|Use them/.test(said)),
+    sticker.slice(1).join(' | '));
+  const taking = TOOL_DEFS.filter((d) => /use_reward/.test(JSON.stringify(d.input_schema))).map((d) => d.name);
+  check('and only an order can take points, as it says',
+    taking.sort().join() === 'order_details,place_order', taking.join());
+
+  const twice = langs.map((l) => balanceLines(REWARD_POINTS * 2, l)[0]!);
+  check('two rewards are not called one discount',
+    twice.every((said) => said.includes(money(REWARD_VALUE)) && said.includes(money(REWARD_VALUE * 2)) && !/[{}]/.test(said)),
+    twice.join(' | '));
+
   /* --- the tool -------------------------------------------------------- */
 
   const phone = '592checkknowledge';

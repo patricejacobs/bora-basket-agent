@@ -180,10 +180,10 @@ export function welcomeOnOffer(phone: string): number {
  * but writing it onto her customer record would quietly take her out of the
  * welcome gift, which is offered to people the shop does not know by name.
  *
- * And it says where they can be spent, because the obvious guess is wrong:
- * the cash at the door is what pays the associate carrying the bag, so a
- * reward claimed against it would come out of their pocket rather than the
- * shop's.
+ * And it says where they can be spent, because the obvious guess is wrong. She
+ * is holding a bag a restaurant sent her, and a reward comes off only what she
+ * orders here herself: `place_order` is the one place that spends points. It
+ * used to offer a taxi and a parcel as well, and neither can take them.
  */
 export function signedUpLines(phone: string, lang: Language = 'en'): string[] {
   const digits = String(phone ?? '').replace(/[^0-9]/g, '');
@@ -192,22 +192,22 @@ export function signedUpLines(phone: string, lang: Language = 'en'): string[] {
   const nl = '';
 
   return [
-    named ? `⭐ You're in, ${spokenName(named)}.` : "⭐ You're in.",
+    named ? t('points_joined_named', lang, { name: spokenName(named) }) : t('points_joined', lang),
     nl,
-    `Every delivery to this number earns points — ${pointsFor(
-      500 * config.currency.minorPerUnit,
-    )} on a ${money(500 * config.currency.minorPerUnit)} delivery, and ${REWARD_POINTS.toLocaleString(
-      'en-GB',
-    )} points is ${money(REWARD_VALUE)} off.`,
+    t('points_how', lang, {
+      earn: String(pointsFor(500 * config.currency.minorPerUnit)),
+      fee: money(500 * config.currency.minorPerUnit),
+      reward: REWARD_POINTS.toLocaleString('en-GB'),
+      value: money(REWARD_VALUE),
+    }),
     nl,
     // The real figure, in the wording every other balance in this shop uses,
-    // so it is translated and says the same thing as the rest of them.
+    // so it says the same thing as the rest of them.
     ...(points > 0
       ? balanceLines(points, lang, usualDelivery(digits))
-      : ['Nothing on it yet — your next delivery starts it off.']),
+      : [t('points_none_yet', lang)]),
     nl,
-    'Use them on an order you place with me yourself — a shop, a taxi or a parcel. ' +
-      "They do not come off the cash at the door; that one is the associate's.",
+    t('points_where', lang),
   ];
 }
 
@@ -221,7 +221,15 @@ export function balanceLines(
 
   if (value > 0) {
     return [
-      t('points_ready', lang, { points: String(points), value: money(value) }),
+      // One reward comes off an order, however many are banked. "$1,000 off an
+      // order" over two thousand points was a promise the price then broke.
+      value > REWARD_VALUE
+        ? t('points_ready_many', lang, {
+            points: String(points),
+            value: money(value),
+            each: money(REWARD_VALUE),
+          })
+        : t('points_ready', lang, { points: String(points), value: money(value) }),
       t('points_use_hint', lang),
     ];
   }

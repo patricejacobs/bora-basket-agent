@@ -4199,7 +4199,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         worth: value > 0 ? money(value) : money(0),
         can_use_now: value > 0,
         lines: balanceLines(points, lang, usualDelivery(ctx.phone)),
-        rate: `Every ${money(10 * config.currency.minorPerUnit)} of delivery charges earns 1 point. ${REWARD_POINTS} points is ${money(REWARD_VALUE)} off an order.`,
+        rate: `Every ${money(10 * config.currency.minorPerUnit)} of delivery charges earns 1 point. ${REWARD_POINTS} points is ${money(REWARD_VALUE)} off, one reward to an order, on groceries or restaurant food. Never on a taxi or a parcel.`,
         next:
           value > 0
             ? 'Send the lines exactly as they are. If they want it used, call order_details with use_reward true.'

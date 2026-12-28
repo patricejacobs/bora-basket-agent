@@ -217,7 +217,7 @@ do: Ask what it is and which trip, then use `request_staff_help` marked urgent. 
 ## reward-points
 title: How do reward points work?
 - Every {{per_point}} paid in delivery charges, parcel fees or taxi fares earns 1 point. The shopping itself does not earn.
-- {{reward_points}} points is {{reward_value}} off a grocery or restaurant order. Fewer than that cannot be used yet.
+- {{reward_points}} points is {{reward_value}} off a grocery or restaurant order, once per order. Fewer than that cannot be used yet, and they cannot be used on a taxi or a parcel.
 - Points are added when the order arrives, not when it is placed, and are used only when the customer asks.
 do: For their own balance call `reward_points`. To use them, pass `use_reward` to `order_details`.
 
