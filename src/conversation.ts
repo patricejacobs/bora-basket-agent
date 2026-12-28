@@ -1957,6 +1957,47 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // Last trip's ends must never start this one.
     if (picked === 'taxi') repo.clearTaxiPicks(msg.phone);
 
+    // AND THIS TRIP'S ENDS ARE WRITTEN DOWN WHERE THEY WERE SAID.
+    //
+    // "How much for a car to Timehri airport at 4 in the morning" opened the
+    // taxi service, and the base kept nothing: both ends empty. The customer
+    // gave the pickup next, and the base - knowing no destination - asked
+    // where they were going, which they had said in their first message. The
+    // base could read it the whole time: that sentence resolves to Timehri,
+    // settled, through the same reader the rest of the taxi uses.
+    //
+    // Saved here, in the one place a service opens from a request, rather
+    // than left to the agent to pass on. The reader is the base's and the
+    // words are the customer's; asking twice for something already said is
+    // the shop proving it was not listening.
+    if (picked === 'taxi' && text) {
+      const opening = resolveEnds(text);
+      for (const side of ['from', 'to'] as const) {
+        const end = opening[side];
+        if (end && end.kind === 'settled' && !end.fromPin && end.place) {
+          // THE WORDS THEY WROTE, as everywhere else in the taxi - "Stabroek
+          // Market" is more use to a chauffeur than the village it prices
+          // from, and `fareBetween` reads the village out of the words again
+          // anyway.
+          //
+          // Except where the span carries something that is not a name.
+          // "Timehri airport at 4 in the morning" is a place with a booking
+          // time stuck to it, and writing that down as the destination puts
+          // the time on the fare card as though it were part of a village.
+          //
+          // A NAME IN THE BOOKS IS KEPT WHATEVER IS IN IT. Swept over all
+          // 1,669 names: exactly one reads as a time to the reader below -
+          // the North East La Penitence NIGHT Centre - and losing that
+          // landmark to its village would be this guard doing harm on the one
+          // name it was never aimed at.
+          const span = (end.said || '').trim();
+          const keep =
+            span !== '' && (isAName(span) || timeAsked(span).silent) ? span : end.place;
+          repo.setTaxiPick(msg.phone, side, keep);
+        }
+      }
+    }
+
     if (picked === 'parcel') noteParcelUplift(msg.phone, text);
 
     if (answered) {

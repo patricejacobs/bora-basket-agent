@@ -9720,6 +9720,25 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A trip's ends are written down where they were said.** "How much for a car
+to Timehri airport at 4 in the morning" opened the taxi service and the base
+kept nothing — both ends empty. The customer gave the pickup next, and the
+base, knowing no destination, asked where they were going. They had said it in
+their first message. The base could read it the whole time: that sentence
+resolves to Timehri, settled, through the same reader the rest of the taxi
+uses.
+
+Both ends are now kept at the moment a request opens the service, so the same
+conversation answers *"Diamond to Timehri at 4 in the morning — I can get that
+going"* and goes straight to the fare. The customer's own words are kept, as
+everywhere else in the taxi — *Stabroek Market* is more use to a chauffeur than
+the village it prices from — except where the span has a booking time stuck to
+it, which would put "at 4 in the morning" on a fare card as though it were part
+of a village. A name in the books is kept whatever is in it: swept over all
+1,669, exactly one reads as a time (the North East La Penitence **Night**
+Centre), and losing that landmark to its village would be the guard doing harm
+on the one name it was never aimed at.
+
 **A customer writing in Chinese could not get in at all.** WhatsApp allows
 three buttons and the shop answers in four languages, so the language screen
 carries English, Spanish and Portuguese. Somebody writing in Chinese was shown
