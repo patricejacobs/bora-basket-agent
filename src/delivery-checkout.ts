@@ -26,12 +26,14 @@
 import * as repo from './db/repo.ts';
 import { config, money } from './config.ts';
 import { t, type Language } from './language.ts';
-import { endPicker } from './place-picker.ts';
+import { endPicker, spotAsk } from './place-picker.ts';
 import {
   savedPinIsIn,
   savedStreetIsIn,
   streetNamesElsewhere,
   quoteDeliveryPlace,
+  settleDeliveryPlace,
+  type SettledPlace,
 } from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
 import { welcomeOnOffer, valueOf, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
@@ -195,13 +197,62 @@ export function streetLooksWrong(
 }
 
 /**
+ * The one place a delivery is going, when they have already said it.
+ *
+ * Only what the CUSTOMER wrote, and only a name the tariff can price. Two
+ * different places in the same conversation mean nothing is assumed: a
+ * kitchen that mentions three villages in three messages is talking about
+ * three orders, and picking one of them would send somebody's food to the
+ * wrong door without ever asking.
+ */
+function placeTheyAlreadySaid(phone: string): SettledPlace | null {
+  let found: SettledPlace | null = null;
+  for (const said of repo.recentCustomerWords(phone, 10)) {
+    // Quoted, not settled: nothing is written down until one place has come
+    // out of the whole conversation, or a second village would have left the
+    // first one's fee standing on the order.
+    const settled = quoteDeliveryPlace(phone, said);
+    if (!settled) continue;
+    if (found && found.place !== settled.place) return null;
+    found = found ?? settled;
+  }
+  return found;
+}
+
+/**
  * The list of places, and the first step.
  *
  * `lead` is the line above the question - what arrived, said back. Without it
  * somebody who answered with a time and then with their name got this screen
  * three times, identical, with no sign either had been read.
+ *
+ * `fromWhatTheySaid` is for the three doors INTO the checkout - the Check out
+ * button, "that's all", and the agent's own handover - and for nothing else.
+ * A kitchen phoning an order in wrote "a customer phoned in an order for
+ * delivery to Diamond", then "Lot 8 Diamond Housing Scheme", and was asked
+ * "Where are we delivering?" with no sign either had been read. The paths
+ * that re-ask after a CHANGE must never pass it: re-reading the words that
+ * named the place they have just rejected would put it straight back.
  */
-export function askPlace(phone: string, lang: Language, lead = ''): OutboundMessage {
+export function askPlace(
+  phone: string,
+  lang: Language,
+  lead = '',
+  fromWhatTheySaid = false,
+): OutboundMessage {
+  if (fromWhatTheySaid && repo.feeAgreed(phone) < 0) {
+    const already = placeTheyAlreadySaid(phone);
+    if (already) {
+      // Now it is written down and agreed, exactly as a tap on the row or a
+      // typed name would write it - same function, same promise, so
+      // place_order refuses to charge above this figure either way.
+      const settled = settleDeliveryPlace(phone, already.place);
+      if (settled) {
+        repo.setCheckoutStep(phone, 'pin');
+        return spotAsk('drop', settled.place, lang, money(settled.fee));
+      }
+    }
+  }
   repo.setCheckoutStep(phone, 'place');
   return endPicker(phone, 'drop', lang, lead);
 }

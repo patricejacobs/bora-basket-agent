@@ -9720,6 +9720,25 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A place they already named is not asked for again.** The
+restaurant-telephoned-in flow, tested for the first time: a kitchen wrote *"a
+customer phoned in an order for delivery to Diamond"*, gave the dishes, gave the
+receiver's name and number, gave *"Lot 8 Diamond Housing Scheme"* — and the
+checkout asked *"Where are we delivering?"* as though none of it had happened.
+The village was in two separate messages, in the books the whole time. The
+checkout never looked.
+
+All three doors into the checkout — the Check out button, *that's all*, and the
+agent's own handover — now read the place out of what the customer wrote, price
+it, and say *"Diamond — got it, delivery is $1,700."*
+
+Two guards matter more than the fix. **Two different villages in one
+conversation and it asks**: a kitchen with three orders on the go names three
+places, and picking one would send somebody's food to the wrong door without
+ever asking. And the paths that re-ask after a **change** deliberately do not
+read the words, or the place they just rejected would go straight back in — a
+loop with a customer in it.
+
 **An answer at the delivery step is never taken in silence.** A customer with
 $1,900 of shopping answered *"8am tomorrow"*, then *"Patrice"*, then *"cash"* —
 and got back the same *"Where are we delivering?"*, word for word, three times,

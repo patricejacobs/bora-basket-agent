@@ -490,4 +490,64 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
         t('drop_still_need', 'pt') + t('drop_still_need', 'zh')),
       t('drop_still_need', 'en'));
   }
+
+  section('A place they already named is not asked for again');
+  {
+    // A KITCHEN PHONING AN ORDER IN said "a customer phoned in an order for
+    // delivery to Diamond", gave the dishes, gave the receiver's name and
+    // number, gave "Lot 8 Diamond Housing Scheme" - and was then asked "Where
+    // are we delivering?" as though none of it had happened. Twice over: the
+    // village was in two separate messages. Every word of it was in the books
+    // the whole time, and the checkout simply never looked.
+    const books = await import('../db/repo.ts');
+    const { askPlace } = await import('../delivery-checkout.ts');
+
+    const one = '5929990801';
+    books.setService(one, 'restaurant');
+    for (const said of [
+      'Menu for the kitchen, please.',
+      'a customer phoned in an order for delivery to Diamond',
+      'b x2',
+      'Lot 8 Diamond Housing Scheme',
+      'thats it',
+    ]) books.logMessage(one, 'in', 'whatsapp', said);
+
+    const asked = askPlace(one, 'en', '', true);
+    const words = 'text' in asked ? String(asked.text) : '';
+    check('the village they named is priced instead of asked for',
+      /Diamond/u.test(words) && !/Where are we delivering/u.test(words), words.slice(0, 90));
+    check('and the fee is agreed, so the order cannot be charged above it',
+      books.feeAgreed(one) > 0, String(books.feeAgreed(one)));
+
+    // TWO VILLAGES MEAN NOTHING IS ASSUMED. A kitchen with three orders on
+    // the go names three places, and picking one would send somebody's food
+    // to the wrong door without ever asking.
+    const two = '5929990802';
+    books.setService(two, 'restaurant');
+    for (const said of [
+      'one going to Diamond',
+      'and another one for Beterverwagting',
+      'thats it',
+    ]) books.logMessage(two, 'in', 'whatsapp', said);
+
+    const stillAsked = askPlace(two, 'en', '', true);
+    const stillWords = 'text' in stillAsked ? String(stillAsked.text) : '';
+    check('two different villages in one conversation and it asks',
+      /Where are we delivering/u.test(stillWords), stillWords.slice(0, 90));
+    check('and nothing was agreed on their behalf',
+      books.feeAgreed(two) < 0, String(books.feeAgreed(two)));
+
+    // AND THE DOOR IT IS NOT USED AT. Somebody who asked to CHANGE the place
+    // must not have the old one read straight back out of their words - that
+    // is a loop with a customer in it.
+    const three = '5929990803';
+    books.setService(three, 'grocery');
+    for (const said of ['going to Diamond', 'actually change it']) {
+      books.logMessage(three, 'in', 'whatsapp', said);
+    }
+    const changed = askPlace(three, 'en');
+    const changedWords = 'text' in changed ? String(changed.text) : '';
+    check('a change still asks, because the words that named it are still there',
+      /Where are we delivering/u.test(changedWords), changedWords.slice(0, 90));
+  }
 }

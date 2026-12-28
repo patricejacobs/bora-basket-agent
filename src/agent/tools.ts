@@ -2645,7 +2645,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       }
       void 0;
 
-      ctx.outbound.push(askPlace(ctx.phone, languageFor(ctx.phone)));
+      // `true`: the place they have already named is read out of what they
+      // wrote, rather than asked for again. A kitchen that said "delivery to
+      // Diamond" and then gave a Diamond street address was still asked
+      // "Where are we delivering?" as though neither message had happened.
+      ctx.outbound.push(askPlace(ctx.phone, languageFor(ctx.phone), '', true));
       return ok({
         handed_over: true,
         next: "The base has taken it from here and has already asked them where it is going. Say nothing more — not about the address, not about the pin, not about the total, and not about confirming. Your turn ends now.",

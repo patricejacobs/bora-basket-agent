@@ -2764,7 +2764,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           describeTap(text),
         );
       }
-      return shopAnswered(msg, [askPlace(msg.phone, lang)], describeTap(text));
+      return shopAnswered(msg, [askPlace(msg.phone, lang, '', true)], describeTap(text));
     }
     return shopAnswered(msg, [aislesMessage(msg.phone, lang)], describeTap(text));
   }
@@ -2787,7 +2787,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       msg,
       blocked
         ? [{ kind: 'buttons', text: blocked, buttons: wayOutButtons(msg.phone, lang) }]
-        : [askPlace(msg.phone, lang)],
+        : [askPlace(msg.phone, lang, '', true)],
       text,
     );
   }
