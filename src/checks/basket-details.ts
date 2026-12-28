@@ -144,11 +144,14 @@ export async function basketDetailsChecks(section: Section, check: Check): Promi
     const card = words(await c.say('no onions please'));
     check('a food note typed at the price joins the first one',
       card.includes('allergic to peanuts') && card.includes('no onions'), card);
+    const timed = words(await c.say('after 5pm'));
+    check('a time typed at the price is on the card', timed.includes('🕒') && timed.includes('after 5pm'), timed);
     await c.say('drop:gate:book');
     const made = c.order();
     check('both notes reach the kitchen',
       /allergic to peanuts/.test(made?.kitchenNote ?? '') && /no onions/.test(made?.kitchenNote ?? ''), made?.kitchenNote);
     check('the door keeps its half', /blue gate/.test(made?.deliveryNote ?? ''), made?.deliveryNote);
+    check('and the time is the order\'s own', made?.deliverNote === 'after 5pm', made?.deliverNote);
   }
 
   /* --- what is kept, and what is let go -------------------------------- */
