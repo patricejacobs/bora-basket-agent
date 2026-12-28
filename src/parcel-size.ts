@@ -128,10 +128,16 @@ const WORDS: [ParcelSize, RegExp][] = [
 // told the base did not understand its own button. `m[eé]dio` and
 // `peque[nñ]o` went the same way on their accented spellings.
 const PLAIN: [ParcelSize, RegExp][] = [
-  ['extra', edged('extragrande|extra grande|muito grande|超大|特大')],
-  ['large', edged('grande|maleta|mala|大|大件')],
-  ['medium', edged('mediano|m[eé]dio|bolsa|中|中等')],
-  ['small', edged('peque[nñ]o|pequeno|sobre|carta|documentos?|小|小件')],
+  // SPANISH AND PORTUGUESE DECLINE THEIR ADJECTIVES, and a box is feminine in
+  // both. "Uma caixa média" - a medium box - read as nothing at all, because
+  // only `médio` was here: the masculine form, which nobody writing about a
+  // caixa or a maleta would use. The same gap sat under `pequeño`, whose
+  // feminine `pequeña` ends in the one letter the pattern did not allow.
+  // Found by a Portuguese parcel, and the plural with it.
+  ['extra', edged('extragrandes?|extra grandes?|muito grandes?|超大|特大')],
+  ['large', edged('grandes?|maletas?|malas?|大|大件')],
+  ['medium', edged('median[oa]s?|m[eé]di[oa]s?|bolsas?|中|中等')],
+  ['small', edged('peque[nñ][oa]s?|sobres?|cartas?|documentos?|小|小件')],
 ];
 
 /** The size in what somebody said, or null when they have not said. */

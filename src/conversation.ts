@@ -51,7 +51,7 @@ import {
   withWayOut,
 } from './aisles.ts';
 import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
-import { isSizeId, readSizeId, sizeInWords } from './parcel-size.ts';
+import { isSizeId, readSizeId, sizeInWords, sizeOf } from './parcel-size.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import {
   DEST_AGAIN,
@@ -2098,7 +2098,28 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       }
     }
 
-    if (picked === 'parcel') noteParcelUplift(msg.phone, text);
+    if (picked === 'parcel') {
+      noteParcelUplift(msg.phone, text);
+
+      // AND THE JOURNEY IS WRITTEN DOWN, exactly as a taxi's ends now are.
+      //
+      // "De Campbellville para Diamond" - and then, two messages later, "how
+      // much altogether?" answered with a QUESTION: is the delivery in
+      // Diamond, is that right? They had said so themselves. The base held
+      // nothing: no ends, no fee, so there was nothing to price with, and the
+      // agent did the only honest thing left and asked again.
+      //
+      // Both ends had been given in one breath and the tariff prices that
+      // journey at $1,700. `settleDeliveryPlace` is what a TAPPED place calls,
+      // so a typed one now calls it too - the quote becomes a promise the
+      // order cannot be charged above, which is the whole point of agreeing a
+      // fee rather than mentioning one.
+      const ends = text ? resolveEnds(text) : { from: null, to: null };
+      const going = ends.to;
+      if (going && going.kind === 'settled' && going.place && repo.feeAgreed(msg.phone) < 0) {
+        settleDeliveryPlace(msg.phone, going.place);
+      }
+    }
 
     if (answered) {
       const lang = languageFor(msg.phone);
@@ -2255,6 +2276,38 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   // size or a different step would be inventing money. The read-back carries
   // the new total, because a size tapped without a figure coming back is the
   // customer wondering what they just agreed to.
+  // A SIZE THEY TYPED IS STILL THE SIZE.
+  //
+  // Measured from a Portuguese parcel: "uma mala grande" - a large suitcase -
+  // was answered with "perfeito, anotado", and the draft's size stayed EMPTY.
+  // Two messages later "quanto custa ao todo?" was answered "$1,700", the
+  // journey alone, with the $1,400 that a large one adds nowhere in it. Worse
+  // than a wrong number: that figure is AGREED, and `create_parcel_job`
+  // refuses to charge above an agreed fee, so the shop had promised to carry
+  // a suitcase at the price of an envelope.
+  //
+  // `sizeOf` reads all four sizes in all four languages and nothing called it
+  // - the size was only ever read off a TAPPED button, which is the same
+  // fault as the one the typed-button reader fixed for every other button in
+  // the shop.
+  //
+  // WRITTEN DOWN, NOT ANSWERED. The tap below returns the read-back and the
+  // new total, because a tap means nothing else. Words can be an answer to
+  // some other question with a size inside them - "uma mala grande" is also
+  // the CONTENTS - so these are saved quietly and the turn carries on to
+  // whoever was waiting for it, with the money now right.
+  if (!isSizeId(text) && repo.getService(msg.phone) === 'parcel') {
+    const typed = sizeOf(text);
+    if (typed && repo.getParcelDraft(msg.phone).size !== typed) {
+      repo.saveParcelSize(msg.phone, typed);
+      const zone = repo.getParcelDraft(msg.phone).zone;
+      // Re-agreed through the one function that prices and charges a parcel,
+      // so the figure the customer is quoted next is the figure that will be
+      // collected.
+      if (zone) settleDeliveryPlace(msg.phone, zone);
+    }
+  }
+
   if (isSizeId(text)) {
     const size = readSizeId(text);
     const lang = languageFor(msg.phone);

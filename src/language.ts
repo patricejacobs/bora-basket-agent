@@ -45,7 +45,7 @@ const MARKERS: [Language, RegExp][] = [
     // and `até` could never match, because `\b` is ASCII and an accent is not
     // a word character to it. A Portuguese customer opening with "olá" was
     // not read as Portuguese by the very word that is there to read it.
-    new RegExp(`${edged('não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|entrega|pedido de|até|pequeno-almoço|preciso de|onde está|onde esta|tudo bem|supermercado|compras de|o meu pedido|por gentileza').source}|[ãõ]`, 'iu'),
+    new RegExp(`${edged('não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|até|pequeno-almoço|preciso de|onde está|onde esta|tudo bem|o meu pedido|por gentileza').source}|[ãõ]`, 'iu'),
   ],
   [
     'es',

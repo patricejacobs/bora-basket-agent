@@ -79,6 +79,48 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
       detectLanguage('donde esta mi pedido') === 'es',
       String(detectLanguage('donde esta mi pedido')));
 
+    // AND NEITHER OF THE TWO IS EVER ANSWERED AS THE OTHER.
+    //
+    // This is the check that should have existed before the markers were
+    // widened, and its absence cost a whole conversation. "Supermercado" is
+    // the same word in both languages and it was added to the PORTUGUESE
+    // list, which is tried first - so "hola, quiero hacer compras de
+    // supermercado" was read as Portuguese and a Spanish customer was taken
+    // through a Portuguese shop: "Onde entregamos?", "Qual é a morada",
+    // Portuguese buttons, the lot. The Portuguese list is tried first BECAUSE
+    // its markers are the more distinctive of the pair, and a word the two
+    // share does not belong in it.
+    //
+    // "Entrega" and "pedido de" came out with them, both Spanish words too
+    // and both there from the beginning.
+    const spanish = [
+      'hola, quiero hacer compras de supermercado', 'necesito ir al supermercado',
+      'quiero compras de supermercado', 'necesito entrega hoy',
+      'hola buenas, necesito un taxi', 'quiero pedir comida', 'donde esta mi pedido',
+      'cuanto cuesta el arroz', 'buenos dias', 'que tal', 'mi pedido no ha llegado',
+    ];
+    const portuguese = [
+      'bom dia, preciso de compras de supermercado', 'quero ir ao supermercado',
+      'preciso de um taxi', 'onde esta o meu pedido', 'quanto custa o arroz',
+      'boa noite, tudo bem', 'quero arroz e frango', 'obrigado',
+      'voc\u00ea tem comida?',
+    ];
+    const asPortuguese = spanish.filter((m) => detectLanguage(m) === 'pt');
+    check(`not one of ${spanish.length} Spanish messages is answered in Portuguese`,
+      asPortuguese.length === 0, asPortuguese.join(' | '));
+
+    const asSpanish = portuguese.filter((m) => detectLanguage(m) === 'es');
+    check(`and not one of ${portuguese.length} Portuguese messages is answered in Spanish`,
+      asSpanish.length === 0, asSpanish.join(' | '));
+
+    // And they are mostly READ, not merely kept apart - a list of markers
+    // that matched nothing would pass the two checks above.
+    const readRight =
+      spanish.filter((m) => detectLanguage(m) === 'es').length +
+      portuguese.filter((m) => detectLanguage(m) === 'pt').length;
+    check(`and ${readRight} of the ${spanish.length + portuguese.length} are read outright`,
+      readRight >= spanish.length + portuguese.length - 2, String(readRight));
+
     // And nothing at all where there is nothing to go on: "hi" and "ok" are
     // not evidence, and no evidence is what the screen is for.
     const noEvidence = ['hi', 'ok', 'yes book it', '\ud83d\udc4d', '2'];
@@ -228,7 +270,10 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
       check(`"${word}" is still inside ${inNames} place names, so it stays out of the lists`,
         inNames > 0, String(inNames));
     }
-    for (const word of ['desde', 'hasta', 'hacia', 'estoy en', 'estou em', 'vou para', 'voy a']) {
+    for (const word of [
+      'desde', 'hasta', 'hacia', 'estoy en', 'estou em', 'vou para', 'voy a', 'para',
+      'at\u00e9', 'ate',
+    ]) {
       const inNames = names.filter((n) => n.includes(` ${word} `)).length;
       check(`and "${word}" is in none of the ${names.length}, so it is safe to split on`,
         inNames === 0, String(inNames));
@@ -263,5 +308,75 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
     const page = String(SYSTEM_PROMPT);
     check('and the page about cancelling says a chauffeur as well as a stove',
       /chauffeur/iu.test(page) && /TXI-000/u.test(page), String(page.length));
+  }
+
+  section('A size they typed is still the size');
+  {
+    // Measured from a Portuguese parcel: "uma mala grande" - a large suitcase
+    // - was answered with "perfeito, anotado" and the draft's size stayed
+    // EMPTY. Two messages later "quanto custa ao todo?" came back as $1,700,
+    // the journey alone, with the $1,400 a large one adds nowhere in it. And
+    // that figure was AGREED, which `create_parcel_job` will not charge above
+    // - so the shop had promised to carry a suitcase at the price of an
+    // envelope.
+    const { sizeOf, upliftFor } = await import('../parcel-size.ts');
+    const repo = await import('../db/repo.ts');
+    const { handleIncoming } = await import('../conversation.ts');
+
+    // The reader was never the problem. It reads all four in all four
+    // languages and nothing called it.
+    //
+    // AND BOTH GENDERS, AND THE PLURAL. "Uma caixa m\u00e9dia" read as nothing: only
+    // the masculine `m\u00e9dio` was in the books, which nobody writing about a
+    // caixa or a maleta would use, and `peque\u00f1a` ended in the one letter the
+    // pattern did not allow. A box is feminine in both languages.
+    const said: [string, string][] = [
+      ['uma mala grande', 'large'], ['mala grande', 'large'], ['a big suitcase', 'large'],
+      ['un sobre peque\u00f1o', 'small'], ['uma caixa pequena', 'small'],
+      ['uma caixa m\u00e9dia', 'medium'], ['uma caixa media', 'medium'],
+      ['una caja mediana', 'medium'], ['duas malas grandes', 'large'],
+      ['a barrel', 'extra'], ['extragrande', 'extra'],
+      ['\u5c0f\u4ef6', 'small'], ['\u5927\u4ef6', 'large'], ['documents', 'small'],
+    ];
+    const unread = said.filter(([w, want]) => sizeOf(w) !== want);
+    check(`all ${said.length} ways of saying a size are read`,
+      unread.length === 0, unread.map(([w]) => `${w} -> ${sizeOf(w)}`).join(', '));
+
+    // AND IT REACHES THE DRAFT, which is the half that was missing.
+    const sender = '5920009480';
+    repo.chooseLanguage(sender, 'pt');
+    await handleIncoming({
+      phone: sender, text: 'preciso enviar uma encomenda de Campbellville para Diamond',
+      channel: 'smoke',
+    } as never);
+    const journey = repo.feeAgreed(sender);
+    check('a parcel request naming both ends agrees the journey there and then',
+      journey === 1700, `${journey} (Campbellville to Diamond is 1700)`);
+
+    await handleIncoming({ phone: sender, text: 'uma mala grande', channel: 'smoke' } as never);
+    check('and a size typed in words is written down',
+      repo.getParcelDraft(sender).size === 'large', repo.getParcelDraft(sender).size);
+    check('and the agreed fee carries the size, not the journey alone',
+      repo.feeAgreed(sender) === 1700 + upliftFor('large'),
+      `${repo.feeAgreed(sender)} (want ${1700 + upliftFor('large')})`);
+
+    // AND IT DOES NOT HIJACK THE TURN. A tapped size means nothing else, so
+    // the tap answers with the new total. Words can be an answer to some
+    // other question with a size inside them - "uma mala grande" is also the
+    // CONTENTS - so the words are saved quietly and whoever was waiting for
+    // that message still gets it.
+    const other = '5920009481';
+    repo.chooseLanguage(other, 'en');
+    await handleIncoming({
+      phone: other, text: 'i need to send a parcel from Campbellville to Diamond',
+      channel: 'smoke',
+    } as never);
+    const out = (await handleIncoming({
+      phone: other, text: 'a big suitcase', channel: 'smoke',
+    } as never)) as { text?: string }[];
+    const back = out.map((m) => m.text ?? '').join(' ');
+    check('and the words still reach whoever was waiting for them',
+      back !== '' && repo.getParcelDraft(other).size === 'large',
+      `${repo.getParcelDraft(other).size} | ${back.slice(0, 60)}`);
   }
 }

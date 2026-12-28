@@ -132,6 +132,12 @@ const ONWARD = [
   // village in half. "Voy a" and "vou para" are in none of them.
   ' voy a ', ' vamos a ', ' ir a ', ' quiero ir a ', ' hacia ', ' hasta ',
   ' vou para ', ' vamos para ', ' ir para ', ' quero ir para ', ' para o ', ' para a ',
+  // BARE "para" AND "até" TOO, which the sweep cleared and I left out anyway:
+  // both are in 0 of the 1,669 names. Measured by a Portuguese parcel - "de
+  // Campbellville para Diamond" - where the destination went unread for want
+  // of this one word, and the base then could not price a journey it had been
+  // told both ends of.
+  ' para ', ' até ', ' ate ',
   ' to go to ',
   ' and then to ',
   ' then going to ',

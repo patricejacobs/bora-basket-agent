@@ -9720,6 +9720,49 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A Spanish customer was taken through a Portuguese shop, and I did that.**
+"Hola, quiero hacer compras de supermercado" came back with Portuguese
+buttons — *Secções*, *Sair da mercearia* — and a Portuguese checkout: *Onde
+entregamos?*, *Qual é a morada*. Four messages, a whole order, in the wrong
+language. **Supermercado is the same word in both languages** and it had just
+been added to the PORTUGUESE markers, which are tried first precisely because
+they are the distinctive ones. Taking it out took "compras de" with it, and
+surfaced two that had been there from the beginning: **entrega** and **pedido
+de** are ordinary Spanish too.
+
+Twenty of twenty-two now read outright and the two that miss fall to nothing,
+which is the language screen — the safe failure. The check that should have
+existed before any marker was widened now runs in both directions: not one
+Spanish message may be answered in Portuguese, and not one Portuguese message
+in Spanish.
+
+**A size they typed is still the size.** "Uma mala grande" — a large suitcase
+— was answered "perfeito, anotado" and the draft's size stayed **empty**. Two
+messages later "quanto custa ao todo?" came back as $1,700: the journey alone,
+with the $1,400 a large one adds nowhere in it. Worse than a wrong number —
+that figure is **agreed**, and `create_parcel_job` refuses to charge above an
+agreed fee, so the shop had bound itself to carry a suitcase at the price of an
+envelope. The reader was never at fault: it reads all four sizes in all four
+languages and **nothing called it**, because a size was only ever read off a
+tapped button. The same conversation now answers *$3.100 — the route plus
+$1.400 for the size*.
+
+Saved quietly rather than answered: a tap means nothing else, but words can be
+an answer to another question with a size inside them — "uma mala grande" is
+also the contents — so the money is corrected and whoever was waiting for that
+message still gets it.
+
+**And both genders, and the plural.** "Uma caixa média" read as nothing at all:
+only the masculine *médio* was in the books, which nobody writing about a
+*caixa* or a *maleta* would use, and *pequeña* ended in the one letter the
+pattern did not allow. A box is feminine in both languages. Fourteen of
+fourteen phrasings read now, from "duas malas grandes" to "una caja mediana".
+
+**A parcel's journey is written down where it was said**, exactly as a taxi's
+ends are: "de Campbellville para Diamond" was echoed by the agent and stored
+nowhere, so two messages later the base asked whether the delivery was in
+Diamond — which they had said themselves.
+
 **A trip has two ends in all four languages.** This is the worst fault a
 conversation has found. "Estoy en Kitty, voy a Diamond" — I am in Kitty, going
 to Diamond — was read as a pickup in **Diamond**: the destination taken for the
