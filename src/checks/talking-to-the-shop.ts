@@ -593,4 +593,46 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
     check('a journey-only figure keeps saying journey',
       /journey/iu.test(journeyWords), journeyWords.slice(0, 80));
   }
+
+  section('The language screen asked again is not asked in silence');
+  {
+    // The screen comes back until it is answered, on purpose: somebody who
+    // types past it has chosen nothing, and every reply after that is a
+    // guess. But it came back WORD FOR WORD. A kitchen wrote "Fatima here, a
+    // customer phoned in an order", then the dishes and the village, and got
+    // three identical screens with no sign that any of it had arrived - while
+    // the message sat parked, waiting, one line away from being mentioned.
+    const { languageScreen, shouldAskLanguage } = await import('../language-choice.ts');
+
+    const first = languageScreen('Next Minute Delivery');
+    const again = languageScreen('Next Minute Delivery', true);
+    const firstWords = 'text' in first ? String(first.text) : '';
+    const againWords = 'text' in again ? String(again.text) : '';
+
+    check('the first screen says nothing about a held message',
+      !/waiting|esperando|espera/iu.test(firstWords), firstWords.slice(0, 60));
+
+    // Three languages, because the screen is in three. Chinese is not on it
+    // and does not need to be: a message with Chinese in it never reaches
+    // this screen - the language is read straight off the words.
+    for (const [lang, word] of [['English', 'here and waiting'],
+      ['Spanish', 'esperando'], ['Portuguese', '\u00e0 espera']] as const) {
+      check(`and the second says so in ${lang}`, againWords.includes(word), word);
+    }
+
+    check('and still greets them and still offers the three buttons',
+      againWords.includes('Welcome to Next Minute Delivery') &&
+        'buttons' in again && again.buttons.length === 3,
+      String('buttons' in again ? again.buttons.length : 0));
+
+    // AND IT STILL COMES BACK. The line is an addition to the rule, not a
+    // replacement for it: a customer who types past the question has still
+    // chosen nothing.
+    check('somebody who typed past the question is asked again',
+      shouldAskLanguage(false, 3, 0, true), 'asked before, nothing chosen');
+    check('and somebody who has chosen is not',
+      !shouldAskLanguage(true, 3, 0, true), 'chosen');
+    check('and nor is somebody with an order on the books',
+      !shouldAskLanguage(false, 3, 1, true), 'has an order');
+  }
 }

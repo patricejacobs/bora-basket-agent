@@ -1235,6 +1235,11 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       repo.chooseLanguage(msg.phone, spoken);
       repo.markLanguageAssumed(msg.phone);
     } else if (asked || wantsLanguageScreen(text)) {
+      // READ BEFORE THE MARK, or it is always true: `markLanguageAsked` is
+      // the next line, so asking afterwards says yes on the very first
+      // screen and every stranger is told their message is being held
+      // before they have sent one.
+      const putBefore = repo.languageAsked(msg.phone);
       // Written down the first time, which is what lets it be asked again
       // without the question ever starting for a customer of long standing.
       repo.markLanguageAsked(msg.phone);
@@ -1244,7 +1249,14 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // Spanish. Not when they asked for the screen itself, which is not a
       // request for anything.
       if (!wantsLanguageScreen(text)) repo.parkMessage(msg.phone, text);
-      return shopAnswered(msg, [languageScreen(config.store.name)], text);
+      // `asking` is true only when the screen has been put to them before and
+      // they wrote something else instead of answering it. Then, and only
+      // then, the screen opens by saying their message is held - because the
+      // one thing a customer cannot tell from an identical screen is whether
+      // anything they wrote got through.
+      const asking = putBefore && !wantsLanguageScreen(text) &&
+        String(text ?? '').trim() !== '';
+      return shopAnswered(msg, [languageScreen(config.store.name, asking)], text);
     }
   }
 

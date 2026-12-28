@@ -9720,6 +9720,19 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**The language screen asked again is not asked in silence.** It comes back
+until it is answered, deliberately — somebody who types past it has chosen
+nothing, and every reply after that is a guess. But it came back **word for
+word**. A kitchen wrote *"Fatima here, a customer phoned in an order"*, then the
+dishes, then the village, and got three identical screens with no sign that any
+of it had arrived, while the message sat parked one line away from being
+mentioned. The second screen now opens with *"Your message is here and
+waiting"*, in the screen's three languages, and the rule itself is unchanged.
+
+Chinese is deliberately not on that line and does not need to be: a message with
+Chinese in it never reaches this screen, because the language is read straight
+off the words.
+
 **A delivery for somebody else does not say "your door".** A kitchen phoning
 an order in for Shivanie in Diamond was told *"tap below to send your exact
 spot and the associate will come straight to your door"*. The kitchen is not

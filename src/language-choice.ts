@@ -65,10 +65,31 @@ export function wantsLanguageScreen(text: string): boolean {
  * buttons. No emoji per line beyond the one wave: the body is already three
  * blocks long and the buttons are what they are looking for.
  */
-export function languageScreen(store: string): OutboundMessage {
+export function languageScreen(store: string, again = false): OutboundMessage {
+  // ASKED AGAIN IS NOT ASKED IN SILENCE.
+  //
+  // The screen comes back until it is answered, deliberately: somebody who
+  // types past it has chosen nothing, and every reply after that is a guess.
+  // But it came back WORD FOR WORD. A kitchen wrote "Fatima here, a customer
+  // phoned in an order", then the dishes, then the village, and got three
+  // identical screens with no sign that any of it had arrived - while their
+  // message sat parked, waiting, one line away from being mentioned.
+  //
+  // Three languages, because this screen is in three languages. Chinese is
+  // not on it and does not need to be: a message with Chinese in it never
+  // reaches the screen - the language is read straight off the words.
+  const held = again
+    ? [
+        '_Your message is here and waiting._',
+        '_Su mensaje está aquí, esperando._',
+        '_A sua mensagem está aqui, à espera._',
+        '',
+      ]
+    : [];
   return {
     kind: 'buttons',
     text: [
+      ...held,
       `👋 *Welcome to ${store}.*`,
       'Please select your language.',
       '',
