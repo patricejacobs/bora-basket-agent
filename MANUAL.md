@@ -9720,6 +9720,87 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A trip's ends are written down where they were said.** "How much for a car
+to Timehri airport at 4 in the morning" opened the taxi service and the base
+kept nothing — both ends empty. The customer gave the pickup next, and the
+base, knowing no destination, asked where they were going. They had said it in
+their first message. The base could read it the whole time: that sentence
+resolves to Timehri, settled, through the same reader the rest of the taxi
+uses.
+
+Both ends are now kept at the moment a request opens the service, so the same
+conversation answers *"Diamond to Timehri at 4 in the morning — I can get that
+going"* and goes straight to the fare. The customer's own words are kept, as
+everywhere else in the taxi — *Stabroek Market* is more use to a chauffeur than
+the village it prices from — except where the span has a booking time stuck to
+it, which would put "at 4 in the morning" on a fare card as though it were part
+of a village. A name in the books is kept whatever is in it: swept over all
+1,669, exactly one reads as a time (the North East La Penitence **Night**
+Centre), and losing that landmark to its village would be the guard doing harm
+on the one name it was never aimed at.
+
+**A customer writing in Chinese could not get in at all.** WhatsApp allows
+three buttons and the shop answers in four languages, so the language screen
+carries English, Spanish and Portuguese. Somebody writing in Chinese was shown
+a screen with no answer on it — and, their message parked, the same screen
+again for every message after. Four messages into a real conversation the base
+had said nothing but *please select your language*, three times, in languages
+the customer had not written in, while holding a full set of Chinese words for
+every reply it makes.
+
+Chinese is taken from the message itself now, exactly as it is for somebody
+holding a printed code: a screen that cannot be answered is the screen doing
+the opposite of its job. The same conversation now opens the taxi service,
+reads Beterverwagting to Georgetown, and answers *多少钱？* with the fare card
+at $2,700 and its buttons in Chinese.
+
+**And the way out offers the three they are not in.** That footnote was one
+fixed line offering Spanish and Portuguese — right while English was the only
+language the base ever assumed. With Chinese assumed from the words, a Chinese
+customer was offered Spanish and Portuguese and **no way back to English**:
+the one language nobody was offered was the one the shop opens in. Each is
+written in its own script, because somebody who cannot read the language they
+have been given cannot read an offer written in it either.
+
+**A greeting is not a failed attempt to choose.** "Hola, buenas noches" was
+answered with *I did not catch which of these that is for*, which is a cold
+thing to say to somebody who has only said good evening — the menu under it
+is the welcome.
+
+**Chasing an order is not choosing a service.** "Where the hell is my order
+you useless idiots" got the five-service menu. So did the next message, and
+the one after — byte-identical, three times, with nothing said about what had
+arrived, and the last two never reached the agent at all. A complaint names no
+service, so the base could not tell which of the five it belonged to.
+
+The menu is the honest answer to a message naming no service. It is not the
+honest answer to somebody chasing a delivery: they have an order on this base,
+the base knows which, and *where is it* is a question it can answer. A chase
+now goes straight to the agent with the order number and state in hand, so the
+first thing they hear is where it is:
+
+> I've checked TXI-00039 for you: it's been received and is waiting to be
+> confirmed, going to Craig. It was placed 27 days ago and hasn't moved from
+> that point.
+
+Read only alongside an order that exists — "where is my order" from somebody
+who has never ordered is a different conversation, and inventing one for them
+would be worse than the menu. Starting an order is never read as chasing one:
+"I want to order food" is not a complaint.
+
+**And the conversation stays with them.** Without that, the next message —
+"so what you going to do about it?" — named no service either and went back to
+the menu, so a complaint was answered once and then bounced. It is filed under
+*Other*, which is where the shop lists complaints and the manager, and asking
+for the menu takes them out of it as always.
+
+**A sentence is never answered with the same screen in silence.** Where the
+base genuinely cannot tell which service a message is for, it now says so in
+one line above the menu, in the customer's own language, rather than sending
+five identical lines back as though nothing had been read. Not for a bare
+number or a tap — those *are* answers to the menu, and explaining itself to a
+"2" is noise.
+
 **A request survives having its places taken out of it.** "I need to send a
 small parcel from Campbellville to my sister in Diamond" came back as the
 five-service menu — as plain a parcel request as anybody writes, and the base

@@ -120,6 +120,7 @@ import {
   wantsLanguageScreen,
 } from './language-choice.ts';
 import { tellDriverOfNewDestination, tellDriverDestKept } from './dispatch.ts';
+import { chasesAnOrder } from './chasing-an-order.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
 import { money } from './config.ts';
@@ -481,6 +482,21 @@ export function noteParcelUplift(phone: string, said: string): string | null {
     ...(contact?.phone && !had.phone ? { phone: contact.phone } : {}),
   });
   return written;
+}
+
+/**
+ * Words enough to be a sentence, rather than an answer to a menu.
+ *
+ * Two words or a question mark. A bare "2", a tap or an emoji is an answer to
+ * the menu and needs nothing explained to it; "where is my order" is somebody
+ * talking, and answering that with the same five lines again is how a shop
+ * looks like it has stopped reading.
+ */
+function isASentence(text: string): boolean {
+  const said = String(text ?? '').trim();
+  if (said === '') return false;
+  if (said.includes('?')) return true;
+  return said.split(/\s+/u).filter((w) => /\p{L}/u.test(w)).length >= 2;
 }
 
 /**
@@ -1112,7 +1128,26 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     // Asking for it back by name, which is the way out for somebody who
     // tapped the wrong one and cannot read a word of what came next.
-    if (asked || wantsLanguageScreen(text)) {
+    // CHINESE HAS NO BUTTON, SO THE SCREEN CAN NEVER BE ANSWERED IN IT.
+    //
+    // WhatsApp allows three buttons and the shop answers in four languages,
+    // so the screen carries English, Spanish and Portuguese. A customer
+    // writing in Chinese was therefore shown a screen with no answer on it -
+    // and, their message parked, shown the same screen again for every
+    // message after. Four messages into a real conversation the base had said
+    // nothing but "please select your language", three times in languages the
+    // customer had not written in, while holding a full set of Chinese words
+    // for every reply it makes.
+    //
+    // So Chinese is taken from the message itself, exactly as it is for
+    // somebody holding a printed code: a screen that cannot be answered is
+    // the screen doing the opposite of its job. Marked as assumed rather than
+    // chosen, so the line that gets them out of a wrong guess still goes with
+    // the first answer.
+    if (!repo.languageChosen(msg.phone) && spoken === 'zh') {
+      repo.chooseLanguage(msg.phone, 'zh');
+      repo.markLanguageAssumed(msg.phone);
+    } else if (asked || wantsLanguageScreen(text)) {
       // Written down the first time, which is what lets it be asked again
       // without the question ever starting for a customer of long standing.
       repo.markLanguageAsked(msg.phone);
@@ -1815,6 +1850,49 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // it — which is a fault worth seeing rather than one worth hiding.
       if (text && !msg.image && !msg.location) repo.logMenuMiss(msg.phone, text);
 
+      // SOMEBODY CHASING AN ORDER THEY ALREADY HAVE IS NOT CHOOSING A
+      // SERVICE. "Where the hell is my order you useless idiots" got this
+      // menu, and so did the two messages after it - byte-identical, three
+      // times, with nothing said about what had arrived, and the last two
+      // never reached the agent at all. A complaint names no service, so the
+      // base could not tell which of the five it belonged to.
+      //
+      // The menu is the honest answer to a message naming no service. It is
+      // not the honest answer to a customer chasing a delivery: they have an
+      // order on this base, the base knows which, and the one thing they
+      // asked - where is it - is a question it can answer.
+      //
+      // ONLY ALONGSIDE AN ORDER THAT EXISTS. "Where is my order" from
+      // somebody who has never ordered is a different conversation, and
+      // inventing one for them would be worse than the menu.
+      if (text && chasesAnOrder(text) && repo.recentOrders(msg.phone, 1).length > 0) {
+        // THE ORDER ITSELF, NOT A HINT THAT ONE EXISTS. Handed over with the
+        // number and the state the base holds, because the first answer to
+        // "where is my order" was "it's written down, and somebody will come
+        // back to you" - a promise of a callback to a customer who asked a
+        // question the base could already answer.
+        const theirs = repo
+          .recentOrders(msg.phone, 3)
+          .map((o) => `${o.orderNo} (${o.status})`)
+          .join(', ');
+
+        // AND THE CONVERSATION STAYS WITH THE AGENT. Without this the next
+        // message - "so what you going to do about it?" - named no service
+        // either and went back to the menu, so a complaint was answered once
+        // and then bounced. "Other" is the service this belongs to; the shop
+        // lists it as complaints and the manager, and asking for the menu
+        // takes them out of it as it always does.
+        repo.setService(msg.phone, 'other');
+
+        return await thenTheAgent(
+          msg,
+          [],
+          `They are chasing an order they already have: ${theirs}. Look it up and tell them where it ` +
+            'actually is before anything else. Do not promise that somebody will come back to them ' +
+            'about it when the base can tell them now.',
+        );
+      }
+
       // Includes the case where their very first message is a photo, a voice
       // note or a pin. Those are not a service choice, and guessing one from a
       // picture would start the wrong job.
@@ -1835,6 +1913,30 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           ...first,
           text: `${t('named_a_place', languageFor(msg.phone), { place: named })}\n\n${first.text}`,
         };
+      } else if (
+        first &&
+        first.kind === 'text' &&
+        isASentence(text) &&
+        // A GREETING IS NOT A FAILED ATTEMPT TO CHOOSE. "Hola, buenas noches"
+        // was being answered with "I did not catch which of these that is
+        // for", which is a cold thing to say to somebody who has only said
+        // good evening - the menu under it IS the welcome, and it reads as
+        // one until the base starts apologising over it.
+        !greetedFirst(text)
+      ) {
+        // A SENTENCE ANSWERED WITH THE SAME SCREEN AGAIN READS AS A SHOP THAT
+        // STOPPED READING. The menu is the honest answer when the base cannot
+        // tell which service a message belongs to - but sending it back
+        // byte-identical, with nothing said about what arrived, is what made
+        // a customer with a complaint get the same five lines three times.
+        //
+        // One line, in their own language, saying what the base did and did
+        // not catch. Not for a bare number or a tap: those ARE answers to
+        // this menu, and a shop explaining itself to "2" is noise.
+        reply[0] = {
+          ...first,
+          text: `${t('menu_did_not_catch', languageFor(msg.phone))}\n\n${first.text}`,
+        };
       }
 
       if (msg.image || msg.location || !text) {
@@ -1854,6 +1956,47 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     // Last trip's ends must never start this one.
     if (picked === 'taxi') repo.clearTaxiPicks(msg.phone);
+
+    // AND THIS TRIP'S ENDS ARE WRITTEN DOWN WHERE THEY WERE SAID.
+    //
+    // "How much for a car to Timehri airport at 4 in the morning" opened the
+    // taxi service, and the base kept nothing: both ends empty. The customer
+    // gave the pickup next, and the base - knowing no destination - asked
+    // where they were going, which they had said in their first message. The
+    // base could read it the whole time: that sentence resolves to Timehri,
+    // settled, through the same reader the rest of the taxi uses.
+    //
+    // Saved here, in the one place a service opens from a request, rather
+    // than left to the agent to pass on. The reader is the base's and the
+    // words are the customer's; asking twice for something already said is
+    // the shop proving it was not listening.
+    if (picked === 'taxi' && text) {
+      const opening = resolveEnds(text);
+      for (const side of ['from', 'to'] as const) {
+        const end = opening[side];
+        if (end && end.kind === 'settled' && !end.fromPin && end.place) {
+          // THE WORDS THEY WROTE, as everywhere else in the taxi - "Stabroek
+          // Market" is more use to a chauffeur than the village it prices
+          // from, and `fareBetween` reads the village out of the words again
+          // anyway.
+          //
+          // Except where the span carries something that is not a name.
+          // "Timehri airport at 4 in the morning" is a place with a booking
+          // time stuck to it, and writing that down as the destination puts
+          // the time on the fare card as though it were part of a village.
+          //
+          // A NAME IN THE BOOKS IS KEPT WHATEVER IS IN IT. Swept over all
+          // 1,669 names: exactly one reads as a time to the reader below -
+          // the North East La Penitence NIGHT Centre - and losing that
+          // landmark to its village would be this guard doing harm on the one
+          // name it was never aimed at.
+          const span = (end.said || '').trim();
+          const keep =
+            span !== '' && (isAName(span) || timeAsked(span).silent) ? span : end.place;
+          repo.setTaxiPick(msg.phone, side, keep);
+        }
+      }
+    }
 
     if (picked === 'parcel') noteParcelUplift(msg.phone, text);
 
