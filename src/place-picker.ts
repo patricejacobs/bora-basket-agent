@@ -1280,7 +1280,9 @@ export function handleDropPick(
     kind: 'reply',
     outbound: [
       spotAsk('drop', settled.place, lang, money(settled.fee), needsSize),
-      ...(needsSize ? [sizeList(lang)] : []),
+      // The journey's price is in hand right here, so the size question
+      // carries it rather than saying it exists.
+      ...(needsSize ? [sizeList(lang, settled.fee)] : []),
     ],
   };
 }

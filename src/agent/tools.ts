@@ -2705,7 +2705,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // settled, so the figure on the screen is about to be quoted, and a
         // parcel quoted before anybody asked how big it is gets quoted twice.
         if (forParcel && !isParcelSize(repo.getParcelDraft(ctx.phone).size)) {
-          ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+          ctx.outbound.push(sizeList(languageFor(ctx.phone), repo.feeAgreed(ctx.phone)));
           return ok({
             confirmed: true,
             place: settled.place,
@@ -3931,14 +3931,14 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // They said something about size the base could not read. The list
         // goes out rather than a second question in words: asking the same
         // thing twice in a row is what makes somebody put the phone down.
-        ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+        ctx.outbound.push(sizeList(languageFor(ctx.phone), repo.feeAgreed(ctx.phone)));
         return fail(
           `Cannot book it yet — "${'$'}{saidSize}" is not a size the base can price. The four sizes have ` +
             'ALREADY been sent as a list: say nothing further about size and wait for the tap.',
         );
       }
       if (!isParcelSize(repo.getParcelDraft(ctx.phone).size)) {
-        ctx.outbound.push(sizeList(languageFor(ctx.phone)));
+        ctx.outbound.push(sizeList(languageFor(ctx.phone), repo.feeAgreed(ctx.phone)));
         return fail(
           'Cannot book it yet — nobody has said how big it is, and the size is part of the price. The ' +
             'four sizes have ALREADY been sent as a list: say nothing further about it and wait for the tap.',

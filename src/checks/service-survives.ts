@@ -103,4 +103,29 @@ export async function serviceSurvivesChecks(section: Section, check: Check): Pro
     check(`and none of ${places2.length} places carrying a service word reads as one`,
       wrong.length === 0, wrong.join(', '));
   }
+
+  section('The size question says what the journey costs');
+  {
+    // It said the journey "is already priced" and never what the price was.
+    // In a real conversation it had not been priced out loud at all: the
+    // customer asked what it would cost twice and was told how the pricing
+    // works both times. Nobody should have to commit to find out.
+    const { sizeList } = await import('../parcel-size.ts');
+
+    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+      const priced = sizeList(lang, 1700) as { text: string; rows: { description: string }[] };
+      check(`${lang}: the journey's own price is on the size question`,
+        priced.text.includes('1,700'), priced.text.slice(0, 80));
+
+      // And still not a total. The rows carry what each size ADDS, so the two
+      // figures can never read as one charge taken twice.
+      check(`${lang}: and the rows still carry what the load adds, not a total`,
+        priced.rows.every((r) => !r.description.includes('1,700')),
+        priced.rows.map((r) => r.description).join(' | ').slice(0, 90));
+    }
+
+    const unknown = sizeList('en') as { text: string };
+    check('and a journey nobody has priced yet says so without a figure',
+      !/\$\d/.test(unknown.text), unknown.text.slice(0, 80));
+  }
 }

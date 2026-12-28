@@ -309,6 +309,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_button: 'Choose a place',
     pick_which_place: 'There is more than one *{said}*, on different roads out of town. Which one?',
     parcel_size_ask: '📦 How big is it? The journey is already priced — this is what the load adds.',
+    parcel_size_ask_priced:
+      '📦 How big is it? The journey itself is *{fee}* — this is what the load adds on top of it.',
     parcel_size_button: 'Choose a size',
     parcel_size_small: 'Small',
     parcel_size_small_eg: 'Documents, envelope, phone — {adds}',
@@ -624,6 +626,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_button: 'Elegir lugar',
     pick_which_place: 'Hay más de un *{said}*, en caminos distintos al salir de la ciudad. ¿Cuál es?',
     parcel_size_ask: '📦 ¿De qué tamaño es? El viaje ya está cotizado — esto es lo que añade la carga.',
+    parcel_size_ask_priced:
+      '📦 ¿De qué tamaño es? El viaje en sí es *{fee}* — esto es lo que añade la carga encima.',
     parcel_size_button: 'Elija un tamaño',
     parcel_size_small: 'Pequeño',
     parcel_size_small_eg: 'Documentos, sobre, teléfono — {adds}',
@@ -923,6 +927,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_button: 'Escolher local',
     pick_which_place: 'Há mais do que um *{said}*, em estradas diferentes à saída da cidade. Qual deles?',
     parcel_size_ask: '📦 Qual é o tamanho? A viagem já está cotada — isto é o que a carga acrescenta.',
+    parcel_size_ask_priced:
+      '📦 Qual é o tamanho? A viagem em si é *{fee}* — isto é o que a carga acrescenta por cima.',
     parcel_size_button: 'Escolha o tamanho',
     parcel_size_small: 'Pequeno',
     parcel_size_small_eg: 'Documentos, envelope, telemóvel — {adds}',
@@ -1218,6 +1224,8 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_button: '选择地点',
     pick_which_place: '有多个 *{said}*，分别在出城的不同道路上。是哪一个？',
     parcel_size_ask: '📦 包裹有多大？路程费用已经算好 — 这是按大小加的部分。',
+    parcel_size_ask_priced:
+      '📦 包裹多大？路程本身是 *{fee}* —— 下面是载重额外加收的部分。',
     parcel_size_button: '选择大小',
     parcel_size_small: '小件',
     parcel_size_small_eg: '文件、信封、手机 — {adds}',

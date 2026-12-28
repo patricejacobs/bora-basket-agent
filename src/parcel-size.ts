@@ -29,6 +29,7 @@
 import type { OutboundMessage } from './channels/types.ts';
 import { edged } from './word-edge.ts';
 import { t, type Language } from './language.ts';
+import { money } from './config.ts';
 
 export type ParcelSize = 'small' | 'medium' | 'large' | 'extra';
 
@@ -174,10 +175,24 @@ export function sizeInWords(size: ParcelSize, lang: Language): string {
  * been quoted by the time this is asked and repeating a total next to a step
  * is how somebody comes to believe they were charged twice.
  */
-export function sizeList(lang: Language): OutboundMessage {
+export function sizeList(lang: Language, journey = 0): OutboundMessage {
   return {
     kind: 'list',
-    text: t('parcel_size_ask', lang),
+    // THE JOURNEY'S OWN PRICE, SAID HERE, when the base knows it.
+    //
+    // This used to say only that the journey "is already priced", on the
+    // reasoning noted above - and in a real conversation it had not been
+    // priced out loud at all. The customer asked what it would cost twice
+    // and was told how the pricing works both times, which is the one thing
+    // the shop is not allowed to do: nobody should have to commit to find
+    // out what something costs.
+    //
+    // Still not a total. The journey is named and the rows carry what each
+    // size ADDS, so the two are never confused for one charge twice over.
+    text:
+      journey > 0
+        ? t('parcel_size_ask_priced', lang, { fee: money(journey) })
+        : t('parcel_size_ask', lang),
     button: t('parcel_size_button', lang),
     rows: SIZES.map((size) => ({
       id: sizeId(size),
