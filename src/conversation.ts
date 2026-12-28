@@ -1128,7 +1128,26 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
 
     // Asking for it back by name, which is the way out for somebody who
     // tapped the wrong one and cannot read a word of what came next.
-    if (asked || wantsLanguageScreen(text)) {
+    // CHINESE HAS NO BUTTON, SO THE SCREEN CAN NEVER BE ANSWERED IN IT.
+    //
+    // WhatsApp allows three buttons and the shop answers in four languages,
+    // so the screen carries English, Spanish and Portuguese. A customer
+    // writing in Chinese was therefore shown a screen with no answer on it -
+    // and, their message parked, shown the same screen again for every
+    // message after. Four messages into a real conversation the base had said
+    // nothing but "please select your language", three times in languages the
+    // customer had not written in, while holding a full set of Chinese words
+    // for every reply it makes.
+    //
+    // So Chinese is taken from the message itself, exactly as it is for
+    // somebody holding a printed code: a screen that cannot be answered is
+    // the screen doing the opposite of its job. Marked as assumed rather than
+    // chosen, so the line that gets them out of a wrong guess still goes with
+    // the first answer.
+    if (!repo.languageChosen(msg.phone) && spoken === 'zh') {
+      repo.chooseLanguage(msg.phone, 'zh');
+      repo.markLanguageAssumed(msg.phone);
+    } else if (asked || wantsLanguageScreen(text)) {
       // Written down the first time, which is what lets it be asked again
       // without the question ever starting for a customer of long standing.
       repo.markLanguageAsked(msg.phone);
@@ -1894,7 +1913,17 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           ...first,
           text: `${t('named_a_place', languageFor(msg.phone), { place: named })}\n\n${first.text}`,
         };
-      } else if (first && first.kind === 'text' && isASentence(text)) {
+      } else if (
+        first &&
+        first.kind === 'text' &&
+        isASentence(text) &&
+        // A GREETING IS NOT A FAILED ATTEMPT TO CHOOSE. "Hola, buenas noches"
+        // was being answered with "I did not catch which of these that is
+        // for", which is a cold thing to say to somebody who has only said
+        // good evening - the menu under it IS the welcome, and it reads as
+        // one until the base starts apologising over it.
+        !greetedFirst(text)
+      ) {
         // A SENTENCE ANSWERED WITH THE SAME SCREEN AGAIN READS AS A SHOP THAT
         // STOPPED READING. The menu is the honest answer when the base cannot
         // tell which service a message belongs to - but sending it back

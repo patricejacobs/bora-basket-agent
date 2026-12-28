@@ -9720,6 +9720,34 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A customer writing in Chinese could not get in at all.** WhatsApp allows
+three buttons and the shop answers in four languages, so the language screen
+carries English, Spanish and Portuguese. Somebody writing in Chinese was shown
+a screen with no answer on it — and, their message parked, the same screen
+again for every message after. Four messages into a real conversation the base
+had said nothing but *please select your language*, three times, in languages
+the customer had not written in, while holding a full set of Chinese words for
+every reply it makes.
+
+Chinese is taken from the message itself now, exactly as it is for somebody
+holding a printed code: a screen that cannot be answered is the screen doing
+the opposite of its job. The same conversation now opens the taxi service,
+reads Beterverwagting to Georgetown, and answers *多少钱？* with the fare card
+at $2,700 and its buttons in Chinese.
+
+**And the way out offers the three they are not in.** That footnote was one
+fixed line offering Spanish and Portuguese — right while English was the only
+language the base ever assumed. With Chinese assumed from the words, a Chinese
+customer was offered Spanish and Portuguese and **no way back to English**:
+the one language nobody was offered was the one the shop opens in. Each is
+written in its own script, because somebody who cannot read the language they
+have been given cannot read an offer written in it either.
+
+**A greeting is not a failed attempt to choose.** "Hola, buenas noches" was
+answered with *I did not catch which of these that is for*, which is a cold
+thing to say to somebody who has only said good evening — the menu under it
+is the welcome.
+
 **Chasing an order is not choosing a service.** "Where the hell is my order
 you useless idiots" got the five-service menu. So did the next message, and
 the one after — byte-identical, three times, with nothing said about what had

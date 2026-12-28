@@ -38,7 +38,7 @@ import { config } from './config.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { plain, soundalike, zones } from './zones.ts';
-import { t } from './language.ts';
+import { t, type Language } from './language.ts';
 import { languageFor } from './services.ts';
 import { landmarkNames, landmarkAsAName } from './landmark-memory.ts';
 import {
@@ -641,7 +641,30 @@ export function menuIntro(outlet: Pick<Outlet, 'kind'>, phone: string): string {
  */
 export function languageWayOut(phone: string): string | null {
   if (!repo.languageAssumed(phone)) return null;
-  return '_Para español escriba *español* · Para português escreva *português*_';
+
+  // THE THREE THEY ARE NOT IN, each written in its own language.
+  //
+  // This was one fixed line offering Spanish and Portuguese, which was right
+  // while the only language the base ever assumed was English. It now assumes
+  // Chinese too - a customer writing in Chinese cannot answer the language
+  // screen, because WhatsApp allows three buttons and the shop speaks four -
+  // and that customer was being offered Spanish and Portuguese with no way
+  // back to ENGLISH at all. The one language nobody was offered was the one
+  // the shop opens in.
+  //
+  // Each in its own script, because somebody who cannot read the language
+  // they have been given cannot read an offer written in it either.
+  const ways: Record<Language, string> = {
+    en: 'For English write *english*',
+    es: 'Para español escriba *español*',
+    pt: 'Para português escreva *português*',
+    zh: '中文请输入 *中文*',
+  };
+  const now = repo.customerLanguage(phone);
+  const offer = (['en', 'es', 'pt', 'zh'] as const)
+    .filter((l) => l !== now)
+    .map((l) => ways[l]);
+  return `_${offer.join(' · ')}_`;
 }
 
 /**
