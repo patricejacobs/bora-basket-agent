@@ -379,4 +379,55 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
       back !== '' && repo.getParcelDraft(other).size === 'large',
       `${repo.getParcelDraft(other).size} | ${back.slice(0, 60)}`);
   }
+
+  section('The note IS the turn, so it carries their words');
+  {
+    // THE FAULT NO REPLY COULD SHOW. `runAgent(phone, note)` passes the base's
+    // note AS the customer's message, so everything the model knows of this
+    // turn is whatever that string says. The note told it to "answer what they
+    // actually said" and never repeated the words - so it was sent in blind,
+    // and three working tools were never called:
+    //
+    //   "do you all sell Red Bull and cigarettes?" -> the delivery hours
+    //   "can you repeat my last order"             -> the delivery hours
+    //   "how many points do i have?"               -> "What can I get for you?"
+    //
+    // The Linden answer looked fine throughout, because there the base had put
+    // the ANSWER in the note. Nothing else had an answer to put.
+    const { noteForSomebodyTalking } = await import('../conversation.ts');
+    const { placesTheyAskedAbout } = await import('../coverage-note.ts');
+
+    const asked = 'do you all sell Red Bull and cigarettes?';
+    const note = noteForSomebodyTalking(asked, true, null);
+    check('the customer\u2019s own words are in the note, verbatim',
+      note.includes(asked), note.slice(0, 80));
+
+    // And the tools it should reach for are NAMED. A model that has been told
+    // a question was asked still has to know the base can answer it.
+    for (const tool of [
+      'search_products', 'delivery_zone', 'taxi_fare', 'list_recent_orders',
+      'reward_points', 'repeat_last_order',
+    ]) {
+      check(`and ${tool} is named as a way to answer one`,
+        note.includes(tool), tool);
+    }
+
+    check('and the delivery-hours line is ruled out as an answer',
+      /not an answer to anything/u.test(note), note.slice(-120));
+
+    // The facts, when the base has them - this is the half that already
+    // worked, and it must keep working.
+    const withFacts = noteForSomebodyTalking(
+      'do you all deliver to Linden?', true,
+      placesTheyAskedAbout('do you all deliver to Linden?'),
+    );
+    check('and what the base knows about the place rides along',
+      /15,500/u.test(withFacts) && /Linden/u.test(withFacts), withFacts.slice(-120));
+
+    // AND A QUOTE IN THEIR MESSAGE DOES NOT BREAK THE NOTE. People write
+    // quotation marks, and this string wraps their words in them.
+    const quoted = noteForSomebodyTalking('do you sell "Red Bull"?', false, null);
+    check('and a message with quotation marks in it survives',
+      quoted.includes('do you sell "Red Bull"?'), quoted.slice(0, 70));
+  }
 }

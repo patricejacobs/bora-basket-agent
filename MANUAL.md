@@ -9720,6 +9720,35 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**The agent never saw what the customer wrote.** This one was invisible from
+every reply it produced. When the base hands a turn to the agent it passes its
+own **note** as the customer's message — so everything the model knows about
+what was said is whatever that note says. The note for somebody simply talking
+told it to *answer what they actually said* and never repeated the words.
+Three questions, three working tools, none of them called:
+
+| Asked | Answered with |
+|---|---|
+| do you all sell Red Bull and cigarettes? | the delivery hours |
+| can you repeat my last order | the delivery hours |
+| how many points do i have? | *"What can I get for you?"* |
+
+And one that looked like proof the path was sound: *"do you all deliver to
+Linden?"*, answered correctly with $15,500 — because there the base had put the
+**answer** in the note. Nothing else had an answer to put.
+
+Their words go in the note now, verbatim, and the note names what the base can
+look up: what we sell, where we go, their orders, their points, their last
+order. The delivery-hours line is ruled out as an answer to anything — it had
+been standing in for one in three separate conversations. The same questions
+now get *"no cigarettes — tobacco cannot be sold over WhatsApp at all, and no
+Red Bull either; on the drinks shelf we have Pepsi, 2 L at $680"*, *"you have 0
+points — 1000 to go for $500 off"*, and *"there is no past order on your number
+yet"*.
+
+The note is a named function the suite reads, so the words, the six tools and
+that ruling-out are all checked rather than hoped for.
+
 **A Spanish customer was taken through a Portuguese shop, and I did that.**
 "Hola, quiero hacer compras de supermercado" came back with Portuguese
 buttons — *Secções*, *Sair da mercearia* — and a Portuguese checkout: *Onde

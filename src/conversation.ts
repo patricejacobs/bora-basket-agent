@@ -507,6 +507,54 @@ export function noteParcelUplift(phone: string, said: string): string | null {
  * talking, and answering that with the same five lines again is how a shop
  * looks like it has stopped reading.
  */
+/**
+ * What the base tells the agent about somebody who is TALKING to the shop.
+ *
+ * Out here where a check can read it, because the one thing that went wrong
+ * with it could not be seen from any reply: the agent runner is handed this
+ * note AS the customer's turn - phone, note, image - so everything it knows
+ * what was said is whatever this says. A note that told it to "answer what
+ * they actually said" without repeating the words sent it in blind - and
+ * "do you all sell Red Bull?", "can you repeat my last order" and "how many
+ * points do i have?" all came back as a cheerful offer to help with
+ * something. Three working tools, never called, because the model was never
+ * told there was a question.
+ */
+export function noteForSomebodyTalking(
+  text: string,
+  toldAlready: boolean,
+  known: string | null,
+): string {
+  return (
+    `They wrote, in their own words: "${text}"\n\n` +
+    'They have not said which service they want yet, and what they sent is not a number ' +
+    'or a tap - it is them talking. Answer what they actually said, in their own ' +
+    'language, the way anybody at a counter would. ' +
+    'THEN DO THE JOB, do not just chat: if what they said points at a service, start ' +
+    'it with switch_service and carry on - food, groceries, a parcel or a car. ' +
+    // EVERY QUESTION THE BASE CAN ANSWER, and it can answer more than stock.
+    'IF THEY ASKED SOMETHING THE BASE CAN LOOK UP, LOOK IT UP BEFORE YOU ANSWER - what ' +
+    'we sell with search_products, where we go with delivery_zone or taxi_fare, their ' +
+    'own orders with list_recent_orders or order_details, their points with ' +
+    'reward_points, their last order with repeat_last_order. Answer from what the tool ' +
+    'says, including a plain no. Never answer a question with the delivery hours: that ' +
+    'line is not an answer to anything, it goes in once at most, and never in place of ' +
+    'the thing they actually asked. ' +
+    'Greet them only if they greeted you, and never repeat the delivery-hours ' +
+    'line in two replies running. ' +
+    (toldAlready
+      ? 'They have already seen what the shop does, so do NOT recite the services at ' +
+        'them again - it reads as a machine. Just answer them and ask what they are after.'
+      : 'Say briefly what the shop can do - a car, grocery shopping, food from a ' +
+        'restaurant, sending a parcel, or anything else - and ask which they want IN ' +
+        'WORDS. Do not number them: the base numbers that menu and sends it if asked.') +
+    (known
+      ? ` AND THE BASE HOLDS THE ANSWER TO WHAT THEY ASKED: ${known} Tell them that, ` +
+        'with the figure, before anything else.'
+      : '')
+  );
+}
+
 export function isASentence(text: string): boolean {
   const said = String(text ?? '').trim();
   if (said === '') return false;
@@ -1938,30 +1986,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         return await thenTheAgent(
           msg,
           [],
-          'They have not said which service they want yet, and what they sent is not a number ' +
-            'or a tap - it is them talking. Answer what they actually said, in their own ' +
-            'language, the way anybody at a counter would. ' +
-            // AND THEN GET ON WITH IT. Measured: told only to answer and ask
-            // what they need, it answered and asked what they need, five
-            // times, while a customer who had said "I want to order from
-            // Fatima's Kitchen" never saw a dish. Pleasantries are the answer
-            // to a pleasantry and to nothing else.
-            'THEN DO THE JOB, do not just chat: if what they said points at a service, start ' +
-            'it with switch_service and carry on - food, groceries, a parcel or a car. If they ' +
-            'asked whether we sell something, call search_products for it BEFORE you answer ' +
-            'and say plainly whether we carry it; never answer a question about stock without ' +
-            'looking. Greet them only if they greeted you, and never repeat the delivery-hours ' +
-            'line in two replies running. ' +
-            (toldAlready
-              ? 'They have already seen what the shop does, so do NOT recite the services at ' +
-                'them again - it reads as a machine. Just answer them and ask what they are after.'
-              : 'Say briefly what the shop can do - a car, grocery shopping, food from a ' +
-                'restaurant, sending a parcel, or anything else - and ask which they want IN ' +
-                'WORDS. Do not number them: the base numbers that menu and sends it if asked.') +
-            (known
-              ? ` AND THE BASE HOLDS THE ANSWER TO WHAT THEY ASKED: ${known} Tell them that, ` +
-                'with the figure, before anything else.'
-              : ''),
+          noteForSomebodyTalking(text, toldAlready, known),
           serviceMenuReply(msg.phone),
         );
       }
