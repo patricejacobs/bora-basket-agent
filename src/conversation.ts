@@ -2602,7 +2602,21 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // is no pin and no street, and the order cannot be placed without
           // one of them.
           if (saysSkip(text)) {
-            return ask(askStreet(msg.phone, repo.getCustomer(msg.phone).deliveryZone || '', lang), text);
+            // THE WORD THE SHOP ITSELF OFFERED, one message earlier, on the
+            // map question - and by now the map IS skipped, which is why it
+            // does nothing here. A Spanish customer typed "omitir" and got
+            // this question back word for word, twice. The question still
+            // stands, because there is no pin and no street and an order
+            // cannot be placed without one of them, but it says why.
+            return ask(
+              askStreet(
+                msg.phone,
+                repo.getCustomer(msg.phone).deliveryZone || '',
+                lang,
+                t('street_skip_already', lang),
+              ),
+              text,
+            );
           }
           // Changed the subject rather than answered the question. "I need
           // another order" was being saved as the address, verbatim, and an

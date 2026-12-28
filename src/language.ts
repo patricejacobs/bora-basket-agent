@@ -326,6 +326,7 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'nothing added',
     parcel_size_got: '{size} — got it. Delivery is {fee}.',
     checkout_street_ask: 'What is the street address at {place}? Lot number and road — or a landmark, like opposite the school or the third gate after the church. Whatever gets them to the right door.',
+    street_skip_already: 'The map is already skipped — an address or a landmark is the one thing left that gets somebody to the right door.',
     checkout_not_a_door:
       "*{said}* answers a different question — I have that noted. What I still need is the door at {place}: lot number and road, or a landmark like opposite the school.",
     checkout_not_a_name:
@@ -654,6 +655,7 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'no añade nada',
     parcel_size_got: '{size} — anotado. El envío es {fee}.',
     checkout_street_ask: '¿Cuál es la dirección en {place}? Número de lote y calle — o una referencia, como frente a la escuela o el tercer portón después de la iglesia. Lo que sirva para llegar a la puerta correcta.',
+    street_skip_already: 'El mapa ya está omitido — una dirección o una referencia es lo único que falta para llegar a la puerta correcta.',
     checkout_not_a_door:
       '*{said}* responde a otra pregunta — ya lo tengo anotado. Lo que me falta es la puerta en {place}: número de lote y calle, o una referencia como frente a la escuela.',
     checkout_not_a_name:
@@ -963,6 +965,7 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: 'não acrescenta nada',
     parcel_size_got: '{size} — anotado. A entrega é {fee}.',
     checkout_street_ask: 'Qual é a morada em {place}? Número do lote e rua — ou uma referência, como em frente à escola ou o terceiro portão depois da igreja. O que servir para chegarem à porta certa.',
+    street_skip_already: 'O mapa já foi saltado — uma morada ou uma referência é a única coisa que falta para chegar à porta certa.',
     checkout_not_a_door:
       '*{said}* responde a outra pergunta — já está anotado. O que me falta é a porta em {place}: número do lote e rua, ou uma referência como em frente à escola.',
     checkout_not_a_name:
@@ -1268,6 +1271,7 @@ const STRINGS: Record<Language, Dictionary> = {
     parcel_size_adds_nothing: '不加收',
     parcel_size_got: '{size} — 收到。配送费 {fee}。',
     checkout_street_ask: '{place} 的详细地址是？门牌号和街道 — 或者一个地标，比如学校对面，或教堂过去第三个门。只要能送到正确的门口就行。',
+    street_skip_already: '地图已跳过 — 还需要一个地址或地标，配送员才能找到正确的门。',
     checkout_not_a_door:
       '*{said}* 回答的是另一个问题 — 我已经记下了。我还需要 {place} 的门牌：门牌号和街道，或者一个地标，比如学校对面。',
     checkout_not_a_name:

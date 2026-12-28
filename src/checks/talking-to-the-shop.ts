@@ -635,4 +635,40 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
     check('and nor is somebody with an order on the books',
       !shouldAskLanguage(false, 3, 1, true), 'has an order');
   }
+
+  section('The word the shop offered still means something when it arrives');
+  {
+    // A SPANISH CUSTOMER TYPED "omitir" - the exact word the shop had put in
+    // front of them one message earlier, on the map question - and got the
+    // street question back twice, word for word. By then the map WAS skipped,
+    // which is why the word did nothing; saying nothing about it made a shop
+    // that had just invited a word look broken when it came.
+    const { askStreet, saysSkip } = await import('../delivery-checkout.ts');
+    const { t } = await import('../language.ts');
+
+    // Every language's own skip word is read, or the invitation is a trap in
+    // three of the four.
+    for (const word of ['skip', 'omitir', 'saltar', '\u8df3\u8fc7', 'no thanks',
+      'ahora no', 'mais tarde', '\u4e0d\u7528\u4e86']) {
+      check(`"${word}" is read as skipping`, saysSkip(word), word);
+    }
+
+    const bare = askStreet('5929990811', 'Campbellville', 'en');
+    const told = askStreet('5929990812', 'Campbellville', 'en', t('street_skip_already', 'en'));
+    const bareWords = 'text' in bare ? String(bare.text) : '';
+    const toldWords = 'text' in told ? String(told.text) : '';
+
+    check('the first street question says nothing about skipping',
+      !/already skipped/iu.test(bareWords), bareWords.slice(0, 60));
+    check('and the one after a skip says why the word did nothing',
+      /already skipped/iu.test(toldWords) && toldWords.includes('Campbellville'),
+      toldWords.slice(0, 80));
+
+    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+      const line = t('street_skip_already', lang);
+      check(`and it is written in ${lang}`,
+        line !== '' && line !== 'street_skip_already' && !line.includes('{'),
+        line.slice(0, 60));
+    }
+  }
 }

@@ -9720,6 +9720,19 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**The word the shop offered still means something when it arrives.** A Spanish
+customer typed *omitir* — the exact word the shop had put in front of her one
+message earlier, on the map question — and got the street question back twice,
+word for word. By then the map **was** skipped, which is why the word did
+nothing; but a shop that invites a word and then says nothing when it comes
+looks broken. It now says *"el mapa ya está omitido — una dirección o una
+referencia es lo único que falta"*. The question still stands: without a pin or
+a street there is nothing to deliver to.
+
+Every language's skip words are swept in the checks — *omitir*, *saltar*,
+跳过, *ahora no*, *mais tarde* — because an invitation the shop cannot read back
+is a trap in three languages out of four.
+
 **The language screen asked again is not asked in silence.** It comes back
 until it is answered, deliberately — somebody who types past it has chosen
 nothing, and every reply after that is a guess. But it came back **word for

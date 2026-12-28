@@ -259,9 +259,28 @@ export function askPlace(
 }
 
 /** The street, asked only of somebody who skipped the pin. */
-export function askStreet(phone: string, place: string, lang: Language): OutboundMessage {
+export function askStreet(
+  phone: string,
+  place: string,
+  lang: Language,
+  /**
+   * The line above the question, where there is something to say first.
+   *
+   * A Spanish customer typed *omitir* - the exact word the shop had offered
+   * them one message earlier - and got this question back, identical, twice.
+   * The map was already skipped by then, which is why the word no longer did
+   * anything; saying nothing made a shop that had just invited a word look
+   * broken when it arrived.
+   */
+  lead = '',
+): OutboundMessage {
   repo.setCheckoutStep(phone, 'street');
-  return { kind: 'text', text: t('checkout_street_ask', lang, { place }) };
+  const ask = t('checkout_street_ask', lang, { place });
+  const said = lead.trim();
+  return {
+    kind: 'text',
+    text: said === '' ? ask : `${said}${String.fromCharCode(10)}${String.fromCharCode(10)}${ask}`,
+  };
 }
 
 export function askName(phone: string, lang: Language): OutboundMessage {
