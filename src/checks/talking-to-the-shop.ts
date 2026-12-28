@@ -550,4 +550,47 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
     check('a change still asks, because the words that named it are still there',
       /Where are we delivering/u.test(changedWords), changedWords.slice(0, 90));
   }
+
+  section('A delivery for somebody else does not say "your door"');
+  {
+    // A KITCHEN PHONING AN ORDER IN FOR SOMEBODY IN DIAMOND was told "tap
+    // below to send YOUR exact spot and the associate will come straight to
+    // YOUR door". The kitchen is not the door and nobody is going there. The
+    // receiver's name is on the basket by then - it had simply never been
+    // asked for.
+    const { spotAsk } = await import('../place-picker.ts');
+
+    const ordinary = spotAsk('drop', 'Diamond', 'en', '$1,700');
+    const forThem = spotAsk('drop', 'Diamond', 'en', '$1,700', false, 'Shivanie');
+    const plain = 'text' in ordinary ? String(ordinary.text) : '';
+    const named = 'text' in forThem ? String(forThem.text) : '';
+
+    check('an ordinary delivery still says your own spot',
+      /your exact spot/iu.test(plain) && !/Shivanie/u.test(plain), plain.slice(0, 80));
+    check('and one for somebody else names them instead',
+      named.includes('Shivanie') && !/your door/iu.test(named), named.slice(0, 110));
+    check('and still carries the place and the fee',
+      named.includes('Diamond') && named.includes('$1,700'), named.slice(0, 80));
+    check('and still offers the way past the map',
+      /skip/iu.test(named), named.slice(-80));
+
+    // ALL FOUR LANGUAGES, or a Spanish kitchen gets the wrong sentence.
+    const { t } = await import('../language.ts');
+    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+      const line = t('spot_ask_drop_for', lang, {
+        place: 'Diamond', fee: '$1,700', who: 'Shivanie',
+      });
+      check(`the sentence for somebody else is written in ${lang}`,
+        line !== '' && line !== 'spot_ask_drop_for' && !line.includes('{') &&
+          line.includes('Shivanie'), line.slice(0, 70));
+    }
+
+    // A PARCEL STILL SAYS "THE JOURNEY" when the size is still to come: that
+    // word is the difference between a quote and a promise the booking is
+    // about to break, and it must not be lost to this branch.
+    const journey = spotAsk('drop', 'Diamond', 'en', '$7,900', true, 'Shivanie');
+    const journeyWords = 'text' in journey ? String(journey.text) : '';
+    check('a journey-only figure keeps saying journey',
+      /journey/iu.test(journeyWords), journeyWords.slice(0, 80));
+  }
 }

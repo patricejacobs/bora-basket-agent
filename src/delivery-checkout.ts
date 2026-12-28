@@ -249,7 +249,8 @@ export function askPlace(
       const settled = settleDeliveryPlace(phone, already.place);
       if (settled) {
         repo.setCheckoutStep(phone, 'pin');
-        return spotAsk('drop', settled.place, lang, money(settled.fee));
+        return spotAsk('drop', settled.place, lang, money(settled.fee), false,
+          repo.basketDetails(phone).recipientName);
       }
     }
   }

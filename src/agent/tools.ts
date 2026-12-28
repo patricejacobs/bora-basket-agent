@@ -526,9 +526,21 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
         },
         recipient_name: {
           type: 'string',
-          description: 'Who is receiving it, when it is not the customer.',
+          description:
+            'Who is receiving it, when it is not the customer. WRITE IT DOWN THE MOMENT THEY ' +
+            'GIVE IT, in the same turn, with their number. Saying "noted" without this call ' +
+            'loses it: once the basket is ready the base drives the rest of the checkout and ' +
+            'places the order itself, and anything you only SAID is gone by then - the ' +
+            'associate reaches the door with no name to ask for. This call needs the ' +
+            "customer's OWN name saved first, so when somebody is ordering for another " +
+            'person, ask for their own name early rather than at the end.',
         },
-        recipient_phone: { type: 'string', description: "The receiver's own number, digits only." },
+        recipient_phone: {
+          type: 'string',
+          description:
+            "The receiver's own number, digits only - the number the associate rings at the " +
+            'door. Write it down with the name, in the same call.',
+        },
         delivery_address: {
           type: 'string',
           description:

@@ -9720,6 +9720,24 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A delivery for somebody else does not say "your door".** A kitchen phoning
+an order in for Shivanie in Diamond was told *"tap below to send your exact
+spot and the associate will come straight to your door"*. The kitchen is not
+the door and nobody is going there. It now reads *"tap below to send the exact
+spot for Shivanie and the associate will go straight there"* — in all four
+languages, and with the *journey* wording kept for a parcel nobody has sized
+yet, because that word is the difference between a quote and a promise the
+booking is about to break.
+
+**And the receiver is written down when they give it, not held.** The agent
+answered *"Noted — Shivanie on 592 611 4422"* while the write was being refused
+— a receiver cannot be saved until the customer's own name is known, so the two
+can never be confused on a card. The refusal is right; holding the facts was
+not. Once the basket is ready the base drives the rest of the checkout and
+places the order itself, so anything the agent only **said** is gone by then. It
+asks for the customer's own name early now and writes both the moment it can:
+*"Thanks, Fatima. Written down: Shivanie on 592 611 4422 receiving."*
+
 **A place they already named is not asked for again.** The
 restaurant-telephoned-in flow, tested for the first time: a kitchen wrote *"a
 customer phoned in an order for delivery to Diamond"*, gave the dishes, gave the

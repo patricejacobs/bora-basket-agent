@@ -2536,7 +2536,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           if (settled) {
             repo.setCheckoutStep(msg.phone, 'pin');
             return ask(
-              spotAsk('drop', settled.place, lang, money(settled.fee)),
+              spotAsk('drop', settled.place, lang, money(settled.fee), false,
+                repo.basketDetails(msg.phone).recipientName),
               text,
             );
           }

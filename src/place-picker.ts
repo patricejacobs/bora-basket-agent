@@ -582,6 +582,15 @@ export function spotAsk(
    * $7,900" and is charged $9,300 was misled by a word, and the word was ours.
    */
   journeyOnly = false,
+  /**
+   * The person receiving it, when that is not the customer.
+   *
+   * "Tap below to send YOUR exact spot and the associate will come straight to
+   * YOUR door" went to a kitchen phoning an order in for Shivanie in Diamond.
+   * The kitchen is not the door and nobody is going there. Empty for an
+   * ordinary delivery, which is almost all of them.
+   */
+  forWhom = '',
 ): OutboundMessage {
   // A DELIVERY asks for the map directly: WhatsApp's own location request,
   // whose single button opens the map picker itself.
@@ -612,7 +621,9 @@ export function spotAsk(
       kind: 'location_request',
       text:
         side === 'drop'
-          ? t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
+          ? forWhom.trim() !== '' && !journeyOnly
+            ? t('spot_ask_drop_for', lang, { place, fee, who: forWhom.trim() })
+            : t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
           : t('spot_ask_from', lang, { place }),
     };
   }
