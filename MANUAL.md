@@ -11021,7 +11021,8 @@ for details does not reprint it.
 **A parcel's money is at the other end.** The sender pays at the uplift, so the
 figure is printed in the uplift block rather than at the door, and once the
 parcel is in the associate's hands it says it was paid rather than asking for
-it again.
+it again. The agent says the same: it used to be told *“collected on delivery”*
+when it booked one, so a sender could have heard that the other person pays.
 
 **Theirs, or nobody's.** A job somebody else is carrying is somebody else's
 customer — their name, their number, their door — so it is refused by name:

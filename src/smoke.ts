@@ -17508,6 +17508,17 @@ section('A parcel is priced from both ends');
     pickup_note: 'Lot 2, Parika', destination_note: 'Lot 9, Diamond, East Bank',
   });
   check('the booking charges what was quoted', String(booked.fee) === money(7900), JSON.stringify(booked).slice(0, 160));
+
+  // The agent was told "collected on delivery" about money the sender hands
+  // over at the uplift, so a sender could be told the other person would pay.
+  const { SYSTEM_PROMPT: told } = await import('./agent/system-prompt.ts');
+  for (const [where, said] of [['the quote', quoted.payment], ['the booking', booked.payment]] as const) {
+    check(`${where} says the sender pays at the collection`,
+      /sender/.test(String(said)) && /collects/.test(String(said)) && !/on delivery|at the door/i.test(String(said)),
+      String(said));
+  }
+  check('and the agent is told a parcel is not paid on delivery',
+    /A parcel is the exception: its sender pays/.test(told));
   const job = repo.findOrder(String(booked.job_number));
   check('and the job carries it', job?.total === 7900, String(job?.total));
   // The seventy kilometres between the two ends used to be nobody's.

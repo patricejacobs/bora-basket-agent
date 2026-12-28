@@ -1145,6 +1145,16 @@ export function basketSummary(phone: string): string {
 const SAY_IT_THIS_WAY =
   'The wait is the base\'s, not theirs: they have already told you everything and they ARE ready, so never ask them to say when they are ready and never put the next move on them. Say plainly that there is nobody out yet, say nothing about when, and tell them you will come straight back to them the moment somebody is on the road — which the base will do by itself.';
 
+/**
+ * Who pays for a parcel, and when. Said once, so it cannot be said two ways.
+ *
+ * The booking used to tell the agent "collected on delivery", while the price
+ * the sender had just tapped, the associate's card and the takings all have the
+ * sender paying at the uplift. The person at the door never agreed to pay.
+ */
+const PARCEL_PAID =
+  'Cash, from the sender, when the associate collects the parcel. Whoever receives it pays nothing.';
+
 /** The time a customer asked for, or the reason it cannot be filed. '' is no time. */
 function wantedTime(phone: string, raw: string, note: string): { at: string } | { error: string } {
   if (!raw) return { at: '' };
@@ -3777,6 +3787,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         ...(held
           ? {
               delivery_fee: money(held.fee),
+              payment: PARCEL_PAID,
               priced_by: held.pricedBy || `${held.place} (${held.zone})`,
               ...(held.sizeUplift > 0
                 ? { size_adds: money(held.sizeUplift) }
@@ -4047,16 +4058,16 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
               // both: a customer told "$6,300 to Diamond" will ask why, and
               // "Parika to Diamond" is the answer.
               priced_by: bothEnds.explanation,
-              payment: 'Cash, collected on delivery.',
+              payment: PARCEL_PAID,
             }
           : zoned
             ? {
                 fee: money(zoned.fee),
                 priced_by: `${zoned.place} (${zoned.zone})`,
-                payment: 'Cash, collected on delivery.',
+                payment: PARCEL_PAID,
               }
             : quote.priced
-              ? { fee: money(fee), payment: 'Cash, collected on delivery.' }
+              ? { fee: money(fee), payment: PARCEL_PAID }
               : {
                   fee: 'to be confirmed',
                   note: 'Tell them the delivery associate will confirm the cost with them before it is uplifted. Do not quote a figure.',
