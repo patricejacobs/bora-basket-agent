@@ -9720,6 +9720,40 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A request survives having its places taken out of it.** "I need to send a
+small parcel from Campbellville to my sister in Diamond" came back as the
+five-service menu — as plain a parcel request as anybody writes, and the base
+could not tell what was wanted, because by the time it looked the message read
+*"i need to send to"*.
+
+Place names are taken out of a message before it is read, so that standing
+outside Bourda Market does not send you shopping. The end reader understands
+"a car from Campbellville" and cuts the words off the front of it; it does not
+understand "a parcel from Campbellville", so it handed that span back whole,
+the span resolved to a village, and all of it was removed — the word *parcel*
+inside it. **Eight of fourteen ordinary requests lost their service word this
+way**: every parcel phrased from one place to another, the restaurant ones,
+and "pick me up from X and take me to Y". The taxi phrasings survived only
+because the reader was written around them, which is how it stayed hidden.
+
+The place comes out now and everything else stays standing. 13 of 13 requests
+keep their service word, 120 phrasings across 40 villages keep theirs, and the
+six places that carry a service word in their own name still do not read as a
+request.
+
+**The base writes down every figure it works out.** The money rail deleted a
+correct price for the second time: a parcel from Campbellville to Diamond is
+$1,700 and a small parcel adds nothing, the agent said *"it's $1,700 all in"*,
+and the sentence was stripped — twice, because the customer asked twice. The
+figure was right to the dollar; the base had worked it out in the turn before
+and never printed it, so the rail could not see where it came from.
+
+Every figure a tool of the base produces for a customer is now kept as the
+base's own for six hours, and the rail reads that. A figure no tool ever
+produced is still stopped. A customer left with no answer is worse off than
+one given an old figure — and this had cost three price answers in two
+conversations.
+
 **A button typed is a button tapped.** The order was built, priced and read
 back, the gate went up with *Book it* on it — and the customer typed "Book
 it". The base compared those words with the button's payload, found no match,
