@@ -9720,6 +9720,40 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**Chasing an order is not choosing a service.** "Where the hell is my order
+you useless idiots" got the five-service menu. So did the next message, and
+the one after — byte-identical, three times, with nothing said about what had
+arrived, and the last two never reached the agent at all. A complaint names no
+service, so the base could not tell which of the five it belonged to.
+
+The menu is the honest answer to a message naming no service. It is not the
+honest answer to somebody chasing a delivery: they have an order on this base,
+the base knows which, and *where is it* is a question it can answer. A chase
+now goes straight to the agent with the order number and state in hand, so the
+first thing they hear is where it is:
+
+> I've checked TXI-00039 for you: it's been received and is waiting to be
+> confirmed, going to Craig. It was placed 27 days ago and hasn't moved from
+> that point.
+
+Read only alongside an order that exists — "where is my order" from somebody
+who has never ordered is a different conversation, and inventing one for them
+would be worse than the menu. Starting an order is never read as chasing one:
+"I want to order food" is not a complaint.
+
+**And the conversation stays with them.** Without that, the next message —
+"so what you going to do about it?" — named no service either and went back to
+the menu, so a complaint was answered once and then bounced. It is filed under
+*Other*, which is where the shop lists complaints and the manager, and asking
+for the menu takes them out of it as always.
+
+**A sentence is never answered with the same screen in silence.** Where the
+base genuinely cannot tell which service a message is for, it now says so in
+one line above the menu, in the customer's own language, rather than sending
+five identical lines back as though nothing had been read. Not for a bare
+number or a tap — those *are* answers to the menu, and explaining itself to a
+"2" is noise.
+
 **A request survives having its places taken out of it.** "I need to send a
 small parcel from Campbellville to my sister in Diamond" came back as the
 five-service menu — as plain a parcel request as anybody writes, and the base

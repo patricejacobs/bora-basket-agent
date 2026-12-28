@@ -133,6 +133,8 @@ const STRINGS: Record<Language, Dictionary> = {
     here_at: "📍 You're at *{place}*.",
     named_a_place:
       "📍 *{place}* — got it. I cannot tell yet whether you want a car there, food, shopping, or something sent.",
+    menu_did_not_catch:
+      "I did not catch which of these that is for — tell me the number and I will take it from there.",
     here_car_only: '🚕 A car from here, then.',
     here_which: 'Do you want a car from here, or something collected from here and delivered?',
     here_taxi_btn: 'Taxi',
@@ -482,6 +484,8 @@ const STRINGS: Record<Language, Dictionary> = {
     here_at: '📍 Estás en *{place}*.',
     named_a_place:
       '📍 *{place}* — anotado. Todavía no sé si quiere un coche hasta allí, comida, compras o enviar algo.',
+    menu_did_not_catch:
+      'No alcancé a ver para cuál de estos es — dígame el número y sigo desde ahí.',
     here_car_only: '🚕 Un carro desde aquí, entonces.',
     here_which: '¿Quieres un carro desde aquí, o que recojamos algo de aquí?',
     here_taxi_btn: 'Taxi',
@@ -783,6 +787,8 @@ const STRINGS: Record<Language, Dictionary> = {
     here_at: '📍 Você está em *{place}*.',
     named_a_place:
       '📍 *{place}* — anotado. Ainda não sei se quer um carro até lá, comida, compras ou enviar algo.',
+    menu_did_not_catch:
+      'Não percebi para qual destes é — diga-me o número e eu trato do resto.',
     here_car_only: '🚕 Um carro daqui, então.',
     here_which: 'Quer um carro daqui, ou algo recolhido daqui?',
     here_taxi_btn: 'Táxi',
@@ -1084,6 +1090,8 @@ const STRINGS: Record<Language, Dictionary> = {
     here_at: '📍 您在 *{place}*。',
     named_a_place:
       '📍 *{place}* — 收到。我还不确定您是要叫车、点餐、购物，还是寄送东西。',
+    menu_did_not_catch:
+      '我没看出这是其中哪一项 —— 告诉我序号，我接着办。',
     here_car_only: '🚕 好的，从这里给您叫车。',
     here_which: '您需要从这里叫车，还是从这里取件寄送？',
     here_taxi_btn: '出租车',

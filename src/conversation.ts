@@ -120,6 +120,7 @@ import {
   wantsLanguageScreen,
 } from './language-choice.ts';
 import { tellDriverOfNewDestination, tellDriverDestKept } from './dispatch.ts';
+import { chasesAnOrder } from './chasing-an-order.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
 import { money } from './config.ts';
@@ -481,6 +482,21 @@ export function noteParcelUplift(phone: string, said: string): string | null {
     ...(contact?.phone && !had.phone ? { phone: contact.phone } : {}),
   });
   return written;
+}
+
+/**
+ * Words enough to be a sentence, rather than an answer to a menu.
+ *
+ * Two words or a question mark. A bare "2", a tap or an emoji is an answer to
+ * the menu and needs nothing explained to it; "where is my order" is somebody
+ * talking, and answering that with the same five lines again is how a shop
+ * looks like it has stopped reading.
+ */
+function isASentence(text: string): boolean {
+  const said = String(text ?? '').trim();
+  if (said === '') return false;
+  if (said.includes('?')) return true;
+  return said.split(/\s+/u).filter((w) => /\p{L}/u.test(w)).length >= 2;
 }
 
 /**
@@ -1815,6 +1831,49 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // it — which is a fault worth seeing rather than one worth hiding.
       if (text && !msg.image && !msg.location) repo.logMenuMiss(msg.phone, text);
 
+      // SOMEBODY CHASING AN ORDER THEY ALREADY HAVE IS NOT CHOOSING A
+      // SERVICE. "Where the hell is my order you useless idiots" got this
+      // menu, and so did the two messages after it - byte-identical, three
+      // times, with nothing said about what had arrived, and the last two
+      // never reached the agent at all. A complaint names no service, so the
+      // base could not tell which of the five it belonged to.
+      //
+      // The menu is the honest answer to a message naming no service. It is
+      // not the honest answer to a customer chasing a delivery: they have an
+      // order on this base, the base knows which, and the one thing they
+      // asked - where is it - is a question it can answer.
+      //
+      // ONLY ALONGSIDE AN ORDER THAT EXISTS. "Where is my order" from
+      // somebody who has never ordered is a different conversation, and
+      // inventing one for them would be worse than the menu.
+      if (text && chasesAnOrder(text) && repo.recentOrders(msg.phone, 1).length > 0) {
+        // THE ORDER ITSELF, NOT A HINT THAT ONE EXISTS. Handed over with the
+        // number and the state the base holds, because the first answer to
+        // "where is my order" was "it's written down, and somebody will come
+        // back to you" - a promise of a callback to a customer who asked a
+        // question the base could already answer.
+        const theirs = repo
+          .recentOrders(msg.phone, 3)
+          .map((o) => `${o.orderNo} (${o.status})`)
+          .join(', ');
+
+        // AND THE CONVERSATION STAYS WITH THE AGENT. Without this the next
+        // message - "so what you going to do about it?" - named no service
+        // either and went back to the menu, so a complaint was answered once
+        // and then bounced. "Other" is the service this belongs to; the shop
+        // lists it as complaints and the manager, and asking for the menu
+        // takes them out of it as it always does.
+        repo.setService(msg.phone, 'other');
+
+        return await thenTheAgent(
+          msg,
+          [],
+          `They are chasing an order they already have: ${theirs}. Look it up and tell them where it ` +
+            'actually is before anything else. Do not promise that somebody will come back to them ' +
+            'about it when the base can tell them now.',
+        );
+      }
+
       // Includes the case where their very first message is a photo, a voice
       // note or a pin. Those are not a service choice, and guessing one from a
       // picture would start the wrong job.
@@ -1834,6 +1893,20 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         reply[0] = {
           ...first,
           text: `${t('named_a_place', languageFor(msg.phone), { place: named })}\n\n${first.text}`,
+        };
+      } else if (first && first.kind === 'text' && isASentence(text)) {
+        // A SENTENCE ANSWERED WITH THE SAME SCREEN AGAIN READS AS A SHOP THAT
+        // STOPPED READING. The menu is the honest answer when the base cannot
+        // tell which service a message belongs to - but sending it back
+        // byte-identical, with nothing said about what arrived, is what made
+        // a customer with a complaint get the same five lines three times.
+        //
+        // One line, in their own language, saying what the base did and did
+        // not catch. Not for a bare number or a tap: those ARE answers to
+        // this menu, and a shop explaining itself to "2" is noise.
+        reply[0] = {
+          ...first,
+          text: `${t('menu_did_not_catch', languageFor(msg.phone))}\n\n${first.text}`,
         };
       }
 
