@@ -25956,6 +25956,7 @@ await (await import('./checks/one-heading.ts')).oneHeadingChecks(section, check)
 await (await import('./checks/not-a-door.ts')).notADoorChecks(section, check);
 await (await import('./checks/typed-button.ts')).typedButtonChecks(section, check);
 (await import('./checks/word-edges.ts')).wordEdgeChecks(section, check);
+await (await import('./checks/service-survives.ts')).serviceSurvivesChecks(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);
 await (await import('./checks/knowledge.ts')).knowledgeChecks(section, check);
 

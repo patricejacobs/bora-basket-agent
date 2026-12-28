@@ -2646,6 +2646,40 @@ export function recentCustomerWords(phone: string, limit = 8): string[] {
 }
 
 /**
+ * Every figure the base's own tools have worked out for this customer.
+ *
+ * THE LEDGER THE MONEY RAIL READS. Twice now a correct answer has been
+ * deleted because the rail could not see where the figure came from: a fare
+ * the tariff worked out two turns earlier, and a parcel price the base worked
+ * out in the turn before the customer asked for it and never printed. Both
+ * were right to the dollar. What reached the customer was a shop declining to
+ * say what something costs until they commit.
+ *
+ * A figure in here is one a tool of this base produced, which is the whole
+ * test the rail is for. Staleness is a different question and belongs to the
+ * prompt and the re-quote, not to deleting a sentence: a customer left with
+ * no answer is worse off than one given last week's figure.
+ */
+export function logBaseFigures(phone: string, figures: readonly number[]): void {
+  if (figures.length === 0) return;
+  const now = new Date().toISOString();
+  const put = db.prepare(
+    'INSERT OR REPLACE INTO base_figures (phone, figure, made_at) VALUES (?, ?, ?)',
+  );
+  for (const f of figures) put.run(phone, Math.round(f), now);
+}
+
+/** What the base has worked out for them lately, for the rail to allow. */
+export function baseFigures(phone: string, hours = 6): number[] {
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+  return (
+    db
+      .prepare('SELECT figure FROM base_figures WHERE phone = ? AND made_at >= ?')
+      .all(phone, since) as { figure: number }[]
+  ).map((r) => r.figure);
+}
+
+/**
  * The buttons last put on this customer's screen, so the words on them can be
  * typed instead of tapped. Kept for two hours, the same as a numbered list:
  * buttons stay visible in a chat long after the message they came with.

@@ -529,6 +529,14 @@ CREATE INDEX IF NOT EXISTS idx_points_phone ON points_ledger(phone);
 -- then from a list of products, and both are numbered from one, so the shop
 -- has to know which list was on the screen when they answered. Rewritten
 -- every time a list is sent, because only the newest one is being read.
+CREATE TABLE IF NOT EXISTS base_figures (
+  phone   TEXT NOT NULL,
+  /** A figure one of the base's own tools worked out for this customer. */
+  figure  INTEGER NOT NULL,
+  made_at TEXT NOT NULL,
+  PRIMARY KEY (phone, figure)
+);
+
 CREATE TABLE IF NOT EXISTS shown_buttons (
   phone     TEXT NOT NULL,
   /** The payload a tap would have sent. */

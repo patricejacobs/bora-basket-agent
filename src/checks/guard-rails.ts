@@ -126,6 +126,25 @@ export async function guardRailChecks(section: Section, check: Check): Promise<v
       standBehind('Still $1,800, like I said.', toldThem, 'is it the same price?',
         { phone: toldThem, outbound: [] }, []));
 
+    // AND A FIGURE ITS OWN TOOLS WORKED OUT, printed or not. A parcel price
+    // the base had in hand - Campbellville to Diamond, $1,700, a small parcel
+    // adding nothing - was deleted twice from the agent's answer because the
+    // rail could only see the turn it was in. The customer asked what it cost
+    // twice and was told about sizes and addresses both times.
+    const inHand = '592test0004';
+    repo.logBaseFigures(inHand, [1700]);
+    check('a figure the base worked out can be said in a later turn',
+      standBehind("It's $1,700 all in.", inHand, 'so what is the cost?',
+        { phone: inHand, outbound: [] }, []) === "It's $1,700 all in.",
+      standBehind("It's $1,700 all in.", inHand, 'so what is the cost?',
+        { phone: inHand, outbound: [] }, []));
+
+    check('and a figure no tool of the base ever produced is not',
+      standBehind('That one is $4,100.', inHand, 'and to Mocha?',
+        { phone: inHand, outbound: [] }, []) === '',
+      standBehind('That one is $4,100.', inHand, 'and to Mocha?',
+        { phone: inHand, outbound: [] }, []));
+
     check('but one it never showed them is still stopped',
       standBehind('That one is $9,900.', toldThem, 'and the other trip?',
         { phone: toldThem, outbound: [] }, []) === '',

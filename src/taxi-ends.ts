@@ -1592,6 +1592,52 @@ export function withoutNamedPlaces(text: string): string {
     // longer reading is tried first because it is the more specific one.
     const article = /(\b(?:the|a|an)\s+)$/iu.exec(out.slice(0, at));
     const spans: { span: string; at: number }[] = [];
+
+    // A SERVICE WORD IS NEVER PART OF A TRIP END.
+    //
+    // The end reader understands "a car from Campbellville" and cuts the
+    // words off the front of it. It does not understand "a parcel from
+    // Campbellville", and hands that span back whole - so the span resolved,
+    // the whole of it came out, and the word "parcel" went with it. What was
+    // left of "send a small parcel from Campbellville to my sister in
+    // Diamond" was "i need to send to", which names no service at all, and
+    // the customer got the five-service menu in answer to as plain a parcel
+    // request as anybody writes.
+    //
+    // Measured over fourteen ordinary requests: eight lost their service word
+    // this way - every parcel phrased "from X to Y", the restaurant ones, and
+    // "pick me up from X and take me to Y". The taxi ones survived only
+    // because the reader was written around them.
+    //
+    // So the span is shortened from the left until it carries no service
+    // word, and the shortened one is tried first. This function exists to
+    // stop a place being read as a request; taking the request away with it
+    // is the same fault from the other side.
+    if (namesOneService(named) !== null) {
+      const words = named.split(/\s+/u);
+      const windows: { span: string; at: number }[] = [];
+      // Every run of words inside the span, SHORTEST FIRST. The place is not
+      // always at the end of it: "Campbellville and take me" puts the village
+      // at the front and the service word behind it, and "a parcel from
+      // Campbellville" the other way round.
+      //
+      // Shortest, because the job is to take the place out and leave
+      // everything else standing. Longest-first was tried and took
+      // "Campbellville and take" out of "take me", which is the fault again
+      // one word further on: the shop loses the service word to a village it
+      // was only asked to ignore.
+      for (let len = 1; len <= words.length - 1; len += 1) {
+        for (let i = 0; i + len <= words.length; i += 1) {
+          const run = words.slice(i, i + len).join(' ');
+          if (run === '' || namesOneService(run) !== null) continue;
+          const where = out.toLowerCase().indexOf(run.toLowerCase(), at);
+          if (where < 0) continue;
+          windows.push({ span: out.slice(where, where + run.length), at: where });
+        }
+      }
+      spans.push(...windows);
+    }
+
     if (article) {
       const start = at - article[1]!.length;
       spans.push({ span: out.slice(start, at + named.length), at: start });

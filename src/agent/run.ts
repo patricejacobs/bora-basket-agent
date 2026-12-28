@@ -321,6 +321,13 @@ export async function runAgent(
         });
       }
       answered.push(content);
+      // WRITTEN DOWN AS THE BASE'S OWN, so a figure it worked out in one turn
+      // can still be said in the next. Twice a correct price was deleted on
+      // the way out because the rail could only see the current turn: a fare
+      // from two turns earlier, and a parcel price the base had worked out
+      // and never printed. Both right to the dollar; both left the customer
+      // with "shall I book it?" in place of an answer.
+      repo.logBaseFigures(phone, [...figuresIn(content)]);
       return { type: 'tool_result', tool_use_id: tool.id, content };
     });
 
@@ -373,6 +380,8 @@ export function standBehind(
     ...figuresIn(answered.join(' ')),
     // What the base has already told this customer, this conversation.
     ...figuresIn(repo.recentBaseWords(phone).join(' ')),
+    // And everything its own tools have worked out for them, printed or not.
+    ...repo.baseFigures(phone),
     // The shop's own published charges, which the agent is told to quote and
     // which appear in its instructions rather than in any tool's answer.
     config.store.deliveryFee,
