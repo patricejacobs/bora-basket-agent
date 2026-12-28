@@ -9720,6 +9720,39 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**The shop carried suitcases at envelope prices.** A real booking: a large
+suitcase, Campbellville to Diamond, **quoted $3,100 and booked $1,700** — and
+the agent, reading the books rather than its own words, announced *"one
+correction in your favour"*. $1,400 given away and thanked for, on PCL-00061
+and PCL-00062.
+
+Three holes, each hiding behind the next.
+
+*The agent's size-write did not re-price.* The fee is agreed when the PLACE is
+settled, so a size arriving after it changes what the parcel costs without
+changing what was agreed — and after it is the order a real conversation goes
+in. Both of the base's own paths re-priced; the agent's, which is the path a
+spoken *"a large suitcase"* takes, only wrote the size. One function now writes
+a size and re-prices in the same breath, and a check reads the source files to
+keep it the only one.
+
+*The booking never charged for the load at all.* It recomputed the journey and
+added nothing for what was being carried — every sized parcel priced from both
+ends, not only the ones where the questions came in an awkward order. The quote
+function's own comment predicted it: *a figure quoted by one rule and charged by
+another is the fault this whole file exists to prevent.*
+
+*And the first fix made it wrong the dangerous way.* With the booking charging
+$3,100, the agent was still handed the journey figure, so it promised $1,700 on
+a $3,100 job — a customer told one number and asked for another at a gate. It
+reports what is charged now, with the load named apart from the journey:
+*"Campbellville to Diamond is $1,700 and a suitcase adds $1,400"* answers a
+question a single total does not.
+
+The quote was checked to death and was right throughout. Nothing checked the
+booking. It books a suitcase now and compares the order, the agreement and what
+the agent was told, to the dollar.
+
 **The word the shop offered still means something when it arrives.** A Spanish
 customer typed *omitir* — the exact word the shop had put in front of her one
 message earlier, on the map question — and got the street question back twice,

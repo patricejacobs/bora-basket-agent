@@ -37,8 +37,9 @@ import {
   settleDeliveryPlace,
   quoteDeliveryPlace,
   savedStreetIsIn,
+  sizeWrittenDown,
 } from '../delivery-place.ts';
-import { sizeList, sizeOf, isParcelSize } from '../parcel-size.ts';
+import { sizeList, sizeOf, isParcelSize, upliftFor } from '../parcel-size.ts';
 import { bookingRefusal, warningNote } from '../blocked-numbers.ts';
 import { servedSpot, checkPin } from '../pin-check.ts';
 import { endPicker } from '../place-picker.ts';
@@ -3942,7 +3943,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // envelope's price and nobody would ever see it happen.
       const saidSize = asString(input.size) || '';
       const readSize = saidSize ? sizeOf(saidSize) : null;
-      if (readSize) repo.saveParcelSize(ctx.phone, readSize);
+      // THROUGH THE ONE FUNCTION THAT PUTS THE MONEY RIGHT WITH IT. This
+      // path wrote the size alone, and a parcel whose destination was
+      // already settled kept the journey-only fee: $1,700 collected on a
+      // $3,100 suitcase, with no sign of it anywhere.
+      if (readSize) sizeWrittenDown(ctx.phone, readSize);
       else if (saidSize) {
         // They said something about size the base could not read. The list
         // goes out rather than a second question in words: asking the same
@@ -4008,7 +4013,29 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // figure somebody will be argued with about at a gate. The pickup end
       // is added on top of that agreed destination, never instead of it.
       const bothEnds = zoned ? fareBetween(pickupNote, zoned.place) : null;
-      const fee = bothEnds ? bothEnds.fee : zoned ? zoned.fee : quote.priced ? quote.fee : 0;
+      const journey = bothEnds ? bothEnds.fee : zoned ? zoned.fee : quote.priced ? quote.fee : 0;
+
+      // AND WHAT IS BEING CARRIED. The journey says nothing about it, and
+      // this line is where the shop's money went: the QUOTE adds the load -
+      // "the one function that prices a parcel", which says in its own
+      // comment that a figure quoted by one rule and charged by another is
+      // the fault that file exists to prevent - and the BOOKING recomputed
+      // the journey alone. Measured end to end, twice: a large suitcase from
+      // Campbellville to Diamond quoted at $3,100 and booked as PCL-00061 and
+      // PCL-00062 at $1,700, with the agent reading the books rather than its
+      // own words and telling the customer "one correction in your favour".
+      // $1,400 of the shop's money, on every sized parcel, announced as a
+      // kindness.
+      //
+      // `upliftFor` and not a second copy of the figures - a shoe box $500, a
+      // suitcase $1,400, a barrel $2,900 - because two copies drift and the
+      // day they drift is the day a gate argument starts.
+      const uplift = upliftFor(repo.getParcelDraft(ctx.phone).size);
+
+      // Nothing on nothing: an unpriced parcel is one the associate settles
+      // at the uplift, and a load charged with no journey under it would be a
+      // figure from nowhere.
+      const fee = journey > 0 ? journey + uplift : 0;
 
       // The same ceiling as a delivery. A parcel's fee is agreed when the
       // destination is read back, and an unpriced parcel - the associate
@@ -4067,19 +4094,35 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // two were counting has been caught by a rule the shop kept to itself.
         ...(warningNote(ctx.phone) ? { warning: warningNote(ctx.phone) } : {}),
         distance: formatDistance(quote.distanceKm),
+        // THE FIGURE THE JOB CARRIES, not the journey under it. This said
+        // `bothEnds.fee` - the journey alone - so once the booking started
+        // charging for the load as well, the agent was told $1,700 for a
+        // $3,100 job and announced "one correction in your favour" to a
+        // customer who was about to be asked for $3,100 at the gate. Wrong
+        // in the dangerous direction, and wrong because two lines in the same
+        // function disagreed about what a parcel costs.
+        //
+        // The load is named SEPARATELY, as it is everywhere else in this
+        // shop: "why is it $3,100?" is answered by "Campbellville to Diamond
+        // is $1,700 and a suitcase adds $1,400", and a single total answers
+        // nothing.
         ...(bothEnds
           ? {
-              fee: money(bothEnds.fee),
+              fee: money(fee),
               // Both ends named, because the figure only makes sense with
               // both: a customer told "$6,300 to Diamond" will ask why, and
               // "Parika to Diamond" is the answer.
               priced_by: bothEnds.explanation,
+              ...(uplift > 0
+                ? { journey: money(bothEnds.fee), load: money(uplift) }
+                : {}),
               payment: PARCEL_PAID,
             }
           : zoned
             ? {
-                fee: money(zoned.fee),
+                fee: money(fee),
                 priced_by: `${zoned.place} (${zoned.zone})`,
+                ...(uplift > 0 ? { journey: money(zoned.fee), load: money(uplift) } : {}),
                 payment: PARCEL_PAID,
               }
             : quote.priced

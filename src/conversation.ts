@@ -50,7 +50,9 @@ import {
   isAisleId,
   withWayOut,
 } from './aisles.ts';
-import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere } from './delivery-place.ts';
+import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere,
+  sizeWrittenDown,
+} from './delivery-place.ts';
 import { isSizeId, readSizeId, sizeInWords, sizeOf } from './parcel-size.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
 import {
@@ -2336,12 +2338,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   if (!isSizeId(text) && repo.getService(msg.phone) === 'parcel') {
     const typed = sizeOf(text);
     if (typed && repo.getParcelDraft(msg.phone).size !== typed) {
-      repo.saveParcelSize(msg.phone, typed);
-      const zone = repo.getParcelDraft(msg.phone).zone;
-      // Re-agreed through the one function that prices and charges a parcel,
-      // so the figure the customer is quoted next is the figure that will be
-      // collected.
-      if (zone) settleDeliveryPlace(msg.phone, zone);
+      // Written and re-agreed in one, through the function that owns both.
+      sizeWrittenDown(msg.phone, typed);
     }
   }
 
@@ -2349,12 +2347,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const size = readSizeId(text);
     const lang = languageFor(msg.phone);
     if (size && repo.getService(msg.phone) === 'parcel') {
-      repo.saveParcelSize(msg.phone, size);
-      const zone = repo.getParcelDraft(msg.phone).zone;
-      // Re-quoted and re-agreed through the one function that prices a
-      // parcel, so the figure the customer now sees is the figure
+      // Written and re-agreed in one, through the function that owns both,
+      // so the figure the customer now sees is the figure
       // `create_parcel_job` will charge - it refuses to charge more.
-      const settled = zone ? settleDeliveryPlace(msg.phone, zone) : null;
+      const settled = sizeWrittenDown(msg.phone, size);
       if (settled) {
         return shopAnswered(
           msg,

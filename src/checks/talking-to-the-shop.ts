@@ -671,4 +671,128 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
         line.slice(0, 60));
     }
   }
+
+  section('A size written down takes the money with it');
+  {
+    // QUOTED $3,100, BOOKED $1,700. A real parcel: a large suitcase from
+    // Campbellville to Diamond, priced correctly in the conversation and
+    // created as PCL-00061 at the journey-only fee. The agent then read the
+    // books rather than its own words and told the customer "one correction
+    // in your favour". The shop carried a suitcase at an envelope's price and
+    // thanked them for it.
+    //
+    // The fee is agreed when the PLACE is settled, so a size arriving after
+    // it changes what the parcel costs without changing what was agreed - and
+    // after it is the order a real conversation goes in.
+    const books = await import('../db/repo.ts');
+    const { sizeWrittenDown, settleDeliveryPlace } = await import('../delivery-place.ts');
+    const UPLIFT = 1400;
+
+    // The order that always worked.
+    const before = '5929990831';
+    books.setService(before, 'parcel');
+    sizeWrittenDown(before, 'large');
+    const sized = settleDeliveryPlace(before, 'Diamond');
+    check('a size given BEFORE the place is in the agreed fee',
+      sized !== null && sized.sizeUplift === UPLIFT && books.feeAgreed(before) === sized.fee,
+      JSON.stringify(sized));
+
+    // The order that lost $1,400 of the shop's money, every time.
+    const after = '5929990832';
+    books.setService(after, 'parcel');
+    const journey = settleDeliveryPlace(after, 'Diamond');
+    const agreedFirst = books.feeAgreed(after);
+    const repriced = sizeWrittenDown(after, 'large');
+    check('and a size given AFTER it re-agrees the fee',
+      repriced !== null && books.feeAgreed(after) === agreedFirst + UPLIFT,
+      `${agreedFirst} -> ${books.feeAgreed(after)}`);
+    check('and the journey and the load stay separate figures',
+      repriced !== null && journey !== null &&
+        repriced.fee - repriced.sizeUplift === journey.fee,
+      JSON.stringify(repriced));
+
+    // AND NO PATH WRITES A SIZE WITHOUT IT. Read from the files, because this
+    // is exactly what went wrong: both of the base's own paths re-settled and
+    // the AGENT's did not, which is the path a conversational "a large
+    // suitcase" takes. A fourth writer added one day by somebody who does not
+    // know this happened would be the same fault again, and no reply would
+    // show it - the quote is right and only the booking is wrong.
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const writers: string[] = [];
+    for (const file of ['src/conversation.ts', 'src/agent/tools.ts', 'src/delivery-place.ts',
+      'src/delivery-checkout.ts', 'src/place-picker.ts', 'src/parcel-size.ts']) {
+      const full = path.resolve(file);
+      if (!fs.existsSync(full)) continue;
+      const text = fs.readFileSync(full, 'utf8');
+      const calls = [...text.matchAll(/saveParcelSize\(/g)];
+      // One is allowed, and only one: the write inside `sizeWrittenDown`.
+      const allowed = file === 'src/delivery-place.ts' ? 1 : 0;
+      if (calls.length > allowed) writers.push(`${file} x${calls.length}`);
+    }
+    check('and the only place that writes a size is the one that re-prices it',
+      writers.length === 0, writers.join(' | '));
+
+    /* --- and the BOOKING charges what the quote said ------------------ */
+    //
+    // The quote was never the problem. It is checked to death in
+    // `parcel-by-size`, every size against every uplift, and it was right
+    // throughout. The booking computed the journey again, on its own, and
+    // added nothing for the load - so the two halves of the same shop
+    // disagreed about what a suitcase costs and only the cheaper half ever
+    // reached an order.
+    const { executeTool } = await import('../agent/tools.ts');
+    const { fareBetween } = await import('../zones.ts');
+    const { upliftFor } = await import('../parcel-size.ts');
+
+    const sender = '5929990841';
+    books.setService(sender, 'parcel');
+    books.clearParcelDraft(sender);
+    books.saveCustomer(sender, { name: 'Patrice Jacobs' });
+    books.saveParcelParty(sender, 'sender', {
+      name: 'Patrice Jacobs', address: 'Lot 12 Sheriff Street, Campbellville', phone: '5926767471',
+    });
+    sizeWrittenDown(sender, 'large');
+    const agreed = settleDeliveryPlace(sender, 'Diamond');
+
+    const booked = JSON.parse(executeTool('create_parcel_job', {
+      contents: 'clothes and shoes',
+      sender_name: 'Patrice Jacobs',
+      sender_phone: '5926767471',
+      recipient_name: 'Anil Persaud',
+      recipient_phone: '5926441122',
+      pickup_note: 'Lot 12 Sheriff Street, Campbellville',
+      destination_note: 'Lot 8 Diamond Housing Scheme',
+    }, { phone: sender, outbound: [] } as never)) as {
+      booked?: boolean; job_number?: string; fee?: string; journey?: string; load?: string;
+      error?: string;
+    };
+
+    check('a suitcase can be booked at all', booked.booked === true,
+      booked.error ?? JSON.stringify(booked));
+
+    const made = booked.job_number ? books.findOrder(booked.job_number) : null;
+    const journeyFee = fareBetween('Lot 12 Sheriff Street, Campbellville', 'Diamond')?.fee ?? 0;
+
+    check('and the job carries the journey PLUS the suitcase',
+      made !== null && journeyFee > 0 &&
+        (made.deliveryFee ?? 0) === journeyFee + upliftFor('large'),
+      `${made?.deliveryFee} against journey ${journeyFee} + ${upliftFor('large')}`);
+
+    check('and it is the figure they agreed, to the dollar',
+      made !== null && agreed !== null && (made.deliveryFee ?? 0) === agreed.fee,
+      `${made?.deliveryFee} against agreed ${agreed?.fee}`);
+
+    // AND THE AGENT IS TOLD THE SAME FIGURE. It was handed the journey while
+    // the job carried the total, so it told a customer "$1,700, one
+    // correction in your favour" about a $3,100 parcel - wrong in the
+    // direction that ends in an argument at a gate.
+    check('and the agent is told what the job actually charges',
+      (booked.fee ?? '').replace(/[^0-9]/gu, '') === String(made?.deliveryFee ?? ''),
+      `${booked.fee} against ${made?.deliveryFee}`);
+    check('and the load is named apart from the journey, as it is everywhere else',
+      (booked.load ?? '').replace(/[^0-9]/gu, '') === String(upliftFor('large')) &&
+        (booked.journey ?? '').replace(/[^0-9]/gu, '') === String(journeyFee),
+      `journey ${booked.journey}, load ${booked.load}`);
+  }
 }

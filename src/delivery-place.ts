@@ -61,6 +61,36 @@ export function settleDeliveryPlace(phone: string, place: string): SettledPlace 
 }
 
 /**
+ * A SIZE WRITTEN DOWN, AND THE MONEY PUT RIGHT WITH IT.
+ *
+ * The one way to record a parcel's size, because recording it is half the
+ * job: the fee is agreed when the PLACE is settled, and a size that arrives
+ * afterwards changes the fee without changing the agreement. Measured, and
+ * it cost real money:
+ *
+ *     size first, then the place   agreed $3,100   journey + the suitcase
+ *     the place first, then size   agreed $1,700   the journey alone
+ *
+ * The second is the order a conversation actually goes in. A real booking
+ * quoted $3,100 for a large suitcase from Campbellville to Diamond and
+ * created PCL-00061 at $1,700 - and the agent, reading the books rather than
+ * its own words, told the customer "one correction in your favour". The shop
+ * carried a suitcase at an envelope's price and said thank you.
+ *
+ * Both of the base's own paths re-settled; the AGENT's did not, and that is
+ * the path "a large suitcase" takes. So the re-settle lives here, with the
+ * write, where no path can have one without the other.
+ */
+export function sizeWrittenDown(phone: string, size: string): SettledPlace | null {
+  repo.saveParcelSize(phone, size);
+  const zone = repo.getParcelDraft(phone).zone;
+  // Nothing to re-agree until a destination is settled. When one arrives
+  // later it prices itself with the size already in the draft, which is the
+  // half that always worked.
+  return zone ? settleDeliveryPlace(phone, zone) : null;
+}
+
+/**
  * What it WOULD cost, written down nowhere.
  *
  * The base has to be able to say "that village is $1,800" in the middle of
