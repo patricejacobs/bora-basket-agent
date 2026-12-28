@@ -121,6 +121,7 @@ import {
 } from './language-choice.ts';
 import { tellDriverOfNewDestination, tellDriverDestKept } from './dispatch.ts';
 import { chasesAnOrder } from './chasing-an-order.ts';
+import { placesTheyAskedAbout } from './coverage-note.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
 import { money } from './config.ts';
@@ -332,6 +333,16 @@ async function thenTheAgent(
   msg: IncomingMessage,
   before: OutboundMessage[],
   note: string,
+  /**
+   * What to send if the agent cannot answer at all.
+   *
+   * Measured by the suite the moment a sentence started reaching the model: a
+   * customer writing "whats up" with the model unreachable got "something went
+   * wrong on our side", where before this they got the menu. A shop that
+   * cannot reach its agent can still show somebody what it sells, and the
+   * five numbered lines are the one answer this file can always give.
+   */
+  insteadOfAnError?: OutboundMessage[],
 ): Promise<OutboundMessage[]> {
   // Read BEFORE the agent runs, because running it writes the turn and would
   // make every conversation look as though it were already going. The same
@@ -350,6 +361,10 @@ async function thenTheAgent(
         underway && !greetedFirst(msg.text ?? ''),
       );
     } catch (err) {
+      if (insteadOfAnError && insteadOfAnError.length > 0) {
+        console.error('[agent] could not answer, falling back to what the base can say:', err);
+        return insteadOfAnError;
+      }
       return [{ kind: 'text', text: friendlyErrorMessage(err) } as OutboundMessage];
     }
   })();
@@ -492,10 +507,20 @@ export function noteParcelUplift(phone: string, said: string): string | null {
  * talking, and answering that with the same five lines again is how a shop
  * looks like it has stopped reading.
  */
-function isASentence(text: string): boolean {
+export function isASentence(text: string): boolean {
   const said = String(text ?? '').trim();
   if (said === '') return false;
-  if (said.includes('?')) return true;
+  if (/[?\uff1f]/u.test(said)) return true;
+
+  // A LANGUAGE WITHOUT SPACES STILL WRITES SENTENCES. Counting words by the
+  // gaps between them read 你好，还在吗 - "hello, are you still there" - as one
+  // word, so a Chinese customer talking to the shop was handed the menu while
+  // everybody else got an answer. The same ASCII blindness as the word edges,
+  // in code written the day after that one was fixed.
+  if ((said.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) ?? []).length >= 2) {
+    return true;
+  }
+
   return said.split(/\s+/u).filter((w) => /\p{L}/u.test(w)).length >= 2;
 }
 
@@ -1144,8 +1169,22 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // the screen doing the opposite of its job. Marked as assumed rather than
     // chosen, so the line that gets them out of a wrong guess still goes with
     // the first answer.
-    if (!repo.languageChosen(msg.phone) && spoken === 'zh') {
-      repo.chooseLanguage(msg.phone, 'zh');
+    if (!repo.languageChosen(msg.phone) && spoken !== null && spoken !== 'en') {
+      // THE SAME FAULT AS CHINESE, AND IT WAS NEVER ONLY CHINESE.
+      //
+      // "Bom dia, preciso de compras de supermercado" got the language screen
+      // three times running - plain Portuguese, a button for Portuguese right
+      // there on the screen, and the shop would not read the language it was
+      // holding. Chinese was the loud case because it has no button at all;
+      // Spanish and Portuguese were the quiet one.
+      //
+      // Swept over 30 ordinary English messages before trusting this: NOT ONE
+      // was read as another language. Eight read as nothing at all - "hi",
+      // "ok", "yes book it" - and nothing is still the screen, which is what
+      // the screen is for. Only positive evidence of a language the shop
+      // speaks takes the choice away, and `markLanguageAssumed` puts the way
+      // back out under every reply.
+      repo.chooseLanguage(msg.phone, spoken);
       repo.markLanguageAssumed(msg.phone);
     } else if (asked || wantsLanguageScreen(text)) {
       // Written down the first time, which is what lets it be asked again
@@ -1850,6 +1889,83 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // it — which is a fault worth seeing rather than one worth hiding.
       if (text && !msg.image && !msg.location) repo.logMenuMiss(msg.phone, text);
 
+      // SOMEBODY TALKING TO THE SHOP IS ANSWERED BY THE SHOP.
+      //
+      // "Whats up" got "I did not catch which of these that is for" and the
+      // same five lines as everybody else. So did "you there?". The agent was
+      // never asked - those replies took a tenth of a second, because the
+      // base answers a message that names no service by itself, and a message
+      // naming no service was every message that was not a number.
+      //
+      // That made a shop that cannot be spoken to. It answers a car, a
+      // basket, a parcel and nothing else, and a person who writes a sentence
+      // is handed a list. The menu is the right answer to a number, a tap, a
+      // photo or a pin - none of which is somebody talking. It is the wrong
+      // answer to a sentence.
+      //
+      // So a sentence goes to the agent, with the five services named in the
+      // note rather than renumbered by the model: the base keeps the
+      // numbering, as it does everywhere, and the agent answers in words.
+      // This costs a model call on a message that used to cost none, which is
+      // the price of a shop that can say good evening back.
+      // A SHOP THEY NAMED THEMSELVES IS A SHOP THEY HAVE CHOSEN.
+      //
+      // "Good evening, i want to order from Fatima's Kitchen" got five
+      // replies of pleasantries and never a dish - the words name no service,
+      // so the base could not tell which of the five it was, and the agent
+      // chatted. The base knew the kitchen by name the whole time: the same
+      // reader a scanned sticker goes through reads it out of a sentence.
+      //
+      // So it opens, exactly as a scan opens it, and the agent is handed the
+      // counter's own briefing instead of a list of services.
+      if (text && !msg.image && !msg.location) {
+        const named = openOutletFromWords(msg.phone, text);
+        if (named) return await thenTheAgent(msg, [], named, serviceMenuReply(msg.phone));
+      }
+
+      if (text && !msg.image && !msg.location && isASentence(text)) {
+        // WHETHER THEY HAVE ALREADY BEEN TOLD WHAT THE SHOP DOES. Measured:
+        // three sentences in a row each got the same recital of the four
+        // services, which is a loop with better manners, not a conversation.
+        // The menu above carries both those words, so this is true from the
+        // moment anybody has seen it.
+        const toldAlready = repo
+          .recentBaseWords(msg.phone, 12)
+          .some((b) => /grocer/iu.test(b) && /parcel/iu.test(b));
+
+        const known = placesTheyAskedAbout(text);
+
+        return await thenTheAgent(
+          msg,
+          [],
+          'They have not said which service they want yet, and what they sent is not a number ' +
+            'or a tap - it is them talking. Answer what they actually said, in their own ' +
+            'language, the way anybody at a counter would. ' +
+            // AND THEN GET ON WITH IT. Measured: told only to answer and ask
+            // what they need, it answered and asked what they need, five
+            // times, while a customer who had said "I want to order from
+            // Fatima's Kitchen" never saw a dish. Pleasantries are the answer
+            // to a pleasantry and to nothing else.
+            'THEN DO THE JOB, do not just chat: if what they said points at a service, start ' +
+            'it with switch_service and carry on - food, groceries, a parcel or a car. If they ' +
+            'asked whether we sell something, call search_products for it BEFORE you answer ' +
+            'and say plainly whether we carry it; never answer a question about stock without ' +
+            'looking. Greet them only if they greeted you, and never repeat the delivery-hours ' +
+            'line in two replies running. ' +
+            (toldAlready
+              ? 'They have already seen what the shop does, so do NOT recite the services at ' +
+                'them again - it reads as a machine. Just answer them and ask what they are after.'
+              : 'Say briefly what the shop can do - a car, grocery shopping, food from a ' +
+                'restaurant, sending a parcel, or anything else - and ask which they want IN ' +
+                'WORDS. Do not number them: the base numbers that menu and sends it if asked.') +
+            (known
+              ? ` AND THE BASE HOLDS THE ANSWER TO WHAT THEY ASKED: ${known} Tell them that, ` +
+                'with the figure, before anything else.'
+              : ''),
+          serviceMenuReply(msg.phone),
+        );
+      }
+
       // SOMEBODY CHASING AN ORDER THEY ALREADY HAVE IS NOT CHOOSING A
       // SERVICE. "Where the hell is my order you useless idiots" got this
       // menu, and so did the two messages after it - byte-identical, three
@@ -1913,31 +2029,15 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           ...first,
           text: `${t('named_a_place', languageFor(msg.phone), { place: named })}\n\n${first.text}`,
         };
-      } else if (
-        first &&
-        first.kind === 'text' &&
-        isASentence(text) &&
-        // A GREETING IS NOT A FAILED ATTEMPT TO CHOOSE. "Hola, buenas noches"
-        // was being answered with "I did not catch which of these that is
-        // for", which is a cold thing to say to somebody who has only said
-        // good evening - the menu under it IS the welcome, and it reads as
-        // one until the base starts apologising over it.
-        !greetedFirst(text)
-      ) {
-        // A SENTENCE ANSWERED WITH THE SAME SCREEN AGAIN READS AS A SHOP THAT
-        // STOPPED READING. The menu is the honest answer when the base cannot
-        // tell which service a message belongs to - but sending it back
-        // byte-identical, with nothing said about what arrived, is what made
-        // a customer with a complaint get the same five lines three times.
-        //
-        // One line, in their own language, saying what the base did and did
-        // not catch. Not for a bare number or a tap: those ARE answers to
-        // this menu, and a shop explaining itself to "2" is noise.
-        reply[0] = {
-          ...first,
-          text: `${t('menu_did_not_catch', languageFor(msg.phone))}\n\n${first.text}`,
-        };
       }
+      // THE LINE THAT USED TO GO HERE IS GONE. It said "I did not catch which
+      // of these that is for", to stop the base sending a byte-identical menu
+      // back in silence - and on "whats up" it read as "I do not understand
+      // you", which is worse than the silence it replaced. The fault it was
+      // aimed at is answered properly above now: a sentence goes to the agent
+      // and gets a reply, so nothing that can be talked to reaches this menu
+      // twice. What is left here is a number, a tap, a photo or a pin, and
+      // none of those is owed an apology.
 
       if (msg.image || msg.location || !text) {
         reply.push({

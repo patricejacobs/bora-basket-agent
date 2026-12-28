@@ -768,7 +768,7 @@ export const TOOL_DEFS: Anthropic.Tool[] = [
   {
     name: 'cancel_my_order',
     description:
-      "Cancel one of this customer's own orders. Works only while the kitchen has not accepted it yet — after that food may already be cooking, so it needs a person and you should use request_staff_help instead. The tool tells you which case you are in; call it before promising anything.",
+      "Cancel one of this customer's own orders - ANY of the four: a taxi trip, a grocery order, a restaurant order or a parcel. Works while it is still waiting to be picked up by a kitchen, a shop or an associate, which is the usual case for somebody cancelling moments after booking. Past that, work has started - food on a stove, a chauffeur on the road - so it needs a person and you should use request_staff_help instead. The tool tells you which case you are in; call it before promising anything, and never offer to 'write it down' or say somebody will come back to them when this tool would have done it there and then.",
     input_schema: {
       type: 'object',
       properties: {

@@ -45,13 +45,13 @@ const MARKERS: [Language, RegExp][] = [
     // and `até` could never match, because `\b` is ASCII and an accent is not
     // a word character to it. A Portuguese customer opening with "olá" was
     // not read as Portuguese by the very word that is there to read it.
-    new RegExp(`${edged('não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|entrega|pedido de|até|pequeno-almoço').source}|[ãõ]`, 'iu'),
+    new RegExp(`${edged('não|nao|obrigado|obrigada|você|voce|bom dia|boa tarde|boa noite|quero|quanto custa|olá|ola|entrega|pedido de|até|pequeno-almoço|preciso de|onde está|onde esta|tudo bem|supermercado|compras de|o meu pedido|por gentileza').source}|[ãõ]`, 'iu'),
   ],
   [
     'es',
     // Same fault, same fix: `cuánto`, `dónde`, `donde está` and `buenos días`
     // all ended on or carried an accent, and went unread.
-    new RegExp(`${edged('hola|gracias|quiero|cuánto|cuanto cuesta|dónde|donde está|buenos días|buenas tardes|buenas noches|usted|necesito|quisiera|pedido para').source}|[ñ¿¡]`, 'iu'),
+    new RegExp(`${edged('hola|gracias|quiero|cuánto|cuanto cuesta|dónde|donde está|donde esta|buenos días|buenos dias|buenas tardes|buenas noches|usted|necesito|quisiera|pedido para|mi pedido|qué tal|que tal|por favor envíe').source}|[ñ¿¡]`, 'iu'),
   ],
   // English last, and detected rather than assumed.
   //

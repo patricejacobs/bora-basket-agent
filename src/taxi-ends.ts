@@ -119,6 +119,19 @@ export type Ends = { from: End | null; to: End | null };
  * "to go" dangling on the end of the pickup.
  */
 const ONWARD = [
+  // SPANISH, PORTUGUESE AND CHINESE, because a passenger who writes "estoy en
+  // Kitty, voy a Diamond" was read as a pickup in DIAMOND - the destination
+  // taken for the pickup, a fare quoted from the wrong village and a car sent
+  // to the wrong one. Six of six non-English phrasings were wrong, three of
+  // them silently.
+  //
+  // THE LONG FORMS ONLY, and that is the measurement rather than caution:
+  // swept over all 440 priced places and all 1,196 landmark names, a bare
+  // " a ", " de ", " en ", " no " and " na " are IN those names - De Kinderen,
+  // Den Amstel, Vreed-en-Hoop and forty more - so matching them would split a
+  // village in half. "Voy a" and "vou para" are in none of them.
+  ' voy a ', ' vamos a ', ' ir a ', ' quiero ir a ', ' hacia ', ' hasta ',
+  ' vou para ', ' vamos para ', ' ir para ', ' quero ir para ', ' para o ', ' para a ',
   ' to go to ',
   ' and then to ',
   ' then going to ',
@@ -143,6 +156,26 @@ const ONWARD = [
 const LEADING = [
   'good morning', 'good afternoon', 'good evening', 'morning', 'afternoon',
   'evening', 'hi', 'hello', 'hey', 'please', 'pls',
+  // THE SAME NOISE IN THE OTHER THREE LANGUAGES. A Spanish passenger who
+  // wrote "estoy en Kitty, voy a Diamond" was priced correctly and then told
+  // "*Estoy En Kitty* - listo", the verb title-cased as though it were part
+  // of the village. The fare was right and the read-back was nonsense, which
+  // is the one thing this shop promises not to do with a place somebody
+  // typed.
+  'hola', 'buenos dias', 'buenos días', 'buenas tardes', 'buenas noches',
+  'estoy en', 'estoy', 'necesito un taxi', 'necesito', 'quiero ir', 'quiero',
+  'quisiera', 'por favor',
+  'bom dia', 'boa tarde', 'boa noite', 'estou em', 'estou', 'preciso de um taxi',
+  'preciso de', 'preciso', 'quero ir', 'quero',
+  // NOT "quanto custa" OR "cuanto cuesta", though the English "how much" is
+  // here. The suite caught it: stripping it turns "quanto custa o arroz" -
+  // how much is the rice - into "o arroz", and a question about a bag of rice
+  // became a village the base had never heard of. The trip phrasings do not
+  // need it; they are carried by "desde", "estoy en" and the rest.
+
+  // And the connectives themselves, which is what `from` already gets here:
+  // "desde Kitty hasta Diamond" was read back as "*Desde Kitty*".
+  'desde', 'salgo de', 'recogida en', 'saio de', 'partindo de', 'recolha em',
   // A fare question is the same sentence as a booking with two words on the
   // front, and somebody asking the price has named the same two places.
   'how much is it', 'how much is', 'how much does it cost', 'how much', 'what is the fare',
@@ -350,6 +383,10 @@ function pareClause(text: string): string {
  * an end with it, never part of a place.
  */
 const BACKWARD = [
+  // The same six phrasings, from the other end. "Estoy en" and "estou em" are
+  // in no name in the books either; bare " en " and " em " were not trusted.
+  ' estoy en ', ' estoy por ', ' salgo de ', ' desde ', ' recogida en ',
+  ' estou em ', ' saio de ', ' partindo de ', ' recolha em ',
   ' picking up from ',
   ' pick up from ',
   ' pickup from ',
@@ -590,8 +627,32 @@ function readEndsConveyed(said: string): { from: string; to: string } | null {
  * leaves "i need to book a taxi", which pares away to nothing — so the
  * message correctly yields a destination and no pickup.
  */
+/**
+ * A Chinese sentence rewritten so the connectives can be seen.
+ *
+ * CHINESE WRITES NO SPACES, and every marker in the two lists above carries
+ * one, so none of them could ever match. Measured: "\u6211\u5728Kitty\uff0c\u8981\u53bbDiamond" - I am
+ * in Kitty, going to Diamond - was read as a pickup in LITTLE DIAMOND, which
+ * is neither end of that trip, and no destination at all. A car to the wrong
+ * village and a fare from a third one.
+ *
+ * The village names themselves are written in Latin letters here, in Guyana,
+ * so what sits around them is connective glue and nothing else. Turning that
+ * glue into the English words the reader already knows is cheaper and far
+ * safer than teaching every split to count characters.
+ */
+function chineseEndsInEnglish(said: string): string {
+  if (!/[\p{Script=Han}]/u.test(said)) return said;
+  return said
+    .replace(/[\uff0c\u3001\u3002\uff1b]/gu, ' , ')
+    .replace(/\u6211\u73b0\u5728\u5728|\u6211\u73b0\u5728|\u6211\u5728|\u4ece|\u81ea/gu, ' from ')
+    .replace(/\u8981\u53bb|\u60f3\u53bb|\u53bb|\u5230|\u5f80|\u524d\u5f80/gu, ' to ')
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
 export function readEnds(text: string): { from: string; to: string } {
-  const said = String(text ?? '').replace(/\s+/g, ' ').trim();
+  const said = chineseEndsInEnglish(String(text ?? '').replace(/\s+/g, ' ').trim());
   if (!said) return { from: '', to: '' };
 
   // ASKED TO BE TAKEN SOMEWHERE, first of the three, because it is the only

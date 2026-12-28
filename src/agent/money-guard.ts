@@ -62,9 +62,25 @@ function readFigure(raw: string): number | null {
   // Stop at the first thing that is not part of a number. A trailing comma
   // or full stop belongs to the sentence, not to the figure.
   const cleaned = raw.replace(/[\s]/gu, '').replace(/[,.]+$/u, '');
-  if (!/^[0-9][0-9,]*(?:\.[0-9]+)?$/u.test(cleaned)) return null;
 
-  const plain = cleaned.replace(/,/gu, '');
+  // A FULL STOP BEFORE THREE DIGITS GROUPS THOUSANDS; IT IS NOT A DECIMAL
+  // POINT.
+  //
+  // Measured from a Portuguese conversation: the agent wrote the price the
+  // way Portuguese writes it - "$1.850" - and this read $1, could not stand
+  // behind $1, and deleted the sentence carrying it. What reached the
+  // customer was a shopping list with "850" where four prices should have
+  // been, their names and letters gone with them. Spanish and Portuguese
+  // both group with a stop, so EVERY price over a thousand was broken for
+  // every customer who did not write English.
+  //
+  // The shop's money has no minor units, so nothing of value is given up by
+  // reading a grouped stop as grouping. Three digits and no more, so a real
+  // decimal - $1.5 - is still a decimal and still refused.
+  const grouped = cleaned.replace(/[,.](?=[0-9]{3}(?:[^0-9]|$))/gu, '');
+  if (!/^[0-9][0-9,]*(?:\.[0-9]+)?$/u.test(grouped)) return null;
+
+  const plain = grouped.replace(/,/gu, '');
   const value = Number(plain);
   if (!Number.isFinite(value)) return null;
   return Math.round(value * config.currency.minorPerUnit);
@@ -96,7 +112,13 @@ export function withoutUnverifiedFigures(
   // A sentence ends at a full stop, a question mark, an exclamation, a
   // newline, or their Chinese equivalents - and the mark stays with the
   // sentence it ends, so what is kept still reads as sentences.
-  const parts = said.split(/(?<=[.!?。！？\n])/u);
+  //
+  // AND NEVER INSIDE A FIGURE. "$1.850" carries a full stop, so splitting on
+  // every full stop cut the price in half: "(b) Karibee Parboiled Rice - $1."
+  // went out as one sentence and "850 (saco 5 kg)" as the next, which is how
+  // a customer came to be sent a bare "850". A stop with a digit after it is
+  // inside a number, not at the end of a sentence.
+  const parts = said.split(/(?<=[.!?。！？\n])(?![0-9])/u);
   const kept = parts.filter((part) => figuresIn(part).every((f) => known.has(f)));
 
   return { text: kept.join('').replace(/[ \t]+\n/gu, '\n').trim(), blocked };

@@ -9720,6 +9720,63 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**A trip has two ends in all four languages.** This is the worst fault a
+conversation has found. "Estoy en Kitty, voy a Diamond" — I am in Kitty, going
+to Diamond — was read as a pickup in **Diamond**: the destination taken for the
+pickup, a fare quoted from the wrong village and a car sent to it. Not a
+refusal, a confident wrong answer, which is somebody standing on a road
+watching a car arrive three villages away. Measured across eight phrasings:
+**six of six non-English readings were wrong, three of them silently.** The
+Chinese one resolved to Little Diamond, which is neither end of that trip.
+
+The reader knew *from*, *at* and *going to* and nothing else. It now knows
+*desde*, *hasta*, *hacia*, *estoy en*, *salgo de*, *estou em*, *vou para*,
+*saio de* and the rest, and **thirteen of thirteen phrasings read both ends**,
+each reading back as the village alone — that conversation had also been
+answering *"**Estoy En Kitty** — listo"*, the verb title-cased as though it were
+part of the village.
+
+**Why only the long forms went in, and it is a measurement rather than
+caution.** Guyana's place book is full of Dutch: De Kinderen, Den Amstel,
+Vreed-en-Hoop. A bare *de*, *a*, *en*, *no* or *na* as a connective sits inside
+**40 or more** of the 1,669 names and would split a village in half. Those five
+stay out, and the sweep that proves it is now a check. The one phrasing that
+needs them — "quiero ir de Kitty a Diamond" — reads nothing and **fails safe**:
+the base asks where from rather than guessing.
+
+Chinese needed a different trick. It writes no spaces, so no spaced marker
+could ever match; the connective glue (我在, 要去, 从, 到) is translated into the
+English words the reader already knows, which is safe here because the village
+names are in Latin letters either way.
+
+**A price written the Portuguese way is still a price.** The agent wrote
+"$1.850", which is how Portuguese writes it, and the money rail read **$1**,
+could not stand behind $1, and cut the sentence at the stop. What went out was
+a shopping list reading "850" where four prices, their names and their letters
+should have been. Spanish and Portuguese both group thousands with a stop, so
+every price over a thousand was broken for every customer not writing English.
+A stop before exactly three digits is grouping now, and no sentence is split
+inside a figure. An invented price in Portuguese form is still stopped: this
+widened what the rail can read, not what it lets through.
+
+**A shop they named themselves is a shop they have chosen.** "Good evening, i
+want to order from Fatima's Kitchen" got five replies of pleasantries and never
+a dish. The name must follow a word that can only be pointing at a shop —
+*from*, *at*, *order*, or their Spanish and Portuguese equivalents — because
+"do you have taste of guyana sauce" contains a name and is a question about a
+jar on a shelf. Six ways of naming a shop open it; twelve messages that name no
+shop open none.
+
+**Cancelling is not only about food.** A passenger booked TXI-00059, said "I
+need to cancel that", and was told the base had written it down and somebody
+would come back to them — while the trip sat *pending*, which is the one state
+that cancels instantly, and a car was still being offered it. The tool was
+never the problem; a check has proved it cancels a pending taxi since the day
+it was written. What stopped it was every word around it talking about kitchens
+and stoves. A taxi has no stove. Both the tool and the page about cancelling
+name a chauffeur and a parcel now, and say outright not to offer to write
+something down when the tool would do it there and then.
+
 **A trip's ends are written down where they were said.** "How much for a car
 to Timehri airport at 4 in the morning" opened the taxi service and the base
 kept nothing — both ends empty. The customer gave the pickup next, and the

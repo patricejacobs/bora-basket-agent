@@ -52,33 +52,77 @@ export async function chasingChecks(section: Section, check: Check): Promise<voi
     check(`and none of ${starting.length} ways of starting one reads as a chase`,
       wrong.length === 0, wrong.join(' | '));
 
-    /* --- WHAT THE MENU SAYS WHEN IT CANNOT TELL ---------------------- */
+    /* --- SOMEBODY TALKING IS NOT SOMEBODY CHOOSING ------------------- */
 
-    // The menu is the honest answer when the base cannot tell which service a
-    // message is for. Sending it back byte-identical, with nothing said about
-    // what arrived, is not.
-    for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
-      const line = t('menu_did_not_catch', lang);
-      check(`${lang}: the menu says what it did not catch`,
-        line !== '' && !line.includes('{') && !line.includes('menu_did_not_catch'),
-        line.slice(0, 70));
-    }
+    // "Whats up" was answered with "I did not catch which of these that is
+    // for" and the same five numbered lines as everybody else, in a tenth of
+    // a second: the base answers a message naming no service by itself, and
+    // until now a message naming no service was every message that was not a
+    // number. That made a shop that cannot be spoken to.
+    //
+    // The menu is the right answer to a number, a tap, a photo or a pin. A
+    // sentence goes to the agent, so the shop can say good evening back.
+    const { isASentence } = await import('../conversation.ts');
+    const talking = [
+      'whats up', 'you there?', 'how are you doing today?', 'do you all deliver to Linden?',
+      'hola, buenas noches', 'is anybody there', 'wah gwan', '\u4f60\u597d\uff0c\u8fd8\u5728\u5417',
+    ];
+    const unheard = talking.filter((w) => !isASentence(w));
+    check(`all ${talking.length} ways of talking to the shop reach the agent`,
+      unheard.length === 0, unheard.join(' | '));
 
-    // AND NOT OVER A GREETING. "Hola, buenas noches" was answered with "I did
-    // not catch which of these that is for", which is a cold thing to say to
-    // somebody who has only said good evening: the menu under it IS the
-    // welcome. Both are sentences, so the two are told apart by the greeting
-    // reader the agent already uses.
-    const { greetedFirst } = await import('../agent/run.ts');
-    const hellos = ['hola, buenas noches', 'good morning', 'boa noite', '\u4f60\u597d', 'hi'];
-    const cold = hellos.filter((h) => !greetedFirst(h));
-    check(`all ${hellos.length} greetings are spared the apology`,
-      cold.length === 0, cold.join(', '));
+    // AND A NUMBER OR A TAP STILL DOES NOT. Those ARE answers to the menu, and
+    // handing "2" to the model would spend a call on something the base reads
+    // perfectly and would risk the model renumbering the list in the retelling.
+    const answers = ['2', '1', '5', 'ok', 'yes', '\ud83d\udc4d'];
+    const sentToTheModel = answers.filter((a) => isASentence(a));
+    check(`and none of ${answers.length} taps or numbers does`,
+      sentToTheModel.length === 0, sentToTheModel.join(' | '));
 
-    const notHellos = ['where is my order', 'i want food please', 'how much to Diamond'];
-    const spared = notHellos.filter((h) => greetedFirst(h));
-    check('and a message that is not a greeting still gets the line',
-      spared.length === 0, spared.join(', '));
+    // AND THE MODEL BEING UNREACHABLE MUST NOT COST THEM THE MENU. Three
+    // checks in this suite caught it: with no key, "whats up" came back as
+    // "something went wrong on our side", where the day before it came back
+    // as the five services. A shop that cannot reach its agent can still show
+    // somebody what it sells.
+    const { handleIncoming } = await import('../conversation.ts');
+    const theBooks = await import('../db/repo.ts');
+    const broke = '5920009470';
+    theBooks.chooseLanguage(broke, 'en');
+    const fell = (await handleIncoming({
+      phone: broke, text: 'whats up', channel: 'smoke',
+    } as never)) as { text?: string }[];
+    const fellBack = fell.map((m) => m.text ?? '').join(' ');
+    check('and an unreachable model falls back to the menu, not an apology',
+      /Grocery shopping/iu.test(fellBack) && !/went wrong/iu.test(fellBack),
+      fellBack.slice(0, 80));
+
+    /* --- AND THE BASE HANDS OVER WHAT IT KNOWS ABOUT THE PLACE -------- */
+
+    // "Do you all deliver to Linden?" got the list of services and nothing
+    // about Linden - while the base held the answer: $15,500 for a car, and
+    // taxi only, so no shopping, no restaurant run and no parcel. A brochure
+    // where an answer was owed.
+    const { placesTheyAskedAbout } = await import('../coverage-note.ts');
+
+    const linden = placesTheyAskedAbout('do you all deliver to Linden?') ?? '';
+    check('Linden comes back as a car only, with its figure',
+      /Linden/u.test(linden) && /15,500/u.test(linden) && /car only/iu.test(linden),
+      linden.slice(0, 90));
+
+    const diamond = placesTheyAskedAbout('do you deliver in Diamond') ?? '';
+    check('and a covered village comes back as covered, with its figure',
+      /Diamond/u.test(diamond) && /1,700/u.test(diamond) && /all four/u.test(diamond),
+      diamond.slice(0, 90));
+
+    // AND SILENCE WHERE THE BASE CANNOT TELL. A span that resolves to nothing
+    // is not reported as "we do not go there": the base cannot tell a place it
+    // has never heard of from a spelling it did not catch, and telling
+    // somebody in Mabaruma that we do not serve them would be a guess with a
+    // fare in it. That case is the agent's own rule - ask which area.
+    const quiet = ['do you deliver to Mabaruma?', 'whats up', 'how are you', 'you there?'];
+    const invented = quiet.filter((q) => placesTheyAskedAbout(q) !== null);
+    check(`and nothing is invented for ${quiet.length} messages naming no priced place`,
+      invented.length === 0, invented.join(' | '));
   }
 
   section('A customer writing in Chinese can get in');

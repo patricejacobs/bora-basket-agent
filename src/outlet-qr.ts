@@ -562,6 +562,67 @@ function nameForms(name: string): string[] {
  * person typing a restaurant's name from memory gets a letter wrong, and the
  * tariff has forgiven that for villages since the beginning.
  */
+export function outletNamedAfterAPointingWord(said: string): Outlet | null {
+  /*
+   * A SHOP NAMED INSIDE A SENTENCE, and only where a word points at it.
+   *
+   * "Good evening, i want to order from Fatima's Kitchen" got five replies of
+   * pleasantries and never a dish. The words name no service, so the base
+   * could not tell which of the five it was - while holding that kitchen's
+   * name, its menu and its prices. `outletFromWords` would not have it,
+   * rightly: it matches the WHOLE message, because "do you have taste of
+   * guyana sauce" contains a name and is a question about a jar on a shelf.
+   *
+   * So the name must follow a word that can only be pointing at a shop -
+   * from, at, order, or their Spanish and Portuguese equivalents - or start
+   * the message. "Order FROM Fatima's Kitchen" points. "A taste of guyana
+   * sauce" does not, and stays a question about a jar.
+   */
+  const words = pare(said ?? '');
+  if (!words) return null;
+
+  const outlets = repo.listOutlets();
+  if (outlets.length === 0) return null;
+
+  const pointing =
+    '(?:from|at|for|with|order|ordering|want|like|try|de|en|do|da|desde|em|no|na)';
+
+  // AN APOSTROPHE IS NOT A LETTER TO ANYBODY TYPING FAST. "Order from fatimas
+  // kitchen" is the same sentence as "order from Fatima's Kitchen", and the
+  // one that misses is the one somebody actually types on a phone.
+  // Measured: `plain` turns the apostrophe into a SPACE, so the name arrives
+  // as "fatima s kitchen" and the message somebody types arrives as "fatimas
+  // kitchen" - the two could never meet. Both sides lose the stray letter.
+  const loosen = (w: string): string =>
+    w.replace(/['\u2019]/gu, '').replace(/(\p{L})\s+s(?=\s|$)/gu, '$1s');
+  const hay = loosen(words);
+
+  const found = outlets.filter((o) =>
+    nameForms(o.name).some((form) => {
+      // AND THE NAME ON THE SIGN, as the whole-message reader has it below: a
+      // restaurant registered as "A Taste of Guyana Roti Shop & Bakery" is "A
+      // Taste of Guyana" to everybody who eats there. So a LEADING RUN of its
+      // words counts, on the same floors - two words, ten characters, ending
+      // on a word boundary - which is what stops "Kingston Fri" opening a
+      // kitchen.
+      const whole = loosen(form).split(' ').filter(Boolean);
+      for (let len = whole.length; len >= 2; len -= 1) {
+        const run = whole.slice(0, len).join(' ');
+        if (run.length < 10) break;
+        const loose = run.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+        if (new RegExp(`(?:^|\\b${pointing} )${loose}(?![\\p{L}\\p{N}])`, 'u').test(hay)) {
+          return true;
+        }
+      }
+      return false;
+    }),
+  );
+
+  // EXACTLY ONE, for the reason the reader below gives: two kitchens that
+  // match is a question, and the wrong kitchen's menu is worse than asking.
+  return found.length === 1 ? found[0]! : null;
+}
+
 export function outletFromWords(said: string): Outlet | null {
   const words = pare(said ?? '');
   if (!words) return null;
@@ -679,7 +740,7 @@ export function languageWayOut(phone: string): string | null {
  * there is nothing to do.
  */
 export function openOutletFromWords(phone: string, said: string): string | null {
-  const outlet = outletFromWords(said);
+  const outlet = outletFromWords(said) ?? outletNamedAfterAPointingWord(said);
   if (!outlet) return null;
 
   // A CART OF SOMEBODY ELSE'S FOOD IS NOT WALKED PAST SILENTLY. `open_outlet`
