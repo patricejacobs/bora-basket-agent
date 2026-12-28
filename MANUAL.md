@@ -9720,6 +9720,24 @@ came and went. Formatting a list is the shop's job: the labels are what the
 customer is about to type back, and a list that looks different every time it
 is opened is one nobody learns to read.
 
+**Three commits went out on a shop that could not start.** A new file was
+written, imported from three places, and never added to the repository. The
+suite reads the working tree, where it existed; the server boots from a clone,
+where it did not. Booting the deployed commit gives one line — *cannot find
+module coverage-note.ts, imported from conversation.ts* — and no shop.
+
+What made it hard to see: the live base kept serving the **last good commit**
+and restarting, so from outside it looked healthy and merely out of date. I
+read nearly an hour of that as the host not deploying, and was about to send
+somebody to their hosting dashboard to fix a fault that was mine.
+
+The commit stages named paths one at a time, which it has to while another
+session is at work in the same folder, and a new file is the one thing that
+habit drops. So the suite now reads the **file list** rather than the folder:
+every relative import in every tracked file must point at a file the
+repository actually holds. Nothing in a reply can show this — only the file
+list can.
+
 **The agent never saw what the customer wrote.** This one was invisible from
 every reply it produced. When the base hands a turn to the agent it passes its
 own **note** as the customer's message — so everything the model knows about
