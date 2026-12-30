@@ -196,6 +196,30 @@ export function kitchensOnOnePage(section: Section, check: Check): void {
       !repo.listOutlets('restaurant').some((o) => o.code === 'ZZSHUT'),
     'the chat must never offer a closed kitchen; the page must still show it');
 
+  // THE LINK SITS UNDER THE KITCHEN; THE STATUS STAYS IN THE CORNER.
+  check('an open kitchen carries its link UNDER its description',
+    html.includes('class="k down"'),
+    'beside a name that wraps, the only way into a kitchen is a small target');
+  // Read the row's OWN opening tag rather than a window of text around the
+  // name: three kitchens on one shelf sit close enough that a window spans
+  // two of them, and a check that reads its neighbour proves nothing.
+  const rowClass = (name: string): string => {
+    const at = html.indexOf(`>${name}<`);
+    if (at < 0) return '(not on the page)';
+    const opens = html.lastIndexOf('<div class="k', at);
+    return html.slice(opens, html.indexOf('>', opens) + 1);
+  };
+  check('and a status is NOT drawn like a full-width button',
+    !rowClass('Check Shut Kitchen').includes('down') &&
+      rowClass('Check Shut Kitchen').includes('off'),
+    rowClass('Check Shut Kitchen'));
+  check('every open kitchen gets the link underneath, not just the first',
+    mine.filter((o) => o.active).every((o) => rowClass(o.name).includes('down')),
+    mine.filter((o) => o.active && !rowClass(o.name).includes('down')).map((o) => o.code).join(', ') || 'all six');
+  check('the link is given room to be at least a finger wide',
+    kitchensPageHtml(mine, base).includes('.k.down .go { display:inline-block; padding:'),
+    'moving a pill without enlarging it would have won nothing');
+
   // A kitchen left on the base is swept by every check that runs after this
   // one - told it has not written in, counted among the shop's kitchens,
   // asked for an address a tariff can price. Three real failures came from

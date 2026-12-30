@@ -22,6 +22,7 @@ import {
 import * as repo from './db/repo.ts';
 import { orderInWords, putInCart } from './order-in-words.ts';
 import { config } from './config.ts';
+import { isSomethingTheShopSays } from './language.ts';
 import {
   checkRange,
   formatCoordinates,
@@ -102,6 +103,7 @@ import {
   isForTheKitchen,
   addKitchenNote,
   saveReceiverDoor,
+  writeTheDoorDown,
   isCheckoutId,
   isGateId,
   nextAfter,
@@ -2945,33 +2947,16 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               },
             ];
           } else {
-          const written = text.slice(0, 160);
-          const going = (chosen === 'parcel'
-            ? repo.getParcelDraft(msg.phone).zone
-            : repo.getCustomer(msg.phone).deliveryZone) || '';
-          // An address in a different village than the one being charged
-          // for. The pin has had this check since a Uitvlugt pin turned up
-          // under a Mocha price; this is the same fault by the other road.
-          const elsewhere = streetNamesElsewhere(written, going);
+            // ONE WAY TO WRITE A DOOR DOWN, shared with the door a customer
+            // gives in the same breath as the village. Two paths writing
+            // doors their own way would drift, and the drift would be
+            // silent until an associate stood in the wrong street.
+            const { going, elsewhere } = writeTheDoorDown(msg.phone, text, chosen === 'parcel');
 
-          if (chosen === 'parcel') {
-            repo.saveParcelParty(msg.phone, 'recipient', { address: written });
-          } else if (repo.basketDetails(msg.phone).recipientName) {
-            saveReceiverDoor(msg.phone, elsewhere ?? going, { address: written });
-          } else {
-            repo.saveCustomer(msg.phone, { address: written });
-            // Where the door IS, which is not always where this order is
-            // going. Writing the chosen village over a door that names
-            // another one is how a Georgetown street came to vouch for a
-            // Mocha delivery — so a door in dispute is recorded under the
-            // village it names, where it cannot answer for this one.
-            repo.setAddressZone(msg.phone, elsewhere ?? going);
-          }
-
-          // The step stays at `street`, so a corrected address typed
-          // instead of tapped is still read as the answer to this question.
-          if (elsewhere) return ask(streetLooksWrong(msg.phone, going, elsewhere, lang), text);
-          return ask(nextAfter(msg.phone, 'street', lang), text);
+            // The step stays at `street`, so a corrected address typed
+            // instead of tapped is still read as the answer to this question.
+            if (elsewhere) return ask(streetLooksWrong(msg.phone, going, elsewhere, lang), text);
+            return ask(nextAfter(msg.phone, 'street', lang), text);
           }
         }
         // Typed where the pin was offered: that is the doorstep note, and
@@ -2994,10 +2979,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // The same rule: a question is not somebody's name.
           if (looksLikeARequest(text)) {
             endCheckout(msg.phone);
-          } else if (cannotBeADoor(text)) {
+          } else if (cannotBeADoor(text) || isSomethingTheShopSays(text)) {
             // AND THE SAME FAULT AS THE DOOR, one question further on: "cash"
             // in answer to "what should I call you?" was saved as somebody's
             // name, and the associate would have knocked asking for Cash.
+            //
+            // `isSomethingTheShopSays` is beside it because the written list
+            // was not enough TWICE. A customer typed *skip* - the shop's own
+            // word, offered them one message earlier - and the order went
+            // out reading "For skip, at Lot 12 Sheriff Street". The
+            // dictionary holds every short thing the shop says in any
+            // language, so a word the shop offered can never come back as
+            // somebody's name, whoever adds the next button.
             return [
               {
                 kind: 'text',

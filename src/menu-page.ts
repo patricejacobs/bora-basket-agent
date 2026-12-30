@@ -472,7 +472,22 @@ export function kitchensPageHtml(
             : soon
               ? '<span class="shut">Coming soon</span>'
               : '<span class="shut">Closed</span>';
-          return `      <div class="k${open ? '' : soon ? ' soon' : ' off'}">
+          // AN ACTION GOES UNDER THE KITCHEN; A STATUS STAYS IN THE CORNER.
+          //
+          // "View menu" is the only way into a kitchen, and on a phone a
+          // pill squeezed beside a name that wraps onto two lines is a
+          // small target for the most important tap on the page. Under the
+          // description it has the full width of the card.
+          //
+          // "Coming soon" and "Closed" stay small and quiet where they are,
+          // and that difference is deliberate: a status drawn like a
+          // full-width button invites the tap it cannot honour.
+          return open
+            ? `      <div class="k down">
+        <div class="who"><div class="nm">${esc(o.name)}</div><div class="says">${says}</div></div>
+        ${tag}
+      </div>`
+            : `      <div class="k${soon ? ' soon' : ' off'}">
         <div class="who"><div class="nm">${esc(o.name)}</div><div class="says">${says}</div></div>
         ${tag}
       </div>`;
@@ -503,6 +518,13 @@ export function kitchensPageHtml(
     border-top:1px solid var(--rule); }
   .k.off { opacity:.55; }
   .k.soon { opacity:.8; }
+  /* The open kitchens: the link drops under the name and takes the width. */
+  .k.down { display:block; }
+  .k.down .who { margin-bottom:.6rem; }
+  /* At least 44px tall. The argument for moving it under the name was the
+     size of the target; a pill the same height as before would have moved
+     it and won nothing. */
+  .k.down .go { display:inline-block; padding:.75rem 1.4rem; font-size:.9rem; }
   .who { flex:1 1 auto; min-width:0; }
   .nm { font-size:1.15rem; }
   .says { font-size:.85rem; color:var(--soft); }

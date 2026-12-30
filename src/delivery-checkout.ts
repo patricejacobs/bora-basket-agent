@@ -208,16 +208,20 @@ export function streetLooksWrong(
  * three orders, and picking one of them would send somebody's food to the
  * wrong door without ever asking.
  */
-function placeTheyAlreadySaid(phone: string): SettledPlace | null {
-  let found: SettledPlace | null = null;
+function placeTheyAlreadySaid(
+  phone: string,
+): { quote: SettledPlace; words: string } | null {
+  let found: { quote: SettledPlace; words: string } | null = null;
   for (const said of repo.recentCustomerWords(phone, 10)) {
     // Quoted, not settled: nothing is written down until one place has come
     // out of the whole conversation, or a second village would have left the
     // first one's fee standing on the order.
     const settled = quoteDeliveryPlace(phone, said);
     if (!settled) continue;
-    if (found && found.place !== settled.place) return null;
-    found = found ?? settled;
+    if (found && found.quote.place !== settled.place) return null;
+    // THE WORDS COME BACK WITH IT, because the same sentence often carries
+    // the door as well, and the village alone was all anyone ever took.
+    found = found ?? { quote: settled, words: said };
   }
   return found;
 }
@@ -249,8 +253,20 @@ export function askPlace(
       // Now it is written down and agreed, exactly as a tap on the row or a
       // typed name would write it - same function, same promise, so
       // place_order refuses to charge above this figure either way.
-      const settled = settleDeliveryPlace(phone, already.place);
+      const settled = settleDeliveryPlace(phone, already.quote.place);
       if (settled) {
+        // AND THE DOOR OUT OF THE SAME SENTENCE, if they gave one.
+        //
+        // "Lot 12 Sheriff Street, Campbellville" is one sentence with two
+        // answers in it. The village was taken, priced, and the street
+        // question asked anyway - of somebody who had just typed their
+        // street. Written down here, `nextAfter` sees a door on file and
+        // does not ask for it, so the question disappears by being
+        // answered rather than by being skipped.
+        const door = doorSaidWithThePlace(already.words, settled.place);
+        if (door !== null) {
+          writeTheDoorDown(phone, door, repo.getService(phone) === 'parcel');
+        }
         repo.setCheckoutStep(phone, 'pin');
         return spotAsk('drop', settled.place, lang, money(settled.fee), false,
           repo.basketDetails(phone).recipientName);
@@ -259,6 +275,117 @@ export function askPlace(
   }
   repo.setCheckoutStep(phone, 'place');
   return endPicker(phone, 'drop', lang, lead);
+}
+
+/**
+ * THE DOOR THEY GAVE IN THE SAME BREATH AS THE VILLAGE.
+ *
+ * "Lot 12 Sheriff Street, Campbellville" is one sentence with two answers in
+ * it. The shop read the village, priced it, and then asked for the street -
+ * which the customer had just typed. MEASURED over the tariff: 208 of the
+ * 440 priced places are found inside a sentence like that, and in every one
+ * of them the door was thrown away. It was never a parsing failure; nobody
+ * had ever looked.
+ *
+ * What is left once the village is taken out has to EARN being a door. The
+ * test is deliberately mean, because writing the wrong thing down is worse
+ * than asking a second time: it must carry a number, which is what a lot
+ * number and a street number are made of and what no greeting has; it must
+ * not be a word the shop itself said; and it must not be the kind of answer
+ * that belongs to a different question.
+ *
+ * A landmark with no number - "opposite the school" - is deliberately NOT
+ * taken here. It is a fine answer to the street question when the street
+ * question is asked, but inside a longer sentence it is far more likely to
+ * be the customer explaining themselves than giving their door.
+ */
+export function doorSaidWithThePlace(said: string, place: string): string | null {
+  const whole = said.trim();
+  if (whole === '' || place.trim() === '') return null;
+
+  // THE VILLAGE COMES OFF AN EDGE, NEVER OUT OF THE MIDDLE.
+  //
+  // Measured on the way in: taking it out wherever it stood turned "lot 8
+  // diamond housing scheme, Diamond" into "lot 8 housing scheme". Diamond
+  // Housing Scheme is the street's NAME. An associate sent to "Lot 8
+  // Housing Scheme" is worse off than one who was asked a second time, so
+  // a village embedded in the middle means this reads nothing at all and
+  // the street question is asked as before.
+  //
+  // The two shapes people actually write are the village last - "Lot 12
+  // Sheriff Street, Campbellville" - and the village first. Both are an
+  // edge.
+  const loose = place.trim().replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/\s+/gu, '\\s+');
+  const trailing = new RegExp(`[\\s,;:.\u2013\u2014-]+${loose}[\\s,;:.]*$`, 'iu');
+  const leading = new RegExp(`^${loose}[\\s,;:.\u2013\u2014-]+`, 'iu');
+  let left = whole;
+  if (trailing.test(left)) left = left.replace(trailing, '');
+  else if (leading.test(left)) left = left.replace(leading, '');
+  else return null;
+
+  left = left
+    .replace(/\s+/gu, ' ')
+    // The politeness in front of a door - "deliver to", "send it to".
+    .replace(/^(?:please\s+)?(?:deliver|delivery|send|bring|drop)(?:\s+it)?\s+to\s+/iu, '')
+    .replace(/^(?:it'?s\s+|i'?m\s+at\s+|at\s+|to\s+)/iu, '')
+    .replace(/^[\s,;:.\u2013\u2014-]+|[\s,;:.\u2013\u2014-]+$/gu, '')
+    .trim();
+
+  if (left === '' || left.length > 120) return null;
+  // A NUMBER, which is what a door has and a sentence about one does not.
+  if (!/\d/u.test(left)) return null;
+  // Letters too: a bare "12" is the village's number, a lot nobody can find,
+  // or the customer answering some other question with a digit.
+  if (!/\p{L}{3}/u.test(left)) return null;
+  if (isSomethingTheShopSays(left)) return null;
+  if (cannotBeADoor(left)) return null;
+  // The order's own words, not an address: "2x Snapper Stew" has a number
+  // and letters and is nobody's front door.
+  if (/\b\d+\s*x\b/iu.test(left) || /\$\s*\d/u.test(left)) return null;
+
+  return left;
+}
+
+/**
+ * THE ONE WAY A DOOR IS WRITTEN DOWN.
+ *
+ * Three branches, and each is somebody's dinner arriving at the wrong place
+ * if it goes: a parcel's door belongs to its recipient, an order being sent
+ * to somebody else belongs to the receiver, and everything else is the
+ * customer's own. The village check goes with all three - a street that
+ * names a village other than the one being charged for is recorded under
+ * the village it names, where it cannot answer for this one, because a
+ * Georgetown street once vouched for a Mocha delivery.
+ *
+ * It is ONE function because there are now two places a door arrives from:
+ * the street question, and a door the customer gave in the same breath as
+ * the village. A second path that wrote doors down its own way would drift
+ * from this one, and the drift would be silent until an associate was
+ * standing in the wrong street.
+ *
+ * Returns the village the door actually names, when that is not the village
+ * being charged for; null when they agree.
+ */
+export function writeTheDoorDown(
+  phone: string,
+  said: string,
+  forParcel: boolean,
+): { written: string; going: string; elsewhere: string | null } {
+  const written = said.slice(0, 160);
+  const going =
+    (forParcel ? repo.getParcelDraft(phone).zone : repo.getCustomer(phone).deliveryZone) || '';
+  const elsewhere = streetNamesElsewhere(written, going);
+
+  if (forParcel) {
+    repo.saveParcelParty(phone, 'recipient', { address: written });
+  } else if (repo.basketDetails(phone).recipientName) {
+    saveReceiverDoor(phone, elsewhere ?? going, { address: written });
+  } else {
+    repo.saveCustomer(phone, { address: written });
+    repo.setAddressZone(phone, elsewhere ?? going);
+  }
+
+  return { written, going, elsewhere };
 }
 
 /** The street, asked only of somebody who skipped the pin. */

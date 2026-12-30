@@ -7162,6 +7162,60 @@ already reads the services module, and having the services module reach back
 for the address would have closed a circle between the two for the sake of
 one word. Everything that asked the old place for it still gets it.
 
+#### The door they gave in the same breath as the village
+
+"Lot 12 Sheriff Street, Campbellville" is one sentence with two answers in
+it. The shop took the village, priced it at $500, and then asked for the
+street — of somebody who had just typed their street. **Measured over the
+tariff: 208 of the 440 priced places are found inside a sentence like that,
+and in every one of them the door was thrown away.** It was never a parsing
+failure. Nobody had ever looked.
+
+Now the words that named the village are read for a door as well, and when
+one is there it is written down. The street question then disappears by
+being answered rather than by being skipped — the step that asks it already
+checks whether a door is on file.
+
+What is left once the village is taken out has to earn being a door, because
+writing the wrong thing down is worse than asking twice. It must carry a
+number, which is what a lot number is made of and what no greeting has; it
+must have real letters beside the number, so a bare "12" is not a street;
+it must not be a word the shop itself said; and it must not be the order's
+own words — "2x Snapper Stew" has a number and letters and is nobody's front
+door.
+
+**The village comes off an edge, never out of the middle.** Found while
+measuring: taking it out wherever it stood turned "lot 8 diamond housing
+scheme, Diamond" into "lot 8 housing scheme". Diamond Housing Scheme is the
+street's *name*. An associate sent to "Lot 8 Housing Scheme" is worse off
+than one who was asked a second time, so a village embedded in the middle
+means nothing is read and the street question is asked as before.
+
+A landmark with no number — "opposite the school" — is deliberately not
+taken here. It is a fine answer to the street question when that question is
+asked, but inside a longer sentence it is far more likely to be somebody
+explaining themselves than giving their door.
+
+There is now ONE way a door is written down, shared by the street question
+and by this. Three branches — a parcel's recipient, an order sent to someone
+else, and the customer's own — and the village check that goes with all
+three, because a Georgetown street once vouched for a Mocha delivery. Two
+paths writing doors their own way would drift, and the drift would be silent
+until an associate stood in the wrong street.
+
+#### The link sits under the kitchen, the status stays in the corner
+
+On the card, an open kitchen's **View menu** sits under its description and
+not beside its name. At phone width a pill squeezed next to a name that
+wraps onto two lines is a small target for the most important tap on the
+page; underneath it has the full width of the card, and it is drawn at 117
+by 47 pixels, above the 44 a finger needs. Moving it without enlarging it
+would have won nothing.
+
+Coming soon and Closed stay small and quiet in the corner. That difference
+is deliberate, not an oversight: a status drawn like a full-width button
+invites the tap it cannot honour.
+
 #### A word the shop said is not the customer's name
 
 Asked what name the delivery was for, a customer typed "Book it" — the
