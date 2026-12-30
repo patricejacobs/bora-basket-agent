@@ -14,6 +14,7 @@ import { startSilentKitchenWatch } from './kitchen-open.ts';
 import { deliveryFault } from './delivery-watch.ts';
 import { learnStreetsFromHistory, loadStreetsFromMap, sweepRenamedStreets } from './db/repo.ts';
 import { getOutlet, whatsappNumber } from './db/repo.ts';
+import { menuPageHtml } from './menu-page.ts';
 import {
   ordersCsv,
   ordersJson,
@@ -439,6 +440,38 @@ const qrRedirect = (req: Request, res: Response): void => {
   }
   res.redirect(302, link);
 };
+
+/**
+ * A RESTAURANT'S MENU, AS A PAGE SOMEBODY CAN ORDER FROM.
+ *
+ * Built from the base on every request rather than generated and filed, so
+ * the price on the page is the price in the kitchen's own row. The page does
+ * not take the order: it writes the sentence a printed code writes, with the
+ * dishes on the end, and WhatsApp carries it to the shop that already knows
+ * how to take a delivery, a name and a fee.
+ */
+const menuPage = (req: Request, res: Response): void => {
+  const code = String(req.params.code ?? '').trim();
+  const outlet = code ? getOutlet(code) : null;
+  if (!outlet || outlet.kind !== 'restaurant' || !outlet.active) {
+    res.status(404).type('text/plain').send('No menu here.');
+    return;
+  }
+  const number = whatsappNumber();
+  if (!number) {
+    // A page whose button goes nowhere is worse than no page: somebody taps
+    // it, nothing happens, and they do not try again.
+    res.status(503).type('text/plain').send('The shop does not know its own WhatsApp number yet.');
+    return;
+  }
+  res
+    .status(200)
+    .type('text/html; charset=utf-8')
+    .set('Cache-Control', 'no-store')
+    .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? ''));
+};
+
+app.get('/menu/:code', menuPage);
 
 app.get(`${QR_PATH}/:code`, qrRedirect);
 app.get(`${QR_PATH}/:code/:place`, qrRedirect);

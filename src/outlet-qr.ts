@@ -206,6 +206,68 @@ export function pointsScanned(said: string): boolean {
   );
 }
 
+/**
+ * A SCAN WITH THE ORDER ALREADY ON IT.
+ *
+ * "Menu for Fatima's Kitchen, please." opens her kitchen and skips the
+ * language screen, because the base recognises the exact sentence a printed
+ * code writes. Add four words to it - "...please. 2x Chowmein with Beef" -
+ * and every one of those recognitions fails at once: the sentence is no
+ * longer exact, so the message is a stranger talking, and a customer who
+ * scanned a code and said what they wanted is answered with "Please select
+ * your language."
+ *
+ * Measured, both wordings, on fresh numbers: the language screen and nothing
+ * else.
+ *
+ * That is the only thing standing between this shop and a menu page that
+ * orders - a page can prefill one message and no more, so the shop and the
+ * order have to travel together. It is also just a customer being helpful,
+ * which is a poor reason to be stopped at a screen.
+ *
+ * The sentence opens the shop; everything after it is what they said. Nothing
+ * is thrown away and nothing is guessed: no remainder, no match, and the
+ * ordinary scan handles it as before.
+ */
+export function scanThenMore(said: string): { outlet: Outlet; rest: string } | null {
+  const words = String(said ?? '').trim().replace(/\s+/gu, ' ');
+  if (!words) return null;
+  const lower = words.toLowerCase();
+
+  for (const outlet of repo.listOutlets()) {
+    const printed = qrMessageFor(outlet);
+    // The same tolerances the other scan readers allow, because a person
+    // retyping a sticker drops the courtesy or the full stop and a page that
+    // builds the sentence may do either. LONGEST FIRST, and this matters:
+    // measured, the shortest form matched the plain sticker sentence as a
+    // prefix and handed back the courtesy as the order - every ordinary scan
+    // of a restaurant would have arrived carrying an order of "please."
+    const forms = [
+      printed,
+      printed.replace(/\.$/u, ''),
+      printed.replace(/, please\.$/u, '.'),
+      printed.replace(/, please\.$/u, ''),
+    ].sort((a, b) => b.length - a.length);
+
+    // AND THE SENTENCE ALONE IS NOT THIS. An ordinary scan is read by the
+    // readers above and must go on being read by them; this one exists only
+    // for what comes after.
+    if (forms.some((f) => lower === f.toLowerCase())) return null;
+
+    for (const form of forms) {
+      const head = form.toLowerCase();
+      if (!lower.startsWith(head)) continue;
+      const rest = words.slice(head.length).replace(/^[\s.,;:\u2014-]+/u, '').trim();
+      // Courtesy is not an order. What is left of ", please." once the
+      // shorter form has matched is a word a person added to be polite.
+      if (rest.length < 3) continue;
+      if (/^(?:please|thanks|thank you|pls|por favor|obrigad[oa]|gracias)[.!]*$/iu.test(rest)) continue;
+      return { outlet, rest };
+    }
+  }
+  return null;
+}
+
 export function isHereCode(code: string): boolean {
   return String(code).toUpperCase() === HERE_CODE;
 }

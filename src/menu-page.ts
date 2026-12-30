@@ -1,0 +1,288 @@
+/**
+ * A RESTAURANT'S MENU AS A PAGE A CUSTOMER CAN ORDER FROM.
+ *
+ * Built from the base on every request, never generated and filed away. A
+ * menu page that is a copy is a menu page that drifts, and the thing it
+ * drifts from is the price somebody is charged - this shop has already been
+ * bitten once by a figure quoted from a stale row.
+ *
+ * It does not take the order. A page that took orders would need its own
+ * checkout, its own idea of where the customer lives and its own way of
+ * agreeing a delivery fee - a second shop, beside the one that works. So the
+ * page writes the sentence and WhatsApp carries it: the same words a printed
+ * code writes, with the dishes on the end. Everything after that - the
+ * delivery, the name, the pin, the money - is the shop that already exists.
+ *
+ * Sizes are listed as their own lines rather than a choice beside one line,
+ * because the words that go to the shop carry one size each, and a page that
+ * offers what the sentence cannot say is a page that lies about a price.
+ */
+import type { Outlet, Product } from './db/repo.ts';
+import * as repo from './db/repo.ts';
+import { parseOptionSpec } from './menu-options.ts';
+import { qrMessageFor, qrLinkFor } from './outlet-qr.ts';
+import { encodeQr, qrSvg } from './qr.ts';
+import { money } from './config.ts';
+
+export type Orderable = {
+  /** Exactly the words the shop reads back: "Chicken Fried Rice (Large)". */
+  words: string;
+  /** What it says on the page. */
+  name: string;
+  choice: string;
+  price: number;
+  description: string;
+  category: string;
+};
+
+function esc(s: string): string {
+  return String(s ?? '')
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;');
+}
+
+/**
+ * Every line a customer could tap, with the words that order it.
+ *
+ * A dish with one straight choice becomes one line per choice. A dish with
+ * anything more complicated becomes NO line at all: it is still printed, so
+ * the menu is honest about what the kitchen cooks, but without a price the
+ * page cannot promise and a button the sentence cannot carry.
+ */
+export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout: Product[] } {
+  const lines: Orderable[] = [];
+  const askAbout: Product[] = [];
+
+  for (const dish of menu) {
+    const groups = parseOptionSpec(dish.options ?? '');
+    const simple = groups.length === 0;
+    const oneChoice = groups.length === 1 && groups[0]!.mode === 'one';
+
+    if (simple) {
+      lines.push({
+        words: dish.name,
+        name: dish.name,
+        choice: '',
+        price: dish.price,
+        description: dish.description ?? '',
+        category: dish.category || 'Menu',
+      });
+      continue;
+    }
+    if (oneChoice) {
+      for (const choice of groups[0]!.choices) {
+        lines.push({
+          words: `${dish.name} (${choice.label})`,
+          name: dish.name,
+          choice: choice.label,
+          price: dish.price + choice.surcharge,
+          description: dish.description ?? '',
+          category: dish.category || 'Menu',
+        });
+      }
+      continue;
+    }
+    askAbout.push(dish);
+  }
+
+  return { lines, askAbout };
+}
+
+/** The page. Self-contained: no stylesheet, no script, no image fetched. */
+export function menuPageHtml(outlet: Outlet, waNumber: string, baseUrl = ''): string {
+  const menu = repo.outletMenu(outlet.id).filter((p) => p.active !== 0 && !p.soldOut);
+  const { lines, askAbout } = orderableLines(menu);
+  const sentence = qrMessageFor(outlet);
+
+  // The code holds the shop's own short link where there is one to hold, so
+  // a printed page and a printed sticker send people the same way.
+  const codeHolds = baseUrl ? qrLinkFor(outlet, baseUrl) : '';
+  const qr = codeHolds
+    ? qrSvg(encodeQr(codeHolds), { moduleSize: 6, quiet: 3, label: outlet.name })
+    : '';
+
+  const byCategory = new Map<string, Orderable[]>();
+  for (const line of lines) {
+    const got = byCategory.get(line.category) ?? [];
+    got.push(line);
+    byCategory.set(line.category, got);
+  }
+
+  let i = 0;
+  const sections = [...byCategory.entries()]
+    .map(([category, rows]) => {
+      const items = rows
+        .map((r) => {
+          const id = i++;
+          const label = r.choice ? `${esc(r.name)} <span class="ch">${esc(r.choice)}</span>` : esc(r.name);
+          const note = r.description ? `<p class="note">${esc(r.description)}</p>` : '';
+          return `      <li class="dish" data-i="${id}">
+        <div class="dish-head">
+          <span class="dish-name">${label}</span>
+          <span class="dots" aria-hidden="true"></span>
+          <span class="dish-price">${esc(money(r.price))}</span>
+        </div>
+        ${note}
+        <div class="pick no-print">
+          <button type="button" class="step less" data-i="${id}" aria-label="One fewer ${esc(r.words)}">&minus;</button>
+          <span class="qty" id="q${id}">0</span>
+          <button type="button" class="step more" data-i="${id}" aria-label="One more ${esc(r.words)}">+</button>
+        </div>
+      </li>`;
+        })
+        .join('\n');
+      return `    <h2>${esc(category)}</h2>\n    <ul class="menu">\n${items}\n    </ul>`;
+    })
+    .join('\n\n');
+
+  const ask = askAbout.length
+    ? `    <h2>Ask us about</h2>\n    <ul class="menu">\n` +
+      askAbout
+        .map(
+          (d) =>
+            `      <li class="dish"><div class="dish-head"><span class="dish-name">${esc(d.name)}</span>` +
+            `<span class="dots" aria-hidden="true"></span>` +
+            `<span class="dish-price muted">message us</span></div></li>`,
+        )
+        .join('\n') +
+      `\n    </ul>`
+    : '';
+
+  const data = lines.map((l) => ({ w: l.words, p: l.price }));
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(outlet.name)} — Order</title>
+<style>
+  :root { --ink:#1a1512; --soft:#6b5d52; --rule:#d9cec2; --paper:#fbf7f1; --accent:#8c3b1e; --go:#1f7a3d; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2rem 1.25rem 7rem; background:var(--paper); color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height:1.5; }
+  .sheet { max-width:34rem; margin:0 auto; }
+  header { text-align:center; border-bottom:2px solid var(--ink); padding-bottom:1.25rem; }
+  h1 { margin:0; font-size:clamp(2rem,7vw,2.9rem); line-height:1.1; letter-spacing:-.01em; }
+  .trade { margin:.5rem 0 0; color:var(--soft); font-size:.95rem; font-style:italic; }
+  .where { margin:.75rem 0 0; font-family:system-ui,sans-serif; font-size:.8rem;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+  h2 { margin:2rem 0 .5rem; font-size:.85rem; letter-spacing:.18em; text-transform:uppercase;
+    font-family:system-ui,sans-serif; color:var(--accent); }
+  ul.menu { list-style:none; margin:0; padding:0; }
+  .dish { padding:.7rem 0; border-bottom:1px solid var(--rule); break-inside:avoid; }
+  .dish:last-child { border-bottom:none; }
+  .dish-head { display:flex; align-items:baseline; gap:.5rem; }
+  .dish-name { font-size:1.1rem; }
+  .ch { font-size:.82rem; color:var(--soft); font-style:italic; margin-left:.3rem; }
+  .dots { flex:1 1 auto; min-width:1.5rem; border-bottom:1px dotted var(--rule); transform:translateY(-.25rem); }
+  .dish-price { font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; font-size:1.1rem; }
+  .muted { color:var(--soft); font-weight:400; font-size:.9rem; font-style:italic; }
+  .note { margin:.15rem 0 0; font-size:.85rem; color:var(--soft); }
+  .pick { display:flex; align-items:center; gap:.6rem; margin-top:.5rem; }
+  .step { width:2.4rem; height:2.4rem; border-radius:50%; border:1px solid var(--rule); background:#fff;
+    color:var(--ink); font-size:1.3rem; line-height:1; cursor:pointer; font-family:system-ui,sans-serif; }
+  .step:disabled { opacity:.35; cursor:default; }
+  .qty { min-width:1.6rem; text-align:center; font-variant-numeric:tabular-nums; font-weight:600; font-size:1.1rem; }
+  .dish.on { background:#f4ece1; margin:0 -.6rem; padding-left:.6rem; padding-right:.6rem; border-radius:6px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--rule);
+    padding:.85rem 1.25rem calc(.85rem + env(safe-area-inset-bottom)); box-shadow:0 -6px 20px rgba(26,21,18,.08); }
+  .bar-in { max-width:34rem; margin:0 auto; display:flex; align-items:center; gap:1rem; }
+  .tally { flex:1 1 auto; font-family:system-ui,sans-serif; font-size:.9rem; color:var(--soft); }
+  .tally strong { display:block; font-size:1.25rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .send { flex:0 0 auto; background:var(--go); color:#fff; border:none; border-radius:999px; padding:.85rem 1.5rem;
+    font-size:1rem; font-weight:600; font-family:system-ui,sans-serif; text-decoration:none; }
+  .order { margin-top:2.5rem; padding-top:1.75rem; border-top:2px solid var(--ink); text-align:center; break-inside:avoid; }
+  .order svg { width:170px; height:auto; max-width:100%; }
+  .say { margin:.5rem auto 0; max-width:24rem; }
+  footer { margin-top:2rem; color:var(--soft); font-size:.85rem; font-family:system-ui,sans-serif;
+    text-align:center; line-height:1.7; }
+  @media print {
+    body { background:#fff; padding:0; font-size:11pt; }
+    .no-print, .bar { display:none !important; }
+    .dish.on { background:none; margin:0; padding:0.7rem 0; }
+    @page { margin:16mm; }
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <header>
+      <h1>${esc(outlet.name)}</h1>
+      ${outlet.cuisine ? `<p class="trade">${esc(outlet.cuisine)}</p>` : ''}
+      ${outlet.pickupAddress ? `<p class="where">${esc(outlet.pickupAddress)}</p>` : ''}
+    </header>
+
+${sections}
+
+${ask}
+
+    <section class="order">
+      <h2>Or just message us</h2>
+      ${qr}
+      <p class="say">Scan the code, or send a WhatsApp message saying<br>
+        <strong>&ldquo;${esc(sentence)}&rdquo;</strong></p>
+    </section>
+
+    <footer>
+      Delivery is charged by area and added when you give your address.<br>
+      ${outlet.prepMinutes ? `Allow about ${outlet.prepMinutes} minutes for cooking.` : ''}
+    </footer>
+  </div>
+
+  <div class="bar no-print" id="bar" hidden>
+    <div class="bar-in">
+      <div class="tally"><span id="count">0</span><strong id="total">$0</strong></div>
+      <a class="send" id="send" href="#">Order on WhatsApp</a>
+    </div>
+  </div>
+
+<script>
+  var LINES = ${JSON.stringify(data)};
+  var SENTENCE = ${JSON.stringify(sentence)};
+  var NUMBER = ${JSON.stringify(String(waNumber ?? ''))};
+  var MOST = 20;
+  var qty = LINES.map(function () { return 0; });
+
+  function sentenceNow() {
+    var parts = [];
+    for (var i = 0; i < LINES.length; i++) if (qty[i] > 0) parts.push(qty[i] + 'x ' + LINES[i].w);
+    return parts.length ? SENTENCE + ' ' + parts.join(', ') : SENTENCE;
+  }
+
+  function draw() {
+    var n = 0, total = 0;
+    for (var i = 0; i < LINES.length; i++) {
+      n += qty[i];
+      total += qty[i] * LINES[i].p;
+      var cell = document.getElementById('q' + i);
+      if (!cell) continue;
+      cell.textContent = qty[i];
+      var li = document.querySelector('.dish[data-i="' + i + '"]');
+      li.classList.toggle('on', qty[i] > 0);
+      li.querySelector('.less').disabled = qty[i] === 0;
+    }
+    document.getElementById('count').textContent = n + (n === 1 ? ' item' : ' items');
+    document.getElementById('total').textContent = '$' + total.toLocaleString('en-US');
+    document.getElementById('bar').hidden = n === 0;
+    document.getElementById('send').href =
+      'https://wa.me/' + NUMBER + '?text=' + encodeURIComponent(sentenceNow());
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.step') : null;
+    if (!b) return;
+    var i = Number(b.dataset.i);
+    if (b.classList.contains('more')) qty[i] = Math.min(qty[i] + 1, MOST);
+    else qty[i] = Math.max(qty[i] - 1, 0);
+    draw();
+  });
+
+  draw();
+</script>
+</body>
+</html>
+`;
+}

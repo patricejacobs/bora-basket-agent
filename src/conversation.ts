@@ -20,6 +20,7 @@ import {
   handleOutletMessage,
 } from './staff.ts';
 import * as repo from './db/repo.ts';
+import { orderInWords, putInCart } from './order-in-words.ts';
 import { config } from './config.ts';
 import {
   checkRange,
@@ -79,7 +80,7 @@ import {
 import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
-  openOutletFromWords, outletFromWords, scanMessage, languageWayOut,
+  openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut,
   hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
 import { balanceLines, usualDelivery } from './rewards.ts';
@@ -900,7 +901,14 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // reason: somebody holding a code is not a stranger walking in, and a
       // language screen between them and their own order is the screen doing
       // the opposite of its job.
-      (outletFromWords(text) || scanMessage(text) || repo.orderByDoorCode(msg.phone, text))
+      (outletFromWords(text) ||
+        scanMessage(text) ||
+        // AND A SCAN WITH THE ORDER ON IT. Without this line the whole
+        // skip collapses the moment somebody adds four words to the
+        // sentence their sticker wrote - measured, twice, on fresh
+        // numbers: the language screen and nothing else.
+        scanThenMore(text) !== null ||
+        repo.orderByDoorCode(msg.phone, text))
     ) {
       repo.chooseLanguage(msg.phone, spoken ?? repo.customerLanguage(msg.phone) as Language ?? 'en');
       repo.markLanguageAssumed(msg.phone);
@@ -1900,6 +1908,73 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
   // destination. Only a visit with nothing chosen, or one already in a shop,
   // can be sent to a menu by a name.
   if (text && !msg.location && (!chosen || chosen === 'grocery' || chosen === 'restaurant')) {
+    // THE SAME SCAN, WITH WHAT THEY WANT ALREADY ON IT.
+    //
+    // A printed code writes one sentence and a web page can prefill one
+    // message, so a menu page that orders has to send the shop and the order
+    // in the same breath - and so does a customer being helpful.
+    //
+    // It goes BEFORE the plain reader below, which also matches this message:
+    // that one falls back to the shop named after a pointing word, and "for
+    // Fatima's Kitchen" is exactly that. Measured the wrong way round, twice:
+    // it opened the kitchen, handed the model a note that said nothing about
+    // the order, and somebody who had asked for two chowmein and a snapper
+    // stew got the whole menu recited back at them.
+    const carried = repo.checkoutStep(msg.phone) || !text ? null : scanThenMore(text);
+    if (carried) {
+      const note = openOutletFromWords(msg.phone, carried.outlet.name);
+      // AND THE SHOP IS ACTUALLY OPEN ON THIS PHONE. `openOutletFromWords`
+      // also answers with a guard - a cart holding another shop's food, which
+      // it will not walk past - and in that case it set nothing, so there is
+      // no menu to read the order against and nothing to add to.
+      const standing = repo.getBrowsingOutlet(msg.phone);
+      if (note && standing && standing.id === carried.outlet.id) {
+        const read = orderInWords(carried.rest, carried.outlet.id);
+        if (read.items.length > 0) {
+          const went = putInCart(msg.phone, read);
+          const cart = repo.getCart(msg.phone);
+          // THE BASE WROTE IT DOWN; THE MODEL ONLY WORDS IT. The ordinary
+          // note orders a welcome and the whole menu "straight away", which
+          // is right for a scan and wrong for an order, so this replaces it
+          // outright rather than arguing with it - measured: appended to it,
+          // the menu won both times.
+          const missed = read.unread.length
+            ? ` COULD NOT READ, so ASK about it rather than guessing: ` +
+              `${read.unread.map((u: string) => `"${u}"`).join(', ')}.`
+            : '';
+          return await thenTheAgent(
+            msg,
+            [],
+            `[They scanned *${carried.outlet.name}*'s code AND SAID WHAT THEY WANT in the same ` +
+              `message, so they are not browsing - they have ordered. IT IS ALREADY IN THE ` +
+              `CART, put there by the base: ${went} — ${money(cart.subtotal)} for the food. ` +
+              // THE FOOD, NOT THE FOOD PLUS A DELIVERY NOBODY HAS AGREED.
+              // Measured: `total` carries a delivery fee worked out from
+              // whatever zone the customer is already on, so a first-time
+              // order off a menu page was announced as $8,500 when the three
+              // meals came to $8,000 - and had they then said Diamond, the
+              // figure would have moved again. The delivery is settled at the
+              // place step, where the rest of the shop settles it.
+              `Give that figure and no other: do not add delivery to it here. ` +
+              `Welcome them to *${carried.outlet.name}* in one short line, say back exactly what ` +
+              `is in the cart and what it comes to, and ask whether they want anything else or ` +
+              `should we take the delivery details. DO NOT RECITE THE MENU at somebody who has ` +
+              `already ordered off it, and do not add, drop or re-price anything - the cart is ` +
+              `right.${missed} Answer as the kitchen, in the first person plural: *our*, *we*.]`,
+          );
+        }
+        // The shop read but not the order: the ordinary welcome, with what
+        // they said carried into it so it is not left on the floor.
+        return await thenTheAgent(
+          msg,
+          [],
+          `${note}\n\n[IN THE SAME MESSAGE THEY ALSO WROTE: "${carried.rest}", which the base ` +
+            `cannot place on this menu. Welcome them and show the menu as above, and ANSWER ` +
+            `THAT TOO rather than leaving it unanswered.]`,
+        );
+      }
+    }
+
     const opened = repo.checkoutStep(msg.phone) ? null : openOutletFromWords(msg.phone, text);
     if (opened) {
       // Straight to the model with the note in place of their words: the menu

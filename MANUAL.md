@@ -6756,6 +6756,111 @@ scanned a restaurant's code and asked for Spanish lost the restaurant, which
 is the exact fault the scan was built to stop. Somebody standing at a counter
 asking for Spanish wants that counter, in Spanish.
 
+#### A scan can carry the order with it
+
+A printed code writes one sentence. A web page can prefill one message.
+Neither can send a second, so a menu page that takes orders has to put the
+kitchen and the order in the same breath:
+
+> Menu for Fatima's Kitchen, please. 2x Chowmein with Beef, 1x Snapper Stew
+
+Measured before any of this was built, on two fresh numbers and in both
+wordings: **the language screen, and nothing else**. Four extra words broke
+every recognition the base had at once, because all of them matched the
+sticker sentence *exactly* — which is what made a scan skip the screen in the
+first place.
+
+So the sentence opens the shop and **everything after it is the order**.
+
+**The base reads the order, not the model.** The first two attempts handed it
+to the model as prose appended to the note it already had. That note tells it
+to welcome the customer and show the menu "straight away. Nothing goes between
+the welcome and the menu", and it followed those orders both times: somebody
+who had already asked for two chowmein and a snapper stew got the whole menu
+recited back at them. Arguing with a standing instruction was the wrong shape.
+The base writes the order into the cart and hands the model a note saying what
+is already in there.
+
+It reads against **one shop's menu**, which is what makes it safe — five
+dishes, not a catalogue. It reads `2x Chowmein`, `2 x Chowmein`, `Chowmein x2`,
+`2 Chowmein` and a bare dish name as one. The same dish, chosen the same way,
+adds up rather than the second quietly replacing the first.
+
+**What it cannot place, it hands back unread.** "A large one", "whatever is
+good", a dish this kitchen does not cook — none are guessed at, and the shop
+asks the way a person would. A guess here is somebody's dinner.
+
+**More than twenty of one dish is a question, not an order.** A page on the
+internet can send any number it likes, and a kitchen reading "900 snapper stew"
+on a Tuesday morning has a problem whether it came from a fat finger or
+somebody amusing themselves.
+
+#### "And" is in the food as often as it is between two orders
+
+Three bugs in a row, each found by the suite sweeping every restaurant's menu
+rather than the one in front of me.
+
+**One.** Splitting an order on the word "and" tore dishes in half across three
+kitchens at once — **Roti and Curry**, **Chicken and Bacon Pizza**, **Sweet and
+Sour Pork** — and handed back two things nobody sells.
+
+**Two.** Reading the piece whole instead, `2x Chowmein and 1x Snapper Stew`
+came back as **two Snapper Stew**: the dish name matched inside the longer
+phrase and swallowed the rest of it. The chowmein was gone, no question asked,
+and it would have been charged for and never served.
+
+**Three.** Cutting at every "and" after that, `2x Roti And Curry and 1x Snapper
+Stew` came back as **three rotis**, because "2x Roti" and "Curry" each matched
+that one dish by a fragment of its name and were added together.
+
+What it does now: read the piece **whole** first, and only then cut at **one**
+join at a time, keeping a cut only where **both sides name a dish in full**. A
+half-typed name still reads where it stands alone and carries no ambiguity;
+where an "and" has to be guessed at, the guess is allowed only on certainty,
+and where it cannot have certainty the words go back unread and the shop asks.
+
+#### A size has to travel with the order
+
+A Taste of Guyana sells Chicken Fried Rice at **$1,900 small and $2,600
+large**. A page that offers the large and words it as the plain dish shows
+$2,600 and has the kitchen charge $1,900 — $700 a plate, lost on a lie told in
+the customer's favour, which is still a lie.
+
+So the size rides in the words — `2x Chicken Fried Rice (Large)` — and the cart
+stores the choice the way it stores every other choice. A dish that **must** be
+chosen for and was not is handed back unread, so the shop asks which size.
+
+#### The menu page is built from the base, not filed away
+
+`GET /menu/<code>` builds a restaurant's page **on every request**. Nothing is
+generated and stored, because a stored page drifts, and what it drifts from is
+the price somebody is charged. Any restaurant the base knows has a page the
+moment it is switched on; there is no second step to forget.
+
+**The page does not take the order.** One that did would need its own checkout,
+its own idea of where the customer lives and its own way of agreeing a delivery
+fee — a second shop beside the one that works. It writes the sentence, and
+WhatsApp carries it to the shop that already knows how to take a delivery, a
+name, a pin and a fee.
+
+Each size is **its own line** rather than a choice beside one line, because the
+sentence carries one size each, and a page that offers what the sentence cannot
+say is a page that lies about a price. A dish whose options the sentence cannot
+carry is still printed — the menu stays honest about what the kitchen cooks —
+but with "message us" in place of a price the page cannot promise.
+
+**The figure the page shows is the figure the shop says.** The first working
+version announced **$8,500 for $8,000 of food**: the cart's total carries a
+delivery fee worked out from whatever zone the customer is already on, so a
+first-time order was quoted delivery to a place they had not given yet, and the
+figure would have moved again when they said Diamond. The shop now says the
+food, and the delivery is settled at the place step where the rest of the shop
+settles it.
+
+The suite holds the two ends together: for **every line every restaurant's page
+offers**, the words it writes are read back by the base as that dish, in that
+quantity, **at that price**.
+
 #### The place on a parcel sticker is a PICKUP
 
 A code is where the customer **is**. `/r/PARCEL/stabroek-market` writes
