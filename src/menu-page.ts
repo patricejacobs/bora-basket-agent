@@ -445,16 +445,34 @@ export function kitchensPageHtml(
         .map((o) => {
           const link = menuLinkFor(o, baseUrl);
           const where = o.pickupAddress.split(',')[0]?.trim() ?? '';
-          const says = o.active
-            ? [esc(saysBeyondTheShelf(o.cuisine, shelf)), esc(where)]
-                .filter(Boolean)
-                .join(' · ')
-            : 'Not taking orders at the moment';
-          const open = Boolean(o.active && link);
+          // THREE STATES, AND THEY SAY DIFFERENT THINGS.
+          //
+          // Cooking: its dishes, its district, and a link into its menu.
+          //
+          // Coming soon: its dishes and its district, because that is what
+          // the row is for, but a word instead of a link. It has never
+          // cooked here, so "Closed" would be a lie about a kitchen that was
+          // never open.
+          //
+          // Switched off: it cooked yesterday and may cook tomorrow, so it
+          // says so, and its dishes are not advertised while nobody can
+          // have them.
+          const soon = Boolean(o.comingSoon);
+          const dishes = [esc(saysBeyondTheShelf(o.cuisine, shelf)), esc(where)]
+            .filter(Boolean)
+            .join(' · ');
+          const says = soon
+            ? dishes
+            : o.active
+              ? dishes
+              : 'Not taking orders at the moment';
+          const open = Boolean(o.active && !soon && link);
           const tag = open
             ? `<a class="go" href="${esc(link ?? '')}">View menu</a>`
-            : '<span class="shut">Closed</span>';
-          return `      <div class="k${open ? '' : ' off'}">
+            : soon
+              ? '<span class="shut">Coming soon</span>'
+              : '<span class="shut">Closed</span>';
+          return `      <div class="k${open ? '' : soon ? ' soon' : ' off'}">
         <div class="who"><div class="nm">${esc(o.name)}</div><div class="says">${says}</div></div>
         ${tag}
       </div>`;
@@ -484,6 +502,7 @@ export function kitchensPageHtml(
   .k { display:flex; align-items:flex-start; gap:1rem; padding:.85rem 0;
     border-top:1px solid var(--rule); }
   .k.off { opacity:.55; }
+  .k.soon { opacity:.8; }
   .who { flex:1 1 auto; min-width:0; }
   .nm { font-size:1.15rem; }
   .says { font-size:.85rem; color:var(--soft); }

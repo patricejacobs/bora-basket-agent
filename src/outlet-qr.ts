@@ -35,6 +35,7 @@
  */
 
 import { config } from './config.ts';
+import { MENU_PATH } from './menu-path.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { plain, soundalike, zones } from './zones.ts';
@@ -56,7 +57,7 @@ export const QR_PATH = '/r';
  * shop sends a customer - so the address in the message is the address that
  * answers, and neither can be changed without the other.
  */
-export const MENU_PATH = '/menu';
+export { MENU_PATH } from './menu-path.ts';
 
 /**
  * The link to a restaurant's menu page, or nothing.

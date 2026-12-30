@@ -1,0 +1,115 @@
+import { outletListMessage, serviceOpening } from '../services.ts';
+import * as repo from '../db/repo.ts';
+import { config } from '../config.ts';
+import { MENU_PATH } from '../menu-path.ts';
+import { LANGUAGES, type Language } from '../language.ts';
+
+type Section = (title: string) => void;
+type Check = (label: string, condition: boolean, detail?: string) => void;
+
+/**
+ * THE CARD OF KITCHENS, OFFERED WHERE THE CUSTOMER CHOOSES ONE.
+ *
+ * Choosing restaurant ordering lists the kitchens with a number beside each.
+ * The card is offered under that list, not instead of it: somebody who wants
+ * to reply "1" still can, and nobody is pushed into a browser to buy dinner.
+ * The list above is a complete way to order and stays one.
+ *
+ * Two guards, each the cost of a wasted tap:
+ *
+ *   A GROCERY GETS NO CARD. It has aisles, not a card of kitchens.
+ *
+ *   NO PUBLIC ADDRESS, NO OFFER. An address that is not configured would
+ *   print a tap that goes nowhere, and a tap that goes nowhere costs the
+ *   next tap too - the customer stops believing the links.
+ */
+export function theCardOfKitchens(section: Section, check: Check): void {
+  section('The card of kitchens, offered where a kitchen is chosen');
+
+  const code = 'ZZCARD';
+  repo.upsertOutlet({
+    code,
+    name: 'Check Card Kitchen',
+    kind: 'restaurant',
+    cuisine: 'Dishes',
+    category: 'Guyanese home cooking',
+    hours: '',
+    prepMinutes: 20,
+    minOrder: 0,
+    // Stored fixtures are swept by every check that walks the kitchens, the
+    // tariff one included, so the address has to be a place it can price.
+    pickupAddress: 'Georgetown',
+    whatsapp: '5920000000',
+    active: 1,
+  });
+
+  const was = config.publicBaseUrl;
+  const base = 'https://example.test';
+
+  try {
+    (config as { publicBaseUrl: string }).publicBaseUrl = base;
+    const listed = outletListMessage('en', 'restaurant');
+
+    check('the card is offered when a customer chooses restaurant ordering',
+      listed.includes(`${base}${MENU_PATH}`),
+      'the whole point: one address that shows every kitchen');
+
+    check('the numbers are STILL there, so nobody must use a browser to eat',
+      /\*1\.\*/u.test(listed) && listed.includes('Check Card Kitchen'),
+      'replacing the list would shut out every customer on a slow phone');
+
+    check('the card sits UNDER the list, not over it',
+      listed.indexOf('Check Card Kitchen') < listed.indexOf(`${base}${MENU_PATH}`),
+      'read first, the address pulls people out before they have seen the kitchens');
+
+    check('the address is the one the route answers on',
+      MENU_PATH === '/menu' && listed.includes(`${base}/menu`),
+      MENU_PATH);
+
+    check('the address is whole, with no doubled slash',
+      !listed.includes('//menu') ,
+      listed.split('\n').find((l) => l.includes('menu')) ?? '');
+
+    // A trailing slash on the configured address must not make a second one.
+    (config as { publicBaseUrl: string }).publicBaseUrl = `${base}/`;
+    check('a public address filed with a trailing slash still writes one slash',
+      outletListMessage('en', 'restaurant').includes(`${base}/menu`) &&
+        !outletListMessage('en', 'restaurant').includes(`${base}//menu`),
+      'somebody will paste the address with a slash on the end');
+    (config as { publicBaseUrl: string }).publicBaseUrl = base;
+
+    // Every language, or the line is not finished.
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const said = outletListMessage(lang, 'restaurant');
+      check(`the card is offered in ${lang}`,
+        said.includes(`${base}${MENU_PATH}`),
+        said.split('\n').slice(-2).join(' / '));
+      check(`the ${lang} offer says something, not just an address`,
+        said.split('\n').slice(-2)[0]!.replace(/[^\p{L}]/gu, '').length > 3,
+        said.split('\n').slice(-2)[0] ?? '');
+    }
+
+    check('a grocery is offered NO card of kitchens',
+      !outletListMessage('en', 'grocery').includes(MENU_PATH),
+      'a grocery has aisles, not a card of kitchens');
+
+    check('choosing restaurant ordering is what carries the offer',
+      serviceOpening('restaurant', 'en').includes(`${base}${MENU_PATH}`),
+      'the list and the opening line must not disagree');
+
+    // And with nothing configured, no offer at all.
+    (config as { publicBaseUrl: string }).publicBaseUrl = '';
+    const bare = outletListMessage('en', 'restaurant');
+    check('with no public address configured, no card is offered',
+      !bare.includes(MENU_PATH) && bare.includes('Check Card Kitchen'),
+      'a tap that goes nowhere costs the next tap too');
+    check('and the kitchens are still listed, so the shop still takes orders',
+      /\*1\.\*/u.test(bare),
+      'a missing setting must not take restaurant ordering down');
+  } finally {
+    (config as { publicBaseUrl: string }).publicBaseUrl = was;
+    // Invented here, so taken away here: a kitchen left behind is swept by
+    // every check that runs after this one.
+    repo.deleteOutletByCode(code);
+  }
+}

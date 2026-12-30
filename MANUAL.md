@@ -7097,6 +7097,71 @@ The shelf is one column in `data/outlets.csv`, named `category`, and it is
 not the same thing as `cuisine`. Cuisine is a sentence written for a
 customer to read; the shelf is one of the five, and the page groups by it.
 
+#### A kitchen on the card that cannot yet cook
+
+The card is also how the shop shows what it is becoming. A kitchen that has
+not signed on can stand on it with its dishes, its district and the words
+"Coming soon" where the link would be. Somebody reading the card sees a shop
+with five shelves rather than one, and a kitchen being courted sees where
+they would sit.
+
+The whole risk is a customer trying to order from one, so the flag does three
+things at once. It is never offered a number in the chat — somebody replying
+with that number would be ordering food from a kitchen that has never
+cooked. Its own menu address answers 404, like any kitchen that cannot take
+an order. And it carries nothing to tap on the card.
+
+The flag alone is enough. A kitchen marked coming soon and left switched on
+by a slip of the spreadsheet is still kept out of the chat and still cannot
+be looked up, because the test is on the flag and not left to the other
+column. One wrong cell must not put a phantom kitchen on sale.
+
+**Coming soon is not the same as switched off, and they read differently.**
+A Taste of Guyana cooked yesterday and may cook tomorrow, so it says "Not
+taking orders at the moment" and its dishes are NOT shown — listing food
+nobody can have is an invitation to ask for it. A coming-soon kitchen has
+never cooked here, so "Closed" would be a lie about a kitchen that was never
+open, and its dishes are exactly why the row is there.
+
+It is one column in `data/outlets.csv`, `coming_soon`, set to 1.
+
+**The five kitchens filed that way today are invented.** Aunty's Pot,
+Rahaman's Roti Hut, Lotus Corner, Sugar Cane Bakery and Sea Wall Snackette
+are placeholders put there to show the card full, and they carry real
+Georgetown districts beside them. Anyone reading the card takes them for
+businesses that exist. They should be replaced with kitchens actually being
+courted, or removed, before the card is given out widely.
+
+#### The card is offered where a kitchen is chosen
+
+Choosing restaurant ordering lists the kitchens with a number beside each.
+Under that list, the card: "🍽️ *All kitchens* — see them all on one
+page", with the address beneath it.
+
+Under the list, and not instead of it. Somebody who wants to reply "1" still
+replies "1", and nobody is pushed into a browser to buy dinner — the
+numbered list is a complete way to order and stays one. The card is the
+other way in, for a customer who would rather see the kitchens laid out with
+the prices adding themselves up. It sits below the numbers on purpose: read
+first, an address pulls people off the list before they have seen what is
+cooking.
+
+Two guards, each one the cost of a wasted tap. A grocery is offered no card,
+because it has aisles and not a card of kitchens. And where the shop has no
+public address of its own, no card is offered at all — an unconfigured
+address would print a tap that goes nowhere, and a tap that goes nowhere
+costs the next tap too, because the customer stops believing the links.
+In that case the kitchens are still listed and the shop still takes orders.
+
+Written in all four languages: *All kitchens*, *Todas las cocinas*, *Todas
+as cozinhas*, *所有餐厅*.
+
+One small move came with it. The address `/menu` is now a file of its own
+rather than sitting beside the code that builds the links — that module
+already reads the services module, and having the services module reach back
+for the address would have closed a circle between the two for the sake of
+one word. Everything that asked the old place for it still gets it.
+
 #### A person's name is not a door
 
 **FOUND BY WALKING THE WHOLE THING THROUGH AS A CUSTOMER**, which is the only

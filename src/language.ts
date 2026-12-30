@@ -124,6 +124,7 @@ const STRINGS: Record<Language, Dictionary> = {
     welcome_back: 'Welcome back to {store}, {name}! 👋',
     how_can_we_help: 'What can we help you with today?',
     reply_with_number: 'Just reply with the number.',
+    kitchens_page: '\uD83C\uDF7D\uFE0F *All kitchens* \u2014 see them all on one page:{nl}{link}',
 
     service_taxi: 'Taxi',
     service_grocery: 'Grocery shopping',
@@ -489,6 +490,7 @@ const STRINGS: Record<Language, Dictionary> = {
     welcome_back: '¡Bienvenido de nuevo a {store}, {name}! 👋',
     how_can_we_help: '¿En qué podemos ayudarle hoy?',
     reply_with_number: 'Responda con el número.',
+    kitchens_page: '\uD83C\uDF7D\uFE0F *Todas las cocinas* \u2014 véalas todas en una página:{nl}{link}',
 
     service_taxi: 'Taxi',
     service_grocery: 'Compra de supermercado',
@@ -803,6 +805,7 @@ const STRINGS: Record<Language, Dictionary> = {
     welcome_back: 'Bem-vindo de volta a {store}, {name}! 👋',
     how_can_we_help: 'Em que podemos ajudar hoje?',
     reply_with_number: 'Responda com o número.',
+    kitchens_page: '\uD83C\uDF7D\uFE0F *Todas as cozinhas* \u2014 veja todas numa página:{nl}{link}',
 
     service_taxi: 'Táxi',
     service_grocery: 'Compras de supermercado',
@@ -1117,6 +1120,7 @@ const STRINGS: Record<Language, Dictionary> = {
     welcome_back: '{name}，欢迎回到 {store}！👋',
     how_can_we_help: '今天需要什么服务？',
     reply_with_number: '请回复数字。',
+    kitchens_page: '\uD83C\uDF7D\uFE0F *所有餐厅* \u2014 一个页面全部看完：{nl}{link}',
 
     service_taxi: '出租车',
     service_grocery: '超市代购',

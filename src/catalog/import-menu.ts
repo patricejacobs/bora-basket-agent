@@ -37,6 +37,7 @@ const OUTLET_HEADERS: Record<string, string> = {
   // sentence for a customer to read; this is one of a short list, and the
   // page groups by it.
   category: 'category', shelf: 'category', group: 'category',
+  coming_soon: 'coming_soon', coming: 'coming_soon', soon: 'coming_soon',
   hours: 'hours', opening_hours: 'hours',
   prep_minutes: 'prep', prep: 'prep', prep_time: 'prep', cook_time: 'prep',
   min_order: 'min_order', minimum: 'min_order', minimum_order: 'min_order',
@@ -175,6 +176,7 @@ export function importOutletsText(text: string): { imported: number; skipped: Me
         kind,
         cuisine: text('cuisine', prev?.cuisine),
         category: text('category', prev?.category),
+        comingSoon: has('coming_soon') ? (truthy(get('coming_soon')) ? 1 : 0) : (prev?.comingSoon ?? 0),
         hours: text('hours', prev?.hours),
         prepMinutes: has('prep')
           ? (numberOrNull(get('prep')) ?? 20)

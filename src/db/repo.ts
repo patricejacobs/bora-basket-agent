@@ -73,6 +73,20 @@ export type Outlet = {
    * has filed still appears; it just appears last.
    */
   category: string;
+  /**
+   * ON THE CARD, BUT NOT FOR SALE.
+   *
+   * A kitchen the shop is showing and cannot yet cook for: it appears on the
+   * card of kitchens with its dishes and the word "Coming soon" where the
+   * link would be, and NOWHERE ELSE. Not in the list a customer picks a
+   * number from, not behind its own menu address, which answers 404 as it
+   * does for any kitchen that cannot take an order.
+   *
+   * This is not the same as switched off. A Taste of Guyana is switched off:
+   * it cooked yesterday and may cook tomorrow, so it reads "Not taking
+   * orders at the moment". A coming-soon kitchen has never cooked here.
+   */
+  comingSoon: number;
   hours: string;
   prepMinutes: number;
   minOrder: number;
@@ -88,6 +102,7 @@ export type Outlet = {
 
 const OUTLET_COLUMNS = `
   category,
+  coming_soon AS comingSoon,
   prep_minutes AS prepMinutes, min_order AS minOrder, delivery_fee AS deliveryFee,
   pickup_address AS pickupAddress, pickup_lat AS pickupLat, pickup_lng AS pickupLng`;
 
@@ -215,11 +230,39 @@ export function getProductBySku(sku: string): Product | null {
  * Narrowing matters: someone who asked for takeaway must not be offered a
  * supermarket, and someone shopping for rice must not be offered a roti shop.
  */
+/**
+ * The shops a customer can be offered. Never a shop that cannot take an order.
+ *
+ * `coming_soon = 0` is in the test and not left to `active`, so that the flag
+ * ALONE is enough. A kitchen filed as coming soon and left active by mistake
+ * would otherwise be offered a number in the chat, and the customer who
+ * replied with it would be ordering from a kitchen that has never cooked.
+ */
 export function listOutlets(kind?: OutletKind): Outlet[] {
-  const where = kind ? `active = 1 AND kind = ?` : `active = 1`;
+  const where = kind
+    ? `active = 1 AND coming_soon = 0 AND kind = ?`
+    : `active = 1 AND coming_soon = 0`;
   const sql = `SELECT *, ${OUTLET_COLUMNS} FROM outlets WHERE ${where} ORDER BY name`;
   const rows = kind ? db.prepare(sql).all(kind) : db.prepare(sql).all();
   return rows as unknown as Outlet[];
+}
+
+/**
+ * Takes a shop off the base entirely. FOR FIXTURES, not for the shop floor.
+ *
+ * A check that invents a kitchen has to take it away again. A kitchen left
+ * behind is swept by every check that runs after it: it was told it had not
+ * written in, it was asked for an address a tariff could price, and it was
+ * counted among the kitchens the shop has. Three of those were real failures
+ * caused by nothing but tidy-up that was never done.
+ *
+ * Nothing on the shop floor should call this. A shop that stops trading is
+ * switched off, which keeps its orders, its history and its name; this
+ * removes the row. The orders of a deleted shop would be orphaned, so only
+ * ever use it on a shop invented seconds earlier by the code calling it.
+ */
+export function deleteOutletByCode(code: string): void {
+  db.prepare('DELETE FROM outlets WHERE code = ? COLLATE NOCASE').run(code.trim());
 }
 
 /**
@@ -267,7 +310,10 @@ export function houseGroceryId(): number | null {
 
 export function getOutlet(code: string): Outlet | null {
   const row = db
-    .prepare(`SELECT *, ${OUTLET_COLUMNS} FROM outlets WHERE code = ? COLLATE NOCASE AND active = 1`)
+    .prepare(
+      `SELECT *, ${OUTLET_COLUMNS} FROM outlets
+         WHERE code = ? COLLATE NOCASE AND active = 1 AND coming_soon = 0`,
+    )
     .get(code.trim());
   return (row as Outlet | undefined) ?? null;
 }
@@ -309,6 +355,7 @@ export function upsertOutlet(o: {
   kind?: OutletKind;
   cuisine?: string;
   category?: string;
+  comingSoon?: number;
   hours?: string;
   prepMinutes?: number;
   minOrder?: number;
@@ -322,12 +369,13 @@ export function upsertOutlet(o: {
 }): void {
   db.prepare(
     `INSERT INTO outlets
-       (code, name, kind, cuisine, category, hours, prep_minutes, min_order, delivery_fee,
+       (code, name, kind, cuisine, category, coming_soon, hours, prep_minutes, min_order, delivery_fee,
         pickup_address, pickup_lat, pickup_lng, whatsapp, accepting, active, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(code) DO UPDATE SET
        name = excluded.name, kind = excluded.kind,
        cuisine = excluded.cuisine, category = excluded.category,
+       coming_soon = excluded.coming_soon,
        hours = excluded.hours,
        prep_minutes = excluded.prep_minutes, min_order = excluded.min_order,
        delivery_fee = excluded.delivery_fee, pickup_address = excluded.pickup_address,
@@ -340,6 +388,7 @@ export function upsertOutlet(o: {
     o.kind ?? 'restaurant',
     o.cuisine ?? '',
     o.category ?? '',
+    o.comingSoon ?? 0,
     o.hours ?? '',
     o.prepMinutes ?? 20,
     o.minOrder ?? 0,

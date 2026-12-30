@@ -18,6 +18,7 @@ import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { hoursStatus } from './hours.ts';
 import type { OutboundMessage } from './channels/types.ts';
+import { MENU_PATH } from './menu-path.ts';
 
 export const SERVICES = ['taxi', 'grocery', 'restaurant', 'parcel', 'other'] as const;
 export type Service = (typeof SERVICES)[number];
@@ -255,6 +256,28 @@ export function outletListMessage(
   const cooking = outlets.filter((o) => o.open);
   const shut = outlets.filter((o) => !o.open);
 
+  /**
+   * The kitchens laid out on one page, offered ALONGSIDE the numbers.
+   *
+   * Not instead of them. A customer who wants to reply "1" still can, and
+   * nobody is pushed into a browser to buy dinner - the list above is a
+   * complete way to order and stays one. This is the other way in, for
+   * somebody who would rather see the kitchens on a page with the prices
+   * adding themselves up.
+   *
+   * Only for kitchens, and only where the shop has a public address of its
+   * own. A grocery has aisles and not a card of kitchens; and an address
+   * that is not configured would print a tap that goes nowhere, which costs
+   * the next tap too.
+   */
+  const card =
+    kind === 'restaurant' && config.publicBaseUrl
+      ? t('kitchens_page', lang, {
+          link: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
+          nl: '\n',
+        })
+      : '';
+
   return [
     cooking.length > 0 ? t('outlets_cooking_now', lang) : t('outlets_none_cooking', lang),
     '',
@@ -262,6 +285,7 @@ export function outletListMessage(
     ...(shut.length > 0 ? ['', ...shut.map(line)] : []),
     '',
     cooking.length > 0 ? t('reply_with_number', lang) : t('outlets_switch_groceries', lang),
+    ...(card ? ['', card] : []),
   ].join('\n');
 }
 

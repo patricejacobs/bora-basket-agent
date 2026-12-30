@@ -195,4 +195,11 @@ export function kitchensOnOnePage(section: Section, check: Check): void {
     repo.everyKitchen().some((o) => o.code === 'ZZSHUT') &&
       !repo.listOutlets('restaurant').some((o) => o.code === 'ZZSHUT'),
     'the chat must never offer a closed kitchen; the page must still show it');
+
+  // A kitchen left on the base is swept by every check that runs after this
+  // one - told it has not written in, counted among the shop's kitchens,
+  // asked for an address a tariff can price. Three real failures came from
+  // exactly that, so the two that were stored are taken away again.
+  repo.deleteOutletByCode('ZZSHELF');
+  repo.deleteOutletByCode('ZZSHUT');
 }

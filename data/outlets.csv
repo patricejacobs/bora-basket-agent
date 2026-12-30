@@ -1,4 +1,9 @@
-code,name,kind,cuisine,category,hours,prep_minutes,min_order,delivery_fee,pickup_address,pickup_lat,pickup_lng,whatsapp,active
-TOG,A Taste of Guyana Roti Shop & Bakery,restaurant,"Guyanese roti, curry, fried rice, bakery","Roti and curry","24 hours",20,0,,"Lot 14 Lamaha Street, Queenstown, Georgetown",6.81240,-58.15910,,0
-GROCERY,Centro de Gangas,grocery,"Groceries, fresh produce and household goods",,"24 hours",20,0,,"Lot 9 Meadow Bank Road, Meadowbank, Georgetown",6.79020,-58.16872,5927410186,1
-FK,Fatima's Kitchen,restaurant,"Guyanese home cooking: soups, stews, cook-up and chowmein","Guyanese home cooking",,20,0,,"Wortmanville, Georgetown",6.801315,-58.151229,5926767471,1
+code,name,kind,cuisine,category,coming_soon,hours,prep_minutes,min_order,delivery_fee,pickup_address,pickup_lat,pickup_lng,whatsapp,active
+TOG,A Taste of Guyana Roti Shop & Bakery,restaurant,"Guyanese roti, curry, fried rice, bakery",Roti and curry,0,24 hours,20,0,,"Lot 14 Lamaha Street, Queenstown, Georgetown",6.81240,-58.15910,,0
+GROCERY,Centro de Gangas,grocery,"Groceries, fresh produce and household goods",,0,24 hours,20,0,,"Lot 9 Meadow Bank Road, Meadowbank, Georgetown",6.79020,-58.16872,5927410186,1
+FK,Fatima's Kitchen,restaurant,"Guyanese home cooking: soups, stews, cook-up and chowmein",Guyanese home cooking,0,,20,0,,"Wortmanville, Georgetown",6.801315,-58.151229,5926767471,1
+ZZAP,Aunty's Pot,restaurant,"Metemgee, pepperpot, garlic pork","Guyanese home cooking",1,,20,0,,"Kitty, Georgetown",,,,0
+ZZRH,Rahaman's Roti Hut,restaurant,"Dhal puri, chicken curry, channa","Roti and curry",1,,20,0,,"Albouystown, Georgetown",,,,0
+ZZLC,Lotus Corner,restaurant,"Fried rice, chow mein, sweet and sour","Chinese and chowmein",1,,20,0,,"Regent Street, Georgetown",,,,0
+ZZSB,Sugar Cane Bakery,restaurant,"Pine tarts, cheese rolls, black cake","Bakery and sweets",1,,20,0,,"Bourda, Georgetown",,,,0
+ZZSW,Sea Wall Snackette,restaurant,"Egg balls, pholourie, plantain chips","Snacks and fast food",1,,20,0,,"Kingston, Georgetown",,,,0

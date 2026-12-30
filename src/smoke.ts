@@ -25968,6 +25968,8 @@ await (await import('./checks/talking-to-the-shop.ts')).talkingChecks(section, c
 await (await import('./checks/ships-whole.ts')).shipsWhole(section, check);
 await (await import('./checks/order-with-the-shop.ts')).orderWithTheShop(section, check);
 await (await import('./checks/kitchens-on-one-page.ts')).kitchensOnOnePage(section, check);
+await (await import('./checks/the-card-of-kitchens.ts')).theCardOfKitchens(section, check);
+await (await import('./checks/a-kitchen-not-yet-cooking.ts')).aKitchenNotYetCooking(section, check);
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);
 await (await import('./checks/knowledge.ts')).knowledgeChecks(section, check);
