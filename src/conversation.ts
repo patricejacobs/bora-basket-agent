@@ -357,7 +357,11 @@ export function asksForTheMenu(text: string | undefined): boolean {
  * recently, it is not said again - and somebody who has reached the delivery
  * questions is past the point where a menu helps them.
  */
-function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] {
+function withMenuLink(
+  phone: string,
+  out: OutboundMessage[],
+  { cameWithAnOrder = false } = {},
+): OutboundMessage[] {
   if (out.length === 0) return out;
   if (repo.checkoutStep(phone)) return out;
 
@@ -375,6 +379,18 @@ function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] 
   // which is the shop nagging. Kept per kitchen, so somebody who walks into
   // a different one is told where THAT menu is.
   if (repo.menuLinkGivenFor(phone) === outlet.id) return out;
+
+  // THEY HAVE JUST COME FROM THE PAGE. The message the page writes is the
+  // shop's own sentence with the order after it, so a welcome that answers
+  // one is a welcome being sent to somebody who used the page thirty seconds
+  // ago - and handing them the address they just tapped reads as the shop
+  // not having noticed. Marked as given rather than skipped for this turn:
+  // one turn later is the same oddity, a message further down. They know
+  // where it is, and asking for the menu owes it again regardless.
+  if (cameWithAnOrder) {
+    repo.rememberMenuLinkGiven(phone, outlet.id);
+    return out;
+  }
 
   const last = out[out.length - 1]!;
   const text = String((last as { text?: string }).text ?? '');
@@ -707,7 +723,11 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
     .then(() => processMessage(asTypedTap(msg)))
     // THE KITCHEN'S PAGE FIRST, then the language footnote, so the two read
     // in that order under the welcome and the footnote stays last.
-    .then((out) => withMenuLink(msg.phone, out))
+    .then((out) =>
+      withMenuLink(msg.phone, out, {
+        cameWithAnOrder: scanThenMore(String(msg.text ?? '')) !== null,
+      }),
+    )
     // THE FOOTNOTE GOES ON WHATEVER CAME BACK, wherever in the handler it was
     // decided. It used to be appended at the one place that opened a shop's
     // menu, so a taxi or parcel scan - whose language is guessed from the

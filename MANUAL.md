@@ -6924,6 +6924,33 @@ line reading "open the Menu link just under this list" would be pointing at
 nothing. So the base listens for somebody asking for the menu, in all four
 languages, and the line rides out with the list they asked for.
 
+**And it is not handed to somebody who just came from it.**
+
+The message the page writes is the shop's own sentence with the order after
+it — *"Menu for Fatima's Kitchen, please. 2x Snapper Stew, 1x Mixed Meat
+Soup"* — which is exactly the shape the base already reads to fill the cart.
+So a welcome answering one of those was being sent to somebody who had used
+the page thirty seconds earlier, with the address they had just tapped
+attached underneath. Harmless, and it reads as the shop not having noticed.
+
+They get the order read back and nothing else:
+
+> Good afternoon, and welcome to Fatima's Kitchen!
+>
+> 2 x Snapper Stew
+> 1 x Mixed Meat Soup
+>
+> That comes to **$8,800** for the food.
+> Anything else you'd like, or shall we take the delivery details?
+
+**Marked as given, not skipped for the turn.** Skipping one turn only moves
+the same oddity one message down the conversation.
+
+**And a bare scan is still not an order.** Somebody who walks in and sends
+only the shop's sentence has ordered nothing, so the link still goes to them;
+that path is checked rather than assumed. Asking for the menu overrides all
+of it, a page order included.
+
 **AND THE WORD OFFERED IS NEVER "MENU".** The follow-up line first read *"or
 send **Menu** to see the menu again"*, and measured, typing *Menu* took a
 customer standing in Fatima's Kitchen straight back to the five services —

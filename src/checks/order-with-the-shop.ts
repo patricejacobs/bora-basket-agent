@@ -258,11 +258,32 @@ export function orderWithTheShop(section: Section, check: Check): void {
     /withTheMenu\b/.test(toolsSrc) &&
       /open the \*Menu\* link just under this list/.test(toolsSrc), 'agent/tools.ts');
 
+  const convoSrc = readFileSync(new URL('../conversation.ts', import.meta.url), 'utf8');
+
+  // AND NOT HANDED TO SOMEBODY WHO JUST CAME FROM IT.
+  //
+  // The message the page writes is the shop's own sentence with the order
+  // after it, which is exactly what scanThenMore reads. A welcome answering
+  // one of those was being sent to somebody who had used the page thirty
+  // seconds earlier, with the address they had just tapped attached to it.
+  //
+  // Against this file's OWN fixture kitchen. The first cut of this check
+  // named Fatima's Kitchen, which exists on the live base and not in the
+  // suite's database, so it asserted nothing and failed - the sentence it
+  // built belonged to no shop the check could see.
+  check('a page order is recognised as having come from the page',
+    scanThenMore(`${printed} 2x Snapper Stew`) !== null);
+  check('and the welcome does not offer the page back',
+    /cameWithAnOrder/.test(convoSrc) &&
+      /scanThenMore\(String\(msg\.text \?\? ''\)\) !== null/.test(convoSrc),
+    'conversation.ts');
+  check('but a bare scan is not an order, so it still gets the link',
+    scanThenMore(printed) === null);
+
   // ASKED FOR, OWED AGAIN. The page button is a message of its own, so it
   // cannot sit on screen the way a reply button would - it is sent once per
   // kitchen, or a bare link rode under all five messages. The moment it is
   // certainly wanted again is the moment somebody asks for the menu.
-  const convoSrc = readFileSync(new URL('../conversation.ts', import.meta.url), 'utf8');
   check('asking for the menu owes the button afresh',
     /asksForTheMenu\(msg\.text\)/.test(convoSrc), 'conversation.ts');
   for (const asked of ['menu', 'categories', 'carta', 'cardápio', '菜单', 'categorías']) {
