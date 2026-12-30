@@ -416,7 +416,32 @@ function withMenuLink(
   // model is asked to include is a link it sometimes reflows, sometimes
   // shortens and once in a while invents.
   const line = t('order_page_body', lang, { link, nl: '\n' });
-  return [...out.slice(0, -1), { ...last, text: `${text}\n\n${line}` }];
+
+  // AND THE BAR TO TAP, BACK ALONGSIDE IT.
+  //
+  // BOTH, DELIBERATELY, AND THIS IS THE ONE THING HERE THAT IS NOT SETTLED.
+  // Meta's own reference says a cta_url button opens the device's default
+  // browser; Meta's in-app browser rollout says such links may open INSIDE
+  // WhatsApp instead, and a vendor's testing puts the difference down to the
+  // number's messaging tier, which Meta does not publish. Nobody gets to
+  // choose, and it cannot be told from here: the page's whole job is to hand
+  // an order BACK to WhatsApp through a wa.me link, so a page opened inside
+  // WhatsApp is WhatsApp being sent into itself. Only a real tap on a real
+  // phone settles it.
+  //
+  // So the address stays in the words where a plain tap is an ordinary
+  // browser open, and the button goes beside it to be tried. One of these
+  // comes out when that is known.
+  return [
+    ...out.slice(0, -1),
+    { ...last, text: `${text}\n\n${line}` },
+    {
+      kind: 'link_button',
+      text: t('order_page_tap', lang),
+      label: t('order_page_button', lang),
+      url: link,
+    },
+  ];
 }
 
 function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {

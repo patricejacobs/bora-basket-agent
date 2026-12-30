@@ -292,6 +292,30 @@ export function orderWithTheShop(section: Section, check: Check): void {
   check('but a question about the menu does not',
     !asksForTheMenu('is the chowmein on the menu'));
 
+  // THE BAR TO TAP, BACK BESIDE THE WORDS.
+  //
+  // Meta caps a call-to-action label at 20 characters and enforces it by
+  // REJECTING THE WHOLE MESSAGE rather than shortening the label, so a
+  // translation one character too long is not an ugly button, it is a
+  // welcome that never arrives. One character is the floor, not two: 菜单 is
+  // exactly two, a word that says in two characters what English needs
+  // "Menu" for, and a floor written by somebody counting Latin letters fails
+  // the language that needs the fewest of them.
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const label = t('order_page_button', lang);
+    const tap = t('order_page_tap', lang);
+    check(`the button is labelled in ${lang}`, label.length >= 2 && label.length <= 20,
+      `${JSON.stringify(label)} is ${label.length} characters`);
+    check(`and says what the tap does in ${lang}`, tap.length > 4, tap);
+  }
+
+  // AND THE WORDS GO OUT EVEN IF THE BUTTON WILL NOT. cta_url is a shape
+  // Meta can refuse - a number not approved for it, a field renamed - and a
+  // welcome that fails over a button is the worse fault.
+  const sendSrc = readFileSync(new URL('../channels/whatsapp-send.ts', import.meta.url), 'utf8');
+  check('a refused button still sends the words and the link',
+    /if \(!sent\) await sendText\(to, `\$\{msg\.text\}/.test(sendSrc), 'channels/whatsapp-send.ts');
+
   // THE WORD AND THE ADDRESS, IN EVERY LANGUAGE.
   //
   // WhatsApp has no hyperlinks - bold, italic, strikethrough, monospace, and

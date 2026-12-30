@@ -6907,9 +6907,8 @@ itself. What the client does do is make a URL it finds in the text tappable.
 So the word names the thing and the address sits beside it on its own line,
 which is as close to a linked word as the platform allows.
 
-It was Meta's call-to-action button for a few hours — the link behind a bar
-reading Menu — and before that a bare address with no word at all. The
-plumbing for the button is still in the channel and nothing sends it.
+It was Meta's call-to-action button for a few hours, then words alone, and it
+is both now — for the reason set out below.
 
 **Written by the base, not asked of the model.** A link the model is asked to
 include is a link it sometimes reflows, sometimes shortens and once in a while
@@ -6923,6 +6922,37 @@ once. But a cap means that three messages later it is nowhere on screen, and a
 line reading "open the Menu link just under this list" would be pointing at
 nothing. So the base listens for somebody asking for the menu, in all four
 languages, and the line rides out with the list they asked for.
+
+**And the bar to tap, back beside it.**
+
+> 📋 **Menu** — build the order on the page and send it in one go:
+> https://bora-basket-agent.onrender.com/menu/FK
+
+> Or tap here to open it:
+> **[ Menu ]**
+
+**BOTH, DELIBERATELY, AND THIS IS THE ONE THING HERE THAT IS NOT SETTLED.**
+
+Meta's own reference says a `cta_url` button opens the URL in the device's
+default browser. Meta's in-app browser rollout says such links may open
+**inside WhatsApp** instead, and one vendor's testing on Android puts the
+difference down to the number's messaging tier — which Meta does not publish.
+Nobody gets to choose, and it cannot be told from here.
+
+It matters because of what the page is for. The page's whole job is to hand an
+order **back** to WhatsApp through a `wa.me` link, so a page opened inside
+WhatsApp is WhatsApp being sent into itself. It generally works. It is not
+something to assume, and opening the address in a browser does not reproduce
+it — only a real tap on a real phone does.
+
+So the address stays in the words, where a tap is an ordinary browser open,
+and the button sits beside it to be tried. **One of the two comes out once
+that is known.**
+
+**The words go out even if the button will not.** `cta_url` is a shape Meta
+can refuse — a number not approved for it, a field renamed — and where it
+does, the link is sent as plain words instead. A welcome that fails because of
+a button is a worse fault than a button that does not appear.
 
 **And it is not handed to somebody who just came from it.**
 
