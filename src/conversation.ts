@@ -319,6 +319,27 @@ function asTheShopSpeaks(
  * shop talking to itself. Only where something was actually said.
  */
 /**
+ * The words somebody uses when they want the menu again, in all four.
+ *
+ * WHY THIS EXISTS: the page button is sent once per kitchen, because when it
+ * was a bare link under every message it nagged - five messages, five copies
+ * of the address. A reply button could have stayed on screen; a URL bubble
+ * cannot, because it is a whole message of its own.
+ *
+ * So the one moment it is certainly wanted again is the moment somebody asks
+ * for the menu. Asked, and the button is owed afresh.
+ *
+ * Only where it is the whole message. "Is the chowmein on the menu" is a
+ * question for the agent, not a request for a page.
+ */
+const ASKS_FOR_THE_MENU =
+  /^(?:menu|the menu|categories|categor[ií]as|carta|la carta|card[aá]pio|o card[aá]pio|men[uú]|\u83dc\u5355|\u770b\u83dc\u5355)[.!?]?$/iu;
+
+export function asksForTheMenu(text: string | undefined): boolean {
+  return ASKS_FOR_THE_MENU.test(String(text ?? '').trim());
+}
+
+/**
  * THE KITCHEN'S OWN ORDERING PAGE, ONCE THEY ARE IN A KITCHEN.
  *
  * A menu read out in a chat window is a menu you have to remember while you
@@ -336,64 +357,6 @@ function asTheShopSpeaks(
  * recently, it is not said again - and somebody who has reached the delivery
  * questions is past the point where a menu helps them.
  */
-/** The word the Menu button sends. Invisible to the customer, who sees "Menu". */
-const MENU_BUTTON_WORD = 'categories';
-
-/**
- * Puts the kitchen's menu behind a button, the way Book it is behind one.
- *
- * A REPLY BUTTON, which is a different thing from the page button beside it
- * and the difference is WhatsApp's, not ours: a reply button sends a word
- * back to the shop and cannot open a link, a URL button opens a link and
- * sends nothing back, and Meta will not let the two share a message. So the
- * page goes out in its own bubble and this rides on the words.
- *
- * WHAT IT SENDS IS "categories", NOT A MENU THE BASE DREW. The letters under
- * a menu are the model's own - it writes the list, so it knows which letter
- * it gave which dish - and a menu rendered here would hand out letters the
- * model never saw, which turns "a x2" into a guess about somebody's dinner.
- * Measured: the word re-lists all five dishes with their letters in 3.1s.
- *
- * It attaches to the last message that can carry buttons, so it sits under
- * the words rather than under the page bubble, and it stands aside where
- * three buttons are already there - Meta's limit, which it enforces by
- * refusing the message.
- */
-function withMenuButton(phone: string, out: OutboundMessage[]): OutboundMessage[] {
-  if (out.length === 0) return out;
-  if (repo.checkoutStep(phone)) return out;
-
-  const outlet = repo.getBrowsingOutlet(phone);
-  if (!outlet || outlet.kind !== 'restaurant') return out;
-
-  const lang = (repo.customerLanguage(phone) as Language) ?? 'en';
-  const button = { id: MENU_BUTTON_WORD, title: t('menu_btn', lang) };
-
-  // The last message that can hold a button at all: a location card and a
-  // page button each carry their own thing and have no room for this.
-  let at = -1;
-  for (let i = out.length - 1; i >= 0; i -= 1) {
-    const kind = out[i]?.kind;
-    if (kind === 'text' || kind === 'buttons') {
-      at = i;
-      break;
-    }
-  }
-  const target = at === -1 ? undefined : out[at];
-  if (!target) return out;
-
-  const grown = [...out];
-  if (target.kind === 'buttons') {
-    if (target.buttons.length >= 3) return out;
-    if (target.buttons.some((b) => b.id === MENU_BUTTON_WORD)) return out;
-    grown[at] = { ...target, buttons: [...target.buttons, button] };
-    return grown;
-  }
-
-  grown[at] = { kind: 'buttons', text: target.text, buttons: [button] };
-  return grown;
-}
-
 function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] {
   if (out.length === 0) return out;
   if (repo.checkoutStep(phone)) return out;
@@ -420,26 +383,24 @@ function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] 
   repo.rememberMenuLinkGiven(phone, outlet.id);
   const lang = (repo.customerLanguage(phone) as Language) ?? 'en';
 
-  // A BAR TO TAP, NOT AN ADDRESS TO READ.
+  // THE WORD AND THE LINK, ON THE WORDS THEMSELVES.
   //
-  // Meta's call-to-action button: the words sit above it and the link sits
-  // behind it, so nobody is asked to read a hosting address to find out
-  // what it does. It goes as a message of its own because that shape
-  // carries exactly one button and cannot be bolted onto the welcome.
+  // It was Meta's call-to-action button for a few hours - the link behind a
+  // bar reading Menu - and this is plainer: the menu is named, the address
+  // sits under it, and it rides on the message going out anyway rather than
+  // arriving as a bubble of its own.
   //
-  // A tap sends the shop nothing at all - unlike a reply button, there is
-  // no answer to read - so nothing downstream needs to know it was there.
-  // And if Meta refuses the shape, `deliver` sends the words and the link
-  // instead: a welcome that fails over a button would be the worse fault.
-  return [
-    ...out,
-    {
-      kind: 'link_button',
-      text: t('order_page_body', lang),
-      label: t('order_page_button', lang),
-      url: link,
-    },
-  ];
+  // WHATSAPP HAS NO HYPERLINKS. Bold, italic, strikethrough, monospace, and
+  // that is the whole list - there is no way to hang a link on the word
+  // *Menu* itself. What the client does do is make a URL it finds in the
+  // text tappable, so the word names the thing and the address sits beside
+  // it on its own line.
+  //
+  // Written by the base rather than asked of the model, because a link the
+  // model is asked to include is a link it sometimes reflows, sometimes
+  // shortens and once in a while invents.
+  const line = t('order_page_body', lang, { link, nl: '\n' });
+  return [...out.slice(0, -1), { ...last, text: `${text}\n\n${line}` }];
 }
 
 function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {
@@ -733,22 +694,25 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
   const previous = inFlight.get(msg.phone) ?? Promise.resolve<OutboundMessage[]>([]);
   const next = previous
     .catch(() => [])
+    // ASKED FOR THE MENU, OWED THE BUTTON AGAIN. Cleared before the turn is
+    // handled, so the page button rides out with the menu it belongs to
+    // rather than one message behind it.
+    .then(() => {
+      if (asksForTheMenu(msg.text)) repo.rememberMenuLinkGiven(msg.phone, 0);
+    })
     // THE WORDS ON A BUTTON ARE AN ANSWER. Read here, at the one door every
     // channel comes through, rather than at the three places that happen to
     // send a *Book it* - a customer who types what they can see is answering
     // every button in the base, not just that one.
     .then(() => processMessage(asTypedTap(msg)))
+    // THE KITCHEN'S PAGE FIRST, then the language footnote, so the two read
+    // in that order under the welcome and the footnote stays last.
+    .then((out) => withMenuLink(msg.phone, out))
     // THE FOOTNOTE GOES ON WHATEVER CAME BACK, wherever in the handler it was
     // decided. It used to be appended at the one place that opened a shop's
     // menu, so a taxi or parcel scan - whose language is guessed from the
     // sticker's own words just as much - was given a guess and no way out of
     // it. One exit, one place to say it, and no path that can forget.
-    // THE KITCHEN'S PAGE FIRST, then the language footnote, so the two read
-    // in that order under the welcome and the footnote stays last.
-    // The menu button goes on the words FIRST, so the page bubble that
-    // follows stays the last thing and the language footnote stays under it.
-    .then((out) => withMenuButton(msg.phone, out))
-    .then((out) => withMenuLink(msg.phone, out))
     .then((out) => withLanguageWayOut(msg.phone, out))
     // And what is on their screen now, so the next message can be read
     // against it. Written after the footnote, so the buttons remembered are

@@ -1,3 +1,4 @@
+import { asksForTheMenu } from '../conversation.ts';
 import { readFileSync } from 'node:fs';
 import * as repo from '../db/repo.ts';
 import { scanThenMore, qrMessageFor, menuLinkFor, MENU_PATH } from '../outlet-qr.ts';
@@ -241,36 +242,47 @@ export function orderWithTheShop(section: Section, check: Check): void {
   // translation one character too long does not produce an ugly button, it
   // produces a welcome that never arrives. Chinese is well inside it;
   // Portuguese is the one to watch.
-  // AND THE MENU SITS BEHIND A BUTTON TOO, the way Book it does.
+  // ONE BUTTON, AND IT OPENS THE PAGE. There was briefly a second, a reply
+  // button that re-listed the dishes in the chat, and two buttons both
+  // meaning "menu" in one welcome was one too many.
   //
-  // A REPLY button, which is a different thing from the page button beside
-  // it: it sends a word back and cannot open a link, where the page button
-  // opens a link and sends nothing back. Meta will not let the two share a
-  // message, which is why the page goes out in a bubble of its own.
-  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
-    const label = t('menu_btn', lang);
-    check(`the menu button is labelled in ${lang}`, label.length > 1 && label.length <= 20,
-      `${JSON.stringify(label)} is ${label.length} characters`);
-  }
+  // THE WORD IS NEVER "MENU", whatever the button says. In this shop "menu"
+  // is the way OUT - it answers as Leave - and measured, it took a customer
+  // standing in Fatima's Kitchen back to the five services. A button may be
+  // labelled Menu, because a button is tapped and sends nothing. A line that
+  // tells somebody to SEND it is sending them out of the kitchen.
+  const toolsSrc = readFileSync(new URL('../agent/tools.ts', import.meta.url), 'utf8');
+  check('the word offered inside a kitchen is not "menu"',
+    /or send \*categories\* to see the dishes again/.test(toolsSrc), 'agent/tools.ts');
+  check('and the page is only pointed at where the link will be in the message',
+    /withTheMenu\b/.test(toolsSrc) &&
+      /open the \*Menu\* link just under this list/.test(toolsSrc), 'agent/tools.ts');
 
-  // WHAT IT SENDS IS A WORD, NOT A MENU THE BASE DREW. The letters under a
-  // menu are the model's own, so a list rendered anywhere else hands out
-  // letters the model never saw - and "a x2" becomes a guess about somebody's
-  // dinner. This is the guard on that: the button carries the word.
+  // ASKED FOR, OWED AGAIN. The page button is a message of its own, so it
+  // cannot sit on screen the way a reply button would - it is sent once per
+  // kitchen, or a bare link rode under all five messages. The moment it is
+  // certainly wanted again is the moment somebody asks for the menu.
   const convoSrc = readFileSync(new URL('../conversation.ts', import.meta.url), 'utf8');
-  check('the menu button sends a word rather than a drawn menu',
-    /const MENU_BUTTON_WORD = 'categories';/.test(convoSrc), 'conversation.ts');
-  check('and it goes on the words before the page bubble is added',
-    convoSrc.indexOf('withMenuButton(msg.phone, out)') <
-      convoSrc.indexOf('withMenuLink(msg.phone, out)'),
-    'conversation.ts pipeline order');
+  check('asking for the menu owes the button afresh',
+    /asksForTheMenu\(msg\.text\)/.test(convoSrc), 'conversation.ts');
+  for (const asked of ['menu', 'categories', 'carta', 'cardápio', '菜单', 'categorías']) {
+    check(`and "${asked}" counts as asking`, asksForTheMenu(asked));
+  }
+  check('but a question about the menu does not',
+    !asksForTheMenu('is the chowmein on the menu'));
 
+  // THE WORD AND THE ADDRESS, IN EVERY LANGUAGE.
+  //
+  // WhatsApp has no hyperlinks - bold, italic, strikethrough, monospace, and
+  // that is the list - so the word cannot carry the link and the address has
+  // to be in the words. Every language must therefore name the menu AND
+  // carry {link}, or somebody is told there is a page and not where it is.
   for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
-    const label = t('order_page_button', lang);
-    const body = t('order_page_body', lang);
-    check(`the button is labelled in ${lang}`, label.length > 2 && label.length <= 20,
-      `${JSON.stringify(label)} is ${label.length} characters`);
-    check(`and says what it is for in ${lang}`, body.length > 12, body);
+    const line = t('order_page_body', lang, { link: 'THE-LINK', nl: '\n' });
+    check(`the page is offered in ${lang}`,
+      line.includes('THE-LINK') && !line.includes('{link}') && line.length > 20, line);
+    check(`and it is on its own line in ${lang}`,
+      !line.includes('{nl}') && line.includes('\nTHE-LINK'), JSON.stringify(line));
   }
 
   // WHAT THE PAGE OFFERS IS WHAT THE SHOP READS, FOR EVERY LINE IT OFFERS.

@@ -1215,24 +1215,36 @@ function wantedTime(phone: string, raw: string, note: string): { at: string } | 
  * does not re-list, while a *Carta* button offering exactly that sat
  * directly beneath it.
  *
- * So it names the button where there is one, in the language it is labelled
- * in, and only falls back to a typed word where there is not.
+ * AND IT ONLY NAMES A BUTTON THAT IS GOING TO BE THERE. The shop's Categories
+ * button rides on the aisle messages themselves, so it can always be pointed
+ * at. The kitchen's Menu button is a page button, a whole message of its own,
+ * sent with the menu and not with everything after it - so where it will not
+ * be in the message, this says the word to send instead of promising a button
+ * that is not on screen. A pointer to something that is not there is worse
+ * than no pointer: it reads as the shop not knowing its own screen.
  */
-function wayBackToTheList(phone: string): string {
+function wayBackToTheList(phone: string, { withTheMenu = false } = {}): string {
   const outlet = repo.getBrowsingOutlet(phone);
   const lang = languageFor(phone);
   if (outlet && outlet.kind === 'restaurant') {
-    // "the button" and not just the word, because the model translates this
-    // line and rendered "tap" as *escribir* - telling a Spanish customer to
-    // TYPE the thing they are meant to tap. Naming it as a button leaves
-    // less to translate away.
-    return `or tap the *${t('menu_btn', lang)}* button below to see the menu again (say TAP, never type - it is a button)`;
+    // THE WORD IS NEVER "MENU", whatever the line above says.
+    //
+    // "menu" is this shop's way OUT - it has always answered as Leave, and
+    // measured, it took a customer standing in Fatima's Kitchen straight back
+    // to the five services. A line reading "send *Menu* to see the list
+    // again" sent them out of the kitchen to see it.
+    //
+    // The kitchen has no button of its own: the page is offered as the word
+    // *Menu* and the address beneath it, on the menu message itself, because
+    // WhatsApp cannot hang a link on a word. So there is nothing here to
+    // point at between menus, and the word that keeps them where they are is
+    // the one to give.
+    return withTheMenu
+      ? 'or open the *Menu* link just under this list to order from the page'
+      : 'or send *categories* to see the dishes again';
   }
-  // AND THE SHOP HAS A BUTTON FOR IT TOO, which is the same fault one
-  // service over: the line told people to type a word while a 🛒 Categories
-  // button sat in the very same message. It is withheld only on the aisle
-  // list itself, where it would go where they already are - and the line is
-  // never sent from there.
+
+  // The shop's own button is in the message, so it can be named outright.
   return `or tap the *${t('aisle_back', lang)}* button below to see the aisles again (say TAP, never type - it is a button)`;
 }
 
@@ -1382,7 +1394,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // The way back, said on the list itself rather than left to be
         // guessed. Somebody in the wrong aisle with no visible way out
         // scrolls up hunting for the last message, or gives up.
-        next: `End the list with both: how to answer it — "Put the quantity beside the letter, like *a x2, d x1*" — and how to get out of it: "${wayBackToTheList(ctx.phone)}". Say the second one every time you send a list.${
+        next: `End the list with both: how to answer it — "Put the quantity beside the letter, like *a x2, d x1*" — and how to get out of it: "${wayBackToTheList(ctx.phone, { withTheMenu: true })}". Say the second one every time you send a list.${
           items.some((p) => productImageUrl(p.sku, p.imageUrl))
             ? ' Some of these have a 📷 against them: add one line saying they can ask to see any of those, and send it with show_product_photo when they do.'
             : ''

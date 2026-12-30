@@ -42,17 +42,6 @@ export type OutboundMessage =
    * and their phone shares a pin — far more reliable than asking in words and
    * hoping they find the paperclip menu.
    */
-  /**
-   * A line of words with ONE tappable bar under it that opens a link.
-   *
-   * Meta calls it a call-to-action URL button. Unlike a reply button, a tap
-   * sends the shop nothing at all - it just opens the page - so there is no
-   * answer to read and nothing to remember about it.
-   *
-   * The label is capped at 20 characters by Meta, which rejects the message
-   * rather than shortening it. `url` is sent as written.
-   */
-  | { kind: 'link_button'; text: string; label: string; url: string }
   | { kind: 'location_request'; text: string }
   /**
    * A pin we send out, for the delivery associate. Arrives in WhatsApp as a map card that

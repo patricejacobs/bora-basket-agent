@@ -6893,36 +6893,43 @@ instead.** This is a message type the shop had never sent before. A welcome
 that fails because of a button is a worse fault than a button that does not
 appear.
 
-**And the menu itself sits behind a button, the way Book it does.**
+**The word, and the address under it.**
 
-> 👋 **Welcome to Fatima's Kitchen.**
-> … the dishes, with their prices …
+> Put the quantity beside the letter, like *a x2, d x1* — or open the **Menu**
+> link just under this list to order from the page.
 >
-> **[ Menu ]**
+> 📋 **Menu** — build the order on the page and send it in one go:
+> https://bora-basket-agent.onrender.com/menu/FK
 
-Tap it and the list comes back. It stays under the words for as long as
-somebody is in that kitchen, so a customer three messages past the menu still
-has it one tap away rather than having to remember a word.
+**WHATSAPP HAS NO HYPERLINKS.** Bold, italic, strikethrough, monospace, and
+that is the whole list — there is no way to hang a link on the word *Menu*
+itself. What the client does do is make a URL it finds in the text tappable.
+So the word names the thing and the address sits beside it on its own line,
+which is as close to a linked word as the platform allows.
 
-**A reply button, which is a different thing from the page button beside it,
-and the difference is WhatsApp's rather than ours.** A reply button sends a
-word back to the shop and cannot open a link. A URL button opens a link and
-sends nothing back. Meta will not let the two share a message — it refuses the
-message rather than dropping one of them — so the page goes out in a bubble of
-its own and this one rides on the words.
+It was Meta's call-to-action button for a few hours — the link behind a bar
+reading Menu — and before that a bare address with no word at all. The
+plumbing for the button is still in the channel and nothing sends it.
 
-**WHAT IT SENDS IS A WORD, NOT A MENU THE BASE DREW.** The letters under a
-menu — *a x2, d x1* — are the model's own: it writes the list, so it knows
-which letter it gave which dish. A menu rendered anywhere else would hand out
-letters the model never saw, and *"a x2"* would stop being an order and become
-a guess about somebody's dinner. So the button carries `categories`, a word
-the shop already understood, and the model re-lists with letters it knows.
-Measured at 2.5 seconds, and the customer never sees the word.
+**Written by the base, not asked of the model.** A link the model is asked to
+include is a link it sometimes reflows, sometimes shortens and once in a while
+invents. This one is written by the same function the route is named from, so
+the address in the message is the address that answers, and neither can change
+without the other.
 
-**Three buttons is Meta's limit** and it is enforced by refusing the whole
-message, so where three are already there this one stands aside rather than
-displace an answer somebody needs. It skips checkout entirely: once a person
-is giving their address, a menu is not what they are short of.
+**Once per kitchen, and asking for the menu owes it again.** Under every
+message it nagged — five messages, five copies of the address — so it is said
+once. But a cap means that three messages later it is nowhere on screen, and a
+line reading "open the Menu link just under this list" would be pointing at
+nothing. So the base listens for somebody asking for the menu, in all four
+languages, and the line rides out with the list they asked for.
+
+**AND THE WORD OFFERED IS NEVER "MENU".** The follow-up line first read *"or
+send **Menu** to see the menu again"*, and measured, typing *Menu* took a
+customer standing in Fatima's Kitchen straight back to the five services —
+"menu" has always been this shop's way OUT, answering as Leave. The line was
+telling people to send the word that leaves. So the follow-up offers
+*categories*, which keeps them where they are.
 
 **And the way back names the button that is actually there.**
 
@@ -6940,10 +6947,17 @@ message.
 So the way back is worked out from where the customer is standing, and it
 names the button in the language the button is labelled in:
 
-> Anything else, or tap the **Menu** button below to see the menu again?
+> Put the quantity beside the letter — or open the **Menu** link just under
+> this list to order from the page.
 
 > Anything else, or tap the **🛒 Categories** button below to see the aisles
 > again.
+
+**And it only names what is going to be there.** The shop's Categories button
+rides on the aisle messages themselves, so it can always be pointed at. The
+kitchen's menu link goes out with the menu and not with everything after it —
+so where the link will not be in the message, the line offers the word
+*categories* instead of pointing at an address that is nowhere on screen.
 
 **Spanish took one more turn than expected.** The model rendered "tap" as
 *escribir* — telling somebody to TYPE the thing they are meant to tap. The
