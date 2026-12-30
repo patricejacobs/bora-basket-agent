@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { config, assertWhatsAppConfigured, money, dutyLimits } from './config.ts';
-import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, unansweredCount, listOutlets, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
+import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, unansweredCount, listOutlets, everyKitchen, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
 import { topics } from './knowledge.ts';
 import { importCsvText } from './catalog/import-csv.ts';
 import { importOutletsText, importMenuText, fillMissingOutletDetails } from './catalog/import-menu.ts';
@@ -14,7 +14,7 @@ import { startSilentKitchenWatch } from './kitchen-open.ts';
 import { deliveryFault } from './delivery-watch.ts';
 import { learnStreetsFromHistory, loadStreetsFromMap, sweepRenamedStreets } from './db/repo.ts';
 import { getOutlet, whatsappNumber } from './db/repo.ts';
-import { menuPageHtml } from './menu-page.ts';
+import { kitchensPageHtml, menuPageHtml } from './menu-page.ts';
 import {
   ordersCsv,
   ordersJson,
@@ -471,6 +471,24 @@ const menuPage = (req: Request, res: Response): void => {
     .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? ''));
 };
 
+/**
+ * Every kitchen on one page, under its shelf.
+ *
+ * ONE ADDRESS THAT OUTLIVES ITS CONTENTS. A kitchen that joins appears here
+ * without anybody reprinting anything, and one that switches off greys out
+ * rather than vanishing.
+ *
+ * Registered BEFORE the per-kitchen route so that `/menu` is this page and
+ * not a lookup for a kitchen with no code.
+ */
+const kitchensPage = (_req: Request, res: Response): void => {
+  res
+    .type('html')
+    .set('Cache-Control', 'no-store')
+    .send(kitchensPageHtml(everyKitchen(), config.publicBaseUrl ?? ''));
+};
+
+app.get(MENU_PATH, kitchensPage);
 app.get(`${MENU_PATH}/:code`, menuPage);
 
 app.get(`${QR_PATH}/:code`, qrRedirect);

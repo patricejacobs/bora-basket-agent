@@ -768,6 +768,7 @@ addColumnIfMissing('orders', 'outlet_name', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('orders', 'pickup_address', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('orders', 'pickup_lat', 'REAL');
 addColumnIfMissing('orders', 'pickup_lng', 'REAL');
+addColumnIfMissing('outlets', 'category', 'TEXT NOT NULL DEFAULT \'\'');
 addColumnIfMissing('orders', 'prep_minutes', 'INTEGER NOT NULL DEFAULT 0');
 // Which delivery associate the dispatch went to, so a second "food ready" does not send two
 // delivery associates and a delivery associate's later taps can be attributed.

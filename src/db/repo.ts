@@ -64,6 +64,15 @@ export type Outlet = {
   kind: OutletKind;
   /** What the shop sells, in words. A cuisine for a kitchen; a range for a grocery. */
   cuisine: string;
+  /**
+   * The SHELF it stands on, which is not what it cooks.
+   *
+   * `cuisine` is a sentence written for a customer to read. This is one of a
+   * short, fixed list - the heading a kitchen appears under when they are all
+   * laid out together. Blank until somebody files it, and a kitchen nobody
+   * has filed still appears; it just appears last.
+   */
+  category: string;
   hours: string;
   prepMinutes: number;
   minOrder: number;
@@ -78,6 +87,7 @@ export type Outlet = {
 };
 
 const OUTLET_COLUMNS = `
+  category,
   prep_minutes AS prepMinutes, min_order AS minOrder, delivery_fee AS deliveryFee,
   pickup_address AS pickupAddress, pickup_lat AS pickupLat, pickup_lng AS pickupLng`;
 
@@ -213,6 +223,23 @@ export function listOutlets(kind?: OutletKind): Outlet[] {
 }
 
 /**
+ * Every kitchen, OPEN OR CLOSED, for the page that lays them all out.
+ *
+ * `listOutlets` hides a closed shop on purpose, because the chat must never
+ * offer one - a customer told to order from a kitchen that is switched off
+ * has been wasted. The page is the one place that wants them anyway: it greys
+ * a closed kitchen out, with no link, so somebody who knows the place learns
+ * it exists and will be back instead of concluding the shop never carried it.
+ *
+ * Nothing but the page should call this. The chat should keep using
+ * `listOutlets`, which cannot hand back a shop that cannot cook.
+ */
+export function everyKitchen(): Outlet[] {
+  const sql = `SELECT *, ${OUTLET_COLUMNS} FROM outlets WHERE kind = 'restaurant' ORDER BY name`;
+  return db.prepare(sql).all() as unknown as Outlet[];
+}
+
+/**
  * The grocery a customer shops in when they have not chosen one.
  *
  * With a single grocery — which is where every shop starts — this is what
@@ -281,6 +308,7 @@ export function upsertOutlet(o: {
   /** Defaults to a kitchen, which is what an outlet meant before groceries were one. */
   kind?: OutletKind;
   cuisine?: string;
+  category?: string;
   hours?: string;
   prepMinutes?: number;
   minOrder?: number;
@@ -294,12 +322,13 @@ export function upsertOutlet(o: {
 }): void {
   db.prepare(
     `INSERT INTO outlets
-       (code, name, kind, cuisine, hours, prep_minutes, min_order, delivery_fee,
+       (code, name, kind, cuisine, category, hours, prep_minutes, min_order, delivery_fee,
         pickup_address, pickup_lat, pickup_lng, whatsapp, accepting, active, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(code) DO UPDATE SET
        name = excluded.name, kind = excluded.kind,
-       cuisine = excluded.cuisine, hours = excluded.hours,
+       cuisine = excluded.cuisine, category = excluded.category,
+       hours = excluded.hours,
        prep_minutes = excluded.prep_minutes, min_order = excluded.min_order,
        delivery_fee = excluded.delivery_fee, pickup_address = excluded.pickup_address,
        pickup_lat = excluded.pickup_lat, pickup_lng = excluded.pickup_lng,
@@ -310,6 +339,7 @@ export function upsertOutlet(o: {
     o.name,
     o.kind ?? 'restaurant',
     o.cuisine ?? '',
+    o.category ?? '',
     o.hours ?? '',
     o.prepMinutes ?? 20,
     o.minOrder ?? 0,

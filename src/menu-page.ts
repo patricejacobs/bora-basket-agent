@@ -23,6 +23,8 @@ import { parseOptionSpec } from './menu-options.ts';
 import { qrMessageFor, qrLinkFor } from './outlet-qr.ts';
 import { encodeQr, qrSvg } from './qr.ts';
 import { money } from './config.ts';
+import { config } from './config.ts';
+import { menuLinkFor } from './outlet-qr.ts';
 
 export type Orderable = {
   /** Exactly the words the shop reads back: "Chicken Fried Rice (Large)". */
@@ -340,4 +342,170 @@ ${ask}
 </body>
 </html>
 `;
+}
+
+/**
+ * The shelves kitchens stand on, in the order a customer reads them.
+ *
+ * A SHORT FIXED LIST, not free text. Two kitchens filed as "Roti & Curry" and
+ * "roti and curry" are two headings with one kitchen each, which is a worse
+ * page than no headings at all. The CSV is matched against this list, loosely
+ * enough that case and an ampersand do not matter, and anything it does not
+ * recognise falls to the end under its own heading rather than being dropped
+ * - a kitchen nobody has filed still has to be orderable.
+ */
+export const KITCHEN_SHELVES = [
+  'Guyanese home cooking',
+  'Roti and curry',
+  'Chinese and chowmein',
+  'Bakery and sweets',
+  'Snacks and fast food',
+] as const;
+
+const UNFILED = 'More kitchens';
+
+/**
+ * Loose enough that case, "&", punctuation AND SPACING do not make a second shelf.
+ *
+ * Spacing is in that list because of chow mein. Somebody filing a kitchen
+ * writes "Chinese & Chow Mein"; the shelf is spelled "Chinese and chowmein";
+ * and a matcher that only forgave the ampersand would have made two headings
+ * with one kitchen under each - the exact failure the fixed list exists to
+ * prevent. So the comparison throws away everything that is not a letter or a
+ * digit. The five shelves stay distinct under that treatment; a sixth added
+ * one day should be checked against it.
+ */
+function flattenShelf(x: string): string {
+  return x.toLowerCase().replace(/&/gu, 'and').replace(/[^a-z0-9]+/gu, '');
+}
+
+function sameShelf(a: string, b: string): boolean {
+  return flattenShelf(a) === flattenShelf(b);
+}
+
+export function shelfFor(outlet: Pick<Outlet, 'category'>): string {
+  const said = String(outlet.category ?? '').trim();
+  if (said === '') return UNFILED;
+  return KITCHEN_SHELVES.find((s) => sameShelf(s, said)) ?? said;
+}
+
+/**
+ * What a kitchen says about itself, with the heading above it not said twice.
+ *
+ * Fatima's cuisine reads "Guyanese home cooking: soups, stews, cook-up and
+ * chowmein", and she stands under the heading GUYANESE HOME COOKING. Printed
+ * whole, the customer reads the same four words twice and learns nothing from
+ * the second time; the dishes after the colon are the part worth the line. So
+ * a description that merely restates its own shelf loses that prefix - and a
+ * description that IS only its shelf, with nothing after, is dropped rather
+ * than left as an empty line.
+ */
+function saysBeyondTheShelf(cuisine: string, shelf: string): string {
+  const said = cuisine.trim();
+  const flat = flattenShelf;
+  const head = flat(shelf);
+  if (flat(said) === head) return '';
+  // Only a leading repeat, and only when a separator follows it: "home cooking
+  // for the family" must keep every word it has.
+  const cut = said.replace(/^(.*?)\s*[:\u2014\u2013-]\s*/u, (whole, front: string) =>
+    flat(front) === head ? '' : whole);
+  const out = cut.trim();
+  return out === '' ? '' : out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+/**
+ * Every kitchen, under its shelf, each one through to its own menu.
+ *
+ * CLOSED KITCHENS ARE SHOWN, GREYED AND WITHOUT A LINK. A customer who knows
+ * a place and cannot find it on the page concludes the shop does not carry
+ * it; greyed out, they learn it exists and will be back. What is never shown
+ * is a link to a page that cannot take their order.
+ */
+export function kitchensPageHtml(
+  outlets: Outlet[],
+  baseUrl = config.publicBaseUrl,
+): string {
+  const kitchens = outlets.filter((o) => o.kind === 'restaurant');
+  const shelves: { shelf: string; on: Outlet[] }[] = [];
+  for (const name of [...KITCHEN_SHELVES, UNFILED]) {
+    const on = kitchens.filter((o) => shelfFor(o) === name);
+    if (on.length > 0) shelves.push({ shelf: name, on });
+  }
+  // A shelf nobody chose from the list, filed by hand, still gets a heading.
+  for (const o of kitchens) {
+    const mine = shelfFor(o);
+    if (!shelves.some((s) => s.shelf === mine)) {
+      shelves.push({ shelf: mine, on: kitchens.filter((k) => shelfFor(k) === mine) });
+    }
+  }
+
+  const rows = shelves
+    .map(({ shelf, on }) => {
+      const lines = on
+        .map((o) => {
+          const link = menuLinkFor(o, baseUrl);
+          const where = o.pickupAddress.split(',')[0]?.trim() ?? '';
+          const says = o.active
+            ? [esc(saysBeyondTheShelf(o.cuisine, shelf)), esc(where)]
+                .filter(Boolean)
+                .join(' · ')
+            : 'Not taking orders at the moment';
+          const open = Boolean(o.active && link);
+          const tag = open
+            ? `<a class="go" href="${esc(link ?? '')}">View menu</a>`
+            : '<span class="shut">Closed</span>';
+          return `      <div class="k${open ? '' : ' off'}">
+        <div class="who"><div class="nm">${esc(o.name)}</div><div class="says">${says}</div></div>
+        ${tag}
+      </div>`;
+        })
+        .join('\n');
+      return `    <h2>${esc(shelf)}</h2>\n${lines}`;
+    })
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchens delivering today</title>
+<style>
+  :root { --ink:#1a1512; --soft:#6b5d52; --rule:#d9cec2; --paper:#fbf7f1; --accent:#8c3b1e; --go:#1f7a3d; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2rem 1.25rem 3rem; background:var(--paper); color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height:1.5; }
+  .page { max-width:34rem; margin:0 auto; }
+  header { text-align:center; border-bottom:2px solid var(--ink); padding-bottom:1.1rem; }
+  h1 { margin:0; font-size:clamp(1.8rem,6vw,2.4rem); line-height:1.1; }
+  .where { margin:.75rem 0 0; font-family:system-ui,sans-serif; font-size:.8rem;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+  h2 { margin:2rem 0 .5rem; font-size:.85rem; letter-spacing:.18em; text-transform:uppercase;
+    font-family:system-ui,sans-serif; color:var(--accent); }
+  .k { display:flex; align-items:flex-start; gap:1rem; padding:.85rem 0;
+    border-top:1px solid var(--rule); }
+  .k.off { opacity:.55; }
+  .who { flex:1 1 auto; min-width:0; }
+  .nm { font-size:1.15rem; }
+  .says { font-size:.85rem; color:var(--soft); }
+  .go { flex:0 0 auto; font-family:system-ui,sans-serif; font-size:.8rem; color:var(--go);
+    border:1px solid var(--go); border-radius:999px; padding:.45rem .9rem; text-decoration:none; }
+  .shut { flex:0 0 auto; font-family:system-ui,sans-serif; font-size:.8rem; color:var(--soft);
+    border:1px solid var(--rule); border-radius:999px; padding:.45rem .9rem; }
+  footer { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--rule);
+    color:var(--soft); font-size:.85rem; font-family:system-ui,sans-serif;
+    text-align:center; line-height:1.7; }
+</style>
+</head><body>
+  <div class="page">
+    <header>
+      <h1>Next Minute Delivery</h1>
+      <p class="where">Kitchens delivering today</p>
+    </header>
+${rows}
+    <footer>
+      Delivery is charged by area and added when you give your address.<br>
+      Tap a kitchen to see its menu and build your order.
+    </footer>
+  </div>
+</body></html>`;
 }

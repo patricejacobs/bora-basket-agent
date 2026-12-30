@@ -7053,6 +7053,50 @@ next tap too: a grocery, which has aisles and not a menu; a restaurant that
 is switched off; and a shop with no public address of its own, which goes on
 taking orders in words rather than falling over mid-sentence.
 
+#### Every kitchen on one page, under its shelf
+
+One kitchen needs no page: the shop walks the customer straight in to
+Fatima's. Eight is a wall of names, and the person who came for roti reads
+all eight to find it. So `/menu` on its own — no code after it — is every
+kitchen laid out under headings, each one through to its own menu.
+
+The headings are a short fixed list, five of them: Guyanese home cooking,
+Roti and curry, Chinese and chowmein, Bakery and sweets, Snacks and fast
+food. A list and not free text, because two kitchens filed as "Roti & Curry"
+and "roti and curry" would be two headings with one kitchen under each —
+worse to read than no headings at all. What the outlets file says is matched
+against the list with case, punctuation and spacing thrown away, so "Chinese
+& Chow Mein" lands on the same shelf as "Chinese and chowmein". That last
+one is why spacing is in the list: chow mein is two words as often as one,
+and a matcher that forgave only the ampersand would have split the shelf.
+
+**A closed kitchen is shown, greyed, with no link.** Somebody who knows a
+place and cannot find it on the page concludes the shop does not carry it,
+and does not look again. Greyed out with "Not taking orders at the moment",
+they learn it exists and will be back. What is never shown is a link into a
+kitchen that cannot take the order — the tap that goes nowhere costs the
+next tap too. A Taste of Guyana reads that way today.
+
+**A kitchen nobody has filed still appears.** A blank shelf in the file is
+somebody forgetting a column, and a kitchen dropped off the page for that is
+a kitchen nobody can order from. It stands last, under "More kitchens", and
+it is orderable like any other.
+
+**A shelf with nobody on it earns no heading.** Four empty headings tell a
+customer the shop is emptier than it is. Today the page carries two
+headings, because the shop has two kitchens.
+
+A description that merely repeats the heading above it loses the repeat:
+Fatima's reads "Guyanese home cooking: soups, stews, cook-up and chowmein"
+in the file, and on the page, under GUYANESE HOME COOKING, she reads "Soups,
+stews, cook-up and chowmein". The words after the colon are the part worth
+the line. A description that is nothing but its own shelf is dropped rather
+than left as a blank line under the name.
+
+The shelf is one column in `data/outlets.csv`, named `category`, and it is
+not the same thing as `cuisine`. Cuisine is a sentence written for a
+customer to read; the shelf is one of the five, and the page groups by it.
+
 #### A person's name is not a door
 
 **FOUND BY WALKING THE WHOLE THING THROUGH AS A CUSTOMER**, which is the only

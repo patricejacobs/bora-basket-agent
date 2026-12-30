@@ -33,6 +33,10 @@ const OUTLET_HEADERS: Record<string, string> = {
   name: 'name', outlet_name: 'name',
   kind: 'kind', shop_kind: 'kind', shop_type: 'kind',
   cuisine: 'cuisine', serves: 'cuisine', type: 'cuisine',
+  // The SHELF a kitchen stands on, which is not what it cooks. `cuisine` is a
+  // sentence for a customer to read; this is one of a short list, and the
+  // page groups by it.
+  category: 'category', shelf: 'category', group: 'category',
   hours: 'hours', opening_hours: 'hours',
   prep_minutes: 'prep', prep: 'prep', prep_time: 'prep', cook_time: 'prep',
   min_order: 'min_order', minimum: 'min_order', minimum_order: 'min_order',
@@ -170,6 +174,7 @@ export function importOutletsText(text: string): { imported: number; skipped: Me
         name,
         kind,
         cuisine: text('cuisine', prev?.cuisine),
+        category: text('category', prev?.category),
         hours: text('hours', prev?.hours),
         prepMinutes: has('prep')
           ? (numberOrNull(get('prep')) ?? 20)
