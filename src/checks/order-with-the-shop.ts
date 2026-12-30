@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as repo from '../db/repo.ts';
 import { scanThenMore, qrMessageFor, menuLinkFor, MENU_PATH } from '../outlet-qr.ts';
 import { t } from '../language.ts';
@@ -240,6 +241,30 @@ export function orderWithTheShop(section: Section, check: Check): void {
   // translation one character too long does not produce an ugly button, it
   // produces a welcome that never arrives. Chinese is well inside it;
   // Portuguese is the one to watch.
+  // AND THE MENU SITS BEHIND A BUTTON TOO, the way Book it does.
+  //
+  // A REPLY button, which is a different thing from the page button beside
+  // it: it sends a word back and cannot open a link, where the page button
+  // opens a link and sends nothing back. Meta will not let the two share a
+  // message, which is why the page goes out in a bubble of its own.
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const label = t('menu_btn', lang);
+    check(`the menu button is labelled in ${lang}`, label.length > 1 && label.length <= 20,
+      `${JSON.stringify(label)} is ${label.length} characters`);
+  }
+
+  // WHAT IT SENDS IS A WORD, NOT A MENU THE BASE DREW. The letters under a
+  // menu are the model's own, so a list rendered anywhere else hands out
+  // letters the model never saw - and "a x2" becomes a guess about somebody's
+  // dinner. This is the guard on that: the button carries the word.
+  const convoSrc = readFileSync(new URL('../conversation.ts', import.meta.url), 'utf8');
+  check('the menu button sends a word rather than a drawn menu',
+    /const MENU_BUTTON_WORD = 'categories';/.test(convoSrc), 'conversation.ts');
+  check('and it goes on the words before the page bubble is added',
+    convoSrc.indexOf('withMenuButton(msg.phone, out)') <
+      convoSrc.indexOf('withMenuLink(msg.phone, out)'),
+    'conversation.ts pipeline order');
+
   for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
     const label = t('order_page_button', lang);
     const body = t('order_page_body', lang);

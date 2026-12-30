@@ -6893,6 +6893,65 @@ instead.** This is a message type the shop had never sent before. A welcome
 that fails because of a button is a worse fault than a button that does not
 appear.
 
+**And the menu itself sits behind a button, the way Book it does.**
+
+> 👋 **Welcome to Fatima's Kitchen.**
+> … the dishes, with their prices …
+>
+> **[ Menu ]**
+
+Tap it and the list comes back. It stays under the words for as long as
+somebody is in that kitchen, so a customer three messages past the menu still
+has it one tap away rather than having to remember a word.
+
+**A reply button, which is a different thing from the page button beside it,
+and the difference is WhatsApp's rather than ours.** A reply button sends a
+word back to the shop and cannot open a link. A URL button opens a link and
+sends nothing back. Meta will not let the two share a message — it refuses the
+message rather than dropping one of them — so the page goes out in a bubble of
+its own and this one rides on the words.
+
+**WHAT IT SENDS IS A WORD, NOT A MENU THE BASE DREW.** The letters under a
+menu — *a x2, d x1* — are the model's own: it writes the list, so it knows
+which letter it gave which dish. A menu rendered anywhere else would hand out
+letters the model never saw, and *"a x2"* would stop being an order and become
+a guess about somebody's dinner. So the button carries `categories`, a word
+the shop already understood, and the model re-lists with letters it knows.
+Measured at 2.5 seconds, and the customer never sees the word.
+
+**Three buttons is Meta's limit** and it is enforced by refusing the whole
+message, so where three are already there this one stands aside rather than
+displace an answer somebody needs. It skips checkout entirely: once a person
+is giving their address, a menu is not what they are short of.
+
+**And the way back names the button that is actually there.**
+
+One tool serves the shop and the kitchen both, and for a long time it said
+the same thing to everybody: *"or type **categories** to see the **aisles**
+again"*. A kitchen has no aisles. Worse, in Spanish it sent people after
+*categorías* — which the shop does answer, but with "that is the whole menu,
+the five options above" rather than the list itself, while a **Carta** button
+offering exactly that sat directly beneath the line.
+
+The grocery shop had the identical fault one service over: the same line told
+people to type a word while a **🛒 Categories** button sat in the very same
+message.
+
+So the way back is worked out from where the customer is standing, and it
+names the button in the language the button is labelled in:
+
+> Anything else, or tap the **Menu** button below to see the menu again?
+
+> Anything else, or tap the **🛒 Categories** button below to see the aisles
+> again.
+
+**Spanish took one more turn than expected.** The model rendered "tap" as
+*escribir* — telling somebody to TYPE the thing they are meant to tap. The
+note says it is a button and to say tap rather than type, and the line now
+reads *tocar el botón **Carta***. A translation can turn an instruction into
+the wrong instruction, and nothing catches that except reading it in the
+language it ships in.
+
 **Appended by the base**, like the language footnote beside it and for the
 same reason: a link the model is asked to include is a link it sometimes
 reflows, sometimes shortens and once in a while invents. It is written by the

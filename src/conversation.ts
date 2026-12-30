@@ -336,6 +336,64 @@ function asTheShopSpeaks(
  * recently, it is not said again - and somebody who has reached the delivery
  * questions is past the point where a menu helps them.
  */
+/** The word the Menu button sends. Invisible to the customer, who sees "Menu". */
+const MENU_BUTTON_WORD = 'categories';
+
+/**
+ * Puts the kitchen's menu behind a button, the way Book it is behind one.
+ *
+ * A REPLY BUTTON, which is a different thing from the page button beside it
+ * and the difference is WhatsApp's, not ours: a reply button sends a word
+ * back to the shop and cannot open a link, a URL button opens a link and
+ * sends nothing back, and Meta will not let the two share a message. So the
+ * page goes out in its own bubble and this rides on the words.
+ *
+ * WHAT IT SENDS IS "categories", NOT A MENU THE BASE DREW. The letters under
+ * a menu are the model's own - it writes the list, so it knows which letter
+ * it gave which dish - and a menu rendered here would hand out letters the
+ * model never saw, which turns "a x2" into a guess about somebody's dinner.
+ * Measured: the word re-lists all five dishes with their letters in 3.1s.
+ *
+ * It attaches to the last message that can carry buttons, so it sits under
+ * the words rather than under the page bubble, and it stands aside where
+ * three buttons are already there - Meta's limit, which it enforces by
+ * refusing the message.
+ */
+function withMenuButton(phone: string, out: OutboundMessage[]): OutboundMessage[] {
+  if (out.length === 0) return out;
+  if (repo.checkoutStep(phone)) return out;
+
+  const outlet = repo.getBrowsingOutlet(phone);
+  if (!outlet || outlet.kind !== 'restaurant') return out;
+
+  const lang = (repo.customerLanguage(phone) as Language) ?? 'en';
+  const button = { id: MENU_BUTTON_WORD, title: t('menu_btn', lang) };
+
+  // The last message that can hold a button at all: a location card and a
+  // page button each carry their own thing and have no room for this.
+  let at = -1;
+  for (let i = out.length - 1; i >= 0; i -= 1) {
+    const kind = out[i]?.kind;
+    if (kind === 'text' || kind === 'buttons') {
+      at = i;
+      break;
+    }
+  }
+  const target = at === -1 ? undefined : out[at];
+  if (!target) return out;
+
+  const grown = [...out];
+  if (target.kind === 'buttons') {
+    if (target.buttons.length >= 3) return out;
+    if (target.buttons.some((b) => b.id === MENU_BUTTON_WORD)) return out;
+    grown[at] = { ...target, buttons: [...target.buttons, button] };
+    return grown;
+  }
+
+  grown[at] = { kind: 'buttons', text: target.text, buttons: [button] };
+  return grown;
+}
+
 function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] {
   if (out.length === 0) return out;
   if (repo.checkoutStep(phone)) return out;
@@ -687,6 +745,9 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
     // it. One exit, one place to say it, and no path that can forget.
     // THE KITCHEN'S PAGE FIRST, then the language footnote, so the two read
     // in that order under the welcome and the footnote stays last.
+    // The menu button goes on the words FIRST, so the page bubble that
+    // follows stays the last thing and the language footnote stays under it.
+    .then((out) => withMenuButton(msg.phone, out))
     .then((out) => withMenuLink(msg.phone, out))
     .then((out) => withLanguageWayOut(msg.phone, out))
     // And what is on their screen now, so the next message can be read
