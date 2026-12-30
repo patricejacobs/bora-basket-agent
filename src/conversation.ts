@@ -2771,6 +2771,25 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             endCheckout(msg.phone);
             // No return: this falls through to the agent, with the words the
             // customer actually said.
+          } else if (
+            // A BUTTON THE SHOP ITSELF PUT IN FRONT OF THEM, typed a beat
+            // late. The word list above holds the ones in use today; this
+            // holds every one the shop ever adds, without anybody having to
+            // remember to add it twice. A tap that arrives as words is a tap,
+            // not a doorstep.
+            repo
+              .buttonsShown(msg.phone)
+              .some((b) => b.title.trim().toLowerCase() === text.trim().toLowerCase())
+          ) {
+            return [
+              {
+                kind: 'text',
+                text: t('checkout_not_a_door', languageFor(msg.phone), {
+                  said: text.trim().slice(0, 40),
+                  place: repo.getCustomer(msg.phone).deliveryZone || '',
+                }),
+              },
+            ];
           } else if (looksLikeAPersonsName(text) && !repo.getCustomer(msg.phone).name) {
             // THEIR OWN NAME, A QUESTION EARLY.
             //

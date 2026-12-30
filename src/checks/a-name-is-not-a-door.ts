@@ -1,5 +1,5 @@
 import * as repo from '../db/repo.ts';
-import { looksLikeAPersonsName } from '../delivery-checkout.ts';
+import { cannotBeADoor, looksLikeAPersonsName } from '../delivery-checkout.ts';
 import { zones } from '../zones.ts';
 
 type Section = (title: string) => void;
@@ -56,6 +56,25 @@ export function aNameIsNotADoor(section: Section, check: Check): void {
   check('a lot number is never read as a person', !looksLikeAPersonsName('Lot 45'));
   check('one word is never read as a person', !looksLikeAPersonsName('Persaud'));
   check('four words is not this shape', !looksLikeAPersonsName('a b c d'));
+
+  // THE SHOP'S OWN BUTTON WORDS ARE NOT DOORS EITHER.
+  //
+  // Found the same way, one conversation later: "Book it" typed while the
+  // street was still being asked for went down as the address, and the card
+  // read "For Renata Gomes, at Book it". These are words the shop puts in
+  // front of people ITSELF, so a mistimed tap is not a rare accident.
+  for (const word of [
+    'Book it', 'book it', 'Cancel', 'cancel', 'Change destination', 'confirm',
+    'Reservar', 'Cancelar', 'Confirmar', '\u4e0b\u5355', '\u53d6\u6d88',
+  ]) {
+    check(`a button word is not a door: ${JSON.stringify(word)}`, cannotBeADoor(word));
+  }
+
+  // AND ONLY WHERE IT IS THE WHOLE ANSWER. A street that happens to carry
+  // one of those words is still a street.
+  for (const door of ['Book Street', 'Cancel Lane', 'Lot 12 Change Road']) {
+    check(`but the street survives it: ${JSON.stringify(door)}`, !cannotBeADoor(door));
+  }
 
   // THE BOOKS GET THE LAST WORD, AND THE WHOLE BOOK IS ASKED.
   //

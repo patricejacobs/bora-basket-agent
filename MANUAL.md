@@ -6969,6 +6969,24 @@ whole book rather than a handful somebody thought of, because a guess about
 what a street looks like is only worth what it does to the streets that
 exist.
 
+**And the shop's own button words are not doors either.** Found one
+conversation after the name was: "Book it" typed while the street was still
+being asked for went down as the address, and the card read **"For Renata
+Gomes, at Book it"**.
+
+That is not a rare accident. The shop puts those words in front of people
+itself — Book it, Cancel, Change destination — and somebody answering the
+question they were expecting rather than the one they got is a mistimed tap,
+which is ordinary. They are on the not-a-door list in all four languages,
+because the buttons are.
+
+**And every button the shop ever adds is covered without anybody having to
+remember to add it twice.** Alongside the word list, the street step checks
+what was actually last shown to that customer: a tap that arrives as words
+is read as a tap, said back, and the door asked for again. A street that
+happens to carry one of those words — Book Street, Cancel Lane — is still a
+street, because the words only count as the whole answer.
+
 #### The place on a parcel sticker is a PICKUP
 
 A code is where the customer **is**. `/r/PARCEL/stabroek-market` writes

@@ -781,9 +781,17 @@ const REQUEST_OPENERS =
  * Lane" is a lot number, so this fires on the bare word and nothing longer.
  * A number is never blocked: a lot number is the commonest right answer there
  * is.
+ *
+ * AND THE SHOP'S OWN BUTTON WORDS ARE ON IT. Found the same way as the rest,
+ * by running the thing: "Book it" typed while the street was still being
+ * asked for went down as the address, and the card read "For Renata Gomes,
+ * at Book it". These are words the shop puts in front of people itself -
+ * Book it, Cancel, Change destination - so somebody answering the question
+ * they expected rather than the one they got is not a rare accident, it is
+ * a mistimed tap. In all four languages, because the buttons are.
  */
 const NOT_A_DOOR =
-  /^(?:cash|card|credit|debit|mmg|mobile\s*money|money|transfer|efectivo|tarjeta|dinheiro|cart[ãa]o|现金|\u5361)$|^(?:yes|yeah|yep|yes\s*please|ok|okay|sure|right|correct|fine|no|nope|s[íi]|sim|claro|是|好|对)$|^(?:taxi|cab|car|grocery|groceries|shopping|restaurant|food|parcel|package|other|menu)$/iu;
+  /^(?:cash|card|credit|debit|mmg|mobile\s*money|money|transfer|efectivo|tarjeta|dinheiro|cart[ãa]o|现金|\u5361)$|^(?:yes|yeah|yep|yes\s*please|ok|okay|sure|right|correct|fine|no|nope|s[íi]|sim|claro|是|好|对)$|^(?:taxi|cab|car|grocery|groceries|shopping|restaurant|food|parcel|package|other|menu)$|^(?:book\s*it|book|place\s*it|place\s*the\s*order|confirm|change\s*destination|change|cancel|reservar|confirmar|cancelar|cambiar\s*destino|hacer\s*el\s*pedido|mudar\s*destino|alterar\s*destino|\u4e0b\u5355|\u786e\u8ba4|\u53d6\u6d88|\u66f4\u6539\u76ee\u7684\u5730)$/iu;
 
 export function cannotBeADoor(text: string): boolean {
   const said = text.trim().replace(/[.!,;:]+$/u, '');
