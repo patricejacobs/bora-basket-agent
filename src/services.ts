@@ -235,13 +235,45 @@ export function outletListMessage(
       // in somebody's mouth.
       outlet.cuisine,
       t('outlet_minutes', lang, { n: String(outlet.prepMinutes) }),
-      t('outlet_delivery', lang, {
-        total: money(outlet.deliveryFee ?? config.store.deliveryFee),
-      }),
+      // NO DELIVERY FIGURE HERE. IT PRESUMES GEORGETOWN.
+      //
+      // The house default stood on every line, whoever was reading it, and
+      // nobody had said yet where they were. MEASURED against the tariff
+      // the same figure is owed by: Campbellville $500, Diamond $1,700,
+      // Beterverwagting $2,700, Parika $6,700. A customer in Parika read
+      // $500 and was shown one thirteenth of what they would be charged -
+      // a figure a shop prints before an order is a figure it is expected
+      // to keep.
+      //
+      // The fee is not hidden, it is DEFERRED to the one moment it can be
+      // right: the village is asked for a few lines later and the real
+      // number is quoted then, read back, and bound - place_order refuses
+      // to charge above the agreed figure.
+      //
+      // A shop with a flat fee of its own loses the line too. Its fee is
+      // flat for the shop and not for the island, and the list cannot tell
+      // one case from the other without knowing where the reader is.
       ...(outlet.minOrder > 0 ? [t('outlet_min_order', lang, { total: money(outlet.minOrder) })] : []),
     ].filter(Boolean);
 
-    if (open) return `*${number}.* ${outlet.name} — ${facts.join(' · ')}`;
+    if (open) {
+      // ITS OWN ADDRESS, UNDER ITS OWN NAME.
+      //
+      // A number is a fine way to choose when the shop then reads the menu
+      // out; it is a poor one when the menu is a page, because the customer
+      // has to answer, wait, and then be handed an address anyway. The link
+      // is the shorter road, so it sits with the kitchen it belongs to.
+      //
+      // ONLY A KITCHEN THAT CAN COOK gets one. A page for a shop that is
+      // switched off answers 404, and the closed ones below are listed to
+      // say they exist, not to be tapped.
+      const mine =
+        kind === 'restaurant' && config.publicBaseUrl
+          ? `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}/${outlet.code}`
+          : '';
+      const line = `*${number}.* ${outlet.name} — ${facts.join(' · ')}`;
+      return mine === '' ? line : `${line}${'\n'}${mine}`;
+    }
 
     const status = hoursStatus(outlet.hours);
     const why =
@@ -284,7 +316,18 @@ export function outletListMessage(
     ...cooking.map(line),
     ...(shut.length > 0 ? ['', ...shut.map(line)] : []),
     '',
-    cooking.length > 0 ? t('reply_with_number', lang) : t('outlets_switch_groceries', lang),
+    // WHAT THE CLOSING LINE SAYS HAS TO MATCH WHAT IS ON THE SCREEN.
+    //
+    // With a link under each kitchen, "just reply with the number" points at
+    // the slower of the two roads. With no public address there are no links
+    // at all, and telling somebody to tap one would be nonsense - so the
+    // number keeps the floor, and it keeps working either way: a customer
+    // who types 1 is still understood, whatever this line says.
+    cooking.length === 0
+      ? t('outlets_switch_groceries', lang)
+      : kind === 'restaurant' && config.publicBaseUrl
+        ? t('kitchens_tap', lang)
+        : t('reply_with_number', lang),
     ...(card ? ['', card] : []),
   ].join('\n');
 }

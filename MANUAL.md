@@ -7132,6 +7132,47 @@ Georgetown districts beside them. Anyone reading the card takes them for
 businesses that exist. They should be replaced with kitchens actually being
 courted, or removed, before the card is given out widely.
 
+#### Each kitchen carries its own address, and no delivery figure
+
+Choosing restaurant ordering lists the kitchens, and under each one that is
+cooking sits its own menu address. A number is a fine way to choose when the
+shop then reads the menu out; it is a poor one when the menu is a page,
+because the customer answers, waits, and is handed an address anyway. So the
+closing line says "Tap a kitchen above to open its menu and order" instead
+of "Just reply with the number".
+
+**The number still works.** Somebody who types 1 is understood exactly as
+before. Only what the shop advertises changed, not what it accepts — which
+is what keeps a customer on a weak connection or an old phone in the shop.
+And where there is no public address configured there are no links to tap,
+so the old line comes back and the number keeps the floor.
+
+A kitchen that is not cooking is listed without a link. Its page answers
+404, so the tap would cost the next tap too.
+
+**No delivery figure stands on a kitchen line, because it presumes
+Georgetown.** The house default was printed on every line, to every reader,
+before anybody had said where they were. Measured against the tariff that
+same figure is owed by:
+
+| place | shown | really owed |
+| --- | --- | --- |
+| Campbellville | $500 | $500 |
+| Diamond | $500 | $1,700 |
+| Beterverwagting | $500 | $2,700 |
+| Parika | $500 | $6,700 |
+
+A customer in Parika was shown one thirteenth of what they would be
+charged, and a figure a shop prints before an order is a figure it is
+expected to keep. The fee is not hidden, it is deferred to the one moment it
+can be right: the village is asked for a few lines later, the real number is
+quoted then, read back, and bound — place_order refuses to charge above the
+agreed figure.
+
+A shop with a flat fee of its own loses the line too. Its fee is flat for
+the shop, not for the island, and the list cannot tell one case from the
+other without knowing where the reader is.
+
 #### The card is offered where a kitchen is chosen
 
 Choosing restaurant ordering lists the kitchens with a number beside each.

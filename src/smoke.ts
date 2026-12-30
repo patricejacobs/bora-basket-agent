@@ -3503,14 +3503,37 @@ section('Numbered kitchen list');
     numbered.map((n) => `${n.outlet.name}:${n.open}`).join(', '),
   );
 
+  const { parseServiceChoice } = await import('./services.ts');
   const message = outletListMessage();
   check('the list is numbered for the customer', /\*1\.\*/.test(message), message.slice(0, 80));
-  check('tells them to reply with a number', /reply with the number/i.test(message), message);
+  // IT POINTS AT THE FASTER ROAD. Each kitchen carries its own menu address
+  // now, so "just reply with the number" named the slower of the two things
+  // on the screen. The number is still ACCEPTED - only the signpost moved.
+  check('tells them to tap a kitchen, which is the shorter road',
+    /tap a kitchen/i.test(message), message);
+  check('and a number is still understood by the shop',
+    parseServiceChoice('1') !== null,
+    'what the shop advertises changed; what it accepts must not');
 
-  // The fee and the minimum belong here, not at checkout. A customer who builds
-  // a $1,800 order and is only then refused has been wasted.
-  check('shows the delivery fee up front', message.includes('delivery'), message);
-  check('shows a minimum order up front', message.includes('min '), message);
+  // THE MINIMUM BELONGS HERE. THE DELIVERY FEE DOES NOT.
+  //
+  // Both used to stand on these lines under one reason: a customer who
+  // builds a $1,800 order and is only then refused has been wasted. That
+  // reason is sound for the minimum, which is the shop's own figure and the
+  // same for every reader. It was never sound for the fee, which depends
+  // entirely on where the reader is - and nobody has said yet.
+  //
+  // The house default was printed to everyone. Against the tariff the same
+  // figure is owed by: Campbellville $500, Diamond $1,700, Beterverwagting
+  // $2,700, Parika $6,700. A customer in Parika read one thirteenth of what
+  // they would be charged, and a figure a shop prints before an order is a
+  // figure it is expected to keep. It is deferred to the village question,
+  // where it is quoted, read back, and bound.
+  check('shows NO delivery figure, which would presume Georgetown',
+    !/delivery/i.test(message.split('\n').find((l) => l.startsWith('*1.')) ?? ''),
+    message.split('\n').find((l) => l.startsWith('*1.')) ?? '');
+  check('shows a minimum order up front, which is the same for every reader',
+    message.includes('min '), message);
   check('shows the cooking time', /\d+ min/.test(message), message);
 
   // The numbers the customer sees and the numbers the agent gets must be the

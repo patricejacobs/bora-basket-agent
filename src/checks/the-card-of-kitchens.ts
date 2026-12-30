@@ -1,4 +1,4 @@
-import { outletListMessage, serviceOpening } from '../services.ts';
+import { outletListMessage, serviceOpening, parseServiceChoice } from '../services.ts';
 import { handleIncoming } from '../conversation.ts';
 import * as repo from '../db/repo.ts';
 import { config } from '../config.ts';
@@ -125,6 +125,50 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
     check('and the kitchens are still listed, so the shop still takes orders',
       /\*1\.\*/u.test(bare),
       'a missing setting must not take restaurant ordering down');
+    // A LINK UNDER EACH KITCHEN THAT CAN COOK.
+    (config as { publicBaseUrl: string }).publicBaseUrl = base;
+    const withLinks = outletListMessage('en', 'restaurant');
+    check('an open kitchen carries its own address under its name',
+      withLinks.includes(`${base}${MENU_PATH}/${code}`),
+      'a number means answer, wait, and be handed an address anyway');
+    check('and the closing line tells them to tap, not to reply with a number',
+      withLinks.includes(t('kitchens_tap', 'en')) &&
+        !withLinks.includes(t('reply_with_number', 'en')),
+      'a line that points at the slower road when a faster one is on screen');
+    check('but a number STILL works, which is what keeps the slow phone in',
+      parseServiceChoice('1') !== null,
+      'changing what the shop advertises must not change what it accepts');
+
+    // NO DELIVERY FIGURE. IT PRESUMES GEORGETOWN.
+    //
+    // Measured against the tariff the same figure is owed by: Campbellville
+    // $500, Diamond $1,700, Beterverwagting $2,700, Parika $6,700. One
+    // number on every line is wrong for all but one of them.
+    check('no delivery figure stands on a kitchen line',
+      !/delivery/iu.test(withLinks.split('\n').find((l) => l.startsWith('*1.')) ?? ''),
+      withLinks.split('\n').find((l) => l.startsWith('*1.')) ?? '');
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const line = outletListMessage(lang, 'restaurant')
+        .split('\n')
+        .find((l) => l.startsWith('*1.')) ?? '';
+      check(`nor on the ${lang} line, where the same figure would be as wrong`,
+        !line.includes('$'),
+        line);
+    }
+
+    // A SHOP THAT CANNOT COOK GETS NO LINK: its page answers 404.
+    repo.upsertOutlet({
+      code: 'ZZCLOSED', name: 'Check Closed Kitchen', kind: 'restaurant',
+      cuisine: 'Dishes', category: 'Roti and curry', hours: '',
+      pickupAddress: 'Georgetown', whatsapp: '5920000000', accepting: 0, active: 1,
+    });
+    const withClosed = outletListMessage('en', 'restaurant');
+    check('a kitchen that is not cooking is listed WITHOUT a link',
+      withClosed.includes('Check Closed Kitchen') &&
+        !withClosed.includes(`${base}${MENU_PATH}/ZZCLOSED`),
+      'its page answers 404, so the tap would cost the next tap too');
+    repo.deleteOutletByCode('ZZCLOSED');
+
     // THE BUTTON. The address is in the words AND a button sits beside it,
     // because the two open different browsers: a plain link opens the
     // phone's own, the button opens WhatsApp's. That matters more here than
