@@ -6934,10 +6934,10 @@ languages, and the line rides out with the list they asked for.
 **BOTH, DELIBERATELY, AND THIS IS THE ONE THING HERE THAT IS NOT SETTLED.**
 
 Meta's own reference says a `cta_url` button opens the URL in the device's
-default browser. Meta's in-app browser rollout says such links may open
-**inside WhatsApp** instead, and one vendor's testing on Android puts the
-difference down to the number's messaging tier — which Meta does not publish.
-Nobody gets to choose, and it cannot be told from here.
+default browser. **Measured on a real phone, 30 Dec 2026, it does not: it
+opens inside WhatsApp.** The plain link in the chat still opens the real
+browser, and Meta's own notes say the in-app browser is coming for every
+interactive message, so that will change too. Nobody gets to choose it.
 
 It matters because of what the page is for. The page's whole job is to hand an
 order **back** to WhatsApp through a `wa.me` link, so a page opened inside
@@ -7116,6 +7116,33 @@ what was actually last shown to that customer: a tap that arrives as words
 is read as a tap, said back, and the door asked for again. A street that
 happens to carry one of those words — Book Street, Cancel Lane — is still a
 street, because the words only count as the whole answer.
+
+#### A second way off the page, for when the first does nothing
+
+**MEASURED ON A REAL PHONE, 30 Dec 2026: the menu button opens the page
+INSIDE WhatsApp's own browser.** Not the device's browser, which is what
+Meta's reference describes — the in-app one. The plain link in the chat still
+opens the real browser, and Meta's own notes say the in-app browser is coming
+for every interactive message, so that will change.
+
+That matters because of what this page is FOR. It builds an order and hands it
+**back** to WhatsApp through a `wa.me` link, so a page opened inside WhatsApp
+is WhatsApp being sent into itself. Where that link does nothing, an order
+somebody has built dish by dish is stuck on the page — and a stuck order is a
+lost sale, by somebody who had already decided to buy.
+
+So the words can be copied instead, from a **Copy** button beside *Order on
+WhatsApp*. Three rungs, because an embedded browser may refuse the clipboard
+as readily as it refuses the link:
+
+1. The clipboard API.
+2. A hidden selection and the old copy command, where that is refused.
+3. The words put on screen to be read and typed, where even that fails.
+
+**All three were driven and forced to fail in turn.** The last rung produced
+*"Menu for Fatima's Kitchen, please. 2x Snapper Stew, 1x Black Eye Cook-up
+with Baked Chicken"* — word for word what the shop reads back. Nobody is left
+holding an order they cannot send and no idea what it said.
 
 #### The place on a parcel sticker is a PICKUP
 

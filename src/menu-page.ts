@@ -194,6 +194,12 @@ export function menuPageHtml(outlet: Outlet, waNumber: string, baseUrl = ''): st
   .tally strong { display:block; font-size:1.25rem; color:var(--ink); font-variant-numeric:tabular-nums; }
   .send { flex:0 0 auto; background:var(--go); color:#fff; border:none; border-radius:999px; padding:.85rem 1.5rem;
     font-size:1rem; font-weight:600; font-family:system-ui,sans-serif; text-decoration:none; }
+  .copy { flex:0 0 auto; background:none; border:1.5px solid var(--soft); color:var(--soft);
+    border-radius:999px; padding:.8rem 1rem; font-size:.85rem; font-family:system-ui,sans-serif;
+    cursor:pointer; }
+  .copied { position:fixed; left:50%; bottom:5.5rem; transform:translateX(-50%); background:var(--ink);
+    color:#fff; padding:.7rem 1.1rem; border-radius:999px; font-size:.9rem;
+    font-family:system-ui,sans-serif; max-width:90vw; text-align:center; }
   .order { margin-top:2.5rem; padding-top:1.75rem; border-top:2px solid var(--ink); text-align:center; break-inside:avoid; }
   .order svg { width:170px; height:auto; max-width:100%; }
   .say { margin:.5rem auto 0; max-width:24rem; }
@@ -236,6 +242,7 @@ ${ask}
     <div class="bar-in">
       <div class="tally"><span id="count">0</span><strong id="total">$0</strong></div>
       <a class="send" id="send" href="#">Order on WhatsApp</a>
+      <button class="copy" id="copy" type="button" title="Copy the order to paste in the chat">Copy</button>
     </div>
   </div>
 
@@ -269,6 +276,54 @@ ${ask}
     document.getElementById('bar').hidden = n === 0;
     document.getElementById('send').href =
       'https://wa.me/' + NUMBER + '?text=' + encodeURIComponent(sentenceNow());
+  }
+
+  // A SECOND WAY OUT, FOR WHEN THE FIRST ONE DOES NOTHING.
+  //
+  // This page is opened from WhatsApp and its whole job is to hand the order
+  // BACK to WhatsApp, through a wa.me link. Measured on a real phone: the
+  // menu button opens the page INSIDE WhatsApp's own browser, so that link
+  // is WhatsApp being sent into itself - and Meta's own notes say the in-app
+  // browser is coming for every interactive message, so the plain link in
+  // the chat will land there too before long.
+  //
+  // Where a wa.me link does nothing in an embedded browser, an order built
+  // dish by dish is stuck on the page, and a stuck order is a lost sale. So
+  // the words can be copied and pasted into the chat instead. The clipboard
+  // API is not there in every embedded browser either, hence the textarea
+  // underneath it: one of the two always works.
+  document.getElementById('copy').addEventListener('click', function () {
+    var words = sentenceNow();
+    function told() {
+      var note = document.createElement('div');
+      note.className = 'copied';
+      note.textContent = 'Copied. Paste it in the chat and send.';
+      document.body.appendChild(note);
+      setTimeout(function () { note.remove(); }, 3200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(words).then(told, function () { oldWay(words, told); });
+    } else {
+      oldWay(words, told);
+    }
+  });
+
+  function oldWay(words, told) {
+    var box = document.createElement('textarea');
+    box.value = words;
+    box.setAttribute('readonly', '');
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    document.body.appendChild(box);
+    box.select();
+    box.setSelectionRange(0, words.length);
+    var done = false;
+    try { done = document.execCommand('copy'); } catch (err) { done = false; }
+    box.remove();
+    if (done) told();
+    // AND IF EVEN THAT FAILS, THE WORDS ARE PUT ON SCREEN TO BE READ. Nobody
+    // is left with an order they cannot send and no idea what it said.
+    else window.prompt('Copy this and paste it in the chat:', words);
   }
 
   document.addEventListener('click', function (e) {

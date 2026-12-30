@@ -1,3 +1,4 @@
+import { menuPageHtml } from '../menu-page.ts';
 import { asksForTheMenu } from '../conversation.ts';
 import { readFileSync } from 'node:fs';
 import * as repo from '../db/repo.ts';
@@ -291,6 +292,24 @@ export function orderWithTheShop(section: Section, check: Check): void {
   }
   check('but a question about the menu does not',
     !asksForTheMenu('is the chowmein on the menu'));
+
+  // AND A SECOND WAY OFF THE PAGE, FOR WHEN THE FIRST DOES NOTHING.
+  //
+  // Measured on a real phone: the menu button opens the page INSIDE
+  // WhatsApp's own browser, and the page's whole job is to hand the order
+  // BACK to WhatsApp through a wa.me link - which is WhatsApp being sent
+  // into itself. Meta's notes say the in-app browser is coming for every
+  // interactive message, so the plain link will land there too.
+  //
+  // An order built dish by dish and then stuck on the page is a lost sale,
+  // so the words can be copied instead. Three rungs, because an embedded
+  // browser may refuse the clipboard as readily as it refuses the link.
+  const pageSrc = menuPageHtml(outlet, '5920000000', 'https://example.test');
+  check('the page offers a way to copy the order', pageSrc.includes('id="copy"'));
+  check('and tries the clipboard first', pageSrc.includes('navigator.clipboard'));
+  check('falls back to a selection when that is refused', pageSrc.includes('execCommand'));
+  check('and puts the words on screen when even that fails',
+    pageSrc.includes('window.prompt'));
 
   // THE BAR TO TAP, BACK BESIDE THE WORDS.
   //
