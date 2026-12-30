@@ -80,7 +80,7 @@ import {
 import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
-  openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut,
+  openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut, menuLinkFor,
   hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
 import { balanceLines, usualDelivery } from './rewards.ts';
@@ -317,6 +317,52 @@ function asTheShopSpeaks(
  * the welcome, and a bubble containing nothing but a footnote reads like the
  * shop talking to itself. Only where something was actually said.
  */
+/**
+ * THE KITCHEN'S OWN ORDERING PAGE, ONCE THEY ARE IN A KITCHEN.
+ *
+ * A menu read out in a chat window is a menu you have to remember while you
+ * type. The page is the same menu with the prices adding themselves up, and
+ * it writes the order in exactly the words the base reads back - so the
+ * moment somebody is standing in a restaurant, they are told where it is.
+ *
+ * APPENDED BY THE BASE, like the language footnote beside it and for the
+ * same reason: a link the model is asked to include is a link it sometimes
+ * reflows, sometimes shortens and once in a while invents. This one is
+ * written by the same function that the route is named from, so the address
+ * in the message is the address that answers.
+ *
+ * ONCE, and not during checkout. Said already in anything the shop has said
+ * recently, it is not said again - and somebody who has reached the delivery
+ * questions is past the point where a menu helps them.
+ */
+function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] {
+  if (out.length === 0) return out;
+  if (repo.checkoutStep(phone)) return out;
+
+  const outlet = repo.getBrowsingOutlet(phone);
+  if (!outlet) return out;
+  const link = menuLinkFor(outlet);
+  if (!link) return out;
+
+  // SAID ALREADY IS NOT SAID AGAIN.
+  //
+  // Written down rather than looked for in what was said: this line is
+  // appended on the way OUT, after the message has been logged, so the log
+  // never contains it and a search of the log is always false. Measured
+  // exactly that way - the link rode under every message of a conversation,
+  // which is the shop nagging. Kept per kitchen, so somebody who walks into
+  // a different one is told where THAT menu is.
+  if (repo.menuLinkGivenFor(phone) === outlet.id) return out;
+
+  const last = out[out.length - 1]!;
+  const text = String((last as { text?: string }).text ?? '');
+  if (!text || text.includes(link)) return out;
+
+  repo.rememberMenuLinkGiven(phone, outlet.id);
+  const line = t('order_from_the_page', (repo.customerLanguage(phone) as Language) ?? 'en', { link });
+  return [...out.slice(0, -1), { ...last, text: `${text}\n\n${line}` }];
+}
+
 function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {
   const line = languageWayOut(phone);
   if (!line || out.length === 0) return out;
@@ -618,6 +664,9 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
     // menu, so a taxi or parcel scan - whose language is guessed from the
     // sticker's own words just as much - was given a guess and no way out of
     // it. One exit, one place to say it, and no path that can forget.
+    // THE KITCHEN'S PAGE FIRST, then the language footnote, so the two read
+    // in that order under the welcome and the footnote stays last.
+    .then((out) => withMenuLink(msg.phone, out))
     .then((out) => withLanguageWayOut(msg.phone, out))
     // And what is on their screen now, so the next message can be read
     // against it. Written after the footnote, so the buttons remembered are

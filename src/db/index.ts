@@ -1173,6 +1173,9 @@ addColumnIfMissing('orders', 'uplifted_by', "TEXT NOT NULL DEFAULT ''");
 // walks past, and a phone that scanned on Monday has no business booking in
 // the restaurant's name on Friday. See `UPLIFT_WINDOW_HOURS`.
 addColumnIfMissing('customers', 'uplift_outlet_id', 'INTEGER');
+// Which kitchen's ordering page this customer has already been handed, so
+// the link rides under the welcome once instead of under every message.
+addColumnIfMissing('customers', 'menu_link_for', 'INTEGER');
 addColumnIfMissing('customers', 'uplift_outlet_at', "TEXT NOT NULL DEFAULT ''");
 
 // What happened to an order, in order, with who did it.

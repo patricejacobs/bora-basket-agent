@@ -1,5 +1,6 @@
 import * as repo from '../db/repo.ts';
-import { scanThenMore, qrMessageFor } from '../outlet-qr.ts';
+import { scanThenMore, qrMessageFor, menuLinkFor, MENU_PATH } from '../outlet-qr.ts';
+import { t } from '../language.ts';
 import { orderInWords, MOST_OF_ONE_DISH } from '../order-in-words.ts';
 import { orderableLines } from '../menu-page.ts';
 
@@ -209,6 +210,36 @@ export function orderWithTheShop(section: Section, check: Check): void {
   const madeUp = orderInWords('1x Fried Rice (Enormous)', outlet.id);
   check('a size this kitchen does not do is asked about, not invented',
     madeUp.items.length === 0 && madeUp.unread.length === 1);
+
+  // THE LINK THE SHOP HANDS OUT IS THE ADDRESS THAT ANSWERS.
+  //
+  // Written by the same function the route is named from, so neither can be
+  // changed without the other. A customer tapping a link that 404s is a
+  // customer who does not tap the next one.
+  const base = 'https://example.test';
+  check('a live restaurant has a page to be sent to',
+    menuLinkFor(outlet, base) === `${base}${MENU_PATH}/${outlet.code}`,
+    String(menuLinkFor(outlet, base)));
+
+  check('and the route serves exactly that path',
+    MENU_PATH === '/menu', MENU_PATH);
+
+  check('a shop with no public address of its own is not sent a broken link',
+    menuLinkFor(outlet, '') === null);
+
+  check('a grocery has no menu page',
+    menuLinkFor({ code: 'G', kind: 'grocery', active: 1 }, base) === null);
+
+  check('a restaurant that is switched off has no menu page',
+    menuLinkFor({ code: 'X', kind: 'restaurant', active: 0 }, base) === null);
+
+  // AND THE LINE THAT CARRIES IT SAYS THE SAME THING IN EVERY LANGUAGE.
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const line = t('order_from_the_page', lang, { link: 'LINK' });
+    check(`the page is offered in ${lang}`,
+      line.includes('LINK') && !line.includes('{link}') && line.length > 12,
+      line);
+  }
 
   // WHAT THE PAGE OFFERS IS WHAT THE SHOP READS, FOR EVERY LINE IT OFFERS.
   //

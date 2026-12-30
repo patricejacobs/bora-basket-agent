@@ -6861,6 +6861,46 @@ The suite holds the two ends together: for **every line every restaurant's page
 offers**, the words it writes are read back by the base as that dish, in that
 quantity, **at that price**.
 
+#### Choosing a kitchen hands over its page
+
+A menu read out in a chat window is a menu you have to hold in your head
+while you type. The page is the same menu with the prices adding themselves
+up, and it writes the order in exactly the words the base reads back. So the
+moment somebody is standing in a restaurant, they are told where it is:
+
+> 🧾 Or tap here to order from our menu, and send it in one go:
+> https://bora-basket-agent.onrender.com/menu/FK
+
+**Appended by the base**, like the language footnote beside it and for the
+same reason: a link the model is asked to include is a link it sometimes
+reflows, sometimes shortens and once in a while invents. It is written by the
+same function the route is named from, so the address in the message is the
+address that answers, and neither can be changed without the other.
+
+It goes on at **the one exit every reply leaves by**, so a scan, a kitchen
+named in conversation and the agent opening one all carry it, and no path can
+forget.
+
+**Once, and written down rather than looked for.** The first version rode
+under every message of a five-turn conversation. The check asked whether the
+link had been said lately — but the line is appended on the way OUT, after
+the message has been written to the log, so the log never contains it and the
+question is always answered no. It is a flag on the customer now, held per
+kitchen, so somebody who walks into a different one is told where THAT menu
+is.
+
+**Not during checkout.** Somebody being asked where to deliver is past the
+point where a menu helps them.
+
+**And in their own language.** All four, and the flag is cleared when they
+switch: until they did, they had only ever been handed the line in a language
+they were not reading.
+
+Three cases get no link at all, because a tap that goes nowhere costs the
+next tap too: a grocery, which has aisles and not a menu; a restaurant that
+is switched off; and a shop with no public address of its own, which goes on
+taking orders in words rather than falling over mid-sentence.
+
 #### The place on a parcel sticker is a PICKUP
 
 A code is where the customer **is**. `/r/PARCEL/stabroek-market` writes

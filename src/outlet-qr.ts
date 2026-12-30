@@ -50,6 +50,33 @@ import { patronTaxiScan, pinSegment, type Pin } from './patron-taxi.ts';
 export const QR_PATH = '/r';
 
 /**
+ * Where a restaurant's own ordering page answers.
+ *
+ * One constant, read by the route that serves the page and by the line the
+ * shop sends a customer - so the address in the message is the address that
+ * answers, and neither can be changed without the other.
+ */
+export const MENU_PATH = '/menu';
+
+/**
+ * The link to a restaurant's menu page, or nothing.
+ *
+ * Nothing, rather than a throw, because this one is sent to CUSTOMERS in the
+ * ordinary run of a conversation - unlike a QR link, which is printed once
+ * and must fail loudly. A shop with no public address of its own should go
+ * on taking orders in words, not fall over mid-sentence.
+ */
+export function menuLinkFor(
+  outlet: Pick<Outlet, 'code' | 'kind' | 'active'>,
+  baseUrl = config.publicBaseUrl,
+): string | null {
+  const base = String(baseUrl ?? '').replace(/\/+$/u, '');
+  if (!base) return null;
+  if (outlet.kind !== 'restaurant' || !outlet.active) return null;
+  return `${base}${MENU_PATH}/${outlet.code}`;
+}
+
+/**
  * The message a scan puts in the customer's WhatsApp, ready to send.
  *
  * Under 140 characters on purpose. That is the cap Meta's own QR codes put on

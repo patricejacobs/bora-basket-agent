@@ -1550,6 +1550,10 @@ export function chooseLanguage(phone: string, language: string): void {
      VALUES (?, '', '', ?, ?, ?, ?)
      ON CONFLICT(phone) DO UPDATE SET language = excluded.language,
        language_chosen_at = excluded.language_chosen_at, language_assumed = 0,
+       -- AND THE MENU LINK IS OWED AGAIN. They have only ever been handed it
+       -- in a language they were not reading; the welcome comes back in the
+       -- one they chose, and the line under it should too.
+       menu_link_for = NULL,
        updated_at = excluded.updated_at`,
   ).run(phone, language, now, now, now);
 }
@@ -1887,6 +1891,29 @@ export function getCart(phone: string): CartSummary {
  * Used to refuse a second kitchen before any work is done, and to tell the
  * agent what clearing the cart would cost the customer.
  */
+/**
+ * Which restaurant's ordering page this customer has already been given.
+ *
+ * A flag rather than a search of what was said, because the link is appended
+ * on the way OUT - after the message is written to the log - so the log it
+ * would be searched in never contains it. Measured: the link rode under
+ * every message of a conversation, which is the shop nagging.
+ */
+export function menuLinkGivenFor(phone: string): number | null {
+  const row = db.prepare(`SELECT menu_link_for AS id FROM customers WHERE phone = ?`).get(phone) as
+    | { id: number | null }
+    | undefined;
+  return row?.id ?? null;
+}
+
+export function rememberMenuLinkGiven(phone: string, outletId: number): void {
+  db.prepare(`UPDATE customers SET menu_link_for = ?, updated_at = ? WHERE phone = ?`).run(
+    outletId,
+    new Date().toISOString(),
+    phone,
+  );
+}
+
 export function cartOutletId(phone: string): number | null {
   const row = db
     .prepare(

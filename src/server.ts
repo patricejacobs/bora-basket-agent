@@ -26,7 +26,7 @@ import {
 import { hoursStatus } from './hours.ts';
 import { whatsappRouter, webhookStats } from './channels/whatsapp.ts';
 import {
-  QR_PATH, waLinkFor, isServiceCode, serviceMessageFor, placeFromSlug,
+  QR_PATH, MENU_PATH, waLinkFor, isServiceCode, serviceMessageFor, placeFromSlug,
   isHereCode, hereMessageFor, isPointsCode, pointsMessageFor,
 } from './outlet-qr.ts';
 import type { ServiceCode } from './outlet-qr.ts';
@@ -471,7 +471,7 @@ const menuPage = (req: Request, res: Response): void => {
     .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? ''));
 };
 
-app.get('/menu/:code', menuPage);
+app.get(`${MENU_PATH}/:code`, menuPage);
 
 app.get(`${QR_PATH}/:code`, qrRedirect);
 app.get(`${QR_PATH}/:code/:place`, qrRedirect);
