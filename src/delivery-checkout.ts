@@ -41,6 +41,7 @@ import { findZone } from './zones.ts';
 import { welcomeOnOffer, valueOf, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
 import type { LocationPin } from './location.ts';
 import type { OutboundMessage } from './channels/types.ts';
+import { isSomethingTheShopSays } from './language.ts';
 
 /** Every step of it, in order. '' means they are not in checkout at all. */
 export type CheckoutStep = '' | 'place' | 'pin' | 'street' | 'note' | 'name' | 'gate';
@@ -854,6 +855,21 @@ export function looksLikeAPersonsName(text: string): boolean {
   // Persaud" - is left to the books rather than guessed at.
   if (!words.every((w) => /^[\p{L}][\p{L}'\u2019-]{1,}$/u.test(w))) return false;
   if (A_PLACE_WORD.test(said)) return false;
+
+  // AND NOTHING THE SHOP ITSELF PUT IN FRONT OF THEM.
+  //
+  // A button title, a command, the name of a language: the customer is
+  // handing back the shop's own word, not telling anybody who they are.
+  // MEASURED: "Book it" was written down as a customer's name, and the
+  // label "All kitchens" would have been the hour it was added - so the
+  // list is gathered from the dictionary and not written out, and a label
+  // added next month is covered by having been added.
+  //
+  // `cannotBeADoor` guards the question before this one, the street, and it
+  // carries its own written list. This is the same fault at the next step:
+  // a word the shop said is not an answer to anything.
+  if (isSomethingTheShopSays(said)) return false;
+  if (cannotBeADoor(said)) return false;
 
   // AND NOTHING THE BASE HAS EVER HEARD OF AS A PLACE.
   if (isAName(said)) return false;

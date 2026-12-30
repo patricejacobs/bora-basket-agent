@@ -147,6 +147,7 @@ import {
   didYouMeanList,
 } from './place-picker.ts';
 import type { IncomingMessage, OutboundMessage } from './channels/types.ts';
+import { MENU_PATH } from './menu-path.ts';
 
 /**
  * Saves a shared pin and returns the note the agent reads in place of the
@@ -440,6 +441,37 @@ function withMenuLink(
       text: t('order_page_tap', lang),
       label: t('order_page_button', lang),
       url: link,
+    },
+  ];
+}
+
+/**
+ * The kitchens, and a button that opens the card of them all.
+ *
+ * THE ADDRESS IS IN THE WORDS AND THE BUTTON IS BESIDE IT, for the same
+ * reason the menu offer carries both. A plain link in a message opens the
+ * phone's real browser; the button opens WhatsApp's own browser, measured on
+ * a real phone whatever Meta's notes say. That difference matters here more
+ * than anywhere, because the card leads to a kitchen's menu, and a menu's
+ * whole job is to hand an order BACK to WhatsApp through a wa.me link - so a
+ * card opened inside WhatsApp is WhatsApp being sent into itself. Until a
+ * real tap settles whether that works, the words are the path that is known
+ * to work and the button is the one being tried.
+ *
+ * No public address, no button: an unconfigured address would print a tap
+ * that goes nowhere, and the kitchens are still listed with their numbers,
+ * so the shop takes orders either way.
+ */
+function kitchensOpening(lang: Language): OutboundMessage[] {
+  const listed: OutboundMessage = { kind: 'text', text: serviceOpening('restaurant', lang) };
+  if (!config.publicBaseUrl) return [listed];
+  return [
+    listed,
+    {
+      kind: 'link_button',
+      text: t('order_page_tap', lang),
+      label: t('kitchens_page_button', lang),
+      url: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
     },
   ];
 }
@@ -2402,7 +2434,9 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               // wall to somebody who does not, so the shelves come first and
               // the invitation is one line inside them.
               [aislesMessage(msg.phone, lang)]
-            : [{ kind: 'text', text: serviceOpening(picked, lang) }];
+            : picked === 'restaurant'
+              ? kitchensOpening(lang)
+              : [{ kind: 'text', text: serviceOpening(picked, lang) }];
 
       return shopAnswered(msg, reply, text);
     }

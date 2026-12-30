@@ -7162,6 +7162,28 @@ already reads the services module, and having the services module reach back
 for the address would have closed a circle between the two for the sake of
 one word. Everything that asked the old place for it still gets it.
 
+#### A word the shop said is not the customer's name
+
+Asked what name the delivery was for, a customer typed "Book it" — the
+shop's own button — and the shop wrote "Book it" down as their name. The
+street question had been given a list of command words that same morning for
+exactly this reason. The name question never got one, and the button label
+added an hour earlier, "All kitchens", walked straight into the same hole: a
+customer who tapped it, came back and typed nothing else would have had
+*All kitchens* written on their delivery.
+
+So the guard is not a written list. It is every short thing the shop says in
+any language — button titles, one-word commands, the names of the languages
+— gathered from the dictionary itself. A written list goes stale the first
+time somebody adds a button, which is precisely how this was introduced; a
+label added next month is covered by having been added. What counts as a
+label is its shape: short, one line, nothing to fill in, and not a sentence.
+
+**Measured:** 230 labels, none of them read as a name, and twelve ordinary
+Guyanese names all still read as names. That second number is the one that
+matters — a guard that rejects everything is not a guard, it is a wall, and
+a customer whose name is refused cannot finish their order.
+
 #### A person's name is not a door
 
 **FOUND BY WALKING THE WHOLE THING THROUGH AS A CUSTOMER**, which is the only

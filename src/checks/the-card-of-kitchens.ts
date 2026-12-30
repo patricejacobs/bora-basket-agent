@@ -1,8 +1,10 @@
 import { outletListMessage, serviceOpening } from '../services.ts';
+import { handleIncoming } from '../conversation.ts';
 import * as repo from '../db/repo.ts';
 import { config } from '../config.ts';
 import { MENU_PATH } from '../menu-path.ts';
-import { LANGUAGES, type Language } from '../language.ts';
+import { LANGUAGES, t, type Language } from '../language.ts';
+import type { OutboundMessage } from '../channels/types.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -23,7 +25,24 @@ type Check = (label: string, condition: boolean, detail?: string) => void;
  *   print a tap that goes nowhere, and a tap that goes nowhere costs the
  *   next tap too - the customer stops believing the links.
  */
-export function theCardOfKitchens(section: Section, check: Check): void {
+/**
+ * What the shop sends somebody who chooses restaurant ordering.
+ *
+ * Driven through the real pipeline and not by calling the wording directly,
+ * because the question is what ARRIVES: a button is a message of its own,
+ * and a check that only read the text would have passed on a day the button
+ * was never sent.
+ */
+async function chose3(phone: string): Promise<OutboundMessage[]> {
+  repo.chooseLanguage(phone, 'en');
+  return (await handleIncoming({
+    phone,
+    text: '3',
+    channel: 'whatsapp',
+  } as never)) as unknown as OutboundMessage[];
+}
+
+export async function theCardOfKitchens(section: Section, check: Check): Promise<void> {
   section('The card of kitchens, offered where a kitchen is chosen');
 
   const code = 'ZZCARD';
@@ -106,6 +125,42 @@ export function theCardOfKitchens(section: Section, check: Check): void {
     check('and the kitchens are still listed, so the shop still takes orders',
       /\*1\.\*/u.test(bare),
       'a missing setting must not take restaurant ordering down');
+    // THE BUTTON. The address is in the words AND a button sits beside it,
+    // because the two open different browsers: a plain link opens the
+    // phone's own, the button opens WhatsApp's. That matters more here than
+    // anywhere, since the card leads to a menu whose whole job is to hand an
+    // order back to WhatsApp.
+    (config as { publicBaseUrl: string }).publicBaseUrl = base;
+    const phone = '5920009931';
+    const out = await chose3(phone);
+    check('choosing 3 sends a BUTTON, not only an address in the words',
+      out.some((m) => m.kind === 'link_button'),
+      out.map((m) => m.kind).join(', '));
+    const btn = out.find((m) => m.kind === 'link_button');
+    check('the button opens the card of every kitchen',
+      btn?.url === `${base}${MENU_PATH}`,
+      btn?.url ?? '(no button)');
+    check('and the address is still in the words, which open the real browser',
+      out.some((m) => m.kind === 'text' && (m.text ?? '').includes(`${base}${MENU_PATH}`)),
+      'the button is the one being tried; the words are the path that works');
+    check('the list of kitchens still comes with it',
+      out.some((m) => m.kind === 'text' && (m.text ?? '').includes('Check Card Kitchen')),
+      'a button must not replace the numbers');
+
+    // META REJECTS THE WHOLE MESSAGE over twenty characters. Not the label -
+    // the message. A customer in that language would be answered with
+    // nothing at all.
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const label = t('kitchens_page_button', lang);
+      check(`the ${lang} button label fits Meta's twenty characters`,
+        label.length > 1 && label.length <= 20,
+        `${label} is ${label.length}`);
+    }
+
+    (config as { publicBaseUrl: string }).publicBaseUrl = '';
+    check('with no public address there is no button either',
+      !(await chose3('5920009932')).some((m) => m.kind === 'link_button'),
+      'a button that goes nowhere costs the next tap too');
   } finally {
     (config as { publicBaseUrl: string }).publicBaseUrl = was;
     // Invented here, so taken away here: a kitchen left behind is swept by

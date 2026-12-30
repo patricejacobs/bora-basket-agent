@@ -242,6 +242,7 @@ const STRINGS: Record<Language, Dictionary> = {
     spot_ask_drop: '*{place}* — got it, delivery is {fee}. Tap below to send your exact spot and the associate will come straight to your door. No map? Reply *skip* — or type anything they should know (a gate, a floor, a landmark).',
     street_took_as_name: '*{said}* — I have put that down as the name for the delivery.',
     order_page_tap: 'Or tap here to open it:',
+    kitchens_page_button: 'All kitchens',
     order_page_button: 'Menu',
     order_page_body: '\uD83D\uDCCB *Menu* — build the order on the page and send it in one go:{nl}{link}',
     spot_ask_drop_for: '*{place}* — got it, delivery is {fee}. Tap below to send the exact spot for {who} and the associate will go straight there. No map? Reply *skip* — or type anything they should know (a gate, a floor, a landmark).',
@@ -582,6 +583,7 @@ const STRINGS: Record<Language, Dictionary> = {
     spot_ask_drop: '*{place}* — listo, el envío cuesta {fee}. Toque abajo para enviar su punto exacto y el asociado llegará a su puerta. ¿Sin mapa? Responda *omitir* — o escriba algo que deba saber (un portón, un piso, una referencia).',
     street_took_as_name: '*{said}* — lo he anotado como el nombre para la entrega.',
     order_page_tap: 'O toque aquí para abrirla:',
+    kitchens_page_button: 'Todas las cocinas',
     order_page_button: 'Carta',
     order_page_body: '\uD83D\uDCCB *Carta* — arme el pedido en la página y envíelo de una vez:{nl}{link}',
     spot_ask_drop_for: '*{place}* — listo, el envío cuesta {fee}. Toque abajo para enviar el punto exacto de {who} y el asociado irá directo allí. ¿Sin mapa? Responda *omitir* — o escriba algo que deba saber (un portón, un piso, una referencia).',
@@ -897,6 +899,7 @@ const STRINGS: Record<Language, Dictionary> = {
     spot_ask_drop: '*{place}* — certo, a entrega custa {fee}. Toque abaixo para enviar o seu ponto exato e o associado vai direito à sua porta. Sem mapa? Responda *ignorar* — ou escreva algo que ele deva saber (um portão, um andar, uma referência).',
     street_took_as_name: '*{said}* — anotei isso como o nome para a entrega.',
     order_page_tap: 'Ou toque aqui para abrir:',
+    kitchens_page_button: 'Todas as cozinhas',
     order_page_button: 'Cardápio',
     order_page_body: '\uD83D\uDCCB *Cardápio* — monte o pedido na página e envie de uma vez:{nl}{link}',
     spot_ask_drop_for: '*{place}* — certo, a entrega é {fee}. Toque abaixo para enviar o ponto exacto de {who} e o associado vai directo até lá. Sem mapa? Responda *saltar* — ou escreva algo que deva saber (um portão, um andar, uma referência).',
@@ -1208,6 +1211,7 @@ const STRINGS: Record<Language, Dictionary> = {
     spot_ask_drop: '*{place}* — 好的，配送费 {fee}。点击下方发送您的准确位置，配送员会直接送到您家门口。没有地图？回复 *跳过* — 或输入需要告知的信息（门、楼层、地标）。',
     street_took_as_name: '*{said}* — 已记作收货人姓名。',
     order_page_tap: '或点这里打开：',
+    kitchens_page_button: '所有餐厅',
     order_page_button: '菜单',
     order_page_body: '\uD83D\uDCCB *菜单* — 在网页上选好，一次发送：{nl}{link}',
     spot_ask_drop_for: '*{place}* —好的，配送费 {fee}。点击下方发送 {who} 的具体位置，配送员会直接前往。没有地图？回复 *跳过* — 或输入需要知道的信息（门、楼层、地标）。',
@@ -1442,4 +1446,60 @@ export function t(key: string, language: Language, vars: Record<string, string> 
 /** Every key, for the test that proves no language has gaps. */
 export function keysFor(language: Language): string[] {
   return Object.keys(STRINGS[language]);
+}
+
+/**
+ * EVERY SHORT THING THE SHOP SAYS TO A CUSTOMER, in every language.
+ *
+ * A button title, a one-word command, the name of a language. What they have
+ * in common is that the shop PUT THEM IN FRONT OF SOMEBODY, so a customer
+ * repeating one back is answering with the shop's own word and not with
+ * their name, their street or their order.
+ *
+ * It is gathered from the dictionary rather than written out, because a
+ * written list goes stale the first time somebody adds a button. "All
+ * kitchens" was added and read as a customer's name within the hour. The
+ * test is the shape of a label - short, one line, no blanks to fill in, not
+ * a sentence - so a label added next month is covered by having been added.
+ *
+ * Built once. Called on the checkout path, which a customer walks with their
+ * food going cold.
+ */
+let shopSaysCache: Set<string> | null = null;
+
+export function flattenSaid(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u2019']/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+export function thingsTheShopSays(): Set<string> {
+  if (shopSaysCache) return shopSaysCache;
+  const found = new Set<string>();
+  const keep = (said: string): void => {
+    const flat = flattenSaid(said);
+    if (flat !== '') found.add(flat);
+  };
+  for (const lang of LANGUAGES) {
+    for (const value of Object.values(STRINGS[lang])) {
+      if (typeof value !== 'string') continue;
+      // A LABEL, not a sentence: short, one line, nothing to fill in, and
+      // no full stop or question mark, which only prose carries.
+      if (value.length > 24) continue;
+      if (value.includes('\n') || value.includes('{')) continue;
+      // Chinese closes a sentence with its own marks, so they are here too.
+      if (/[.?!:\u3002\uff1f\uff01\uff1a]/u.test(value)) continue;
+      keep(value);
+    }
+  }
+  for (const name of Object.values(LANGUAGE_NAME)) keep(name);
+  shopSaysCache = found;
+  return found;
+}
+
+/** Did the customer just hand back a word the shop gave them? */
+export function isSomethingTheShopSays(text: string): boolean {
+  return thingsTheShopSays().has(flattenSaid(text));
 }
