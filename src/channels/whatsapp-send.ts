@@ -147,6 +147,38 @@ export async function sendButtons(
 }
 
 /**
+ * Sends a line of words with one tappable bar under it that opens a link.
+ *
+ * Meta's interactive `cta_url`. A tap opens the page and sends the shop
+ * NOTHING - unlike a reply button, there is no inbound to handle, which is
+ * why nothing downstream of this knows the button exists.
+ *
+ * Twenty characters on the label, enforced by Meta rejecting the whole
+ * message rather than shortening it, so it is cut here instead.
+ */
+export async function sendLinkButton(
+  to: string,
+  body: string,
+  label: string,
+  url: string,
+): Promise<boolean> {
+  return callGraph({
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to,
+    type: 'interactive',
+    interactive: {
+      type: 'cta_url',
+      body: { text: body.slice(0, 1024) },
+      action: {
+        name: 'cta_url',
+        parameters: { display_text: label.slice(0, 20), url },
+      },
+    },
+  });
+}
+
+/**
  * Sends a tappable list: one button that opens a sheet of rows.
  *
  * The only way to put more than three answers in front of somebody on
@@ -370,7 +402,17 @@ export async function deliver(to: string, messages: OutboundMessage[]): Promise<
     if (msg.kind === 'buttons') await sendButtons(to, msg.text, msg.buttons);
     else if (msg.kind === 'list') await sendList(to, msg.text, msg.button, msg.rows);
     else if (msg.kind === 'image') await sendImage(to, msg.imageUrl, msg.text);
-    else if (msg.kind === 'location_request') await sendLocationRequest(to, msg.text);
+    else if (msg.kind === 'link_button') {
+      // AND THE WORDS GO OUT EVEN IF THE BUTTON WILL NOT.
+      //
+      // `cta_url` is a shape this shop had never sent before. If Meta
+      // refuses it - a field renamed, a number not approved for it - the
+      // customer must still be told where the menu is, so the link is sent
+      // as plain words instead. A welcome that fails because of a button is
+      // a worse fault than a button that does not appear.
+      const sent = await sendLinkButton(to, msg.text, msg.label, msg.url);
+      if (!sent) await sendText(to, `${msg.text}\n\n${msg.url}`);
+    } else if (msg.kind === 'location_request') await sendLocationRequest(to, msg.text);
     else if (msg.kind === 'location') {
       // The map card carries no message of its own, so the line that explains
       // it goes first — a pin arriving unannounced reads as a misdirected chat.

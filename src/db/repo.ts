@@ -5722,6 +5722,21 @@ function nearestKnownStreet(key: string): string | null {
  * st" and is answered about "Garnett Street" has learned what the map
  * calls it, which is the spelling the rest of the shop will show them.
  */
+/**
+ * Every street name the base holds, for checks that must sweep the lot.
+ *
+ * A guess about what a street looks like is only worth what it does to the
+ * streets that exist, so the suite asks all of them rather than the handful
+ * somebody thought of.
+ */
+export function everyStreetName(): string[] {
+  return (
+    db.prepare(`SELECT DISTINCT street FROM street_areas WHERE street <> ''`).all() as {
+      street: string;
+    }[]
+  ).map((r) => r.street);
+}
+
 export function streetAsFiled(written: string): string | null {
   const typed = streetKey(written);
   if (!typed) return null;

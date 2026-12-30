@@ -107,6 +107,7 @@ import {
   nextAfter,
   priceGate,
   cannotBeADoor,
+  looksLikeAPersonsName,
   looksLikeARequest,
   pinLooksWrong,
   placeTheOrder,
@@ -359,8 +360,28 @@ function withMenuLink(phone: string, out: OutboundMessage[]): OutboundMessage[] 
   if (!text || text.includes(link)) return out;
 
   repo.rememberMenuLinkGiven(phone, outlet.id);
-  const line = t('order_from_the_page', (repo.customerLanguage(phone) as Language) ?? 'en', { link });
-  return [...out.slice(0, -1), { ...last, text: `${text}\n\n${line}` }];
+  const lang = (repo.customerLanguage(phone) as Language) ?? 'en';
+
+  // A BAR TO TAP, NOT AN ADDRESS TO READ.
+  //
+  // Meta's call-to-action button: the words sit above it and the link sits
+  // behind it, so nobody is asked to read a hosting address to find out
+  // what it does. It goes as a message of its own because that shape
+  // carries exactly one button and cannot be bolted onto the welcome.
+  //
+  // A tap sends the shop nothing at all - unlike a reply button, there is
+  // no answer to read - so nothing downstream needs to know it was there.
+  // And if Meta refuses the shape, `deliver` sends the words and the link
+  // instead: a welcome that fails over a button would be the worse fault.
+  return [
+    ...out,
+    {
+      kind: 'link_button',
+      text: t('order_page_body', lang),
+      label: t('order_page_button', lang),
+      url: link,
+    },
+  ];
 }
 
 function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {
@@ -2750,6 +2771,34 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             endCheckout(msg.phone);
             // No return: this falls through to the agent, with the words the
             // customer actually said.
+          } else if (looksLikeAPersonsName(text) && !repo.getCustomer(msg.phone).name) {
+            // THEIR OWN NAME, A QUESTION EARLY.
+            //
+            // Found by walking the whole thing through as a customer. Asked
+            // for the street at Campbellville they typed "Anita Persaud",
+            // and the base took it as the door without a word, then asked
+            // for the name as though nothing had been said. ORD-00066 was
+            // booked reading "For Anita Persaud, at Anita Persaud", and an
+            // associate would have been sent to Campbellville with a
+            // person's name and no door to look for.
+            //
+            // So it is NOT thrown away and NOT taken in silence: it goes
+            // down as the name, which is the next thing this checkout asks
+            // for anyway, is said back so they can see it, and the street
+            // is asked for again. The step does not move, so whatever they
+            // send next is still read as the door - and the confirmation
+            // card names both before anything is placed.
+            const given = text.trim().slice(0, 40);
+            repo.saveCustomer(msg.phone, { name: given });
+            return ask(
+              askStreet(
+                msg.phone,
+                repo.getCustomer(msg.phone).deliveryZone || '',
+                lang,
+                t('street_took_as_name', lang, { said: given }),
+              ),
+              text,
+            );
           } else if (cannotBeADoor(text)) {
             // Answered a different question in the same checkout - "cash",
             // "yes", "taxi". Saved verbatim, this put "cash" in the base as

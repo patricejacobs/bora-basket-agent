@@ -233,12 +233,19 @@ export function orderWithTheShop(section: Section, check: Check): void {
   check('a restaurant that is switched off has no menu page',
     menuLinkFor({ code: 'X', kind: 'restaurant', active: 0 }, base) === null);
 
-  // AND THE LINE THAT CARRIES IT SAYS THE SAME THING IN EVERY LANGUAGE.
+  // AND THE BUTTON THAT CARRIES IT WORKS IN EVERY LANGUAGE.
+  //
+  // Meta caps a call-to-action label at 20 characters and enforces it by
+  // REJECTING THE WHOLE MESSAGE rather than shortening the label - so a
+  // translation one character too long does not produce an ugly button, it
+  // produces a welcome that never arrives. Chinese is well inside it;
+  // Portuguese is the one to watch.
   for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
-    const line = t('order_from_the_page', lang, { link: 'LINK' });
-    check(`the page is offered in ${lang}`,
-      line.includes('LINK') && !line.includes('{link}') && line.length > 12,
-      line);
+    const label = t('order_page_button', lang);
+    const body = t('order_page_body', lang);
+    check(`the button is labelled in ${lang}`, label.length > 2 && label.length <= 20,
+      `${JSON.stringify(label)} is ${label.length} characters`);
+    check(`and says what it is for in ${lang}`, body.length > 12, body);
   }
 
   // WHAT THE PAGE OFFERS IS WHAT THE SHOP READS, FOR EVERY LINE IT OFFERS.

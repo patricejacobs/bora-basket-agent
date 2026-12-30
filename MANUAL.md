@@ -6868,8 +6868,30 @@ while you type. The page is the same menu with the prices adding themselves
 up, and it writes the order in exactly the words the base reads back. So the
 moment somebody is standing in a restaurant, they are told where it is:
 
-> 🧾 Or tap here to order from our menu, and send it in one go:
-> https://bora-basket-agent.onrender.com/menu/FK
+**It is a button, not an address to read.** Meta's call-to-action format:
+the words sit above it and the link sits behind it, so nobody is asked to
+read a hosting address to work out what it does.
+
+> Would you rather tap than type? Our whole menu is here — build the order
+> and send it in one go.
+>
+> **[ Open menu & order ]**
+
+It goes as a message of its own because that shape carries exactly one
+button and cannot be bolted onto the welcome. A tap sends the shop
+**nothing** - unlike a reply button there is no answer coming back, so
+nothing downstream of it needed to change.
+
+**Twenty characters on the label**, and Meta enforces that by rejecting the
+whole message rather than shortening it: a translation one character too long
+does not produce an ugly button, it produces a welcome that never arrives.
+"Click to open menu and order" is twenty-eight and could not be used. The
+suite fails if any of the four grows past twenty.
+
+**And if Meta refuses the shape, the words and the link go out as plain text
+instead.** This is a message type the shop had never sent before. A welcome
+that fails because of a button is a worse fault than a button that does not
+appear.
 
 **Appended by the base**, like the language footnote beside it and for the
 same reason: a link the model is asked to include is a link it sometimes
@@ -6900,6 +6922,52 @@ Three cases get no link at all, because a tap that goes nowhere costs the
 next tap too: a grocery, which has aisles and not a menu; a restaurant that
 is switched off; and a shop with no public address of its own, which goes on
 taking orders in words rather than falling over mid-sentence.
+
+#### A person's name is not a door
+
+**FOUND BY WALKING THE WHOLE THING THROUGH AS A CUSTOMER**, which is the only
+way this one could have been found: every check passed, and the order was
+booked.
+
+Asked for the street at Campbellville, the customer typed **"Anita Persaud"**
+— their own name, one question early. The base saved it as the address in
+silence, then asked for the name as though nothing had been said. The
+confirmation card read:
+
+> For **Anita Persaud**, at **Anita Persaud**.
+
+and ORD-00066 went on the book with a person's name where its address should
+be. An associate would have been sent to Campbellville with nothing to look
+for. The money was right. The door was wrong, which for a delivery is the
+half that matters.
+
+`cannotBeADoor` already caught the one-word answer to a different question in
+the same checkout — "cash", "yes", "taxi", each of which had put itself in
+somebody's address before now. This is the other shape: two or three plain
+words that name nobody's street.
+
+What happens now: it is **put down as the name**, which is the next thing
+this checkout asks for anyway, **said back** so they can see it, and the
+street is asked for again. Nothing is thrown away and nothing is taken in
+silence. The step does not move, so whatever they send next is still read as
+the door, and they are never asked for the name twice.
+
+**The books get the last word.** A street the base has never been to is still
+a street, so this fires only where the zone book, the landmark book AND the
+street book have all never heard of it.
+
+**And the first cut of it was worse than the fault.** It read "blue gate",
+"green house", "white fence", "big tree" and "the school" as people's names —
+every one of them a perfectly good answer to a question that explicitly
+invites a landmark, "opposite the school, the third gate after the church".
+So the words a landmark is made of are on the stop list too, colours and
+sizes included: that is how a door with no number gets described.
+
+Measured over every name the base holds — **1,188 streets and 440 places,
+none misread**, while six real names are still caught. The suite sweeps the
+whole book rather than a handful somebody thought of, because a guess about
+what a street looks like is only worth what it does to the streets that
+exist.
 
 #### The place on a parcel sticker is a PICKUP
 

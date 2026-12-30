@@ -36,6 +36,8 @@ import {
   type SettledPlace,
 } from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
+import { isAName } from './taxi-ends.ts';
+import { findZone } from './zones.ts';
 import { welcomeOnOffer, valueOf, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
 import type { LocationPin } from './location.ts';
 import type { OutboundMessage } from './channels/types.ts';
@@ -787,6 +789,71 @@ export function cannotBeADoor(text: string): boolean {
   const said = text.trim().replace(/[.!,;:]+$/u, '');
   if (said === '' || /\d/.test(said)) return false;
   return NOT_A_DOOR.test(said);
+}
+
+/**
+ * Words that belong to a PLACE, wherever they stand in it.
+ *
+ * Any one of them and the answer is a place, not a person - so this list is
+ * the brake on the test below, and it is deliberately long. "Public Road",
+ * "Church Street", "New Amsterdam", "East Bank", "Lamaha Gardens": one word
+ * each, and all of them stop a street being read as somebody's name.
+ *
+ * THE THINGS A LANDMARK IS MADE OF ARE ON IT TOO, and they had to be: the
+ * question itself invites a landmark - "opposite the school, the third gate
+ * after the church" - and measured without them, "blue gate", "green house",
+ * "white fence", "big tree" and "the school" were every one of them read as
+ * somebody's name. That would have been a new fault shipped in the course of
+ * fixing an old one. Colours and sizes are here for the same reason: they
+ * are how a door with no number gets described.
+ */
+const A_PLACE_WORD =
+  /\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|highway|hwy|dam|scheme|garden|gardens|park|village|housing|field|fields|public|square|alley|bridge|market|mall|court|close|terrace|heights|hill|creek|bank|side|town|city|new|old|north|south|east|west|upper|lower|middle|front|back|cross|main|first|second|third|block|lot|corner|junction|turn|opposite|near|behind|next|beside|fourth|fifth|gate|gates|house|home|yard|shop|store|school|church|mosque|temple|hotel|bar|restaurant|station|hospital|clinic|office|building|flat|apartment|compound|fence|tree|well|pump|tank|roundabout|bend|stall|booth|kiosk|garage|workshop|depot|wharf|stelling|koker|bus|stop|stand|end|floor|door|gap|the|a|an|by|at|after|before|between|under|over|top|bottom|left|right|last|big|small|tall|short|red|blue|green|white|yellow|black|brown|pink|grey|gray|orange|purple|cream|gold|silver)\b/iu;
+
+/**
+ * AN ANSWER THAT READS LIKE A PERSON, WHERE A DOOR WAS ASKED FOR.
+ *
+ * FOUND BY WALKING THE WHOLE THING THROUGH AS A CUSTOMER. Asked for the
+ * street at Campbellville, the customer typed "Anita Persaud" - their own
+ * name, a question early. The base saved it as the door IN SILENCE, then
+ * asked for the name as though nothing had been said. The confirmation card
+ * read "For Anita Persaud, at Anita Persaud" and ORD-00066 was booked with a
+ * person's name where its address should be. An associate would have been
+ * sent to Campbellville with nothing to look for.
+ *
+ * `cannotBeADoor` already catches a one-word answer to a different question
+ * in the same checkout - "cash", "yes", "taxi". This catches the other
+ * shape, which is longer and looks like prose: two or three plain words that
+ * name nobody's street.
+ *
+ * THE BOOKS GET THE LAST WORD. A street the base has never heard of is still
+ * a street, so this only fires where the zone book, the landmark book AND
+ * the street book have all never heard of it. A village with two plain words
+ * in its name is a village, and stays one.
+ *
+ * Wrong, it costs a question. Right, it saves a delivery.
+ */
+export function looksLikeAPersonsName(text: string): boolean {
+  const said = text.trim().replace(/[.!,;:]+$/u, '');
+  if (said === '' || said.length > 40) return false;
+  // A NUMBER IS NEVER A NAME. A lot number is the commonest right answer
+  // this question gets, and the same rule guards every test beside this one.
+  if (/\d/u.test(said)) return false;
+
+  const words = said.split(/\s+/u);
+  if (words.length < 2 || words.length > 3) return false;
+  // Letters only, and each word long enough to be a word. An initial - "A
+  // Persaud" - is left to the books rather than guessed at.
+  if (!words.every((w) => /^[\p{L}][\p{L}'\u2019-]{1,}$/u.test(w))) return false;
+  if (A_PLACE_WORD.test(said)) return false;
+
+  // AND NOTHING THE BASE HAS EVER HEARD OF AS A PLACE.
+  if (isAName(said)) return false;
+  if (findZone(said).kind === 'found') return false;
+  if (repo.streetAsFiled(said)) return false;
+  if (repo.streetFromBareName(said)) return false;
+
+  return true;
 }
 
 export function looksLikeARequest(text: string): boolean {
