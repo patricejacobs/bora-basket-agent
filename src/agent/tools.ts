@@ -1205,6 +1205,37 @@ function wantedTime(phone: string, raw: string, note: string): { at: string } | 
   return unasked ? { error: unasked } : { at: at.toISOString() };
 }
 
+/**
+ * How to get back to the list, in the words of the place they are in.
+ *
+ * ONE TOOL SERVES BOTH A SHOP AND A KITCHEN, and for a long time it said
+ * "aisles" to everybody. A customer standing in Fatima's Kitchen was told to
+ * type *categories* "to see the aisles again" - a kitchen has no aisles, and
+ * in Spanish the same line sent them after *categorías*, which answers but
+ * does not re-list, while a *Carta* button offering exactly that sat
+ * directly beneath it.
+ *
+ * So it names the button where there is one, in the language it is labelled
+ * in, and only falls back to a typed word where there is not.
+ */
+function wayBackToTheList(phone: string): string {
+  const outlet = repo.getBrowsingOutlet(phone);
+  const lang = languageFor(phone);
+  if (outlet && outlet.kind === 'restaurant') {
+    // "the button" and not just the word, because the model translates this
+    // line and rendered "tap" as *escribir* - telling a Spanish customer to
+    // TYPE the thing they are meant to tap. Naming it as a button leaves
+    // less to translate away.
+    return `or tap the *${t('menu_btn', lang)}* button below to see the menu again (say TAP, never type - it is a button)`;
+  }
+  // AND THE SHOP HAS A BUTTON FOR IT TOO, which is the same fault one
+  // service over: the line told people to type a word while a 🛒 Categories
+  // button sat in the very same message. It is withheld only on the aisle
+  // list itself, where it would go where they already are - and the line is
+  // never sent from there.
+  return `or tap the *${t('aisle_back', lang)}* button below to see the aisles again (say TAP, never type - it is a button)`;
+}
+
 export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): string {
   const input = (rawInput ?? {}) as Record<string, unknown>;
 
@@ -1351,7 +1382,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         // The way back, said on the list itself rather than left to be
         // guessed. Somebody in the wrong aisle with no visible way out
         // scrolls up hunting for the last message, or gives up.
-        next: `End the list with both: how to answer it — "Put the quantity beside the letter, like *a x2, d x1*" — and how to get out of it: "or type *categories* to see the aisles again". Say the second one every time you send an aisle.${
+        next: `End the list with both: how to answer it — "Put the quantity beside the letter, like *a x2, d x1*" — and how to get out of it: "${wayBackToTheList(ctx.phone)}". Say the second one every time you send a list.${
           items.some((p) => productImageUrl(p.sku, p.imageUrl))
             ? ' Some of these have a 📷 against them: add one line saying they can ask to see any of those, and send it with show_product_photo when they do.'
             : ''
@@ -1427,7 +1458,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           items: cart.lines.map((l) => `${l.qty} x ${l.product.name}`),
           subtotal: money(cart.subtotal),
         },
-        next: 'Say what went in, in one short line. Then ask whether that is everything, and remind them they can type *categories* for the aisles. Do not list the whole cart back unless they ask.',
+        next: `Say what went in, in one short line. Then ask whether that is everything, and remind them of the way back to the list: "${wayBackToTheList(ctx.phone)}". Do not list the whole cart back unless they ask.`,
       });
     }
 

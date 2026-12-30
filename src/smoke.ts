@@ -10327,8 +10327,14 @@ section('Shopping by number');
   // The way out, on the screen rather than remembered.
   const footer = String(aisle.next);
   check('the list says to put the quantity by the letter', /beside the letter/.test(footer), footer);
-  check('an aisle says how to get back to the list', /type \*categories\*/.test(footer), footer);
-  check('and to say it every time', /every time you send an aisle/.test(footer), footer);
+  // THE WAY BACK NAMES THE BUTTON THAT IS ACTUALLY THERE. It used to say
+  // "type *categories*" while a 🛒 Categories button sat in the same message
+  // - and said "the aisles" to somebody standing in a kitchen, which has
+  // none. It names the button now, in the label's own language.
+  check('an aisle says how to get back to the list',
+    /tap the \*🛒 Categories\* button below/.test(footer), footer);
+  check('and it is a tap, not a typed word', /never type - it is a button/.test(footer), footer);
+  check('and to say it every time', /every time you send a list/.test(footer), footer);
   // Alphabetical, so the same aisle looks the same every time it is opened.
   check('in a stable order', items.map((i) => i.name).join('|') === [...items.map((i) => i.name)].sort((a, b) => a.localeCompare(b)).join('|'), JSON.stringify(items.map((i) => i.name)));
 
