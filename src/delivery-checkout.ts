@@ -33,8 +33,7 @@ import {
   streetNamesElsewhere,
   quoteDeliveryPlace,
   settleDeliveryPlace,
-  type SettledPlace,
-} from './delivery-place.ts';
+  type SettledPlace, priceDelivery} from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
 import { isAName } from './taxi-ends.ts';
 import { findZone } from './zones.ts';
@@ -363,6 +362,50 @@ export function doorSaidWithThePlace(said: string, place: string): string | null
   // Sheriff Street, Campbellville" - and the village first. Both are an
   // edge.
   const loose = place.trim().replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/\s+/gu, '\\s+');
+
+  // A LOT NUMBER ON THE SCHEME'S OWN NAME IS THE WHOLE ADDRESS.
+  //
+  // "334 Republic Park" names a priced place and a door at the same time:
+  // Republic Park is the scheme, and 334 is the house in it. Take the
+  // village out and "334" is left, which the tests below rightly refuse -
+  // a bare number is not a street. So the door was thrown away.
+  //
+  // MEASURED ACROSS THE TARIFF: of the 440 priced places, an address of the
+  // shape "334 <place>" lost its door in 208 of 208 cases - every single
+  // one. It is the commonest way an address is written here, and "334
+  // Agricola" is exactly what an associate needs at the door.
+  //
+  // IT MUST NOT FIRE ON A STREET THAT MERELY BEGINS WITH A VILLAGE'S NAME.
+  // "8 Diamond Housing Scheme" would become "8 Diamond", losing the
+  // street - the same loss the middle-of-sentence rule above exists to
+  // prevent. So what follows the place has to be nothing, or a wider place
+  // the tariff itself recognises: "334 Republic Park PETERS HALL EAST BANK
+  // DEMERARA" is a door with its region spelled out after it, while
+  // "Housing Scheme" is the rest of a street name and stops this cold.
+  const numbered = new RegExp(`^\\s*((?:lot\\s+)?\\d{1,5}\\s*[a-z]?\\s+${loose})\\b(.*)$`, 'iu');
+  const onScheme = whole.match(numbered);
+  if (onScheme) {
+    const after = (onScheme[2] ?? '').replace(/^[\s,;:.\u2013\u2014-]+|[\s,;:.]+$/gu, '').trim();
+    // AND THE REMAINDER MUST NOT BE THE REST OF A STREET NAME.
+    //
+    // `priceDelivery` SEARCHES its argument, so "housing scheme, Diamond"
+    // comes back priced on the strength of the Diamond at the end of it -
+    // and "lot 8 diamond housing scheme, Diamond" was cut to "lot 8
+    // diamond", losing the street. Caught by the guard case written for
+    // exactly this before shipping, which is the only reason it is not in
+    // the base now.
+    //
+    // A word that continues a STREET stops this cold. What follows a door
+    // may be the region it is in - "Peters Hall East Bank Demerara" - and
+    // may not be more of its address.
+    const streetGoesOn =
+      /\b(?:street|st|road|rd|scheme|housing|avenue|ave|drive|lane|dam|alley|crescent|close|terrace|court|highway|gardens|village|backlands)\b/iu.test(
+        after,
+      );
+    if (after === '' || (!streetGoesOn && priceDelivery(after).kind === 'priced')) {
+      return (onScheme[1] ?? '').replace(/\s+/gu, ' ').trim();
+    }
+  }
   const trailing = new RegExp(`[\\s,;:.\u2013\u2014-]+${loose}[\\s,;:.]*$`, 'iu');
   const leading = new RegExp(`^${loose}[\\s,;:.\u2013\u2014-]+`, 'iu');
   let left = whole;

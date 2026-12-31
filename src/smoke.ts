@@ -25995,6 +25995,7 @@ await (await import('./checks/the-card-of-kitchens.ts')).theCardOfKitchens(secti
 await (await import('./checks/a-kitchen-not-yet-cooking.ts')).aKitchenNotYetCooking(section, check);
 await (await import('./checks/a-word-the-shop-said.ts')).aWordTheShopSaid(section, check);
 (await import('./checks/the-usual-address.ts')).theUsualAddress(section, check);
+(await import('./checks/a-lot-number-on-a-scheme.ts')).aLotNumberOnAScheme(section, check);
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);
 await (await import('./checks/knowledge.ts')).knowledgeChecks(section, check);

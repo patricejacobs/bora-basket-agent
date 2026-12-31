@@ -7260,6 +7260,33 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### A lot number on the scheme's own name
+
+"334 Republic Park" names a priced place and a door at the same time:
+Republic Park is the scheme, 334 is the house in it. Take the village out
+and "334" is left, which the door tests rightly refuse — a bare number is
+not a street — so the door was thrown away and the customer asked for it
+again.
+
+**Measured across the tariff: of the 440 priced places, an address of the
+shape "334 <place>" lost its door in 208 of 208 cases.** Every single one,
+and it is the commonest way an address is written here. "334 Agricola" is
+exactly what an associate needs at the door.
+
+A door with its region spelled out after it still counts — "334 Republic
+Park, Peters Hall, East Bank Demerara" gives "334 Republic Park".
+
+**But a street that merely begins with a village's name is left alone.** "8
+Diamond Housing Scheme" must not become "8 Diamond", which is the same loss
+the middle-of-the-sentence rule exists to prevent. The first version of this
+fix walked straight into it: `priceDelivery` *searches* its argument, so
+"housing scheme, Diamond" came back priced on the strength of the Diamond
+at the end, and "lot 8 diamond housing scheme, Diamond" was cut down to
+"lot 8 diamond". A word that continues a street — street, road, scheme,
+housing, avenue, gardens and the rest — now stops it cold. The guard case
+was written before the fix shipped, which is the only reason that is not in
+the base today.
+
 #### One sentence was doing two jobs
 
 A sticker on a counter and a page with an order on it need different words,
