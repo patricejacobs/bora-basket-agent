@@ -7286,6 +7286,48 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### The lot number decides the zone, not just the door
+
+"334 Republic Park, Peters Hall, East Bank Demerara" names two priced
+places. The tariff answered **Peter's Hall at $1,000**; Republic Park, the
+scheme the house actually stands in, is **$900** — and whenever both were
+written down, Peter's Hall won, whatever the word order.
+
+**Worse than the $100: the place decides the door.** While the zone read
+Peter's Hall, the door rule correctly refused "334 Republic Park…" as a
+door in Peter's Hall — so the associate's card came out **blank**. The door
+fix below did not reach this address until the zone did. One fault with two
+faces, and the blank card is the expensive one: $100 is an accounting
+error, a driver phoning for directions is a late dinner.
+
+Both now come off a single reading, so they cannot drift apart:
+
+```
+334 Republic Park Peters Hall East Bank Demerara
+    card: 334 Republic Park     bill: Republic Park $900
+```
+
+**The rule is narrow on purpose.** Only a place with a lot number against it
+can take the decision, and only if the tariff prices that place on its own.
+A blanket "the first place named wins" was measured first and refused: it
+moved 756 of 1,497 two-place addresses, some onto zones with no price at
+all — "334 Benab, Georgetown" became Benab, which has no fee. This rule
+moves 41 of 1,103, and they are corrections in both directions:
+
+| written | charged before | charged now |
+|---|---|---|
+| 334 Better Hope, East Coast Demerara | Hope East Coast $4,000 | Better Hope $2,200 |
+| 334 New Haven, West Coast Demerara | Java West Coast $2,700 | New Haven $500 |
+| 334 Two Friends, East Bank Demerara | Friendship East Bank $2,600 | Two Friends $4,300 |
+
+The last goes **up**: the base was reading "Friendship" when the customer
+had written Two Friends, a different village.
+
+Of 210 priced addresses of this shape, none lands on a zone without a fee.
+And the match is earliest start, then the longest name at that start, so
+"Belle Vue West Coast Berbice" ($10,700) is never read as "Belle Vue"
+($2,600) — that one mistake would give away $8,100 on a single delivery.
+
 #### A lot number on the scheme's own name
 
 "334 Republic Park" names a priced place and a door at the same time:

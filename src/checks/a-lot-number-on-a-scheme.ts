@@ -1,5 +1,5 @@
 import { zones } from '../zones.ts';
-import { quoteDeliveryPlace } from '../delivery-place.ts';
+import { quoteDeliveryPlace, priceDelivery } from '../delivery-place.ts';
 import { doorSaidWithThePlace } from '../delivery-checkout.ts';
 
 type Section = (title: string) => void;
@@ -71,4 +71,63 @@ export function aLotNumberOnAScheme(section: Section, check: Check): void {
     check(`"${said.slice(0, 44)}" -> ${want ?? 'nothing'}`,
       got === want, `got ${JSON.stringify(got)}`);
   }
+
+  // AND THE BILL MUST SAY WHAT THE CARD SAYS.
+  //
+  // "334 Republic Park, Peters Hall, East Bank Demerara" names two priced
+  // places. The tariff answered Peter's Hall at $1,000; Republic Park, the
+  // scheme the house stands in, is $900 - and whenever both were written
+  // down Peter's Hall won, whatever the word order.
+  //
+  // WORSE THAN THE $100: the place decides the door. While the zone read
+  // Peter's Hall, the door rule above correctly refused "334 Republic
+  // Park..." as a door in Peter's Hall, so the associate's card came out
+  // BLANK. The door fix did not reach this address until the zone did. One
+  // fault with two faces, and the blank card is the expensive one - $100 is
+  // an accounting error, a driver phoning for directions is a late dinner.
+  //
+  // Both ends now come off one reading, so they cannot drift apart.
+  section('A lot number decides the zone as well as the door');
+
+  const ours = '334 Republic Park Peters Hall East Bank Demerara';
+  const quoted = quoteDeliveryPlace('5920001234', ours);
+  check('the scheme the lot number is on wins over the wider place',
+    quoted?.place === 'Republic Park', `got ${quoted?.place} $${quoted?.fee}`);
+  check('and the card and the bill name the same place',
+    quoted !== null && (doorSaidWithThePlace(ours, quoted.place) ?? '').includes('Republic Park'),
+    `card ${JSON.stringify(quoted && doorSaidWithThePlace(ours, quoted.place))}`);
+
+  // A blanket "first place named wins" was measured first and refused: it
+  // moved 756 of 1,497 two-place addresses, some onto zones with no price
+  // at all. The lot number is what keeps this narrow.
+  const untouched: [string, string][] = [
+    ['Enmore, Alexander Village', 'Alexander Village'],
+    ['Campbellville', 'Campbellville'],
+    ['25 Garnet St Kitty', 'Kitty'],
+  ];
+  for (const [said, want] of untouched) {
+    const q = quoteDeliveryPlace('5920001234', said);
+    check(`"${said}" is left alone -> ${want}`, q?.place === want, `got ${q?.place}`);
+  }
+
+  // THE GUARD THAT SANK THE BLANKET VERSION: never a zone with no price.
+  let pricedCount = 0, noFee = 0;
+  for (const place of places) {
+    const q = quoteDeliveryPlace('5920001234', `334 ${place}, East Bank Demerara`);
+    if (!q) continue;
+    pricedCount += 1;
+    if (!(q.fee > 0)) noFee += 1;
+  }
+  check('no address of this shape lands on a zone with no fee',
+    noFee === 0 && pricedCount > 100, `${pricedCount} priced, ${noFee} with no fee`);
+
+  // THE NESTING TRAP, which is why it is earliest START and then the
+  // LONGEST name at that start. Belle Vue is $2,600 and Belle Vue West
+  // Coast Berbice is $10,700: reading the long one as the short one would
+  // give away $8,100 on a single delivery.
+  const long = priceDelivery('334 Belle Vue West Coast Berbice');
+  const shortOne = priceDelivery('Belle Vue');
+  check('a long place name is not read as the shorter name inside it',
+    long.kind !== 'priced' || shortOne.kind !== 'priced' || long.fee !== shortOne.fee,
+    `long ${long.kind === 'priced' ? long.fee : long.kind}, short ${shortOne.kind === 'priced' ? shortOne.fee : shortOne.kind}`);
 }

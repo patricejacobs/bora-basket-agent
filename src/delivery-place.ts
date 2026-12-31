@@ -13,7 +13,7 @@
  * customer, because a parcel goes where the customer is not.
  */
 import * as repo from './db/repo.ts';
-import { findZone, findZoneForDelivery, fareBetween } from './zones.ts';
+import { findZone, findZoneForDelivery, fareBetween, zones } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 import { upliftFor } from './parcel-size.ts';
 
@@ -99,9 +99,69 @@ export function sizeWrittenDown(phone: string, size: string): SettledPlace | nul
  * prevent. So the settlement above is this function plus three writes, and
  * there is one place that knows a parcel is priced from both ends.
  */
+/**
+ * THE PLACE A LOT NUMBER IS BOUND TO, when the address names more than one.
+ *
+ * "334 Republic Park, Peters Hall, East Bank Demerara" names two priced
+ * places. The tariff answered Peter's Hall at $1,000; Republic Park, the
+ * scheme the house actually stands in, is $900. Whenever both are written
+ * down, Peter's Hall won, whatever the word order.
+ *
+ * THE CARD AND THE BILL MUST AGREE. The associate's card now reads "334
+ * Republic Park", because a lot number binds to the scheme it is a lot of.
+ * Charging for Peter's Hall while the card says Republic Park is a worse
+ * fault than either figure on its own.
+ *
+ * SO THE RULE IS NARROW ON PURPOSE: only a place with a LOT NUMBER against
+ * it can take the decision, and only if the tariff prices that place on its
+ * own. A blanket "the first place named wins" was measured first and
+ * refused - it moved 756 of 1,497 two-place addresses, some onto zones with
+ * no price at all ("334 Benab, Georgetown" became Benab, unpriced). This
+ * one moves 41 of 1,103, and they are corrections in both directions:
+ *
+ *     334 Better Hope, East Coast   Hope East Coast $4,000 -> Better Hope $2,200
+ *     334 New Haven, West Coast     Java West Coast $2,700 -> New Haven $500
+ *     334 Two Friends, East Bank    Friendship EB $2,600 -> Two Friends $4,300
+ *
+ * The last one goes UP: the base was reading "Friendship" when the customer
+ * had written Two Friends, a different village.
+ *
+ * Earliest start wins, and at the same start the LONGEST name, so "Belle
+ * Vue West Coast Berbice" ($10,700) is never read as "Belle Vue" ($2,600).
+ */
+function schemeALotNumberIsOn(said: string): Extract<DeliveryPrice, { kind: 'priced' }> | null {
+  const flat = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim()} `;
+  const hay = flat(said);
+  let best: { place: string; at: number; len: number } | null = null;
+
+  for (const zone of zones()) {
+    if (!zone.place) continue;
+    const needle = flat(zone.place);
+    const at = hay.indexOf(needle);
+    if (at < 0) continue;
+    // The name must stand straight after a lot number. "25 Garnet St Kitty"
+    // has Kitty after a STREET, not after a number, so it is left alone.
+    if (!/(?:^|\s)(?:lot\s)?\d{1,5}\s?[a-z]?\s$/u.test(hay.slice(0, at + 1))) continue;
+    if (!best || at < best.at || (at === best.at && needle.length > best.len)) {
+      best = { place: zone.place, at, len: needle.length };
+    }
+  }
+  if (!best) return null;
+
+  // Never onto a zone with no price of its own. That is what sank the
+  // blanket version, and it is the whole guard.
+  const own = priceDelivery(best.place);
+  return own.kind === 'priced' ? own : null;
+}
+
 export function quoteDeliveryPlace(phone: string, place: string): SettledPlace | null {
-  const known = priceDelivery(place);
-  if (known.kind !== 'priced') return null;
+  const read = priceDelivery(place);
+  if (read.kind !== 'priced') return null;
+
+  // A lot number against a place settles which place it is. See
+  // `schemeALotNumberIsOn`: the card already says "334 Republic Park", so
+  // the bill must say Republic Park too.
+  const known = schemeALotNumberIsOn(place) ?? read;
 
   const forParcel = repo.getService(phone) === 'parcel';
   const draft = forParcel ? repo.getParcelDraft(phone) : null;
