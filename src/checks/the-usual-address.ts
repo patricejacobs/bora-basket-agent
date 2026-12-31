@@ -106,6 +106,37 @@ export function theUsualAddress(section: Section, check: Check): void {
     known.includes('read it back in the chat'),
     'confirmation is the thing that was asked for');
 
+  // IT RIDES WITH THE BUTTON IT BELONGS TO.
+  //
+  // It used to sit in the page above the footer. The order bar is FIXED to
+  // the bottom of the screen from the moment a first dish is added, so a
+  // customer could choose two dishes and send them without ever scrolling
+  // to the end of the menu - and never see the tick at all. At the bottom
+  // of a page it was not low down, it was SKIPPABLE.
+  const barAt = known.indexOf('<div class="bar');
+  const tickAt = known.indexOf('id="usual-wrap"');
+  const sendAt = known.indexOf('id="send"');
+  check('the tick is inside the order bar, not loose in the page',
+    barAt >= 0 && tickAt > barAt, `bar at ${barAt}, tick at ${tickAt}`);
+  check('and it stands ABOVE the send row, which is what it qualifies',
+    tickAt >= 0 && sendAt > tickAt, `tick at ${tickAt}, send at ${sendAt}`);
+  // The top of the page was the other candidate and is worse: it asks
+  // "deliver to my usual address?" of somebody who has not chosen a dish.
+  check('and not at the top, where there is no order to deliver yet',
+    tickAt > known.indexOf('MAIN DISHES') || !known.includes('MAIN DISHES'),
+    'a question about an order that does not exist yet');
+
+  // A CODE NOBODY CAN SCAN WITH THE SCREEN SHOWING IT.
+  check('the message-us code is marked for big screens only',
+    known.includes('class="order on-a-big-screen"'),
+    'every way to this page arrives through WhatsApp already');
+  check('and it is hidden on a phone by width, not by guessing at a device',
+    known.includes('@media screen and (max-width: 700px) { .on-a-big-screen { display:none; } }'),
+    'a width rule reads the screen it is actually on');
+  check('but a narrow PRINTOUT keeps it, which is what it was drawn for',
+    known.includes('@media screen and'),
+    'without "screen and", a narrow printout matches the same rule and loses the code');
+
   // THE WHOLE POINT. Neither page may carry anything identifying - a menu
   // link is forwarded, and a page that could name its reader would hand a
   // stranger somebody's front door.

@@ -7255,6 +7255,32 @@ which Meta has verified and no web page can forge, and it is read back in
 the chat where only the customer can see it. **Change destination** is on
 the same screen for the day they are at their mother's.
 
+**The tick rides with the button it belongs to.** It sits inside the order
+bar, directly above Send and Copy, and appears when the first dish is
+added. It used to sit in the page above the footer, and that was not merely
+low down — it was skippable: the order bar is fixed to the bottom of the
+screen from the moment a dish is chosen, so a customer could pick two
+dishes and send them without ever scrolling to the end of the menu, and
+never see the tick at all.
+
+The top of the page was the other candidate and is worse. It asks "deliver
+to my usual address?" of somebody who has not chosen a dish, about an order
+that does not exist yet. Attached to the bar, the question arrives at the
+moment the order becomes real.
+
+**And the "or just message us" code is hidden on phones.** Every way to this
+page arrives through WhatsApp already — the link in the chat, the card of
+kitchens, or the sticker on a counter — so on a phone it is advice the
+reader has already taken, and a code they physically cannot scan with the
+screen displaying it. It sat three inches above the footer, lengthening the
+page exactly where somebody is deciding whether to order.
+
+It stays on a big screen, where a laptop reader's own phone can scan it,
+and it stays in print, which is what it was drawn for: a menu on Fatima's
+counter is how a person standing there starts a chat. The rule is `@media
+screen and (max-width: 700px)` — without the `screen and`, a narrow
+printout would match it and lose the code.
+
 A tick the shop cannot honour is never silently ignored. Somebody who ticks
 it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked

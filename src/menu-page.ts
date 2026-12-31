@@ -223,10 +223,12 @@ export function menuPageHtml(
   .tally strong { display:block; font-size:1.25rem; color:var(--ink); font-variant-numeric:tabular-nums; }
   .send { flex:0 0 auto; background:var(--go); color:#fff; border:none; border-radius:999px; padding:.85rem 1.5rem;
     font-size:1rem; font-weight:600; font-family:system-ui,sans-serif; text-decoration:none; }
-  .usual { max-width:38rem; margin:0 auto 5.5rem; padding:0 1.1rem; }
-  .usual label { display:flex; align-items:center; gap:.6rem; font-size:.95rem; cursor:pointer; }
-  .usual input { width:1.15rem; height:1.15rem; accent-color:var(--go); }
-  .usual-note { margin:.35rem 0 0 1.75rem; font-size:.8rem; color:var(--soft); }
+  /* Inside the bar now, above the send row. */
+  .usual { max-width:34rem; margin:0 auto .7rem; display:flex; align-items:flex-start; gap:.6rem;
+           font-size:.95rem; cursor:pointer; padding-bottom:.7rem;
+           border-bottom:1px solid var(--rule); }
+  .usual input { width:1.15rem; height:1.15rem; margin-top:.1rem; accent-color:var(--go); flex:0 0 auto; }
+  .usual small { display:block; font-size:.78rem; color:var(--soft); margin-top:.1rem; }
   .copy { flex:0 0 auto; background:none; border:1.5px solid var(--soft); color:var(--soft);
     border-radius:999px; padding:.8rem 1rem; font-size:.85rem; font-family:system-ui,sans-serif;
     cursor:pointer; }
@@ -238,6 +240,19 @@ export function menuPageHtml(
   .say { margin:.5rem auto 0; max-width:24rem; }
   footer { margin-top:2rem; color:var(--soft); font-size:.85rem; font-family:system-ui,sans-serif;
     text-align:center; line-height:1.7; }
+  /* A CODE YOU CANNOT SCAN WITH THE SCREEN SHOWING IT.
+     Every way to this page arrives through WhatsApp already - the link in
+     the chat, the card of kitchens, or the sticker on the counter - so on a
+     phone "or just message us" is advice the reader has already taken, and
+     the code is one they physically cannot use. It sat three inches above
+     the footer, lengthening the page exactly where somebody is deciding
+     whether to order.
+     It stays on a big screen, where a laptop reader's phone can scan it,
+     and it stays in PRINT, which is what it was drawn for: a menu on
+     Fatima's counter is how a person standing there starts a chat. Hence
+     "screen and" - a narrow printout must not lose it. */
+  @media screen and (max-width: 700px) { .on-a-big-screen { display:none; } }
+
   @media print {
     body { background:#fff; padding:0; font-size:11pt; }
     .no-print, .bar { display:none !important; }
@@ -258,7 +273,7 @@ ${sections}
 
 ${ask}
 
-    <section class="order">
+    <section class="order on-a-big-screen">
       <h2>Or just message us</h2>
       ${qr}
       <p class="say">Scan the code, or send a WhatsApp message saying<br>
@@ -271,16 +286,29 @@ ${ask}
     </footer>
   </div>
 
-  ${
-    knownBefore
-      ? `<div class="usual no-print" id="usual-wrap">
-    <label><input type="checkbox" id="usual" checked> Deliver to my usual address</label>
-    <p class="usual-note">We will read it back in the chat before anything is sent.</p>
-  </div>`
-      : ''
-  }
-
   <div class="bar no-print" id="bar" hidden>
+    ${
+      // IT RIDES WITH THE BUTTON IT BELONGS TO.
+      //
+      // It used to sit in the page, above the footer. The order bar is
+      // FIXED to the bottom of the screen from the moment a first dish is
+      // added, so a customer could choose two dishes and send them without
+      // ever scrolling to the end of the menu - and never see this at all.
+      // At the bottom of a page it was not merely low down, it was
+      // skippable.
+      //
+      // The top of the page was the other candidate and is worse: it asks
+      // "deliver to my usual address?" of somebody who has not chosen a
+      // dish, about an order that does not exist. Here the question arrives
+      // at the moment the order becomes real, and cannot be missed, because
+      // it is attached to the thing they are about to press.
+      knownBefore
+        ? `<label class="usual" id="usual-wrap">
+      <input type="checkbox" id="usual" checked>
+      <span>Deliver to my usual address<small>We will read it back in the chat before anything is sent.</small></span>
+    </label>`
+        : ''
+    }
     <div class="bar-in">
       <div class="tally"><span id="count">0</span><strong id="total">$0</strong></div>
       <a class="send" id="send" href="#">Order on WhatsApp</a>
