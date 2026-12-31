@@ -330,9 +330,24 @@ export function endPicker(
   // specifies a hotel, an office or a gate the tariff has no name for.
 
   const saved = repo.getIdentity(phone).address?.trim() ?? '';
-  // Only when the tariff can price it. An address the picker cannot turn into
-  // a fare is not a shortcut, it is the typed path wearing a row's clothes.
-  const savedZone = saved ? findZone(saved) : null;
+  // THE VILLAGE IS RECORDED BESIDE THE DOOR; IT IS NOT HIDDEN INSIDE IT.
+  //
+  // This read the village out of the door TEXT, so the row appeared only
+  // when the door happened to spell one - "334 Republic Park" did, and
+  // "Lot 9 Sheriff Street" did not. Sheriff Street is in Campbellville and
+  // the base knows it: the zone was written down beside the door when the
+  // address was agreed. Walking it through, a customer with a perfectly
+  // good saved address at Campbellville was offered no row at all.
+  //
+  // Only when the tariff can price it. An address the picker cannot turn
+  // into a fare is not a shortcut, it is the typed path wearing a row's
+  // clothes.
+  const besideTheDoor = repo.addressZone(phone).trim();
+  const savedZone = besideTheDoor
+    ? findZone(besideTheDoor)
+    : saved
+      ? findZone(saved)
+      : null;
   // THE DOOR AND THE FIGURE GO ON THE ROW, for a delivery.
   //
   // It read "Republic Park - Your saved address": the village, with no

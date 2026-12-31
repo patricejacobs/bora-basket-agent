@@ -276,6 +276,44 @@ export function saysUsualAddress(said: string): boolean {
   return SAYS_USUAL.test(String(said ?? ''));
 }
 
+/**
+ * THE DOOR, SAID BACK, WHEREVER THE BASE SETTLES AN ADDRESS ITSELF.
+ *
+ * The tick had this and the commoner path did not. Most returning
+ * customers never meet the tick: the base recognises a village in what
+ * they have already said, settles it, and answers "*Campbellville* - got
+ * it, delivery is $500" - the village and the fee, not the door their food
+ * is going to. They learn the address only on the final card, after they
+ * have answered the pin question.
+ *
+ * `doorFor` rather than the customer row, because a saved door is HOME and
+ * answers only when the order is going home. Reading back a Georgetown
+ * address over a Mocha price is the fault this whole file is built around.
+ */
+export function sayTheDoorBack(
+  phone: string,
+  lang: Language,
+  place: string,
+  ask: OutboundMessage,
+  /** True when the door was already on file, false when they just gave it. */
+  fromFile: boolean,
+): OutboundMessage {
+  if (repo.getService(phone) === 'parcel') return ask;
+  const door = doorFor(phone, place).street.trim();
+  if (door === '' || !('text' in ask) || typeof ask.text !== 'string') return ask;
+
+  const who = (repo.getCustomer(phone).name ?? '').trim();
+  const said = fromFile
+    ? who
+      ? t('usual_address_read_back', lang, { who, door })
+      : t('usual_address_read_back_door', lang, { door })
+    : who
+      ? t('door_read_back', lang, { who, door })
+      : t('door_read_back_alone', lang, { door });
+
+  return { ...ask, text: `${said}${nl}${nl}${ask.text}` };
+}
+
 export function askPlace(
   phone: string,
   lang: Language,
@@ -310,16 +348,7 @@ export function askPlace(
       // The whole summary does appear at the gate, but by then they have
       // answered the pin question and are looking at a total. The moment to
       // catch a wrong address is the moment it is taken.
-      const mine = repo.getCustomer(phone);
-      const door = (mine.address ?? '').trim();
-      const who = (mine.name ?? '').trim();
-      if (door && 'text' in ask && typeof ask.text === 'string') {
-        const said = who
-          ? t('usual_address_read_back', lang, { who, door })
-          : t('usual_address_read_back_door', lang, { door });
-        ask.text = `${said}${nl}${nl}${ask.text}`;
-      }
-      return ask;
+      return sayTheDoorBack(phone, lang, settled.place, ask, true);
     }
     // A TICK THE SHOP CANNOT HONOUR IS NOT SILENTLY IGNORED.
     //
@@ -351,8 +380,17 @@ export function askPlace(
           writeTheDoorDown(phone, door, repo.getService(phone) === 'parcel');
         }
         repo.setCheckoutStep(phone, 'pin');
-        return spotAsk('drop', settled.place, lang, money(settled.fee), false,
-          repo.basketDetails(phone).recipientName);
+        // Said back here as well. This is the path most returning customers
+        // travel - the tick is the rarer one - and it named the village and
+        // the fee and never the door.
+        return sayTheDoorBack(
+          phone,
+          lang,
+          settled.place,
+          spotAsk('drop', settled.place, lang, money(settled.fee), false,
+            repo.basketDetails(phone).recipientName),
+          door === null,
+        );
       }
     }
   }
@@ -469,6 +507,32 @@ export function doorSaidWithThePlace(said: string, place: string): string | null
   // The order's own words, not an address: "2x Snapper Stew" has a number
   // and letters and is nobody's front door.
   if (/\b\d+\s*x\b/iu.test(left) || /\$\s*\d/u.test(left)) return null;
+
+  // AND IT HAS TO READ LIKE A STREET, not merely fail to read like a dish.
+  //
+  // CAUGHT BY A CHECK WRITTEN FOR SOMETHING ELSE. "I would like 1 Snapper
+  // Stew to Campbellville" lost its village at the edge and left "I would
+  // like 1 Snapper Stew to" - a number, letters, no "2x" and no dollar
+  // sign, so every test above passed it. It was written down as Dave
+  // Khan's front door, OVER the real address already on his record, and
+  // read back to him as his own.
+  //
+  // The quantity guard above only ever caught the page's own "2x" form.
+  // "1 Snapper Stew" is how a person writes it.
+  //
+  // MEASURED over six order sentences and twelve real doors: requiring a
+  // street word refuses all six and keeps ten of the twelve. The two it
+  // turns away are "15 Hadfield", which is asked for a second time, and
+  // "opposite the school", which this path never accepted anyway - a
+  // landmark with no number is deliberately not taken here. Asking again
+  // is the failure this function is built to prefer.
+  if (
+    !/\b(?:lot|street|st|road|rd|avenue|ave|drive|dr|lane|ln|dam|alley|crescent|close|terrace|court|highway|scheme|housing|park|gardens|block|section|cross|public|hill|bank|trench|walk)\b/iu.test(
+      left,
+    )
+  ) {
+    return null;
+  }
 
   return left;
 }

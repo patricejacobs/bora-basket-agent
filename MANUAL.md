@@ -7320,6 +7320,52 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### The door is read back wherever the base settles an address
+
+The tick had this; the path most people travel did not. A returning
+customer rarely meets the tick — the base recognises a village in what
+they have already said, settles it, and answers *"Campbellville — got it,
+delivery is $500"*: the village and the fee, never the door their food is
+going to. They learn the address only on the final card, after answering
+the pin question.
+
+All three paths now name it — the tick, the auto-settled village, and a
+village typed at the question:
+
+```
+Using your usual address — *Dave Khan*, Lot 9 Sheriff Street.
+
+*Campbellville* — got it, delivery is $500. Tap below to send your exact spot…
+```
+
+A door just given reads *"Delivering to …"*; one already on file reads
+*"Using your usual address …"*, because the two are not the same claim.
+
+**And the picker now finds the village beside the door, not inside it.** It
+read the village out of the door *text*, so the usual-address row appeared
+only when the door happened to spell one. "334 Republic Park" did; "Lot 9
+Sheriff Street" did not — though Sheriff Street is in Campbellville and the
+base has that written down beside it. A customer with a perfectly good
+saved address was offered no row at all.
+
+#### An order sentence is not a door either
+
+Caught by a check written for something else. **"I would like 1 Snapper Stew
+to Campbellville"** lost its village at the edge and left "I would like 1
+Snapper Stew to" — a number, letters, no "2x" and no dollar sign, so every
+test passed it. It was written down as Dave Khan's front door, **over the
+real address already on his record**, and read back to him as his own. The
+quantity guard only ever caught the page's own "2x" form; "1 Snapper Stew"
+is how a person writes it.
+
+A door now has to **read like a street**, not merely fail to read like a
+dish: lot, street, road, avenue, scheme, park and the rest. Measured over
+six order sentences and twelve real doors, that refuses all six and keeps
+ten of the twelve, and the 208 "334 <place>" addresses are all still kept.
+The two it turns away are "15 Hadfield", which is asked for a second time,
+and "opposite the school", which this path never accepted anyway. Asking
+again is the failure this reader is built to prefer.
+
 #### A house number is not a village
 
 The Corentyne villages are numbered — No. 15 Susannah, No. 19 Kendalls,

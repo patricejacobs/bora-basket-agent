@@ -132,7 +132,7 @@ import { placesTheyAskedAbout } from './coverage-note.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
 import { saidYes } from './said-yes.ts';
-import { saysUsualAddress } from './delivery-checkout.ts';
+import { saysUsualAddress, sayTheDoorBack } from './delivery-checkout.ts';
 import { money } from './config.ts';
 import {
   handleDropPick,
@@ -2843,9 +2843,19 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               writeTheDoorDown(msg.phone, door, chosen === 'parcel');
             }
             repo.setCheckoutStep(msg.phone, 'pin');
+            // And the door is said back here too. Somebody who types their
+            // village, with a door already on file for it, is never asked
+            // for a street - rightly - and so never sees the address their
+            // food is going to until the final card.
             return ask(
-              spotAsk('drop', settled.place, lang, money(settled.fee), false,
-                repo.basketDetails(msg.phone).recipientName),
+              sayTheDoorBack(
+                msg.phone,
+                lang,
+                settled.place,
+                spotAsk('drop', settled.place, lang, money(settled.fee), false,
+                  repo.basketDetails(msg.phone).recipientName),
+                door === null,
+              ),
               text,
             );
           }

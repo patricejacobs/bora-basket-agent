@@ -65,6 +65,18 @@ export function aLotNumberOnAScheme(section: Section, check: Check): void {
     ['opposite the school in Campbellville', 'Campbellville', null],
     ['2x Snapper Stew to Campbellville', 'Campbellville', null],
     ['I am in Campbellville', 'Campbellville', null],
+    // AN ORDER SENTENCE IS NOT A DOOR, even without the page's "2x" form.
+    //
+    // Caught by a check written for something else. "I would like 1 Snapper
+    // Stew to Campbellville" lost its village at the edge and left "I would
+    // like 1 Snapper Stew to" - a number, letters, no "2x", no dollar sign,
+    // so every test passed it. It went down as a customer's front door, OVER
+    // the real address already on his record, and was read back to him as
+    // his own. A door now has to read like a street, not merely fail to
+    // read like a dish.
+    ['I would like 1 Snapper Stew to Campbellville', 'Campbellville', null],
+    ['2 Mixed Meat Soup Campbellville', 'Campbellville', null],
+    ['give me 3 Chowmein with Beef, Campbellville', 'Campbellville', null],
   ];
   for (const [said, place, want] of guards) {
     const got = doorSaidWithThePlace(said, place);

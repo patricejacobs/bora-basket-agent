@@ -1,6 +1,6 @@
 import { streetNamesElsewhere } from '../delivery-place.ts';
 import { endPicker } from '../place-picker.ts';
-import { saysUsualAddress } from '../delivery-checkout.ts';
+import { saysUsualAddress, askPlace, endCheckout } from '../delivery-checkout.ts';
 import { LANGUAGES, t } from '../language.ts';
 import * as repo from '../db/repo.ts';
 
@@ -105,5 +105,58 @@ export function theUsualAddressOffered(section: Section, check: Check): void {
     check(`${language}: the line naming the usual address exists`,
       t('pick_usual_line', language, { door: '334 Republic Park' }).includes('334 Republic Park'),
       'four languages or the line is not finished');
+  }
+
+  // THE VILLAGE IS RECORDED BESIDE THE DOOR, NOT HIDDEN INSIDE IT.
+  //
+  // The picker read the village out of the door TEXT, so the row appeared
+  // only when the door happened to spell one. "334 Republic Park" did;
+  // "Lot 9 Sheriff Street" did not, though Sheriff Street is in
+  // Campbellville and the base has that written down beside it. Walking it
+  // through, a customer with a perfectly good saved address was offered no
+  // row at all.
+  const him = '5920007799';
+  repo.saveCustomer(him, { name: 'Dave Khan', address: 'Lot 9 Sheriff Street' });
+  repo.setDeliveryZone(him, 'Campbellville');
+  repo.setAddressZone(him, 'Campbellville');
+
+  const his = endPicker(him, 'drop', 'en');
+  const hisBody = 'text' in his && typeof his.text === 'string' ? his.text : '';
+  const hisRows = 'rows' in his && Array.isArray(his.rows) ? his.rows : [];
+  check('a door with no village in its words still gets the row',
+    (hisRows[0]?.description ?? '').includes('Lot 9 Sheriff Street'),
+    hisRows[0]?.description ?? 'no row');
+  check('and it is priced at the village recorded beside it',
+    (hisRows[0]?.description ?? '').includes('500') && hisRows[0]?.title === 'Campbellville',
+    `${hisRows[0]?.title}: ${hisRows[0]?.description}`);
+  check('and the chat names it without the list being opened',
+    hisBody.includes('Lot 9 Sheriff Street'), hisBody.slice(0, 120));
+
+  // THE DOOR IS SAID BACK WHEREVER THE BASE SETTLES AN ADDRESS ITSELF.
+  //
+  // The tick had this; the commoner path did not. Most returning customers
+  // never meet the tick - the base recognises a village in what they have
+  // already said and answers "*Campbellville* - got it, delivery is $500",
+  // the village and the fee, never the door their food is going to.
+  repo.clearFeeAgreed(him);
+  repo.logMessage(him, 'in', 'whatsapp', 'I would like 1 Snapper Stew to Campbellville');
+  const settledAsk = askPlace(him, 'en', '', true);
+  const settledWords = 'text' in settledAsk && typeof settledAsk.text === 'string' ? settledAsk.text : '';
+  check('the auto-settled path names the door, not only the village',
+    settledWords.includes('Lot 9 Sheriff Street'), settledWords.slice(0, 140));
+  check('and still gives the village and the fee under it',
+    settledWords.includes('Campbellville') && settledWords.includes('500'),
+    settledWords.slice(0, 140));
+  endCheckout(him);
+
+  for (const language of LANGUAGES) {
+    check(`${language}: a door just given is read back in their own words`,
+      t('door_read_back', language, { who: 'Dave Khan', door: 'Lot 9 Sheriff Street' })
+        .includes('Lot 9 Sheriff Street'),
+      'four languages or the line is not finished');
+    check(`${language}: and one for a customer who gave no name`,
+      t('door_read_back_alone', language, { door: 'Lot 9 Sheriff Street' })
+        .includes('Lot 9 Sheriff Street'),
+      'they still have an address to check');
   }
 }
