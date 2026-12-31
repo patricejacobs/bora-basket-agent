@@ -20,7 +20,7 @@
  */
 
 /** Letters and digits, folded - so "🛒 Check out" and "check out" are one. */
-function bare(text: string): string {
+export function bare(text: string): string {
   return String(text ?? '')
     .toLowerCase()
     .normalize('NFKD')

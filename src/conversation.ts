@@ -131,6 +131,7 @@ import { chasesAnOrder } from './chasing-an-order.ts';
 import { placesTheyAskedAbout } from './coverage-note.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
+import { saidYes } from './said-yes.ts';
 import { money } from './config.ts';
 import {
   handleDropPick,
@@ -2667,6 +2668,18 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // did not like.
           return ask(askPlace(msg.phone, lang), describeTap(text));
         }
+        const placed = await placeTheOrder(msg.phone, lang);
+        return shopAnswered(msg, placed, text);
+      }
+
+      // AND A PLAIN YES IS THE SAME ANSWER.
+      //
+      // The gate asks "Shall I place it?" - a question with two answers in
+      // plain words - and then read only the words printed on the button.
+      // "yes", "ok", "sure, go ahead" all put the same card up again. See
+      // `saidYes`: exact words only, so a sentence with a time or another
+      // dish in it still goes where it was going.
+      if (step === 'gate' && saidYes(text)) {
         const placed = await placeTheOrder(msg.phone, lang);
         return shopAnswered(msg, placed, text);
       }

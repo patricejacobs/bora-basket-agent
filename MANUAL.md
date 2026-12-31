@@ -7307,6 +7307,34 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### A plain yes places the order
+
+The gate asks **"Shall I place it?"** — a question with two answers in
+plain words — and then read only the words printed on the button. Measured
+in a real conversation:
+
+```
+"ok"              card shown again, nothing placed
+"sure, go ahead"  card shown again, nothing placed
+"yes"             card shown again, nothing placed
+"place order"     Order ORD-00059 is in
+```
+
+A base that asks a yes-or-no question and then ignores *yes* is worse than
+one that never asked. The customer has done everything right, in the
+plainest words there are, and watches the same screen come back with
+nothing said about what is wanted.
+
+Now *yes*, *ok*, *sure*, *go ahead*, *confirm* and their Spanish,
+Portuguese and Chinese equivalents place the order, exactly as the button
+does — 26 of 26 read in testing.
+
+**Exact words only.** "yes but make it 6pm" and "ok change the address" are
+sentences, not taps, and the gate already knows how to file a time or a
+note against the order. Reading a yes out of the middle of a sentence would
+place an order the customer was still adding to, which is the one mistake
+worse than ignoring them — 0 of 13 such sentences place anything.
+
 #### The lot number decides the zone, not just the door
 
 "334 Republic Park, Peters Hall, East Bank Demerara" names two priced
