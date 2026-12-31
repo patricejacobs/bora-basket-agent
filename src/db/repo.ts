@@ -1857,6 +1857,24 @@ export function setFeeAgreed(phone: string, fee: number): void {
   ).run(phone, Math.max(0, Math.round(fee)), nowIso(), nowIso());
 }
 
+/**
+ * Forget what was agreed, so the next order is quoted on its own merits.
+ *
+ * SEPARATE FROM `setFeeAgreed` BECAUSE THAT ONE CANNOT DO IT. It clamps
+ * with Math.max(0, ...) - rightly, since no delivery costs less than
+ * nothing - and so -1, the "never quoted" value this column was given,
+ * cannot be written through it. Passing -1 there stores 0, and 0 does not
+ * mean "no fee agreed", it means "FREE DELIVERY AGREED". `place_order`
+ * refuses to charge above the agreed figure, so that silent difference is
+ * the difference between quoting a $6,700 trip to Parika and giving it
+ * away. Found by trying exactly that.
+ */
+export function clearFeeAgreed(phone: string): void {
+  db.prepare(
+    `UPDATE customers SET fee_agreed = -1, updated_at = ? WHERE phone = ?`,
+  ).run(nowIso(), phone.replace(/[^0-9]/gu, ''));
+}
+
 /** What they agreed to pay for delivery, or -1 if nothing was ever quoted. */
 export function feeAgreed(phone: string): number {
   const row = db

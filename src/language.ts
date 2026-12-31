@@ -235,6 +235,13 @@ const STRINGS: Record<Language, Dictionary> = {
     opening_taxi_picked:
       'A car it is. 🚕 I will tell you the fare before anything is booked.',
     fare_book: 'Book it',
+    // PLACE AN ORDER, BOOK A RIDE. In a restaurant "book" means
+    // reserve a table, and this button is the last screen before the
+    // money. `fare_book` keeps the taxi and the parcel, where you do
+    // book a car and a collection.
+    fare_place_order: 'Place order',
+    usual_address_unknown: "I do not have an address on file for you yet — so just this once:",
+    checkout_order_not_a_door: "That reads like another order rather than an address — I have kept the one you have. What I still need is the door at {place}: lot number and road, or a landmark.",
     fare_change: 'Change destination',
     fare_cancel: 'Cancel',
     taxi_cancelled: 'No problem — nothing has been booked. Send *menu* when you need us.',
@@ -577,6 +584,13 @@ const STRINGS: Record<Language, Dictionary> = {
     opening_taxi_picked:
       'Un coche entonces. 🚕 Le diré la tarifa antes de reservar nada.',
     fare_book: 'Reservar',
+    // PLACE AN ORDER, BOOK A RIDE. In a restaurant "book" means
+    // reserve a table, and this button is the last screen before the
+    // money. `fare_book` keeps the taxi and the parcel, where you do
+    // book a car and a collection.
+    fare_place_order: 'Hacer pedido',
+    usual_address_unknown: "Todavía no tengo una dirección suya guardada, así que solo esta vez:",
+    checkout_order_not_a_door: "Eso parece otro pedido y no una dirección — he guardado el que ya tenía. Lo que necesito es la puerta en {place}: número de lote y calle, o una referencia.",
     fare_change: 'Cambiar destino',
     fare_cancel: 'Cancelar',
     taxi_cancelled: 'Sin problema — no se ha reservado nada. Envíe *menu* cuando nos necesite.',
@@ -894,6 +908,13 @@ const STRINGS: Record<Language, Dictionary> = {
     opening_taxi_picked:
       'Um carro então. 🚕 Digo-lhe a tarifa antes de reservar seja o que for.',
     fare_book: 'Reservar',
+    // PLACE AN ORDER, BOOK A RIDE. In a restaurant "book" means
+    // reserve a table, and this button is the last screen before the
+    // money. `fare_book` keeps the taxi and the parcel, where you do
+    // book a car and a collection.
+    fare_place_order: 'Fazer pedido',
+    usual_address_unknown: "Ainda não tenho um endereço seu guardado, então só desta vez:",
+    checkout_order_not_a_door: "Isso parece outro pedido e não um endereço — guardei o que já tinha. O que preciso é da porta em {place}: número do lote e rua, ou um ponto de referência.",
     fare_change: 'Mudar destino',
     fare_cancel: 'Cancelar',
     taxi_cancelled: 'Sem problema — não foi reservado nada. Envie *menu* quando precisar de nós.',
@@ -1207,6 +1228,13 @@ const STRINGS: Record<Language, Dictionary> = {
 
     opening_taxi_picked: '好的，为您叫车。🚕 预订前我会先告诉您车费。',
     fare_book: '确认预订',
+    // PLACE AN ORDER, BOOK A RIDE. In a restaurant "book" means
+    // reserve a table, and this button is the last screen before the
+    // money. `fare_book` keeps the taxi and the parcel, where you do
+    // book a car and a collection.
+    fare_place_order: '下单',
+    usual_address_unknown: "我还没有您的地址记录，所以这一次：",
+    checkout_order_not_a_door: "这看起来像另一份订单，而不是地址 — 原来的订单我已保留。我还需要 {place} 的具体门牌：地段号和路名，或一个标志建筑。",
     fare_change: '更改目的地',
     fare_cancel: '取消',
     taxi_cancelled: '没问题，尚未预订任何行程。需要时请发送 *menu*。',

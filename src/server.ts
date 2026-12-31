@@ -468,7 +468,17 @@ const menuPage = (req: Request, res: Response): void => {
     .status(200)
     .type('text/html; charset=utf-8')
     .set('Cache-Control', 'no-store')
-    .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? ''));
+    // ONE BIT, AND IT IS NOT A SECRET.
+    //
+    // `again` only decides whether the "deliver to my usual address" tick
+    // is drawn. It names nobody, so a forwarded link gives a stranger a
+    // tick and nothing else - and if they tap it with no address on file
+    // the base simply asks, as it does for everyone it does not know.
+    //
+    // It is deliberately NOT a token to look anybody up with. The moment
+    // this link could fetch a name or a street, forwarding it would hand
+    // over a customer's front door.
+    .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? '', req.query.again === '1'));
 };
 
 /**

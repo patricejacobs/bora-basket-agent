@@ -7203,6 +7203,89 @@ already reads the services module, and having the services module reach back
 for the address would have closed a circle between the two for the sake of
 one word. Everything that asked the old place for it still gets it.
 
+#### Place an order, book a ride
+
+The order gate's button says **Place order** for food and groceries, and
+**Book it** for the taxi and the parcel. It said "Book it" everywhere
+because the label was written for the taxi fare and reused when food was
+added. In a restaurant "book" means *reserve a table*, and this is the last
+screen before the money — so the one button that takes it read as though it
+might do something else. You do book a car and you do book a collection, so
+those keep the word. The verb follows the thing, not the file it was first
+written in.
+
+Every translation has to fit Meta's 20 characters, because Meta rejects the
+**whole message** when a button title runs over, not just the button.
+
+**Renaming it broke something within the hour, and that is the part worth
+remembering.** The street question refused a mistimed tap by consulting a
+hand-written list of the shop's own button words. "Book it" was on it.
+"Place order" was an hour old and was not — so a customer who typed it had
+it written down as their street, and the card read "For Anita Persaud, at
+Place order". The list is now backed by the dictionary built from the
+strings file itself, so a button added tomorrow is covered the day it is
+written, by nobody. A number is still never blocked, because a lot number is
+the commonest right answer there is; measured, all 440 priced places and
+every landmark-shaped answer still get through.
+
+**An order is not an address either.** A customer part-way through checkout
+who goes back to the menu page, builds a second order and sends it had the
+whole sentence written down as their front door. It is recognised by the
+same reader that opens a kitchen from a scan, so there is only one idea of
+what an order looks like.
+
+#### Deliver to my usual address
+
+A returning customer is offered a tick on the menu page: *Deliver to my
+usual address*, already ticked. The order message then carries those plain
+words, and the shop resolves the address and reads it back in the chat
+before anything is sent.
+
+**The page never holds the address, and that is the whole design.** The
+obvious build is to print the customer's name and street on the page and
+let them confirm there. It leaks: a menu link is the single most forwarded
+thing a happy customer sends — *look at this place, the soup is good* — and
+whoever taps it would read the sender's full name and front door. So the
+page is told **one bit**, whether to draw the tick. Nothing identifying
+travels in the link, nothing personal lands in browser history, and a
+forwarded link shows a stranger a tick and no information at all.
+
+The address is resolved from the WhatsApp number the message arrives on,
+which Meta has verified and no web page can forge, and it is read back in
+the chat where only the customer can see it. **Change destination** is on
+the same screen for the day they are at their mother's.
+
+A tick the shop cannot honour is never silently ignored. Somebody who ticks
+it with no address on file is told so — *"I do not have an address on file
+for you yet"* — and then asked as usual. Being asked is fine; being asked
+with no explanation reads as the shop having lost their address.
+
+#### A fee is agreed for an order, not for a person
+
+When a checkout ends the agreed delivery fee is forgotten, so the next
+order is quoted on its own merits. It never used to be: a figure agreed for
+a **finished** order stayed on file, and the next basket began with the shop
+believing a delivery was already priced. Measured in a real conversation —
+a customer who had just taken a $500 delivery to Campbellville started a
+second order, was asked "where are we delivering?", and the base still held
+an agreed fee of $500 while asking. Two beliefs about the same thing at the
+same moment.
+
+It mattered most when the next delivery was somewhere else entirely: a
+$6,700 trip to Parika beginning life with $500 already "agreed".
+
+**And −1 is not 0.** `setFeeAgreed` clamps with `Math.max(0, ...)`, rightly,
+since no delivery costs less than nothing — so the "never quoted" value this
+column was given cannot be written through it. Passing −1 there stores 0,
+and 0 does not mean "nothing agreed", it means **free delivery agreed**.
+`place_order` refuses to charge above the agreed figure, so the two differ
+by the whole price of the trip. That is why clearing it has a function of
+its own, and why a check asserts the clamping setter still cannot do it.
+
+This was found only by running the thing. The suite was green, the feature
+was built, and the tick silently never fired for exactly the returning
+customers it exists for.
+
 #### The door they gave in the same breath as the village
 
 "Lot 12 Sheriff Street, Campbellville" is one sentence with two answers in
@@ -7236,6 +7319,12 @@ A landmark with no number — "opposite the school" — is deliberately not
 taken here. It is a fine answer to the street question when that question is
 asked, but inside a longer sentence it is far more likely to be somebody
 explaining themselves than giving their door.
+
+**And there are two doorways, not one.** The first fix read the door out of
+a village mentioned BEFORE the question was asked. The commoner case is the
+village typed as the ANSWER to it, and that path still threw the street
+away — measured in a real conversation the same afternoon. Both now use the
+same reader and the same writer.
 
 There is now ONE way a door is written down, shared by the street question
 and by this. Three branches — a parcel's recipient, an order sent to someone

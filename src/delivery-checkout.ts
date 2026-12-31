@@ -241,12 +241,59 @@ function placeTheyAlreadySaid(
  * that re-ask after a CHANGE must never pass it: re-reading the words that
  * named the place they have just rejected would put it straight back.
  */
+/**
+ * "DELIVER TO MY USUAL ADDRESS", TICKED ON THE MENU PAGE.
+ *
+ * The page cannot know who is reading it and must never be able to find
+ * out: a menu link is the most forwarded thing a happy customer sends, and
+ * a page that could fetch a name and a street would hand a stranger
+ * somebody's front door. So the tick sends PLAIN WORDS and nothing else.
+ *
+ * The address is resolved here instead, from the WhatsApp number the
+ * message arrived on - which Meta has verified and no web page can forge -
+ * and it is read back in the chat, where only the customer can see it.
+ *
+ * Nothing is assumed. A village with no door on file still goes to the
+ * street question, and a customer the shop has never met is asked where
+ * they are exactly as before: a tick is a request, not an answer.
+ */
+const SAYS_USUAL = /\busual\s+address\b/iu;
+
+function wantsTheirUsualAddress(phone: string): boolean {
+  return repo.recentCustomerWords(phone, 4).some((said) => SAYS_USUAL.test(said));
+}
+
 export function askPlace(
   phone: string,
   lang: Language,
   lead = '',
   fromWhatTheySaid = false,
 ): OutboundMessage {
+  // THE TICK, BEFORE ANYTHING ELSE IS READ.
+  //
+  // Ahead of the sentence-scanning below because it is the stronger signal:
+  // the customer has said in so many words which address they mean, and the
+  // village on file beats one guessed at from what they typed.
+  if (repo.feeAgreed(phone) < 0 && wantsTheirUsualAddress(phone)) {
+    const lived = repo.addressZone(phone);
+    const settled = lived ? settleDeliveryPlace(phone, lived) : null;
+    if (settled) {
+      // Straight to the gate where there is a door on file as well, because
+      // `nextAfter` asks only for what is missing. The summary reads the
+      // whole address back before a single dollar is taken.
+      repo.setCheckoutStep(phone, 'pin');
+      return spotAsk('drop', settled.place, lang, money(settled.fee), false,
+        repo.basketDetails(phone).recipientName);
+    }
+    // A TICK THE SHOP CANNOT HONOUR IS NOT SILENTLY IGNORED.
+    //
+    // Falling through to the ordinary question is right; saying nothing
+    // about it is not. Somebody who ticked the box and is then asked where
+    // they live has every reason to think the shop lost their address, and
+    // the one thing worse than asking is asking without explaining.
+    repo.setCheckoutStep(phone, 'place');
+    return endPicker(phone, 'drop', lang, t('usual_address_unknown', lang));
+  }
   if (fromWhatTheySaid && repo.feeAgreed(phone) < 0) {
     const already = placeTheyAlreadySaid(phone);
     if (already) {
@@ -621,7 +668,18 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
       nl,
     }),
     buttons: [
-      { id: GATE_BOOK, title: t('fare_book', lang) },
+      // PLACE AN ORDER, BOOK A RIDE.
+      //
+      // This gate is the last screen before the money, reached with a plate
+      // of food or a basket of groceries on it. "Book it" is the TAXI's
+      // word, borrowed when food was added - and in a restaurant "book"
+      // means RESERVE A TABLE, so the one button that takes the money read
+      // as though it might do something else entirely.
+      //
+      // parcelGate below keeps `fare_book`, and so does the fare quote: you
+      // do book a car and you do book a collection. The verb follows the
+      // thing, not the file it was first written in.
+      { id: GATE_BOOK, title: t('fare_place_order', lang) },
       { id: GATE_CHANGE, title: t('fare_change', lang) },
       { id: GATE_CANCEL, title: t('fare_cancel', lang) },
     ],
@@ -742,6 +800,25 @@ export function nextAfter(
 export function endCheckout(phone: string): void {
   repo.setCheckoutStep(phone, '');
   repo.setCheckoutNote(phone, '');
+  // AND THE AGREED FEE GOES WITH IT.
+  //
+  // It never did, so a figure agreed for a FINISHED order stayed on file
+  // and the next basket began with the shop believing a delivery was
+  // already priced. MEASURED in a real conversation: a customer who had
+  // just taken a $500 delivery to Campbellville started a second order, was
+  // asked "where are we delivering?" - and the base still held feeAgreed
+  // 500 while asking. Two beliefs about the same thing at the same moment.
+  //
+  // Harmless-looking, and it was not: every branch that asks "has a fee
+  // been settled yet" reads this, so each of them was answered for the
+  // wrong order. The "deliver to my usual address" tick was the one that
+  // showed it, by silently never firing for exactly the returning
+  // customers it exists for.
+  //
+  // A fee is agreed for AN ORDER, not for a person. When the order is over
+  // the agreement is over, and the next one is quoted on its own merits -
+  // which matters most when the next delivery is somewhere else entirely.
+  repo.clearFeeAgreed(phone);
 }
 
 /**
@@ -923,8 +1000,23 @@ const NOT_A_DOOR =
 
 export function cannotBeADoor(text: string): boolean {
   const said = text.trim().replace(/[.!,;:]+$/u, '');
+  // A NUMBER IS NEVER BLOCKED. A lot number is the commonest right answer
+  // there is, and this guard runs before everything below it.
   if (said === '' || /\d/.test(said)) return false;
-  return NOT_A_DOOR.test(said);
+  if (NOT_A_DOOR.test(said)) return true;
+  // AND EVERY OTHER WORD THE SHOP SAYS, WITHOUT ANYBODY HAVING TO REMEMBER.
+  //
+  // The list above is hand-written, and a hand-written list of the shop's
+  // own buttons is a list that goes stale the moment somebody adds a
+  // button. MEASURED, the hour it happened: the order gate's button was
+  // renamed from "Book it" to "Place order", and because the new words were
+  // not on the list, a customer who typed them had "Place order" written
+  // down as their street. The card read "For Anita Persaud, at Place order".
+  //
+  // The dictionary is built FROM the strings file at runtime - every short
+  // thing the shop says, in all four languages - so a button added tomorrow
+  // is covered the day it is written, by nobody.
+  return isSomethingTheShopSays(said);
 }
 
 /**

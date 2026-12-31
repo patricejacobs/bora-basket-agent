@@ -104,6 +104,7 @@ import {
   addKitchenNote,
   saveReceiverDoor,
   writeTheDoorDown,
+  doorSaidWithThePlace,
   isCheckoutId,
   isGateId,
   nextAfter,
@@ -464,8 +465,16 @@ function withMenuLink(
  * that goes nowhere, and the kitchens are still listed with their numbers,
  * so the shop takes orders either way.
  */
-function kitchensOpening(lang: Language): OutboundMessage[] {
-  const listed: OutboundMessage = { kind: 'text', text: serviceOpening('restaurant', lang) };
+function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
+  // A customer whose village is on file is offered the tick; everybody else
+  // is not, because "deliver to my usual address" is a confusing thing to
+  // show somebody who has never ordered. Only the ANSWER travels, never the
+  // address itself.
+  const knownBefore = repo.addressZone(phone) !== '';
+  const listed: OutboundMessage = {
+    kind: 'text',
+    text: serviceOpening('restaurant', lang, knownBefore),
+  };
   if (!config.publicBaseUrl) return [listed];
   return [
     listed,
@@ -2437,7 +2446,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               // the invitation is one line inside them.
               [aislesMessage(msg.phone, lang)]
             : picked === 'restaurant'
-              ? kitchensOpening(lang)
+              ? kitchensOpening(msg.phone, lang)
               : [{ kind: 'text', text: serviceOpening(picked, lang) }];
 
       return shopAnswered(msg, reply, text);
@@ -2793,6 +2802,22 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
         if (step === 'place') {
           const settled = settleDeliveryPlace(msg.phone, text);
           if (settled) {
+            // THE DOOR IN THE SAME BREATH, ON THIS PATH TOO.
+            //
+            // The last fix read the door out of a village a customer had
+            // mentioned BEFORE being asked. This is the other doorway: the
+            // village typed as the ANSWER to the question, which is the
+            // commoner one of the two. MEASURED in a real conversation
+            // straight afterwards - "Lot 12 Sheriff Street, Campbellville"
+            // typed here was priced at Campbellville and then the street
+            // was asked for anyway, of somebody who had just given it.
+            //
+            // Same reader, same writer as the other path, so there is one
+            // idea of what a door is and it cannot drift.
+            const door = doorSaidWithThePlace(text, settled.place);
+            if (door !== null) {
+              writeTheDoorDown(msg.phone, door, chosen === 'parcel');
+            }
             repo.setCheckoutStep(msg.phone, 'pin');
             return ask(
               spotAsk('drop', settled.place, lang, money(settled.fee), false,
@@ -2924,6 +2949,30 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               ),
               text,
             );
+          } else if (scanThenMore(text) !== null) {
+            // AN ORDER IS NOT AN ADDRESS.
+            //
+            // A customer part-way through checkout who goes back to the
+            // menu page, builds a second order and sends it was having the
+            // WHOLE SENTENCE written down as their front door: the card
+            // read "For Anita Persaud, at Menu for Fatima's Kitchen,
+            // please. 2x Mixed Meat Soup." An associate would have been
+            // sent to a street made of a food order.
+            //
+            // Recognised by the same reader that opens a kitchen from a
+            // scan, so there is no second idea of what an order looks like
+            // to drift from the first.
+            return [
+              {
+                kind: 'text',
+                text: t('checkout_order_not_a_door', languageFor(msg.phone), {
+                  place:
+                    (chosen === 'parcel'
+                      ? repo.getParcelDraft(msg.phone).zone
+                      : repo.getCustomer(msg.phone).deliveryZone) || '',
+                }),
+              },
+            ];
           } else if (cannotBeADoor(text)) {
             // Answered a different question in the same checkout - "cash",
             // "yes", "taxi". Saved verbatim, this put "cash" in the base as
@@ -3036,7 +3085,12 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
                 kind: 'text',
                 text: t('checkout_time_noted', lang, {
                   said,
-                  book: t('fare_book', lang),
+                  // THE SENTENCE MUST NAME THE BUTTON THE CUSTOMER CAN SEE.
+                  // This line tells them which one to tap, and it is sent
+                  // for food and for parcels alike - which now carry
+                  // different words. A sentence naming a button that is not
+                  // on the screen is worse than no sentence at all.
+                  book: t(chosen === 'parcel' ? 'fare_book' : 'fare_place_order', lang),
                 }),
               },
               priceGate(msg.phone, lang),

@@ -93,7 +93,31 @@ export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout:
 }
 
 /** The page. Self-contained: no stylesheet, no script, no image fetched. */
-export function menuPageHtml(outlet: Outlet, waNumber: string, baseUrl = ''): string {
+/**
+ * THE PAGE NEVER HOLDS A CUSTOMER'S ADDRESS, AND THAT IS THE WHOLE DESIGN.
+ *
+ * A returning customer should not be asked where they live for the
+ * fifteenth time. The obvious build is to print their name and street on
+ * this page and let them confirm - and it leaks, because a menu link is the
+ * single most forwarded thing a happy customer sends. "Look at this place,
+ * the soup is good." Whoever taps it would read the sender's full name and
+ * front door.
+ *
+ * So the page is told ONE BIT: whether to offer a tick reading "deliver to
+ * my usual address". Nothing identifying travels in the link, nothing
+ * personal lands in browser history, and a forwarded link shows a stranger
+ * a tick and no information whatsoever.
+ *
+ * The address itself is resolved by the base from the WhatsApp number the
+ * message arrives on - which Meta has verified and no web page can forge -
+ * and read back in the chat, where only the customer can see it.
+ */
+export function menuPageHtml(
+  outlet: Outlet,
+  waNumber: string,
+  baseUrl = '',
+  knownBefore = false,
+): string {
   const menu = repo.outletMenu(outlet.id).filter((p) => p.active !== 0 && !p.soldOut);
   const { lines, askAbout } = orderableLines(menu);
   const sentence = qrMessageFor(outlet);
@@ -196,6 +220,10 @@ export function menuPageHtml(outlet: Outlet, waNumber: string, baseUrl = ''): st
   .tally strong { display:block; font-size:1.25rem; color:var(--ink); font-variant-numeric:tabular-nums; }
   .send { flex:0 0 auto; background:var(--go); color:#fff; border:none; border-radius:999px; padding:.85rem 1.5rem;
     font-size:1rem; font-weight:600; font-family:system-ui,sans-serif; text-decoration:none; }
+  .usual { max-width:38rem; margin:0 auto 5.5rem; padding:0 1.1rem; }
+  .usual label { display:flex; align-items:center; gap:.6rem; font-size:.95rem; cursor:pointer; }
+  .usual input { width:1.15rem; height:1.15rem; accent-color:var(--go); }
+  .usual-note { margin:.35rem 0 0 1.75rem; font-size:.8rem; color:var(--soft); }
   .copy { flex:0 0 auto; background:none; border:1.5px solid var(--soft); color:var(--soft);
     border-radius:999px; padding:.8rem 1rem; font-size:.85rem; font-family:system-ui,sans-serif;
     cursor:pointer; }
@@ -240,6 +268,15 @@ ${ask}
     </footer>
   </div>
 
+  ${
+    knownBefore
+      ? `<div class="usual no-print" id="usual-wrap">
+    <label><input type="checkbox" id="usual" checked> Deliver to my usual address</label>
+    <p class="usual-note">We will read it back in the chat before anything is sent.</p>
+  </div>`
+      : ''
+  }
+
   <div class="bar no-print" id="bar" hidden>
     <div class="bar-in">
       <div class="tally"><span id="count">0</span><strong id="total">$0</strong></div>
@@ -258,7 +295,13 @@ ${ask}
   function sentenceNow() {
     var parts = [];
     for (var i = 0; i < LINES.length; i++) if (qty[i] > 0) parts.push(qty[i] + 'x ' + LINES[i].w);
-    return parts.length ? SENTENCE + ' ' + parts.join(', ') : SENTENCE;
+    var said = parts.length ? SENTENCE + ' ' + parts.join(', ') : SENTENCE;
+    // PLAIN WORDS, NOT A CODE. The customer sees this in their own sent
+    // message, so it has to read like something a person would write. A
+    // token would work for the base and look like a bug to them.
+    var box = document.getElementById('usual');
+    if (box && box.checked) said += '. Deliver to my usual address';
+    return said;
   }
 
   function draw() {

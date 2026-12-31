@@ -222,6 +222,10 @@ export function numberedOutlets(kind: repo.OutletKind = 'restaurant'): NumberedO
 export function outletListMessage(
   lang: Language = 'en',
   kind: repo.OutletKind = 'restaurant',
+  // Whether the shop already knows where this customer lives. It travels as
+  // a BOOLEAN and never as the address: see menuPageHtml for why a menu
+  // link must never be able to fetch somebody's front door.
+  knownBefore = false,
 ): string {
   const outlets = numberedOutlets(kind);
   if (outlets.length === 0) {
@@ -269,7 +273,9 @@ export function outletListMessage(
       // say they exist, not to be tapped.
       const mine =
         kind === 'restaurant' && config.publicBaseUrl
-          ? `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}/${outlet.code}`
+          ? `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}/${outlet.code}${
+              knownBefore ? '?again=1' : ''
+            }`
           : '';
       const line = `*${number}.* ${outlet.name} — ${facts.join(' · ')}`;
       return mine === '' ? line : `${line}${'\n'}${mine}`;
@@ -340,8 +346,12 @@ export function outletListMessage(
  * then showed nothing, leaving the customer to guess the name of a restaurant
  * they had never been shown.
  */
-export function serviceOpening(service: Service, lang: Language = 'en'): string {
-  if (service === 'restaurant') return outletListMessage(lang);
+export function serviceOpening(
+  service: Service,
+  lang: Language = 'en',
+  knownBefore = false,
+): string {
+  if (service === 'restaurant') return outletListMessage(lang, 'restaurant', knownBefore);
   return t(SERVICE_MENU[service].openingKey, lang);
 }
 
