@@ -1,6 +1,7 @@
 import { outletListMessage, serviceOpening, parseServiceChoice } from '../services.ts';
 import { handleIncoming } from '../conversation.ts';
 import * as repo from '../db/repo.ts';
+import { scanThenMore, qrMessageFor, orderMessageFor } from '../outlet-qr.ts';
 import { config } from '../config.ts';
 import { MENU_PATH } from '../menu-path.ts';
 import { LANGUAGES, t, type Language } from '../language.ts';
@@ -168,6 +169,27 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
         !withClosed.includes(`${base}${MENU_PATH}/ZZCLOSED`),
       'its page answers 404, so the tap would cost the next tap too');
     repo.deleteOutletByCode('ZZCLOSED');
+
+    // THE PRINTED STICKER IS NOT RETIRED. Codes already stuck on counters
+    // write the old sentence, and a sticker whose words the base stops
+    // recognising is a sticker that does nothing.
+    repo.upsertOutlet({
+      code: 'ZZSCAN', name: 'Check Scan Kitchen', kind: 'restaurant',
+      cuisine: 'Dishes', category: 'Roti and curry', hours: '',
+      pickupAddress: 'Georgetown', whatsapp: '5920000000', accepting: 1, active: 1,
+    });
+    const scanned = repo.getOutlet('ZZSCAN');
+    if (scanned) {
+      const printed = `${qrMessageFor(scanned)} 2x Dish One`;
+      const paged = `${orderMessageFor(scanned)} 2x Dish One`;
+      check('a code already on a counter still opens its kitchen with an order on it',
+        scanThenMore(printed)?.outlet.code === scanned.code, printed);
+      check('and so does the wording the page sends now',
+        scanThenMore(paged)?.outlet.code === scanned.code, paged);
+      check('while a bare scan is still a bare scan, not an order of nothing',
+        scanThenMore(qrMessageFor(scanned)) === null, qrMessageFor(scanned));
+    }
+    repo.deleteOutletByCode('ZZSCAN');
 
     // THE BUTTON. The address is in the words AND a button sits beside it,
     // because the two open different browsers: a plain link opens the

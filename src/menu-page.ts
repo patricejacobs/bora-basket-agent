@@ -20,7 +20,7 @@
 import type { Outlet, Product } from './db/repo.ts';
 import * as repo from './db/repo.ts';
 import { parseOptionSpec } from './menu-options.ts';
-import { qrMessageFor, qrLinkFor } from './outlet-qr.ts';
+import { qrMessageFor, orderMessageFor, qrLinkFor } from './outlet-qr.ts';
 import { encodeQr, qrSvg } from './qr.ts';
 import { money } from './config.ts';
 import { config } from './config.ts';
@@ -121,6 +121,9 @@ export function menuPageHtml(
   const menu = repo.outletMenu(outlet.id).filter((p) => p.active !== 0 && !p.soldOut);
   const { lines, askAbout } = orderableLines(menu);
   const sentence = qrMessageFor(outlet);
+  // Two sentences, because the message has two jobs: asking to see the menu
+  // and sending an order. See orderMessageFor.
+  const ordering = orderMessageFor(outlet);
 
   // The code holds the shop's own short link where there is one to hold, so
   // a printed page and a printed sticker send people the same way.
@@ -288,6 +291,7 @@ ${ask}
 <script>
   var LINES = ${JSON.stringify(data)};
   var SENTENCE = ${JSON.stringify(sentence)};
+  var ORDERING = ${JSON.stringify(ordering)};
   var NUMBER = ${JSON.stringify(String(waNumber ?? ''))};
   var MOST = 20;
   var qty = LINES.map(function () { return 0; });
@@ -295,7 +299,9 @@ ${ask}
   function sentenceNow() {
     var parts = [];
     for (var i = 0; i < LINES.length; i++) if (qty[i] > 0) parts.push(qty[i] + 'x ' + LINES[i].w);
-    var said = parts.length ? SENTENCE + ' ' + parts.join(', ') : SENTENCE;
+    // Nothing chosen is a request to SEE the menu, and keeps the sticker's
+    // words. Something chosen is an order, and says so.
+    var said = parts.length ? ORDERING + ' ' + parts.join(', ') : SENTENCE;
     // PLAIN WORDS, NOT A CODE. The customer sees this in their own sent
     // message, so it has to read like something a person would write. A
     // token would work for the base and look like a bug to them.

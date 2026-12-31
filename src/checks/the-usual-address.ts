@@ -1,6 +1,7 @@
 import { thingsTheShopSays, LANGUAGES, t, type Language } from '../language.ts';
 import { cannotBeADoor, endCheckout } from '../delivery-checkout.ts';
 import { menuPageHtml } from '../menu-page.ts';
+import { qrMessageFor, orderMessageFor } from '../outlet-qr.ts';
 import * as repo from '../db/repo.ts';
 
 type Section = (title: string) => void;
@@ -113,6 +114,31 @@ export function theUsualAddress(section: Section, check: Check): void {
       !/\bLot\s*\d|Sheriff Street|Campbellville|Anita/iu.test(html),
       'a forwarded menu link must show a tick and nothing else');
   }
+  section('One sentence was doing two jobs');
+
+  // A STICKER ASKS TO SEE THE MENU; A PAGE SENDS AN ORDER.
+  //
+  // The page appended the order to the sticker's sentence, and it read, in
+  // a customer's own sent message: "Menu for Fatima's Kitchen, please. 1x
+  // Chowmein with Beef, 1x Black Eye Cook-up with Baked Chicken" - a
+  // request for the menu followed by the order you would place after
+  // reading it.
+  const kitchen = { name: "Check Words Kitchen", kind: 'restaurant' as const };
+  const shop = { name: 'Check Words Grocery', kind: 'grocery' as const };
+  check('a bare scan still asks to see the menu',
+    qrMessageFor(kitchen) === 'Menu for Check Words Kitchen, please.',
+    qrMessageFor(kitchen));
+  check('and a page with dishes on it says it is an order',
+    orderMessageFor(kitchen) === 'Order from Check Words Kitchen:',
+    orderMessageFor(kitchen));
+  check('a grocery is never told it has a menu',
+    !/menu/iu.test(qrMessageFor(shop)) && !/menu/iu.test(orderMessageFor(shop)),
+    `${qrMessageFor(shop)} / ${orderMessageFor(shop)}`);
+  check('and both name the shop, so a forwarded message still says where it goes',
+    qrMessageFor(kitchen).includes(kitchen.name) &&
+      orderMessageFor(kitchen).includes(kitchen.name),
+    'the kitchen has to be readable by the person it reaches, not only by the base');
+
   section('A fee is agreed for an order, not for a person');
 
   // MEASURED IN A REAL CONVERSATION. The tick silently never fired for the

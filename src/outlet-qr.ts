@@ -85,6 +85,28 @@ export function menuLinkFor(
  * generated through the Business Management API the wording should not have
  * to change to fit.
  */
+/**
+ * THE WORDS A PAGE SENDS WHEN THERE IS AN ORDER ATTACHED.
+ *
+ * "Menu for Fatima's Kitchen, please." is the right sentence for a sticker
+ * on a counter: somebody who scans it IS asking to see the menu. Append an
+ * order to it and it stops making sense - a request for the menu, followed
+ * by the order you would place after reading it. It read, in a customer's
+ * own sent message: "Menu for Fatima's Kitchen, please. 1x Chowmein with
+ * Beef, 1x Black Eye Cook-up with Baked Chicken."
+ *
+ * One sentence was doing two jobs. This is the second job.
+ *
+ * THE PRINTED SENTENCE IS NOT RETIRED and must never be: codes already
+ * stuck on counters produce it, and a sticker whose words the base stops
+ * recognising is a sticker that does nothing. `scanThenMore` reads both.
+ */
+export function orderMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
+  return outlet.kind === 'restaurant'
+    ? `Order from ${outlet.name}:`
+    : `Shopping at ${outlet.name}:`;
+}
+
 export function qrMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
   // A GROCERY HAS NO MENU. It has aisles, and asking one for its menu is the
   // same mistake as telling a grocery it is cooking: wrong in a way nobody
@@ -275,6 +297,12 @@ export function scanThenMore(said: string): { outlet: Outlet; rest: string } | n
       printed.replace(/\.$/u, ''),
       printed.replace(/, please\.$/u, '.'),
       printed.replace(/, please\.$/u, ''),
+      // AND THE WORDING THE PAGE USES WHEN AN ORDER IS ATTACHED. Added
+      // BESIDE the printed sentence, never in place of it: a code already
+      // stuck on a counter writes the printed one, and a sticker the base
+      // stops recognising is a sticker that does nothing.
+      orderMessageFor(outlet),
+      orderMessageFor(outlet).replace(/:$/u, ''),
     ].sort((a, b) => b.length - a.length);
 
     // AND THE SENTENCE ALONE IS NOT THIS. An ordinary scan is read by the

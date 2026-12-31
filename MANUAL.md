@@ -7260,6 +7260,37 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### One sentence was doing two jobs
+
+A sticker on a counter and a page with an order on it need different words,
+and for a while they shared one set. The page appended the order to the
+sticker's sentence, so a customer's own sent message read:
+
+> Menu for Fatima's Kitchen, please. 1x Chowmein with Beef, 1x Black Eye
+> Cook-up with Baked Chicken
+
+A request to see the menu, followed by the order you would place after
+reading it. Now:
+
+* **nothing chosen** — "Menu for Fatima's Kitchen, please." Somebody who
+  scans a code and picks nothing really is asking to see the menu, and the
+  sticker's words are right.
+* **dishes chosen** — "Order from Fatima's Kitchen: 1 x Chowmein with Beef,
+  1 x Black Eye Cook-up with Baked Chicken." It says what it is in its first
+  two words.
+
+A grocery gets "Shopping at …" in both, because a grocery has no menu.
+
+**The printed sentence is not retired, and must never be.** Codes already
+stuck on counters write it, and a sticker whose words the base stops
+recognising is a sticker that does nothing. The reader accepts both, with
+the longest form tried first so the courtesy at the end of the old sentence
+is never handed back as an order of "please".
+
+Both wordings name the shop. That is not for the base, which has the code —
+it is for the person the message reaches if the customer forwards it to
+their cook.
+
 #### A fee is agreed for an order, not for a person
 
 When a checkout ends the agreed delivery fee is forgotten, so the next
