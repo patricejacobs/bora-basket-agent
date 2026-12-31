@@ -132,6 +132,7 @@ import { placesTheyAskedAbout } from './coverage-note.ts';
 import { timeAsked } from './delivery-time.ts';
 import { typedTheButton } from './typed-button.ts';
 import { saidYes } from './said-yes.ts';
+import { saysUsualAddress } from './delivery-checkout.ts';
 import { money } from './config.ts';
 import {
   handleDropPick,
@@ -2813,6 +2814,16 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       if (text) {
         // Typed instead of tapped, which the list always offers.
         if (step === 'place') {
+          // "MY USUAL ADDRESS", SAID TO THE QUESTION ITSELF.
+          //
+          // It worked already, and took 7.2 seconds, because it fell
+          // through to the model - the slowest and least certain step in a
+          // checkout whose every other step the base answers in 0.0s. The
+          // words are plain and the answer is on file; there is nothing
+          // here for a model to weigh up.
+          if (saysUsualAddress(text) && repo.addressZone(msg.phone) !== '') {
+            return ask(askPlace(msg.phone, lang), text);
+          }
           const settled = settleDeliveryPlace(msg.phone, text);
           if (settled) {
             // THE DOOR IN THE SAME BREATH, ON THIS PATH TOO.
@@ -2986,6 +2997,59 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
                 }),
               },
             ];
+          } else if (!timeAsked(text).silent || saidYes(text)) {
+            // A TIME IS NOT A DOOR, AND NEITHER IS YES.
+            //
+            // FOUND BY RUNNING A REAL CONVERSATION THROUGH THE BASE. Asked
+            // for the street at Kitty, the customer typed "yes but make it
+            // 6pm" - and the card went out reading "For Ramesh Singh, at
+            // yes but make it 6pm". It has a digit in it and some letters,
+            // so the door tests let it through; the 6pm, the one thing they
+            // were actually asking for, was thrown away with it. An
+            // associate would have been sent to a sentence.
+            //
+            // The gate one step later already knows how to file a time
+            // against an order. This does the same, so the request is KEPT
+            // and said back, and the question stands - because a time is
+            // not somewhere to drive to and the order still has no door.
+            const when = text.trim().slice(0, 60);
+            const heard = timeAsked(text);
+            if (!heard.silent) {
+              // WHERE THE GATE PUTS IT, which is not the same place for a
+              // parcel and for a basket. Writing a basket's time to the
+              // checkout note said "noted, that goes on the order" and then
+              // printed no Wanted line on the card - saying it was kept and
+              // keeping nothing, which is the fault this branch exists to
+              // cure. Caught by walking it through before shipping.
+              if (chosen === 'parcel') {
+                const had = repo.checkoutNote(msg.phone);
+                const line = t('drop_wants_at', lang, { said: when });
+                if (!had.includes(when)) {
+                  repo.setCheckoutNote(msg.phone, had === '' ? line : `${had} ${line}`);
+                }
+              } else {
+                repo.saveBasketDetails(msg.phone, { deliverNote: when, deliverAt: '' });
+              }
+            }
+            return ask(
+              askStreet(
+                msg.phone,
+                (chosen === 'parcel'
+                  ? repo.getParcelDraft(msg.phone).zone
+                  : repo.getCustomer(msg.phone).deliveryZone) || '',
+                lang,
+                heard.silent
+                  ? t('checkout_not_a_door', lang, {
+                      said: when.slice(0, 40),
+                      place:
+                        (chosen === 'parcel'
+                          ? repo.getParcelDraft(msg.phone).zone
+                          : repo.getCustomer(msg.phone).deliveryZone) || '',
+                    })
+                  : t('drop_heard_time', lang, { said: when }),
+              ),
+              text,
+            );
           } else if (cannotBeADoor(text)) {
             // Answered a different question in the same checkout - "cash",
             // "yes", "taxi". Saved verbatim, this put "cash" in the base as

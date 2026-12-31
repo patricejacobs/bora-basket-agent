@@ -262,6 +262,20 @@ function wantsTheirUsualAddress(phone: string): boolean {
   return repo.recentCustomerWords(phone, 4).some((said) => SAYS_USUAL.test(said));
 }
 
+/**
+ * The words themselves, for the step that is ASKING where to deliver.
+ *
+ * MEASURED IN A REAL CONVERSATION: typing "my usual address" in answer to
+ * "Where are we delivering?" did work - and took 7.2 seconds, because it
+ * went to the model. Every other step of that checkout came back in 0.0s
+ * because the base decided it. A shortcut that exists to save a returning
+ * customer from retyping their village should not be the slowest and least
+ * certain step in the sequence.
+ */
+export function saysUsualAddress(said: string): boolean {
+  return SAYS_USUAL.test(String(said ?? ''));
+}
+
 export function askPlace(
   phone: string,
   lang: Language,

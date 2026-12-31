@@ -7302,10 +7302,66 @@ answered the pin question and are looking at a total. The moment to catch a
 wrong address is the moment it is taken. A customer who never gave a name
 gets the same line with the door alone.
 
+**And the usual address is offered rather than guessed at.** The picker's
+saved row read "Republic Park — Your saved address": the village, with no
+house number and no money on it, inside a list. A customer looking at a
+question and a green button had to open the list to discover the shop
+already knew where they lived. The row now carries the door and the fee —
+"Your usual address — 334 Republic Park · $900" — and the chat itself says
+it, so it is visible without opening anything.
+
+Typing "my usual address" in answer to the question worked already, and
+took 7.2 seconds, because it fell through to the model — the slowest and
+least certain step in a checkout the base answers in 0.0s everywhere else.
+The base settles it now.
+
 A tick the shop cannot honour is never silently ignored. Somebody who ticks
 it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
+
+#### A house number is not a village
+
+The Corentyne villages are numbered — No. 15 Susannah, No. 19 Kendalls,
+No. 25 Industry — and the matcher was reading the digits alone. **"25
+Garnet St", chosen for Kitty, came back as No. 25 Industry**: a village the
+customer never named, sixty miles away and several bands up.
+
+The door was then filed under that village. So the base could not find it
+for Kitty and asked for the street a second time — and worse, the "usual
+address" shortcut reads the same field, which means a returning customer
+would have been sent to Corentyne at Corentyne's price.
+
+**Measured over house numbers 1–200 across eight common street names: 128
+of 1,600 doors, 8%, were filed under a village nobody mentioned.** Sixteen
+house numbers — 15, 17, 19, 21, 23, 25, 27, 29 and the rest — were enough
+to do it. Now 0 of 1,600.
+
+A village has to be named in **words**, not digits: one word of its name,
+three letters or more, must appear in the line. "Lot 12 Buxton Public Road"
+shares "buxton" and is still caught, which is the conflict the check exists
+for. Three matches were lost by the new rule and all three were wrong
+anyway — "Lot 5 Port Mourant Road" had been reading as *Perth*.
+
+Found by walking a real conversation through the base, not by a check.
+
+#### A time is not a door, and neither is yes
+
+Asked for the street at Kitty, a customer typed **"yes but make it 6pm"** —
+and the card went out reading *"For Ramesh Singh, at yes but make it 6pm"*.
+It has a digit and some letters, so the door tests let it through, and the
+6pm, the one thing they were actually asking for, was thrown away with it.
+An associate would have been sent to a sentence.
+
+The gate one step later already knew how to file a time against an order.
+The street question now does the same: the request is kept, said back, and
+the question stands, because a time is not somewhere to drive to.
+
+A basket's time and a parcel's time live in different places, and writing a
+basket's to the parcel's note said "noted, that goes on the order" and then
+printed no **Wanted** line on the card — claiming to keep it and keeping
+nothing, which is the fault this branch exists to cure. Caught by walking it
+through before it shipped.
 
 #### A plain yes places the order
 

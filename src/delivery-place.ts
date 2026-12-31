@@ -325,7 +325,40 @@ export function streetNamesElsewhere(typed: string, chosen: string): string | nu
   if (named.match.place.trim().toLowerCase() === going.toLowerCase()) return null;
   if (mentions(typed, going) || mentions(named.match.place, going)) return null;
 
+  // A HOUSE NUMBER IS NOT A VILLAGE.
+  //
+  // The Corentyne villages are numbered - No. 15 Susannah, No. 19 Kendalls,
+  // No. 25 Industry - and the matcher was reading the digits alone. "25
+  // Garnet St" chosen for Kitty came back as No. 25 Industry: a village the
+  // customer never named, sixty miles away and several bands up. The door
+  // was then filed under THAT village, so `doorFor` could not find it for
+  // Kitty and the street was asked for a second time - and worse, the
+  // "usual address" shortcut reads the same field, so a returning customer
+  // would have been sent to Corentyne at Corentyne's price.
+  //
+  // MEASURED over house numbers 1-200 across eight common street names:
+  // 128 of 1,600 doors, 8%, were filed under a village nobody mentioned,
+  // every one of them a numbered Corentyne village.
+  //
+  // So the village has to be named in WORDS, not in digits: at least one
+  // word of its name, three letters or more, has to appear in the line.
+  // "Lot 12 Buxton Public Road" shares "buxton" and is still caught, which
+  // is the conflict this whole function exists for.
+  if (!sharesAWord(typed, named.match.place)) return null;
+
   return named.match.place;
+}
+
+/**
+ * Does the line carry a real WORD of this place's name, not just its digits?
+ *
+ * Three letters or more, so "No. 25 Industry" cannot ride in on "no" either.
+ */
+function sharesAWord(line: string, place: string): boolean {
+  const words = (said: string): string[] =>
+    said.toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim().split(' ').filter(Boolean);
+  const inLine = new Set(words(line));
+  return words(place).some((w) => /[a-z]{3}/u.test(w) && inLine.has(w));
 }
 
 /** Is this place's name one of the words in that line? */

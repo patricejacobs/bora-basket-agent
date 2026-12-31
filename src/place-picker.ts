@@ -41,7 +41,7 @@ import {
   findZone,
 } from './zones.ts';
 import type { Meant } from './did-you-mean.ts';
-import { settleDeliveryPlace } from './delivery-place.ts';
+import { settleDeliveryPlace, priceDelivery } from './delivery-place.ts';
 import { sizeList, isParcelSize } from './parcel-size.ts';
 import { priceableEnd } from './taxi.ts';
 import type { OutboundMessage } from './channels/types.ts';
@@ -333,8 +333,27 @@ export function endPicker(
   // Only when the tariff can price it. An address the picker cannot turn into
   // a fare is not a shortcut, it is the typed path wearing a row's clothes.
   const savedZone = saved ? findZone(saved) : null;
+  // THE DOOR AND THE FIGURE GO ON THE ROW, for a delivery.
+  //
+  // It read "Republic Park - Your saved address": the village, with no
+  // house number and no money on it. The taxi's own trip rows carry the
+  // fare for a stated reason - "with the fare on it, it is the whole
+  // booking in one tap" - and the same is true here. A returning customer
+  // deciding whether to tap wants to see the door they will be sent to and
+  // what it costs, not the name of their village, which they know.
+  let usualDoor = '';
   if (savedZone?.kind === 'found') {
-    rows.push(placeRow(side, savedZone.match.place, t('pick_saved', lang)));
+    const place = savedZone.match.place;
+    const priced = side === 'drop' ? priceDelivery(place) : null;
+    if (side === 'drop' && priced?.kind === 'priced') {
+      usualDoor = saved;
+      rows.push(placeRow(side, place, t('pick_saved_door', lang, {
+        door: saved.slice(0, 40),
+        fee: money(priced.fee),
+      })));
+    } else {
+      rows.push(placeRow(side, place, t('pick_saved', lang)));
+    }
   }
 
   // Their own places, the ones they use MOST rather than the ones they used
@@ -382,9 +401,20 @@ export function endPicker(
   // question rather than as the tail of a sentence about fares.
   const opening = lead.trim() === '' ? '' : `${lead.trim()}${nl}${nl}`;
 
+  // AND IT IS SAID IN THE CHAT, not only inside the list.
+  //
+  // The row was there all along and invisible: a customer looking at a
+  // question and a green button has to OPEN the list to discover that the
+  // shop already knows where they live. That is the same fault the "Type
+  // the name" line above was written to cure, one row further up.
+  const usualLine =
+    side === 'drop' && usualDoor !== ''
+      ? `${t('pick_usual_line', lang, { door: usualDoor.slice(0, 40) })}${nl}`
+      : '';
+
   return {
     kind: 'list',
-    text: `${opening}${ask}${nl}${t('pick_or_type', lang)}`,
+    text: `${opening}${ask}${nl}${usualLine}${t('pick_or_type', lang)}`,
     button: t('pick_button', lang),
     rows: rows.slice(0, MAX_ROWS),
   };
