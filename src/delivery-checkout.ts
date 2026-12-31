@@ -278,11 +278,34 @@ export function askPlace(
     const settled = lived ? settleDeliveryPlace(phone, lived) : null;
     if (settled) {
       // Straight to the gate where there is a door on file as well, because
-      // `nextAfter` asks only for what is missing. The summary reads the
-      // whole address back before a single dollar is taken.
+      // `nextAfter` asks only for what is missing.
       repo.setCheckoutStep(phone, 'pin');
-      return spotAsk('drop', settled.place, lang, money(settled.fee), false,
+      const ask = spotAsk('drop', settled.place, lang, money(settled.fee), false,
         repo.basketDetails(phone).recipientName);
+
+      // AND THE ADDRESS ITSELF IS READ BACK, not just the village.
+      //
+      // The page says, under the tick: "We will read it back in the chat
+      // before anything is sent." What came back was "*Republic Park* - got
+      // it, delivery is $900" - the village and the fee, which is not an
+      // address and is not what was promised. A customer who has moved, or
+      // whose saved door was written down wrong, had nothing to notice:
+      // Republic Park reads perfectly right while 334 is somebody else's
+      // gate.
+      //
+      // The whole summary does appear at the gate, but by then they have
+      // answered the pin question and are looking at a total. The moment to
+      // catch a wrong address is the moment it is taken.
+      const mine = repo.getCustomer(phone);
+      const door = (mine.address ?? '').trim();
+      const who = (mine.name ?? '').trim();
+      if (door && 'text' in ask && typeof ask.text === 'string') {
+        const said = who
+          ? t('usual_address_read_back', lang, { who, door })
+          : t('usual_address_read_back_door', lang, { door });
+        ask.text = `${said}${nl}${nl}${ask.text}`;
+      }
+      return ask;
     }
     // A TICK THE SHOP CANNOT HONOUR IS NOT SILENTLY IGNORED.
     //

@@ -7281,6 +7281,27 @@ counter is how a person standing there starts a chat. The rule is `@media
 screen and (max-width: 700px)` — without the `screen and`, a narrow
 printout would match it and lose the code.
 
+**The address itself is read back, not just the village.** The page promises
+it under the tick — "We will read it back in the chat before anything is
+sent" — and what came back was "*Republic Park* — got it, delivery is
+$900": the village and the fee, which is not an address and is not what was
+promised. Somebody who has moved, or whose saved door was written down
+wrong, had nothing to notice; Republic Park reads perfectly right while 334
+is somebody else's gate.
+
+Now the first line of the answer is the address:
+
+```
+Using your usual address — *Anita Persaud*, 334 Republic Park.
+
+*Republic Park* — got it, delivery is $900. Tap below to send your exact spot…
+```
+
+The whole summary does still appear at the gate, but by then they have
+answered the pin question and are looking at a total. The moment to catch a
+wrong address is the moment it is taken. A customer who never gave a name
+gets the same line with the door alone.
+
 A tick the shop cannot honour is never silently ignored. Somebody who ticks
 it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked

@@ -241,6 +241,8 @@ const STRINGS: Record<Language, Dictionary> = {
     // book a car and a collection.
     fare_place_order: 'Place order',
     usual_address_unknown: "I do not have an address on file for you yet — so just this once:",
+    usual_address_read_back: "Using your usual address — *{who}*, {door}.",
+    usual_address_read_back_door: "Using your usual address — {door}.",
     checkout_order_not_a_door: "That reads like another order rather than an address — I have kept the one you have. What I still need is the door at {place}: lot number and road, or a landmark.",
     fare_change: 'Change destination',
     fare_cancel: 'Cancel',
@@ -590,6 +592,8 @@ const STRINGS: Record<Language, Dictionary> = {
     // book a car and a collection.
     fare_place_order: 'Hacer pedido',
     usual_address_unknown: "Todavía no tengo una dirección suya guardada, así que solo esta vez:",
+    usual_address_read_back: "Usamos su dirección habitual — *{who}*, {door}.",
+    usual_address_read_back_door: "Usamos su dirección habitual — {door}.",
     checkout_order_not_a_door: "Eso parece otro pedido y no una dirección — he guardado el que ya tenía. Lo que necesito es la puerta en {place}: número de lote y calle, o una referencia.",
     fare_change: 'Cambiar destino',
     fare_cancel: 'Cancelar',
@@ -914,6 +918,8 @@ const STRINGS: Record<Language, Dictionary> = {
     // book a car and a collection.
     fare_place_order: 'Fazer pedido',
     usual_address_unknown: "Ainda não tenho um endereço seu guardado, então só desta vez:",
+    usual_address_read_back: "A usar a sua morada habitual — *{who}*, {door}.",
+    usual_address_read_back_door: "A usar a sua morada habitual — {door}.",
     checkout_order_not_a_door: "Isso parece outro pedido e não um endereço — guardei o que já tinha. O que preciso é da porta em {place}: número do lote e rua, ou um ponto de referência.",
     fare_change: 'Mudar destino',
     fare_cancel: 'Cancelar',
@@ -1234,6 +1240,8 @@ const STRINGS: Record<Language, Dictionary> = {
     // book a car and a collection.
     fare_place_order: '下单',
     usual_address_unknown: "我还没有您的地址记录，所以这一次：",
+    usual_address_read_back: "使用您的常用地址 — *{who}*，{door}。",
+    usual_address_read_back_door: "使用您的常用地址 — {door}。",
     checkout_order_not_a_door: "这看起来像另一份订单，而不是地址 — 原来的订单我已保留。我还需要 {place} 的具体门牌：地段号和路名，或一个标志建筑。",
     fare_change: '更改目的地',
     fare_cancel: '取消',

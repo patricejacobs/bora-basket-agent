@@ -1,5 +1,5 @@
 import { thingsTheShopSays, LANGUAGES, t, type Language } from '../language.ts';
-import { cannotBeADoor, endCheckout } from '../delivery-checkout.ts';
+import { cannotBeADoor, endCheckout, askPlace } from '../delivery-checkout.ts';
 import { menuPageHtml } from '../menu-page.ts';
 import { qrMessageFor, orderMessageFor } from '../outlet-qr.ts';
 import * as repo from '../db/repo.ts';
@@ -202,4 +202,42 @@ export function theUsualAddress(section: Section, check: Check): void {
   check('and the tick sends plain words, not a token',
     known.includes("'. Deliver to my usual address'"),
     'the customer reads this in their own sent message');
+
+  // THE ADDRESS ITSELF IS READ BACK, not just the village.
+  //
+  // The page says, under the tick: "We will read it back in the chat before
+  // anything is sent." What came back was "*Republic Park* - got it,
+  // delivery is $900" - the village and the fee, which is not an address
+  // and is not what was promised. Somebody who has moved, or whose saved
+  // door was written down wrong, had nothing to notice: Republic Park reads
+  // perfectly right while 334 is somebody else's gate.
+  section('The usual address is read back in full');
+
+  for (const language of LANGUAGES) {
+    const withName = t('usual_address_read_back', language, { who: 'Anita Persaud', door: '334 Republic Park' });
+    check(`${language}: the read-back names the person and the door`,
+      withName.includes('Anita Persaud') && withName.includes('334 Republic Park'),
+      withName);
+    check(`${language}: and there is a wording for a door with no name on it`,
+      t('usual_address_read_back_door', language, { door: '334 Republic Park' }).includes('334 Republic Park'),
+      'a customer who never gave a name still has an address to check');
+  }
+
+  // DRIVEN THROUGH THE REAL BRANCH, because the wording existing is not the
+  // same as the wording being sent.
+  const her = '5920009311';
+  repo.saveCustomer(her, { name: 'Anita Persaud', address: '334 Republic Park' });
+  repo.setDeliveryZone(her, 'Republic Park');
+  repo.setAddressZone(her, 'Republic Park');
+  repo.clearFeeAgreed(her);
+  repo.logMessage(her, 'in', 'whatsapp', 'Order from Fatima\'s Kitchen: 1x Snapper Stew. Deliver to my usual address');
+  const sent = askPlace(her, 'en');
+  const words = 'text' in sent && typeof sent.text === 'string' ? sent.text : '';
+  check('the tick reads the door back, not only the village',
+    words.includes('334 Republic Park'), words.slice(0, 120));
+  check('and it names the person the food is for',
+    words.includes('Anita Persaud'), words.slice(0, 120));
+  check('the village and the fee still follow, so nothing was lost',
+    words.includes('Republic Park') && words.includes('900'), words.slice(0, 120));
+  endCheckout(her);
 }
