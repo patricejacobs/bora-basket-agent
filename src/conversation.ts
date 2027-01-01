@@ -54,11 +54,12 @@ import {
   isAisleId,
   withWayOut,
 } from './aisles.ts';
-import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere,
+import { settleDeliveryPlace, quoteDeliveryPlace, streetNamesElsewhere, accessRouteSaid,
   sizeWrittenDown,
 } from './delivery-place.ts';
 import { isSizeId, readSizeId, sizeInWords, sizeOf } from './parcel-size.ts';
 import { WAIT_GO, WAIT_NO, offerTheRideOn } from './waiting-list.ts';
+import { tidyPersonName } from './person-name.ts';
 import {
   DEST_AGAIN,
   PICKUP_AGAIN,
@@ -114,6 +115,7 @@ import {
   priceGate,
   saysCancel,
   cancelCheckout,
+  rememberTheWayIn,
   cannotBeADoor,
   looksLikeAPersonsName,
   looksLikeARequest,
@@ -3010,6 +3012,10 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             if (door !== null) {
               writeTheDoorDown(msg.phone, door, chosen === 'parcel');
             }
+            // AND THE WAY IN, WHICH IS NOT THE DOOR. A canal between the
+            // village and the road that reaches it; see `accessRouteSaid`.
+            const wayIn = accessRouteSaid(text, settled.place);
+            if (wayIn) rememberTheWayIn(msg.phone, wayIn);
             repo.setCheckoutStep(msg.phone, 'pin');
             // And the door is said back here too. Somebody who types their
             // village, with a door already on file for it, is never asked
@@ -3140,7 +3146,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             // is asked for again. The step does not move, so whatever they
             // send next is still read as the door - and the confirmation
             // card names both before anything is placed.
-            const given = text.trim().slice(0, 40);
+            const given = tidyPersonName(text.trim().slice(0, 40));
             repo.saveCustomer(msg.phone, { name: given });
             return ask(
               askStreet(
@@ -3304,7 +3310,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               },
             ];
           } else {
-            repo.saveCustomer(msg.phone, { name: text.slice(0, 60) });
+            repo.saveCustomer(msg.phone, { name: tidyPersonName(text.slice(0, 60)) });
             return ask(nextAfter(msg.phone, 'name', lang), text);
           }
         }

@@ -192,6 +192,60 @@ function looksLikeAStreet(said: string): boolean {
     .test(said);
 }
 
+/**
+ * The words that mark what follows as ROUTING rather than an address.
+ *
+ * Shared by the two readers on purpose. Reported from the live base after
+ * the first half of this was built: "Stanleytown Through Canal No. 2
+ * Road" put *Through Canal No. 2 Road* on the card as the street address.
+ * Canal No. 2 Road carries a number, so the door reader - which asks for
+ * a digit - took it, while the route reader took it too. Both were right
+ * by their own rule and the card was wrong.
+ *
+ * One list, read by both, so a phrase cannot be a route and an address at
+ * the same time.
+ */
+export const WAY_IN_WORDS =
+  '\\b(?:com(?:e|ing)\\s+(?:in\\s+)?(?:through|thru|via)|go(?:ing)?\\s+(?:through|thru)|through|thru|via|entrance\\s+from|enter\\s+from|access(?:ed)?\\s+from|by\\s+way\\s+of|turn\\s+in\\s+(?:at|from))';
+
+/**
+ * The way in, when it is not the same thing as the address.
+ *
+ * Reported from the live base: "Victoria Through Belfield Road". It looks
+ * like a customer naming two villages, or naming a street, and it is
+ * neither. PATRICE, who knows the country and I do not: the house is in
+ * Victoria, the road that reaches it is in Belfield, and a CANAL runs
+ * between them. A number of villages sit like this - the address is
+ * reachable only from the adjoining village.
+ *
+ * So "Belfield Road" is not the street address in Victoria. Writing it
+ * down as one would tell the associate the house is on Belfield Road,
+ * which is false, and it would look to the next reader as though the door
+ * had been answered when nobody has said which house it is.
+ *
+ * It is routing, and routing is what the associate needs on its own line.
+ * The village is untouched: Victoria prices the delivery, as it should.
+ */
+export function accessRouteSaid(said: string, place: string): string | null {
+  const whole = String(said ?? '').trim();
+  if (whole === '' || String(place ?? '').trim() === '') return null;
+
+  const hit = whole.match(new RegExp(`${WAY_IN_WORDS}\\s+(.{3,60}?)\\s*$`, 'iu'));
+  if (!hit) return null;
+
+  const way = (hit[1] ?? '').replace(/^[\s,;:.-]+|[\s,;:.]+$/gu, '').trim();
+  if (way === '' || way.length > 60) return null;
+  // Not the village itself said twice, which carries nothing.
+  if (plain(way) === plain(place)) return null;
+  // Substance: a road, or at least two words of somewhere. "through there"
+  // is not routing anybody can drive.
+  const road =
+    /\b(?:street|road|avenue|drive|lane|highway|dam|scheme|crescent|circle|close|terrace|boulevard|walk|alley|path|trail|bridge|gate|junction|turn)\b/iu;
+  if (!road.test(way) && way.split(/\s+/u).length < 2) return null;
+  if (!/\p{L}{3}/u.test(way)) return null;
+  return way;
+}
+
 export function doorWithPlace(door: string, place: string): string {
   const said = String(door ?? '').trim();
   const where = String(place ?? '').trim();

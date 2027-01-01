@@ -368,6 +368,7 @@ const STRINGS: Record<Language, Dictionary> = {
     // Printed in place of a pin, because silence here reads as "they have
     // my exact spot" to somebody who skipped it three messages ago.
     checkout_no_spot: 'No exact spot sent — your associate will ring when they are close.',
+    checkout_note_back: 'For the associate: _{note}_',
     checkout_kitchen_note: '📝 For the kitchen: {note}',
     checkout_wanted: '🕒 Wanted: {when}',
     checkout_points_off: '⭐ Points −{value}',
@@ -724,6 +725,7 @@ const STRINGS: Record<Language, Dictionary> = {
     checkout_gate_parcel: '📦 {contents}{nl}Para *{to}* en {where}{nl}*Envío {fee}*, se cobra a usted en la recogida.{nl}{nl}¿Lo reservo?',
     checkout_gate: '{items}{nl}Envío a {place} — {fee}{nl}*Total {total}*, en efectivo al asociado en su puerta.{nl}{nl}A nombre de *{name}*, en {where}.{spot}{nl}{nl}¿Hago el pedido?',
     checkout_no_spot: 'No envió la ubicación exacta — su asociado le llamará cuando esté cerca.',
+    checkout_note_back: 'Para el asociado: _{note}_',
     checkout_kitchen_note: '📝 Para la cocina: {note}',
     checkout_wanted: '🕒 Lo quiere: {when}',
     checkout_points_off: '⭐ Puntos −{value}',
@@ -1063,6 +1065,7 @@ const STRINGS: Record<Language, Dictionary> = {
     checkout_gate_parcel: '📦 {contents}{nl}Para *{to}* em {where}{nl}*Entrega {fee}*, cobrada a si no levantamento.{nl}{nl}Reservo?',
     checkout_gate: '{items}{nl}Entrega para {place} — {fee}{nl}*Total {total}*, em dinheiro ao associado à sua porta.{nl}{nl}Em nome de *{name}*, em {where}.{spot}{nl}{nl}Faço o pedido?',
     checkout_no_spot: 'Não enviou o local exato — o seu associado liga quando estiver perto.',
+    checkout_note_back: 'Para o associado: _{note}_',
     checkout_kitchen_note: '📝 Para a cozinha: {note}',
     checkout_wanted: '🕒 Para quando: {when}',
     checkout_points_off: '⭐ Pontos −{value}',
@@ -1398,6 +1401,7 @@ const STRINGS: Record<Language, Dictionary> = {
     checkout_gate_parcel: '📦 {contents}{nl}送给 *{to}*，地址 {where}{nl}*运费 {fee}*，取件时向您收取。{nl}{nl}要下单吗？',
     checkout_gate: '{items}{nl}配送至 {place} — {fee}{nl}*合计 {total}*，到门后以现金支付给配送员。{nl}{nl}收件人 *{name}*，地址 {where}。{spot}{nl}{nl}要下单吗？',
     checkout_no_spot: '未发送精确位置 — 配送员快到时会打电话给您。',
+    checkout_note_back: '给配送员：_{note}_',
     checkout_kitchen_note: '📝 给厨房的备注：{note}',
     checkout_wanted: '🕒 希望送达：{when}',
     checkout_points_off: '⭐ 积分抵扣 −{value}',

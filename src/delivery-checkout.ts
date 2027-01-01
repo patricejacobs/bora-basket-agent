@@ -34,11 +34,13 @@ import {
   streetNamesElsewhere,
   quoteDeliveryPlace,
   doorWithPlace,
+  accessRouteSaid,
+  WAY_IN_WORDS,
   settleDeliveryPlace,
   type SettledPlace, priceDelivery} from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
 import { isAName } from './taxi-ends.ts';
-import { findZone } from './zones.ts';
+import { findZone, plain } from './zones.ts';
 import { welcomeOnOffer, valueOf, REWARD_POINTS, REWARD_VALUE } from './rewards.ts';
 import type { LocationPin } from './location.ts';
 import type { OutboundMessage } from './channels/types.ts';
@@ -439,6 +441,9 @@ export function askPlace(
         if (door !== null) {
           writeTheDoorDown(phone, door, repo.getService(phone) === 'parcel');
         }
+        // AND THE WAY IN, on this route too.
+        const wayIn = accessRouteSaid(already.words, settled.place);
+        if (wayIn) rememberTheWayIn(phone, wayIn);
         repo.setCheckoutStep(phone, 'pin');
         // Said back here as well. This is the path most returning customers
         // travel - the tick is the rarer one - and it named the village and
@@ -557,6 +562,18 @@ export function doorSaidWithThePlace(said: string, place: string): string | null
     .trim();
 
   if (left === '' || left.length > 120) return null;
+  // ROUTING IS NOT A DOOR, even when it carries a number.
+  //
+  // Reported live: "Stanleytown Through Canal No. 2 Road" printed as "at
+  // Through Canal No. 2 Road, Stanleytown". The house is in Stanleytown
+  // and Canal No. 2 Road is how you reach it, across a canal - the same
+  // shape as Victoria and Belfield. The digit test below passed it,
+  // because Canal No. 2 Road has a number in it, and the card then told
+  // the associate the house was on a road it is not on.
+  //
+  // The word in front is the whole difference, and it is read off the
+  // same list the route reader uses so the two cannot drift.
+  if (new RegExp(`^${WAY_IN_WORDS}\\b`, 'iu').test(left)) return null;
   // A NUMBER, which is what a door has and a sentence about one does not.
   if (!/\d/u.test(left)) return null;
   // Letters too: a bare "12" is the village's number, a lot nobody can find,
@@ -617,6 +634,27 @@ export function doorSaidWithThePlace(said: string, place: string): string | null
  * Returns the village the door actually names, when that is not the village
  * being charged for; null when they agree.
  */
+/**
+ * The way in, written where the associate will read it.
+ *
+ * NOT the address. See `accessRouteSaid` for why they are different
+ * things, and a canal. It goes in the customer's delivery note, which
+ * already prints on its own line on the job card and is translated, which
+ * is exactly where Patrice asked for it.
+ *
+ * Merged rather than set: somebody who already said "ring twice" does not
+ * lose it by also saying how to get there.
+ */
+export function rememberTheWayIn(phone: string, way: string): boolean {
+  const said = String(way ?? '').trim();
+  if (said === '') return false;
+  const had = repo.checkoutNote(phone).trim();
+  if (had !== '' && plain(had).includes(plain(said))) return false;
+  const line = `Come through ${said}`;
+  repo.setCheckoutNote(phone, had === '' ? line : `${had}. ${line}`);
+  return true;
+}
+
 export function writeTheDoorDown(
   phone: string,
   said: string,
@@ -863,6 +901,12 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
   const wanted =
     held.deliverNote && clock ? `${held.deliverNote} (${clock})` : held.deliverNote || clock;
   const also = [
+    // THE WAY IN, where they can still catch it wrong. It was written off
+    // their own words rather than asked for, and it is the associate's
+    // only route across the canal; see `accessRouteSaid`.
+    repo.checkoutNote(phone).trim()
+      ? t('checkout_note_back', lang, { note: repo.checkoutNote(phone).trim() })
+      : '',
     held.kitchenNote ? t('checkout_kitchen_note', lang, { note: held.kitchenNote }) : '',
     wanted ? t('checkout_wanted', lang, { when: wanted }) : '',
     held.recipientName ? t('checkout_receiver_pays', lang, { name: held.recipientName }) : '',

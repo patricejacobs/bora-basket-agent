@@ -39,13 +39,15 @@ import {
   savedStreetIsIn,
   sizeWrittenDown,
   doorWithPlace,
+  accessRouteSaid,
 } from '../delivery-place.ts';
 import { sizeList, sizeOf, isParcelSize, upliftFor } from '../parcel-size.ts';
 import { bookingRefusal, warningNote } from '../blocked-numbers.ts';
 import { servedSpot, checkPin } from '../pin-check.ts';
 import { endPicker } from '../place-picker.ts';
 import { proposeAddressToAssociate } from '../dispatch.ts';
-import { ADDR_PIN, ADDR_SKIP, askPlace, receiverDoor } from '../delivery-checkout.ts';
+import { ADDR_PIN, ADDR_SKIP, askPlace, receiverDoor, rememberTheWayIn } from '../delivery-checkout.ts';
+import { tidyPersonName } from '../person-name.ts';
 import { asTariffPlace, findZone, zoneCount, describeZone, zoneFeeFor, fareBetween, tariff } from '../zones.ts';
 import { fareButtons, fareButtonRow } from '../place-picker.ts';
 import { itemLabel, labelPosition } from '../categories.ts';
@@ -2193,7 +2195,10 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
     }
 
     case 'save_customer_details': {
-      const nameField = asString(input.name);
+      // TIDIED AT EVERY DOOR, not at the one the fault came in through. A
+      // job card read "For *Shawn. Harry*" and any of four writers could
+      // have produced it; see `tidyPersonName`.
+      const nameField = tidyPersonName(asString(input.name));
       const address = asString(input.address);
       const contactPhone = asString(input.contact_phone);
       if (!nameField && !address && !contactPhone) {
@@ -2511,7 +2516,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           // card would have printed the link under a Georgetown street.
           // Better NO PIN - ring the customer, which is true.
           location: doorPin,
-          recipientName: asString(input.recipient_name) || held.recipientName,
+          recipientName: tidyPersonName(asString(input.recipient_name)) || held.recipientName,
           recipientPhone: asString(input.recipient_phone) || held.recipientPhone,
           recipientPinShared: input.recipient_pin_shared === true || (theirDoor && theirs.pin !== null),
           useReward: input.use_reward === true || held.useReward,
@@ -2767,6 +2772,18 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
         const settled = settleDeliveryPlace(ctx.phone, known.match.place)!;
         const charge = settled.fee;
 
+        // THE WAY IN, OFF THE CUSTOMER'S OWN WORDS AND NOT THE MODEL'S.
+        //
+        // "Victoria Through Belfield Road" reached this tool as the single
+        // word "Victoria": the model read the village out of the sentence
+        // and the rest of it never arrived. The house is in Victoria and
+        // the road that reaches it is in Belfield, across a canal - so the
+        // thing thrown away was the only fact that gets an associate
+        // there. Read here from what was actually typed, because the base
+        // resolves and the model only words it.
+        const wayIn = accessRouteSaid(repo.recentCustomerWords(ctx.phone, 1)[0] ?? '', settled.place);
+        const wroteTheWayIn = wayIn ? rememberTheWayIn(ctx.phone, wayIn) : false;
+
         // THE JOURNEY IS HALF THE PRICE OF A PARCEL. The other half is what
         // is being carried, and this is the moment to ask it: the village is
         // settled, so the figure on the screen is about to be quoted, and a
@@ -2786,9 +2803,11 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
             // the delivery, because the load has yet to be added and a figure
             // quoted flat here would be a figure the booking charges more
             // than.
-            say: settled.pricedBy
-              ? `The journey ${settled.pricedBy} is ${money(charge)}.`
-              : `The journey to ${settled.place} is ${money(charge)}.`,
+            say:
+              (settled.pricedBy
+                ? `The journey ${settled.pricedBy} is ${money(charge)}.`
+                : `The journey to ${settled.place} is ${money(charge)}.`) +
+              (wroteTheWayIn ? ` Coming through ${wayIn}, noted for the associate.` : ''),
             note:
               `${money(charge)} is the SMALL-parcel price — every fare in the tariff was set from their ` +
               `small-parcel ladder. How big it is has ALREADY been asked as a list of four sizes, so say ` +
@@ -2804,9 +2823,17 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
           zone: settled.zone,
           delivery_fee: money(charge),
           ...(settled.pricedBy ? { priced_by: settled.pricedBy } : {}),
+          // SAID BACK, as everything a customer says is. It is written
+          // down off their own words rather than asked for, so the read
+          // back is the only chance they get to catch it wrong - and the
+          // card below repeats it before anything is placed.
+          way_in: wroteTheWayIn ? wayIn : undefined,
           say: settled.pricedBy
             ? `Delivery ${settled.pricedBy} is ${money(charge)}.`
             : `Delivery to ${settled.place} is ${money(charge)}.`,
+          ...(wroteTheWayIn
+            ? { note_say: `They told you the way in: coming through ${wayIn}. Say it back in your own words - it is written down for the associate, and it is NOT their street address, which still has to be asked for.` }
+            : {}),
           next: forParcel
             ? 'Now you may quote it. create_parcel_job will charge exactly this and will refuse to charge more.'
             : 'Now you may quote it. It is already in the cart total, and place_order will refuse to charge more.',
@@ -3790,7 +3817,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       }
 
       const saved = repo.saveParcelParty(ctx.phone, side, {
-        name: asString(input.name),
+        name: tidyPersonName(asString(input.name)),
         address: asString(input.address),
         phone: asString(input.phone),
       });
@@ -3937,7 +3964,7 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       const senderName = asString(input.sender_name) || held.sender.name;
       const senderPhone =
         asString(input.sender_phone).replace(/[^0-9+]/g, '') || held.sender.phone;
-      const recipientName = asString(input.recipient_name) || held.recipient.name;
+      const recipientName = tidyPersonName(asString(input.recipient_name)) || held.recipient.name;
       const recipientPhone =
         asString(input.recipient_phone).replace(/[^0-9+]/g, '') || held.recipient.phone;
 
