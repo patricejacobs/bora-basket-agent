@@ -26,6 +26,7 @@
 import * as repo from './db/repo.ts';
 import { config, money } from './config.ts';
 import { t, type Language } from './language.ts';
+import { ORDER_EDIT } from './order-choices.ts';
 import { endPicker, spotAsk } from './place-picker.ts';
 import {
   savedPinIsIn,
@@ -49,6 +50,23 @@ const nl = String.fromCharCode(10);
 
 /** The three answers to a price. The same ids a taxi's fare gate uses. */
 export const GATE_BOOK = 'drop:gate:book';
+/**
+ * "CANCEL", TYPED, WITH NO BUTTON BEHIND IT.
+ *
+ * It used to work by accident: `asTypedTap` matches what somebody types
+ * against the buttons last sent them, and Cancel was one of those buttons.
+ * Taking that button off the card - to make room for *Edit the order* -
+ * would have taken the word with it, so a customer told to type *cancel*
+ * would have typed it into silence. The card now says to type it, which
+ * means the base has to understand it whether a button was sent or not.
+ */
+const SAYS_CANCEL =
+  /^(?:cancel(?:\s+(?:it|this|the\s+order))?|forget\s+it|never\s*mind|cancelar(?:\s+el\s+pedido)?|cancele|esquece|\u53d6\u6d88)[.!]?$/iu;
+
+export function saysCancel(said: string): boolean {
+  return SAYS_CANCEL.test(String(said ?? '').trim());
+}
+
 export const GATE_CHANGE = 'drop:gate:change';
 export const GATE_CANCEL = 'drop:gate:cancel';
 
@@ -851,7 +869,7 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
         .map((line) => nl + line)
         .join(''),
       nl,
-    }),
+    }) + `${nl}${nl}${t('gate_type_cancel', lang)}`,
     buttons: [
       // PLACE AN ORDER, BOOK A RIDE.
       //
@@ -866,7 +884,15 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
       // thing, not the file it was first written in.
       { id: GATE_BOOK, title: t('fare_place_order', lang) },
       { id: GATE_CHANGE, title: t('fare_change', lang) },
-      { id: GATE_CANCEL, title: t('fare_cancel', lang) },
+      // EDIT WHERE CANCEL USED TO BE.
+      //
+      // WhatsApp allows three. Somebody looking at the card who wants a
+      // dish off it had only Cancel, which sounds like losing the order and
+      // is the one thing on the card nobody needs a button for: a customer
+      // who wants to stop can say so, and now the card tells them to. A
+      // customer who wants to change the food cannot say it to a card that
+      // offers no way back to the basket.
+      { id: ORDER_EDIT, title: t('order_btn_edit', lang) },
     ],
   };
 }

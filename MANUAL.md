@@ -7631,6 +7631,42 @@ Parcels are left out. A parcel's journey is quoted before the load is
 added, so a total there would be a promise the booking is about to
 exceed.
 
+#### Cancel gives up its slot
+
+The price card carried *Place order*, *Change destination* and *Cancel*.
+Somebody looking at it who wanted a dish off had only Cancel — a word
+that sounds like losing the order, for the one thing on that card
+nobody needs a button for. It now reads *Place order*, *Change
+destination*, *Edit the order*, and says underneath:
+
+> Changed your mind? Type **cancel** and nothing is ordered — your
+> basket stays as it is.
+
+**The word had to be built before the button could go.** Typing "cancel"
+worked only by accident: the base matches what somebody types against
+the buttons it last sent them, and Cancel was one of those buttons.
+Taking the button away would have taken the word with it, and a customer
+following the card's own instruction would have typed into silence. It
+is now read for itself, at every step of the checkout rather than only
+at the card — somebody who changes their mind does not go back to the
+card first — in all four languages, and anchored, so *"I do not want to
+cancel"* does not cancel anything.
+
+**Editing from the card keeps the address.** Tapping *Edit the order*
+there steps out of the checkout, because otherwise the next thing said
+is read as an answer to a question about their door. It does NOT end the
+checkout outright: that would forget the agreed delivery fee, and a
+customer who took one dish off would have to give their address again.
+The step is cleared, the destination and its price are kept, and
+*Place the order* afterwards goes straight back to the card with the new
+total rather than asking where it is going.
+
+Measured: three dishes at $10,500, *Edit the order*, "take off the
+snapper", *Place the order* — and the card returns at $7,700 with the
+same address, in no time at all.
+
+The parcel card keeps Cancel. There is no basket behind it to edit.
+
 #### Two sets of buttons, not one set changing
 
 Worth saying plainly, because it reads as a bug: while the order is being

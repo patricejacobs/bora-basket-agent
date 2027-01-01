@@ -112,6 +112,7 @@ import {
   isGateId,
   nextAfter,
   priceGate,
+  saysCancel,
   cannotBeADoor,
   looksLikeAPersonsName,
   looksLikeARequest,
@@ -1517,6 +1518,16 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     // carts holding $30,000 of test food are that same behaviour. Words
     // cannot do that, and the base already reads them.
     if (text === ORDER_EDIT) {
+      // TAPPED FROM THE PRICE CARD, it has to step out of the checkout
+      // first, or the next thing they say is read as an answer to a
+      // question about their door.
+      //
+      // NOT `endCheckout`, which also forgets the agreed fee. They have
+      // settled where it is going and said so; losing that would make a
+      // customer who took one dish off give their address again. The step
+      // is cleared, the destination and its price are kept, and *Place the
+      // order* afterwards goes straight back to the card.
+      if (repo.checkoutStep(msg.phone)) repo.setCheckoutStep(msg.phone, '');
       return shopAnswered(msg, [{ kind: 'text', text: t('order_edit_how', lang) }], tapped);
     }
 
@@ -1533,6 +1544,13 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       );
     }
 
+    // ALREADY PRICED, SO STRAIGHT BACK TO THE CARD. After an edit the
+    // destination and the fee are still on file, and asking "where are we
+    // delivering?" of somebody who answered it two messages ago is the shop
+    // forgetting in front of them.
+    if (repo.feeAgreed(msg.phone) >= 0 && (repo.getCustomer(msg.phone).deliveryZone ?? '') !== '') {
+      return shopAnswered(msg, [nextAfter(msg.phone, 'pin', lang)], tapped);
+    }
     return shopAnswered(msg, [askPlace(msg.phone, lang, t('order_place_lead', lang))], tapped);
   }
 
@@ -2818,6 +2836,17 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // "yes", "ok", "sure, go ahead" all put the same card up again. See
       // `saidYes`: exact words only, so a sentence with a time or another
       // dish in it still goes where it was going.
+      // THE WORD THEY WERE TOLD TO TYPE.
+      //
+      // Read at every step, not only the card that invites it: somebody who
+      // decides against an order does not go back to the card first. It
+      // ends the checkout and leaves the basket alone, which is what the
+      // button always did, and says so.
+      if (saysCancel(text)) {
+        endCheckout(msg.phone);
+        return shopAnswered(msg, [{ kind: 'text', text: t('checkout_cancelled', lang) }], text);
+      }
+
       if (step === 'gate' && saidYes(text)) {
         const placed = await placeTheOrder(msg.phone, lang);
         return shopAnswered(msg, placed, text);

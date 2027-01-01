@@ -3,7 +3,7 @@ import {
   isOrderChoiceId, orderChoiceButtons, withOrderChoices,
 } from '../order-choices.ts';
 import { endPicker } from '../place-picker.ts';
-import { askPlace } from '../delivery-checkout.ts';
+import { askPlace, priceGate, saysCancel } from '../delivery-checkout.ts';
 import { t, type Language } from '../language.ts';
 import * as repo from '../db/repo.ts';
 import type { OutboundMessage } from '../channels/types.ts';
@@ -97,6 +97,49 @@ export function threeWaysToAnswerAnOrder(section: Section, check: Check): void {
     asked.includes('Check Street'), asked.slice(0, 90));
   check('asked for SOMEWHERE ELSE, it does not',
     !elsewhere.includes('Check Street'), elsewhere.slice(0, 120));
+
+  // THE WORD THAT REPLACED A BUTTON.
+  //
+  // Cancel gave up its slot on the price card to *Edit the order*, and the
+  // card now tells people to type it instead. Typing it used to work only
+  // because `asTypedTap` matches what is typed against the buttons last
+  // sent - so removing the button would have removed the word with it, and
+  // a customer following the card's own instruction would have typed into
+  // silence.
+  for (const said of ['cancel', 'Cancel', 'cancel it', 'cancel the order',
+    'cancelar', '\u53d6\u6d88', 'never mind', 'forget it']) {
+    check(`"${said}" cancels`, saysCancel(said));
+  }
+  // AND IT IS ANCHORED, because a word inside a sentence is not an answer.
+  for (const said of ['I do not want to cancel', 'cancel my soup order please',
+    'do you ever cancel orders?', '']) {
+    check(`"${said}" does not`, !saysCancel(said));
+  }
+  for (const lang of LANGS) {
+    const line = t('gate_type_cancel', lang);
+    check(`the card says how to cancel in ${lang}`,
+      line.trim() !== '' && !line.includes('{') && line !== 'gate_type_cancel',
+      line.slice(0, 70));
+  }
+
+  // THE CARD ITSELF: three buttons, and Edit is one of them.
+  const cardPhone = '5920000666';
+  repo.saveCustomer(cardPhone, { name: 'Check Customer', address: 'Lot 3 Check Street, Campbellville' });
+  repo.setAddressZone(cardPhone, 'Campbellville');
+  repo.setDeliveryZone(cardPhone, 'Campbellville');
+  repo.setFeeAgreed(cardPhone, 500);
+  const dish = repo.getProductBySku('ZZG-001');
+  if (dish) repo.setCartQty(cardPhone, dish.id, 1);
+  const card = priceGate(cardPhone, 'en');
+  const onIt = card.kind === 'buttons' ? card.buttons.map((b) => b.id) : [];
+  check('the price card offers a way back to the basket',
+    onIt.includes(ORDER_EDIT), onIt.join(', '));
+  check('and no longer spends a slot on Cancel',
+    !onIt.some((id) => id.includes('cancel')), onIt.join(', '));
+  check('it still places and still changes the destination',
+    onIt.length === 3, onIt.join(', '));
+  check('and it says in words how to stop',
+    words(card).includes('cancel'), words(card).slice(-90));
 
   // THE RUNNING FIGURE, in every language and with nothing left unfilled.
   for (const lang of LANGS) {
