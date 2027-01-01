@@ -7446,6 +7446,60 @@ The check states the promise as a comparison rather than a list of cases:
 the same order, ticked and unticked, reads the same. The tick costs
 nothing.
 
+#### A twenty-thousand-dollar soup
+
+In the same screenshot, against a cart that already held food:
+
+> We have you down for **1 x Mixed Meat Soup — $20,500**.
+
+The soup is $2,800. The figure was the whole cart's worth, and the next
+message proves it — a $2,500 dhall went in and the reply said $23,000.
+
+Nothing was mispriced. The base handed the model ONE figure and left it
+to guess what the figure was OF, in a note shaped exactly like the
+sentence that came out: the dishes just added, a dash, and the cart's
+total. The model copied the shape it was given.
+
+**It now gets two labelled figures instead of one ambiguous pair** — what
+was just added, and, where the cart already held something, what the
+cart now holds and what the whole thing comes to. With an empty cart
+there is nothing to confuse, and the note stays as short as it was.
+
+#### Saying where, once
+
+The tick on the menu page is the customer telling you where the food is
+going. The shop used to read it four lines later, which meant the first
+reply quoted the food and then asked whether to take the delivery
+details — details they had already given.
+
+**A ticked order is now answered in full.** The base reads the address on
+file, prices the delivery to it, and the reply says the food total and
+the delivery as two figures:
+
+> That comes to **$5,300** for the food, and delivery to **Lot 9 Sheriff
+> Street, Campbellville** is **$500**.
+
+The address is read back so somebody who has moved can catch it before
+anything is sent.
+
+**Quoted, not committed.** The price is worked out without writing
+anything down; the checkout still settles it at the step that has always
+settled it. The figure is the same either way — it comes from the zone,
+not from when it was asked for — and a customer who never comes back
+cannot leave a half-finished checkout behind.
+
+**The two figures stay apart.** There is a standing rule against adding
+delivery into the food total, and it earned its place: a fee worked out
+from whatever zone a customer happened to be sitting on once turned
+$8,000 of food into "$8,500", a figure that would have moved again the
+moment they named a village. The tick is the one case where they HAVE
+named it, so the price is knowable — but it is quoted beside the food,
+never merged into it.
+
+**And a tick with nothing on file says so.** No invented address, no
+quoted fee: *"we don't have an address on file for you yet, so I'll need
+to know where it's going."*
+
 #### What the foot of a menu says
 
 > Prices are for the food only. Delivery depends on where you are and is

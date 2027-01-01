@@ -82,6 +82,7 @@ import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut, menuLinkFor,
+  asksForTheUsualAddress,
   hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
 import { balanceLines, usualDelivery } from './rewards.ts';
@@ -2116,8 +2117,31 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       if (note && standing && standing.id === carried.outlet.id) {
         const read = orderInWords(carried.rest, carried.outlet.id);
         if (read.items.length > 0) {
+          // WHAT THE CART WAS WORTH BEFORE THIS ORDER WENT IN.
+          //
+          // Because the note below used to hand the model one figure and
+          // let it guess what the figure was OF. Seen in the owner's own
+          // WhatsApp, against a cart that already held food: "We have you
+          // down for 1 x Mixed Meat Soup - $20,500." The soup is $2,800.
+          // The base had written `${went} — ${money(cart.subtotal)}` and
+          // the model copied the shape it was given.
+          const before = repo.getCart(msg.phone).subtotal;
           const went = putInCart(msg.phone, read);
           const cart = repo.getCart(msg.phone);
+
+          // THE TICK IS THE CUSTOMER SAYING WHERE, so the shop answers it
+          // here rather than asking again four lines later.
+          //
+          // QUOTED, NOT SETTLED. `quoteDeliveryPlace` prices the place and
+          // writes down nothing, so the checkout still settles it at the
+          // step that has always settled it - the read-back, the door, the
+          // pin question - and this cannot leave a half-finished checkout
+          // behind if they never come back. The figure is the same one
+          // either way: it is worked out from the zone, not from when it
+          // was asked for.
+          const lived = asksForTheUsualAddress(carried.rest) ? repo.addressZone(msg.phone) : '';
+          const toTheirDoor = lived ? quoteDeliveryPlace(msg.phone, lived) : null;
+          const onFile = (repo.getCustomer(msg.phone).address ?? '').trim();
           // THE BASE WROTE IT DOWN; THE MODEL ONLY WORDS IT. The ordinary
           // note orders a welcome and the whole menu "straight away", which
           // is right for a scan and wrong for an order, so this replaces it
@@ -2132,7 +2156,17 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             [],
             `[They scanned *${carried.outlet.name}*'s code AND SAID WHAT THEY WANT in the same ` +
               `message, so they are not browsing - they have ordered. IT IS ALREADY IN THE ` +
-              `CART, put there by the base: ${went} — ${money(cart.subtotal)} for the food. ` +
+              `CART, put there by the base. JUST ADDED: ${went}. ` +
+              // TWO LABELLED FIGURES WHERE THE CART ALREADY HELD FOOD, never
+              // one dish with a whole cart's total hung off it.
+              (before > 0
+                ? `THE CART ALREADY HELD ${money(before)} OF FOOD BEFORE THIS, so it now holds ` +
+                  `${cart.lines.map((l) => `${l.qty} x ${l.product.name}`).join(', ')} and comes ` +
+                  `to ${money(cart.subtotal)} altogether. SAY BOTH, SEPARATELY: what you have ` +
+                  `just added, and what the whole cart now comes to. NEVER write one dish with ` +
+                  `the cart's total beside it - "1 x Mixed Meat Soup — ${money(cart.subtotal)}" ` +
+                  `reads as a dish costing that much. `
+                : `THE WHOLE CART COMES TO ${money(cart.subtotal)} for the food. `) +
               // THE FOOD, NOT THE FOOD PLUS A DELIVERY NOBODY HAS AGREED.
               // Measured: `total` carries a delivery fee worked out from
               // whatever zone the customer is already on, so a first-time
@@ -2140,7 +2174,25 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               // meals came to $8,000 - and had they then said Diamond, the
               // figure would have moved again. The delivery is settled at the
               // place step, where the rest of the shop settles it.
-              `Give that figure and no other: do not add delivery to it here. ` +
+              // AND THE DELIVERY, WHERE THE TICK SAID WHERE. The rule below
+              // stands for everybody else: a fee worked out from whatever
+              // zone the customer happens to be sitting on is a figure that
+              // moves the moment they name a village. The tick is the one
+              // case where they HAVE named it - their own address, on file -
+              // so the price is knowable, and a customer who has said where
+              // they live should not have to ask what it costs to get there.
+              (toTheirDoor
+                ? `AND THEY TICKED "deliver to my usual address", which the base has read: ` +
+                  `${onFile ? `*${onFile}*` : `*${toTheirDoor.place}*`}. SAY THAT ADDRESS BACK ` +
+                  `so they can catch it if they have moved, and then say delivery there is ` +
+                  `${money(toTheirDoor.fee)}. KEEP THE TWO FIGURES APART - the food is ` +
+                  `${money(cart.subtotal)} and the delivery is ${money(toTheirDoor.fee)} - and do ` +
+                  `not add them into one total. Then ask whether they want anything else. `
+                : lived === '' && asksForTheUsualAddress(carried.rest)
+                  ? `THEY TICKED "deliver to my usual address" AND THE BASE HAS NO ADDRESS ON ` +
+                    `FILE for them. Say so plainly and ask where it is going - do not quote a ` +
+                    `delivery price, and do not pretend to know the address. `
+                  : `Give that figure and no other: do not add delivery to it here. `) +
               `Welcome them to *${carried.outlet.name}* in one short line, say back exactly what ` +
               `is in the cart and what it comes to, and ask whether they want anything else or ` +
               `should we take the delivery details. DO NOT RECITE THE MENU at somebody who has ` +

@@ -1,5 +1,6 @@
 import { orderInWords } from '../order-in-words.ts';
-import { USUAL_ADDRESS_CLAUSE, orderMessageFor, scanThenMore } from '../outlet-qr.ts';
+import { USUAL_ADDRESS_CLAUSE, asksForTheUsualAddress, orderMessageFor, scanThenMore } from '../outlet-qr.ts';
+import { quoteDeliveryPlace } from '../delivery-place.ts';
 import * as repo from '../db/repo.ts';
 
 type Section = (title: string) => void;
@@ -105,6 +106,48 @@ export function anOrderOffThePageArrivesWhole(section: Section, check: Check): v
   }
   check('no dish name contains a sentence-ending full stop',
     named.length === 0, named.join(' | '));
+
+  // THE CLAUSE IS RECOGNISED, AND NOTHING ELSE IS.
+  //
+  // Two branches now turn on this one test: the reader passes the clause
+  // over instead of asking about it, and the shop quotes the delivery to
+  // the address on file. A false positive would swallow a real dish and
+  // quote a fee for an address nobody asked for, so what it must NOT
+  // match is worth more checking than what it must.
+  check('the page\'s own clause is recognised',
+    asksForTheUsualAddress(USUAL_ADDRESS_CLAUSE));
+  check('and the same words typed by hand, however they are wrapped',
+    asksForTheUsualAddress('please just send it to my usual address thanks'));
+  check('an ordinary order is not mistaken for it',
+    !asksForTheUsualAddress('2x Check Chowmein With Beef'));
+  check('nor is an address somebody actually typed',
+    !asksForTheUsualAddress('Lot 9 Sheriff Street, Campbellville'));
+
+  const caught: string[] = [];
+  for (const shop of repo.listOutlets()) {
+    for (const d of repo.outletMenu(shop.id)) if (asksForTheUsualAddress(d.name)) caught.push(d.name);
+  }
+  check('and no dish on the base is swallowed by it', caught.length === 0, caught.join(' | '));
+
+  // A CUSTOMER WITH AN ADDRESS ON FILE HAS A PRICE TO BE QUOTED. Without
+  // this the ticked order would say "delivery is $0" or say nothing, and
+  // the branch would be dead without the suite noticing.
+  const who = '5920000333';
+  repo.saveCustomer(who, { name: 'Check Customer', address: 'Lot 1 Check Street, Campbellville' });
+  repo.setAddressZone(who, 'Campbellville');
+  const quoted = quoteDeliveryPlace(who, repo.addressZone(who));
+  check('a saved area prices a delivery', quoted !== null && quoted.fee > 0,
+    quoted ? `${quoted.place} ${quoted.fee}` : 'no quote');
+
+  // AND QUOTING WRITES NOTHING DOWN. The checkout still settles it at the
+  // step that has always settled it; a customer who never comes back must
+  // not be left holding a half-finished checkout.
+  check('and quoting it agrees to nothing yet', repo.feeAgreed(who) < 0, String(repo.feeAgreed(who)));
+
+  // NOBODY ON FILE MEANS NO PRICE TO QUOTE, which is the branch that tells
+  // the customer so rather than inventing an address.
+  check('a number with no address has no area to price',
+    repo.addressZone('5920000444') === '');
 
   repo.deleteOutletByCode('ZZPAGE');
 }
