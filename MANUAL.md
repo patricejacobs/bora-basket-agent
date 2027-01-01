@@ -7320,6 +7320,41 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### ToGo
+
+Amazonia Mall, Providence, East Bank Demerara. Registered as **TOGO**,
+with its menu page at `/menu/TOGO` and a place on the restaurant card
+under snacks and fast food.
+
+Forty-two dishes in the seven sections the board reads: Mains, Combo,
+Bowls, Wraps, Handhelds, Dessert, Milkshakes. Where a dish comes in
+chicken, prawns or beef — the fried rice and chowmein combos, the
+Mac-Me-Crazy bowl, the quesadilla, the signature wrap — each is its own
+line at its own price, so a customer taps the one they want instead of
+being quoted a range.
+
+**Open Mon–Thu 10am–9pm, Fri–Sun 10am–9:30pm**, read off the board in the
+mall. Checked against the clock: shut at 9:30pm on a Monday, still open
+with fifteen minutes to spare at 9:15pm on a Friday.
+
+**The green tick on their board means vegetarian**, and six dishes carry
+it: Golden Wok Chowmein, Veggie Bean Delight, Classic Mac & Cheese,
+Signature Fried Rice, and the vegetable quesadilla and signature wrap.
+Each says so on the page, and a customer who asks for something without
+meat can be found them.
+
+**The pin is 6.759950, -58.176950**, which is the Amazonia Mall already
+recorded in the landmark file rather than a guess. Providence East Bank
+prices at $1,000.
+
+**TOGO, not TOG.** `TOG` belongs to A Taste of Guyana Roti Shop & Bakery,
+a different business, switched off and still holding that code. The
+lookup matches a code exactly, so the two cannot be confused.
+
+**No WhatsApp number yet**, so ToGo's row has an empty number field. The
+menu page and the card work, but nothing reaches the kitchen and nobody
+there can set a price or send a photo until it is filled in.
+
 #### Back Yard Barbecue & Grill
 
 510 Mandela Avenue, West Ruimveldt, Georgetown. David & Suzette,
