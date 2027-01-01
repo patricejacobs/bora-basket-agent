@@ -262,7 +262,17 @@ export function listOutlets(kind?: OutletKind): Outlet[] {
  * ever use it on a shop invented seconds earlier by the code calling it.
  */
 export function deleteOutletByCode(code: string): void {
+  // ITS DISHES GO WITH IT. A shop's products hold a foreign key to its row,
+  // so deleting the shop alone fails outright - and the first check to
+  // invent a kitchen WITH a menu on it is the one that found out. Leaving
+  // the dishes would be worse than failing: they would belong to nobody and
+  // be swept up by every check that ran afterwards.
+  const row = db.prepare('SELECT id FROM outlets WHERE code = ? COLLATE NOCASE').get(code.trim()) as
+    | { id: number }
+    | undefined;
+  if (row) db.prepare('DELETE FROM products WHERE outlet_id = ?').run(row.id);
   db.prepare('DELETE FROM outlets WHERE code = ? COLLATE NOCASE').run(code.trim());
+  invalidateSearchIndex();
 }
 
 /**
@@ -1297,6 +1307,30 @@ export function setItemSoldOut(sku: string, soldOut: boolean): void {
 }
 
 /**
+ * The price a kitchen set itself, from its own phone.
+ *
+ * Stamped as well as stored, so the next import knows to leave it alone and
+ * anybody looking at the row can see whose figure it is and when it was
+ * set. A price of zero is refused by the caller, not here: free is a thing
+ * a shop may genuinely mean, and this function's job is to write down what
+ * it was told.
+ */
+export function setOwnerPrice(sku: string, price: number): void {
+  db.prepare(
+    `UPDATE products SET price = ?, owner_price_at = ?, updated_at = ? WHERE sku = ? COLLATE NOCASE`,
+  ).run(Math.round(price), nowIso(), nowIso(), sku);
+  invalidateSearchIndex();
+}
+
+/** When the kitchen last set this item's price itself, or '' if never. */
+export function ownerPriceAt(sku: string): string {
+  const row = db
+    .prepare(`SELECT owner_price_at AS at FROM products WHERE sku = ? COLLATE NOCASE`)
+    .get(sku) as { at: string } | undefined;
+  return row?.at ?? '';
+}
+
+/**
  * Ranked catalogue search. The matching itself lives in catalog/search.ts.
  *
  * Kept here as a thin pass-through so callers that only want products are not
@@ -1339,7 +1373,12 @@ export function upsertProduct(p: {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(sku) DO UPDATE SET
        name = excluded.name, description = excluded.description, category = excluded.category,
-       unit = excluded.unit, price = excluded.price, stock = excluded.stock,
+       unit = excluded.unit,
+       -- THE OWNER'S PRICE WINS. Everything else in the row is the shop's
+       -- to restate; this one column belongs to the kitchen the moment the
+       -- kitchen sets it from its own phone. See owner_price_at.
+       price = CASE WHEN products.owner_price_at != '' THEN products.price ELSE excluded.price END,
+       stock = excluded.stock,
        active = excluded.active, keywords = excluded.keywords,
        image_url = excluded.image_url, outlet_id = excluded.outlet_id,
        options = excluded.options, track_stock = excluded.track_stock,

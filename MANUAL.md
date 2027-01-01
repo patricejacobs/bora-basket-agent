@@ -7320,6 +7320,50 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### A kitchen sets its own prices
+
+Fatima could take a dish off the menu and put it back, pause the kitchen
+and open it again — and could not change what anything cost. Prices came
+through a CSV in this repository, which means through whoever runs this
+base, which means a shop could not raise a price on the morning the fish
+did.
+
+From her own registered number:
+
+```
+price FK-002 2800
+
+    *Snapper Stew*
+    $3,000 → *$2,800*
+
+    Send `yes` to make that the price, or `no` to leave it.
+
+yes
+
+    *Snapper Stew* is now *$2,800*.
+```
+
+**It is read back before it takes effect**, because it is money and a
+slipped digit is a $3,000 dish sold at $300. Nothing is written until
+`yes`, `no` leaves it alone, and anything else is treated as *not* a yes
+and says so — a kitchen that asked to change a price and got a shrug does
+not know whether the price changed.
+
+**Both at once.** The menu page on Render and the chat read the same row,
+so the new figure is live in both the moment it is confirmed. No redeploy,
+no file to edit, nobody at this end in the way of a shop pricing its own
+food.
+
+**And the owner's price wins.** The product upsert rewrites every column,
+so a re-import of `data/menu.csv` would quietly put $3,000 back and she
+would find out from a customer arguing at the door. `sold_out` was kept out
+of that column list for exactly this reason; `owner_price_at` now does the
+same for the price. Everything else in the row — name, description,
+category — still follows the file.
+
+A kitchen can only price its own dishes; another shop's SKU answers "No
+item on your menu", as it already did for sold-out.
+
 #### The door is read back wherever the base settles an address
 
 The tick had this; the path most people travel did not. A returning

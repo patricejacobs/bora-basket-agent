@@ -600,6 +600,15 @@ addColumnIfMissing('orders', 'updated_at', "TEXT NOT NULL DEFAULT ''");
  * Empty means no base, which is the old behaviour exactly.
  */
 addColumnIfMissing('associates', 'base', "TEXT NOT NULL DEFAULT ''");
+// WHEN THE KITCHEN ITSELF SET THIS PRICE, and therefore whose figure wins.
+//
+// A re-import of data/menu.csv rewrites every product column, price
+// included, so a price Fatima set from her own phone at two o'clock would
+// quietly revert the next time anybody ran the import - and she would find
+// out from a customer arguing at her door. `sold_out` was kept out of that
+// column list for exactly this reason; an owner's price needs the same
+// protection, and a timestamp says WHEN as well as whether.
+addColumnIfMissing('products', 'owner_price_at', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('customers', 'profile_name', "TEXT");
 // When this customer last confirmed who they are and where they are. Deliveries
 // go to a person, so this is required before an order can be placed.

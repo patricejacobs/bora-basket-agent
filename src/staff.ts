@@ -1542,6 +1542,10 @@ const OUTLET_HELP = [
   '`pause` — stop new orders coming',
   '`open` — start taking them again. "We are open" does the same',
   '`sold out <SKU>` / `back <SKU>` — one dish off and on the menu',
+  '`price FK-002 2800` — change what a dish costs. I read it back first,',
+  '    and nothing moves until you send `yes`. Your price then stands:',
+  '    the menu page and the chat both use it, and an import cannot',
+  '    overwrite it.',
 ].join('\n');
 
 /**
@@ -1603,6 +1607,16 @@ function isAKitchenCommand(said: string): boolean {
  */
 const STREETY =
   /\b(st|street|rd|road|ave|avenue|dam|backdam|scheme|lot|village|park|gardens?|highway|alley|walk|close|crescent|terrace|housing|embankment|circle|drive|lane|boulevard|block|flat|apt|apartment|building|cross|public)\b/iu;
+
+/**
+ * A PRICE CHANGE WAITING ON ITS OWN CONFIRMATION, per kitchen.
+ *
+ * Held in memory on purpose. It is worth nothing after the reply that asks
+ * for it, and a figure nobody confirmed is a figure nobody set - if the
+ * base restarts between the two messages the kitchen types it again, which
+ * is the right failure for money.
+ */
+const priceWaiting = new Map<number, { sku: string; name: string; was: number; now: number }>();
 
 export async function handleOutletMessage(
   outlet: repo.Outlet,
@@ -2283,6 +2297,68 @@ export async function handleOutletMessage(
     repo.setItemSoldOut(sku, true);
     return reply(`${item.name} marked sold out. Send \`back ${sku}\` when it returns.`);
   }
+  // WHAT A DISH COSTS, SET BY THE KITCHEN THAT COOKS IT.
+  //
+  // The menu page on Render and the chat read the same row, so this lands
+  // on both the moment it is confirmed - no redeploy, no file to edit, and
+  // nobody at this end in the way of a shop changing its own prices.
+  //
+  // READ BACK BEFORE IT TAKES EFFECT, because it is money and a slipped
+  // digit is a $3,000 dish sold at $300. Nothing is written until `yes`.
+  const priceAsked = trimmed.match(/^price\s+([A-Za-z0-9-]+)\s+\$?\s*([0-9][0-9,.]*)$/i);
+  if (priceAsked) {
+    const sku = priceAsked[1] ?? '';
+    const item = repo.getProductBySku(sku);
+    if (!item || item.outletId !== outlet.id) return reply(`No item ${sku} on your menu.`);
+    const asked = Math.round(Number((priceAsked[2] ?? '').replace(/,/gu, '')));
+    if (!Number.isFinite(asked) || asked <= 0) {
+      return reply(`${asked} is not a price I can put on ${item.name}. Send \`price ${item.sku} 2800\` for $2,800.`);
+    }
+    if (asked === item.price) {
+      return reply(`${item.name} is already ${money(item.price)}. Nothing changed.`);
+    }
+    priceWaiting.set(outlet.id, { sku: item.sku, name: item.name, was: item.price, now: asked });
+    return reply(
+      [
+        `*${item.name}*`,
+        `${money(item.price)} → *${money(asked)}*`,
+        '',
+        'Send `yes` to make that the price, or `no` to leave it.',
+      ].join(chr10),
+    );
+  }
+
+  const waiting = priceWaiting.get(outlet.id);
+  if (waiting) {
+    if (/^(yes|yeah|yep|ok|okay|confirm|correct|sure)$/i.test(trimmed)) {
+      priceWaiting.delete(outlet.id);
+      repo.setOwnerPrice(waiting.sku, waiting.now);
+      return reply(
+        [
+          `*${waiting.name}* is now *${money(waiting.now)}*.`,
+          '',
+          'That is live on your menu page and in the chat. It is your price',
+          'now, so an import cannot overwrite it.',
+        ].join(chr10),
+      );
+    }
+    if (/^(no|nope|cancel|stop|leave it)$/i.test(trimmed)) {
+      priceWaiting.delete(outlet.id);
+      return reply(`Left alone — *${waiting.name}* is still ${money(waiting.was)}.`);
+    }
+    // ANYTHING ELSE IS NOT A YES. The question stands rather than being
+    // dropped, because a kitchen that asked to change a price and got a
+    // shrug does not know whether the price changed.
+    priceWaiting.delete(outlet.id);
+    return reply(
+      [
+        `I did not take that as a yes, so *${waiting.name}* is still ${money(waiting.was)}.`,
+        '',
+        `Send \`price ${waiting.sku} ${waiting.now}\` again if you meant to change it.`,
+      ].join(chr10),
+    );
+  }
+
   const backOn = trimmed.match(/^(back|available|on)\s+([A-Za-z0-9-]+)$/i);
   if (backOn) {
     const sku = backOn[2] ?? '';
