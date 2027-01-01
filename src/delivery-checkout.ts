@@ -319,13 +319,28 @@ export function askPlace(
   lang: Language,
   lead = '',
   fromWhatTheySaid = false,
+  /**
+   * True when they have just asked to send it SOMEWHERE ELSE.
+   *
+   * Everything below is built to be helpful about the address on file, and
+   * that is exactly wrong here. Measured at the price card: tapping *Change
+   * destination* answered "Where are we delivering? Same place as last
+   * time? Your usual address is 13 Prince William Street, Plaisance - tap
+   * the first row below." The obvious row is the one they were refusing, so
+   * taking it changed nothing and the card came back identical - which is
+   * precisely what the shop's owner reported.
+   *
+   * It is carried rather than inferred because only the caller knows: the
+   * same question, asked for the first time, should offer it.
+   */
+  notTheUsual = false,
 ): OutboundMessage {
   // THE TICK, BEFORE ANYTHING ELSE IS READ.
   //
   // Ahead of the sentence-scanning below because it is the stronger signal:
   // the customer has said in so many words which address they mean, and the
   // village on file beats one guessed at from what they typed.
-  if (repo.feeAgreed(phone) < 0 && wantsTheirUsualAddress(phone)) {
+  if (!notTheUsual && repo.feeAgreed(phone) < 0 && wantsTheirUsualAddress(phone)) {
     const lived = repo.addressZone(phone);
     const settled = lived ? settleDeliveryPlace(phone, lived) : null;
     if (settled) {
@@ -383,7 +398,7 @@ export function askPlace(
     // they live has every reason to think the shop lost their address, and
     // the one thing worse than asking is asking without explaining.
     repo.setCheckoutStep(phone, 'place');
-    return endPicker(phone, 'drop', lang, t('usual_address_unknown', lang));
+    return endPicker(phone, 'drop', lang, t('usual_address_unknown', lang), notTheUsual);
   }
   if (fromWhatTheySaid && repo.feeAgreed(phone) < 0) {
     const already = placeTheyAlreadySaid(phone);
@@ -421,7 +436,7 @@ export function askPlace(
     }
   }
   repo.setCheckoutStep(phone, 'place');
-  return endPicker(phone, 'drop', lang, lead);
+  return endPicker(phone, 'drop', lang, lead, notTheUsual);
 }
 
 /**
@@ -937,6 +952,26 @@ export function nextAfter(
   const toThePrice = (): OutboundMessage =>
     hasName ? priceGate(phone, lang) : askName(phone, lang);
 
+  // WHAT IT COSTS, WHILE THEY ARE STILL ANSWERING QUESTIONS.
+  //
+  // Changing a destination can walk somebody through three questions - where
+  // to, the exact spot, the street - and only the first of them mentions
+  // money. They are changing something priced, with no running figure in
+  // front of them until the card at the end. A parcel is left out: its
+  // journey is quoted before the load is added, so a total here would be a
+  // promise the booking is about to exceed.
+  const running = (): string => {
+    if (parcel) return '';
+    const fee = repo.feeAgreed(phone);
+    const cart = repo.getCart(phone);
+    if (fee < 0 || cart.itemCount <= 0) return '';
+    return t('running_total', lang, {
+      place: going,
+      fee: money(fee),
+      total: money(cart.subtotal + fee),
+    });
+  };
+
   switch (done) {
     case 'pin':
       return toThePrice();
@@ -950,13 +985,13 @@ export function nextAfter(
       // The same rule as the skip below, for the same reason. A question
       // they can still answer belongs in front of them while they are still
       // answering questions.
-      return hasPin || hasStreet ? toThePrice() : askStreet(phone, going, lang);
+      return hasPin || hasStreet ? toThePrice() : askStreet(phone, going, lang, running());
     case 'skip':
       // A pin they sent EARLIER is still a door. Asking for a lot number
       // from somebody whose exact spot the base already holds is asking
       // them to say it twice, and skipping a second time - after changing
       // the address, say - is not a reason to start demanding streets.
-      return hasPin || hasStreet ? toThePrice() : askStreet(phone, going, lang);
+      return hasPin || hasStreet ? toThePrice() : askStreet(phone, going, lang, running());
     case 'street':
       return toThePrice();
     case 'name':

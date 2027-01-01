@@ -7551,7 +7551,7 @@ that is what happens.
 
 The reply that comes back from a menu-page order now carries three
 things to tap: **Place the order**, **Edit the order**, **Change
-address**.
+destination**.
 
 They replace a typed word. The question used to end "reply *go* and
 we'll get it moving", which works and depends on the model reading one
@@ -7572,7 +7572,7 @@ reads to what is already in the cart, so somebody who opened it to
 remove one dish would come back holding two orders. The test carts
 holding $30,000 of food are that same behaviour, repeated.
 
-**Change address** drops into the ordinary "where are we delivering"
+**Change destination** drops into the ordinary "where are we delivering"
 question, which prices the new place itself. It had to be taught not to
 be helpful: the picker's first row offers the address on file, so the
 first version answered "where is it going instead?" and then, underneath,
@@ -7591,6 +7591,57 @@ else was said — somebody who tapped *Edit the order*, took a chowmein
 off and was shown the new total had nothing left to press. Every reply
 that finds food in the cart and no checkout underway carries them now,
 and a reply that brought its own buttons is left exactly as it is.
+
+#### Offering back the address they just refused
+
+Reported against the price card: *"when I changed the destination this
+card should reflect what the change is."* The card was right. Getting to
+it was not.
+
+Tapping **Change destination** answered:
+
+> Where are we delivering?
+> Same place as last time? Your usual address is **13 Prince William
+> Street, Plaisance** — tap the first row below.
+
+The obvious row, first and pre-offered, is the one they were refusing.
+Take it and nothing changes, and the card comes back identical — which
+is exactly what was reported.
+
+This was the same fault fixed earlier the same day for the *Change
+destination* button on the order reply, where only that one instance was
+repaired. The price card reaches the question by a different route and
+kept the old behaviour. One fault, two doors, one of them left open.
+
+The question now knows the difference between "where is this going?" and
+"somewhere else, please". Asked for the first time it offers the address
+on file, because almost always that is the answer. Asked to change it, it
+offers nothing and waits. The one caller that must keep offering — a
+customer who types *usual address* in so many words — still does.
+
+#### Changing something priced, with no price in front of you
+
+Changing a destination can walk somebody through three questions — where
+to, the exact spot, the street — and only the first of them mentions
+money. The street question now opens with the consequence:
+
+> Delivery to **Diamond** is $1,700, so the order comes to $7,300.
+
+Parcels are left out. A parcel's journey is quoted before the load is
+added, so a total there would be a promise the booking is about to
+exceed.
+
+#### Two sets of buttons, not one set changing
+
+Worth saying plainly, because it reads as a bug: while the order is being
+built the three buttons are *Place the order*, *Edit the order* and
+*Change destination*. The moment checkout starts they stop, and the price
+card's own three take over — *Place order*, *Change destination*,
+*Cancel*. WhatsApp allows three, and on that card Cancel holds the third
+slot.
+
+Cancel does not throw the food away: it leaves checkout with the basket
+untouched, says so, and the order buttons — Edit among them — come back.
 
 #### What the foot of a menu says
 

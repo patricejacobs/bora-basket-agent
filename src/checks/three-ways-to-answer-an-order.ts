@@ -3,6 +3,7 @@ import {
   isOrderChoiceId, orderChoiceButtons, withOrderChoices,
 } from '../order-choices.ts';
 import { endPicker } from '../place-picker.ts';
+import { askPlace } from '../delivery-checkout.ts';
 import { t, type Language } from '../language.ts';
 import * as repo from '../db/repo.ts';
 import type { OutboundMessage } from '../channels/types.ts';
@@ -82,4 +83,27 @@ export function threeWaysToAnswerAnOrder(section: Section, check: Check): void {
   check('asked to send it SOMEWHERE ELSE, it does not offer that address back',
     !instead.includes('Check Street'), instead.slice(0, 120));
   check('but it still asks the question', instead.trim() !== '', instead.slice(0, 60));
+
+  // AND THROUGH `askPlace`, WHICH IS HOW EVERY BUTTON REACHES IT.
+  //
+  // The endPicker check above proves the row can be suppressed; this proves
+  // the suppression survives the journey. It did not: the fault was fixed
+  // for the order reply's button and left standing at the price card, whose
+  // *Change destination* goes the other way round. Two doors, one of them
+  // shut.
+  const asked = words(askPlace(who, 'en'));
+  const elsewhere = words(askPlace(who, 'en', '', false, true));
+  check('asked where to deliver, askPlace offers the address on file',
+    asked.includes('Check Street'), asked.slice(0, 90));
+  check('asked for SOMEWHERE ELSE, it does not',
+    !elsewhere.includes('Check Street'), elsewhere.slice(0, 120));
+
+  // THE RUNNING FIGURE, in every language and with nothing left unfilled.
+  for (const lang of LANGS) {
+    const line = t('running_total', lang, { place: 'Diamond', fee: '$1,700', total: '$7,300' });
+    check(`the running total reads in ${lang}`,
+      line.includes('Diamond') && line.includes('$1,700') && line.includes('$7,300')
+        && !line.includes('{'),
+      line.slice(0, 80));
+  }
 }

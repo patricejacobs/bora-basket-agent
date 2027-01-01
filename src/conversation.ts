@@ -2270,7 +2270,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
                   // room for them rather than ask for a typed word instead.
                   `CLOSE WITH ONE SHORT QUESTION ONLY, then stop: ask whether that is everything. ` +
                   `There are three buttons UNDER your message - *Place the order*, *Edit the ` +
-                  `order* and *Change address* - so point at them in a few words rather than ` +
+                  `order* and *Change destination* - so point at them in a few words rather than ` +
                   `asking them to type anything. DO NOT list the buttons one by one, DO NOT ` +
                   `ask whether to take the delivery details - you have them - and DO NOT ask ` +
                   `them to confirm anything. `
@@ -2805,7 +2805,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // The address only. The basket has not changed and asking about it
           // again would be the shop wasting their time over a figure they
           // did not like.
-          return ask(askPlace(msg.phone, lang), describeTap(text));
+          return ask(askPlace(msg.phone, lang, '', false, true), describeTap(text));
         }
         const placed = await placeTheOrder(msg.phone, lang);
         return shopAnswered(msg, placed, text);
@@ -2880,7 +2880,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           }
           // The tariff has stopped carrying it between the message and the
           // tap. The list, rather than a figure nobody can stand behind.
-          return ask(askPlace(msg.phone, lang), `Change it to ${moveTo}`);
+          return ask(askPlace(msg.phone, lang, '', false, true), `Change it to ${moveTo}`);
         }
       }
 
