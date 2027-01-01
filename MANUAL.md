@@ -7396,6 +7396,56 @@ A customer near the restaurant pays $500 however they write where they
 live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
 Georgetown zone.
 
+#### Half an order, and an apology for it
+
+Seen in the owner's own WhatsApp: two dishes ordered off Fatima's page,
+one dish in the cart, and the customer told *"part of your message didn't
+come through clearly — could you tell us again what else you wanted?"*
+
+Nothing had failed to arrive. The whole message was there, and the base
+had already read it — wrongly.
+
+**The page ends a ticked order with a full stop and an instruction:**
+
+> Order from Fatima's Kitchen: 1x Mixed Meat Soup, 1x Smoke Fish & Dhall.
+> Deliver to my usual address
+
+The reader cut its pieces on commas, semicolons and line breaks — not on
+full stops. So the last piece came out as *"1x Smoke Fish & Dhall. Deliver
+to my usual address"*, which matches no dish, and went back **unread**.
+The model is under standing orders to ask about anything unread rather
+than guess, so it did, in its own words. The apology was not in the
+codebase at all; it was the model explaining a decision the base had made
+for it.
+
+**Every ticked order lost its last dish.** On a two-item order that is
+half the food, and the customer is asked to retype an order they had
+already sent. Without the tick, the same four dishes read perfectly —
+which is how it survived: the fault lived in the one clause that only
+appears when somebody uses the convenience.
+
+**A full stop now ends a piece, the same as a comma.** Only one that ends
+something — followed by a space or by the end of the message — so a
+"1.5L Sorrel" keeps its point. No dish on the base has a full stop in its
+name at all, 0 of 177 measured, and a check holds that true so a kitchen
+that one day sells a "St. Joseph Fish" fails the suite loudly instead of
+quietly dropping orders.
+
+**And an instruction is not a dish nobody could find.** With full stops
+cutting, "Deliver to my usual address" arrives as a piece of its own.
+Left unread it would have traded a lost dish for the shop asking the
+customer what its own page had written. It is recognised and passed over;
+the address step reads it, as it always did.
+
+**The clause now has one home.** It is written once, beside the rest of
+the sentence the page composes, and read from there by the page that
+writes it and the reader that parses it — because the fault was two parts
+of the base disagreeing about where an order stops.
+
+The check states the promise as a comparison rather than a list of cases:
+the same order, ticked and unticked, reads the same. The tick costs
+nothing.
+
 #### What the foot of a menu says
 
 > Prices are for the food only. Delivery depends on where you are and is

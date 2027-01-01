@@ -23,6 +23,7 @@
  * cannot place with certainty it hands back unread rather than guessing - a
  * guess here is somebody's dinner.
  */
+import { asksForTheUsualAddress } from './outlet-qr.ts';
 import * as repo from './db/repo.ts';
 import type { Product } from './db/repo.ts';
 import { parseOptionSpec, applySelection } from './menu-options.ts';
@@ -83,7 +84,20 @@ function plain(s: string): string {
  */
 function pieces(said: string): string[] {
   return String(said ?? '')
-    .split(/\r?\n|[,;]/gu)
+    // AND FULL STOPS. A sentence ends an order as surely as a comma
+    // separates one, and not cutting here cost every ticked order its last
+    // dish: the page writes "1x A, 2x B. Deliver to my usual address", the
+    // last comma-piece came out as "2x B. Deliver to my usual address",
+    // matched nothing, and went back unread with the dish inside it. On a
+    // two-item order that is half the food, and what the customer was told
+    // was that part of their message had not come through.
+    //
+    // Only a stop that ENDS something: one followed by a space or by the
+    // end of the message. "1.5L" keeps its point. No dish on the base has
+    // a full stop in its name at all - 0 of 177, measured - and a check
+    // holds that true, so a kitchen that one day sells a "St. Joseph Fish"
+    // fails the suite loudly instead of quietly losing orders.
+    .split(/\r?\n|[,;]|\.(?=\s|$)/gu)
     .map((p) => p.trim())
     .filter((p) => p.length > 0);
 }
@@ -251,6 +265,15 @@ export function orderInWords(said: string, outletId: number): WordedOrder {
   };
 
   for (const piece of pieces(said)) {
+    // AN INSTRUCTION IS NOT A DISH NOBODY COULD FIND.
+    //
+    // Now that a full stop ends a piece, "Deliver to my usual address"
+    // arrives here as a piece of its own. Unread, it would be handed to
+    // the model as something to ASK THE CUSTOMER ABOUT - trading a lost
+    // dish for the shop asking what its own page had written. It is not
+    // an order and it is not a mystery: the address step reads it.
+    if (asksForTheUsualAddress(piece)) continue;
+
     const got = readPiece(piece);
     if (got) for (const g of got) keep(g);
     else unread.push(piece);

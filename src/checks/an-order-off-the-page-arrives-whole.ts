@@ -1,0 +1,110 @@
+import { orderInWords } from '../order-in-words.ts';
+import { USUAL_ADDRESS_CLAUSE, orderMessageFor, scanThenMore } from '../outlet-qr.ts';
+import * as repo from '../db/repo.ts';
+
+type Section = (title: string) => void;
+type Check = (label: string, condition: boolean, detail?: string) => void;
+
+/**
+ * AN ORDER OFF THE PAGE ARRIVES WHOLE, TICK OR NO TICK.
+ *
+ * Written from a real fault, seen by the shop's owner in his own WhatsApp:
+ * two dishes ordered off Fatima's page, one dish in the cart, and the
+ * customer told that part of their message had not come through.
+ *
+ * The cause was a disagreement inside the base about where an order stops.
+ * The page ends a ticked order with a full stop and an instruction -
+ * "...1x Smoke Fish & Dhall. Deliver to my usual address" - and the reader
+ * cut its pieces on commas only. The last dish came out fused to the
+ * instruction, matched nothing, and went back UNREAD, which the model is
+ * told to ask the customer about. Every ticked order lost its final item.
+ * On a two-item order that is half the food, and the customer is asked to
+ * retype an order they already sent.
+ *
+ * So: the tick must cost nothing. Whatever reads without it reads with it.
+ */
+export function anOrderOffThePageArrivesWhole(section: Section, check: Check): void {
+  section('An order off the page arrives whole');
+
+  repo.upsertOutlet({
+    code: 'ZZPAGE', name: 'Check Page Kitchen', kind: 'restaurant',
+    cuisine: 'Dishes', category: 'Roti and curry', hours: '',
+    pickupAddress: 'Georgetown', whatsapp: '5920000222', accepting: 1, active: 1,
+  });
+  const outlet = repo.getOutlet('ZZPAGE');
+  if (!outlet) {
+    check('the fixture kitchen exists, or this check proves nothing', false, 'no ZZPAGE');
+    return;
+  }
+  const dishes: [string, string, number][] = [
+    ['ZZG-001', 'Check Soup', 2800],
+    ['ZZG-002', 'Check Fish And Dhall', 2500],
+    ['ZZG-003', 'Check Chowmein With Beef', 2500],
+    ['ZZG-004', 'Check Milkshake', 1500],
+    // A NUMBER WITH A POINT IN IT. The cut is on a full stop that ENDS
+    // something - one followed by a space or the end of the message - so a
+    // bottle size keeps its point instead of becoming two orders.
+    ['ZZG-005', 'Check 1.5L Sorrel', 900],
+  ];
+  for (const [sku, name, price] of dishes) {
+    repo.upsertProduct({
+      sku, name, description: '', category: 'Main Dishes',
+      unit: '', price, stock: 0, active: 1, keywords: '', outletId: outlet.id,
+    });
+  }
+
+  const head = orderMessageFor(outlet);
+  const read = (sentence: string): { got: string[]; unread: string[] } => {
+    const split = scanThenMore(sentence);
+    if (!split) return { got: [], unread: ['(no shop read)'] };
+    const r = orderInWords(split.rest, split.outlet.id);
+    return { got: r.items.map((i) => `${i.qty} x ${i.product.name}`), unread: r.unread };
+  };
+
+  // THE FAULT ITSELF, in the shape it was seen in.
+  const two = `${head} 1x Check Soup, 1x Check Fish And Dhall. ${USUAL_ADDRESS_CLAUSE}`;
+  const r2 = read(two);
+  check('a two-dish ticked order keeps BOTH dishes', r2.got.length === 2, r2.got.join(', '));
+  check('and nothing is handed back as unreadable', r2.unread.length === 0, r2.unread.join(' | '));
+
+  // THE TICK COSTS NOTHING. The same order, ticked and unticked, reads the
+  // same - which is the whole promise, stated as a comparison so it cannot
+  // drift.
+  const four = `${head} 1x Check Soup, 2x Check Fish And Dhall, 1x Check Chowmein With Beef, 3x Check Milkshake`;
+  const plain = read(four);
+  const ticked = read(`${four}. ${USUAL_ADDRESS_CLAUSE}`);
+  check('a four-dish order reads whole without the tick', plain.got.length === 4, plain.got.join(', '));
+  check('and exactly the same with it',
+    ticked.got.join('|') === plain.got.join('|'), ticked.got.join(', '));
+  check('the instruction is not mistaken for a dish nobody could find',
+    ticked.unread.length === 0, ticked.unread.join(' | '));
+
+  // A TRAILING FULL STOP IS NOT AN EMPTY ORDER.
+  const stopped = read(`${head} 2x Check Soup.`);
+  check('a sentence ending in a full stop still reads', stopped.got.length === 1, stopped.got.join(', '));
+  check('and leaves nothing unread', stopped.unread.length === 0, stopped.unread.join(' | '));
+
+  // A POINT INSIDE A NUMBER IS NOT A FULL STOP.
+  const litre = read(`${head} 2x Check 1.5L Sorrel. ${USUAL_ADDRESS_CLAUSE}`);
+  check('a bottle size keeps its decimal point',
+    litre.got.join('') === '2 x Check 1.5L Sorrel', litre.got.join(', ') || litre.unread.join(' | '));
+
+  // SOMETHING GENUINELY UNREADABLE IS STILL REPORTED, because the cure for
+  // losing a dish silently is not losing the question silently.
+  const odd = read(`${head} 1x Check Soup, 2x Flying Fish Supreme`);
+  check('a dish the kitchen does not sell is still handed back to ask about',
+    odd.unread.length === 1, odd.unread.join(' | '));
+  check('and the dish beside it is still taken', odd.got.length === 1, odd.got.join(', '));
+
+  // THE ASSUMPTION THE CUT RESTS ON, held true for every dish on the base.
+  // A kitchen that one day sells a "St. Joseph Fish" fails here, loudly,
+  // instead of quietly dropping orders that name it.
+  const named: string[] = [];
+  for (const shop of repo.listOutlets()) {
+    for (const p of repo.outletMenu(shop.id)) if (/\.(?=\s|$)/u.test(p.name)) named.push(p.name);
+  }
+  check('no dish name contains a sentence-ending full stop',
+    named.length === 0, named.join(' | '));
+
+  repo.deleteOutletByCode('ZZPAGE');
+}

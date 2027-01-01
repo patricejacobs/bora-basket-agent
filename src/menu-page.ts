@@ -20,7 +20,7 @@
 import type { Outlet, Product } from './db/repo.ts';
 import * as repo from './db/repo.ts';
 import { parseOptionSpec } from './menu-options.ts';
-import { qrMessageFor, orderMessageFor, qrLinkFor } from './outlet-qr.ts';
+import { qrMessageFor, orderMessageFor, qrLinkFor, USUAL_ADDRESS_CLAUSE } from './outlet-qr.ts';
 import { encodeQr, qrSvg } from './qr.ts';
 import { money } from './config.ts';
 import { config } from './config.ts';
@@ -427,7 +427,7 @@ ${ask}
     // message, so it has to read like something a person would write. A
     // token would work for the base and look like a bug to them.
     var box = document.getElementById('usual');
-    if (box && box.checked) said += '. Deliver to my usual address';
+    if (box && box.checked) said += '. ${USUAL_ADDRESS_CLAUSE}';
     return said;
   }
 

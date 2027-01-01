@@ -107,6 +107,24 @@ export function orderMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
     : `Shopping at ${outlet.name}:`;
 }
 
+/**
+ * THE CLAUSE THE MENU PAGE PUTS ON THE END WHEN THE TICK IS ON.
+ *
+ * Written here beside the rest of the sentence the page composes, and read
+ * from here by everything that has to understand it, because the fault it
+ * caused was two parts of the base disagreeing about where an order stops.
+ * The page wrote "...2x Chowmein with Beef. Deliver to my usual address"
+ * and the reader - which cuts on commas, not full stops - handed the last
+ * dish back unread with the instruction stuck to it. Every ticked order
+ * lost its final item, which on a two-item order is half the food.
+ */
+export const USUAL_ADDRESS_CLAUSE = 'Deliver to my usual address';
+
+/** Words asking for the address on file, however they arrived. */
+export function asksForTheUsualAddress(said: string): boolean {
+  return /\busual\s+address\b/iu.test(String(said ?? ''));
+}
+
 export function qrMessageFor(outlet: Pick<Outlet, 'name' | 'kind'>): string {
   // A GROCERY HAS NO MENU. It has aisles, and asking one for its menu is the
   // same mistake as telling a grocery it is cooking: wrong in a way nobody
