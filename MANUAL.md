@@ -7410,6 +7410,14 @@ would leave each dish under 190 pixels to fit a name, a price and a
 quantity stepper on one line. The phone keeps the single column the rest
 of the page was built around.
 
+**A line down the middle, touching nothing.** It is drawn in the empty
+gap between the columns and belongs to no dish, so every dish's underline
+stops a clear 20 pixels short of it on either side and the page gets no
+ladder of little crossings down its centre. It runs unbroken from the
+first pair to the last, and stops where the right-hand dishes stop: in a
+section with an odd number of dishes the last one sits alone on the left,
+and no line is drawn beside the empty half.
+
 A dish cannot be split down the middle by a column boundary. Each section
 keeps its heading across the full width, so Mains and Combo are never set
 side by side with dishes shuffled between them — the page still reads in

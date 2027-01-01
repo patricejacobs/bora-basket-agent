@@ -303,6 +303,32 @@ export function menuPageHtml(
   @media screen and (min-width: 940px) {
     .sheet, .bar-in, .usual { max-width:56rem; }
     ul.menu { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem; }
+
+    /* A line down the middle, so the eye knows which column it is in.
+       IT TOUCHES NOTHING. Drawn as its own mark in the empty gap between
+       the columns, not as an edge of the dish: a dish's underline stops
+       at the edge of its own column, 1.25rem short of the line on either
+       side, so the two never meet and the page gets no ladder of little
+       crossings down its middle. (Done first by widening the right-hand
+       dish into the gap to carry a left border, which dragged its
+       underline out with it and ran it into the line at every row.)
+
+       It still hangs on the right-hand dishes, so it stops where they do:
+       in a section with an odd number, the last dish sits alone on the
+       left and no line is drawn beside the empty half. Consecutive
+       segments meet exactly, top to bottom, so it reads as one unbroken
+       line rather than a column of dashes. */
+    ul.menu > .dish:nth-child(even) { position:relative; }
+    ul.menu > .dish:nth-child(even)::before {
+      content:''; position:absolute; top:0; bottom:0; left:-1.25rem;
+      width:1px; background:var(--rule);
+    }
+
+    /* The bottom rule belongs to the row, not to the last dish. In one
+       column the last dish IS the last row, so dropping its underline was
+       enough. In two, an even-numbered section leaves the left-hand dish
+       of the final row still underlined while its neighbour is not. */
+    ul.menu > .dish:nth-last-child(2):nth-child(odd) { border-bottom:none; }
   }
 
   @media print {
