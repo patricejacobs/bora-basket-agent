@@ -3,8 +3,9 @@ import {
   isOrderChoiceId, orderChoiceButtons, withOrderChoices,
 } from '../order-choices.ts';
 import { endPicker } from '../place-picker.ts';
-import { doorWithPlace } from '../delivery-place.ts';
-import { askPlace, cancelCheckout, priceGate, saysCancel } from '../delivery-checkout.ts';
+import { doorWithPlace, accessRouteSaid } from '../delivery-place.ts';
+import { tidyPersonName } from '../person-name.ts';
+import { askPlace, cancelCheckout, doorSaidWithThePlace, priceGate, rememberTheWayIn, saysCancel } from '../delivery-checkout.ts';
 import { t, type Language } from '../language.ts';
 import * as repo from '../db/repo.ts';
 import type { OutboundMessage } from '../channels/types.ts';
@@ -179,6 +180,107 @@ export function threeWaysToAnswerAnOrder(section: Section, check: Check): void {
   check('nor out of an empty village',
     doorWithPlace('opposite the big tree', '') === 'opposite the big tree',
     doorWithPlace('opposite the big tree', ''));
+
+  // THE WAY IN IS NOT THE ADDRESS.
+  //
+  // Reported live: "Victoria Through Belfield Road". The house is in
+  // Victoria; the road that reaches it is in Belfield, across a canal.
+  // Some villages here are only reachable from the adjoining one. Written
+  // down as a street address it would tell the associate the house is on
+  // Belfield Road, which is false, and would look like the door question
+  // had been answered when nobody has said which house it is.
+  check('the way in is read out of the sentence',
+    accessRouteSaid('Victoria Through Belfield Road', 'Victoria') === 'Belfield Road',
+    String(accessRouteSaid('Victoria Through Belfield Road', 'Victoria')));
+  check('however it is worded',
+    accessRouteSaid('Victoria, come through Belfield Road', 'Victoria') === 'Belfield Road' &&
+    accessRouteSaid('Victoria entrance from Belfield Road', 'Victoria') === 'Belfield Road',
+    String(accessRouteSaid('Victoria entrance from Belfield Road', 'Victoria')));
+  // AND IT IS NOT A DOOR. The door reader must leave it alone, or the
+  // address line claims the house is on a road in the next village.
+  check('and the door reader does not take it for an address',
+    doorSaidWithThePlace('Victoria Through Belfield Road', 'Victoria') === null,
+    String(doorSaidWithThePlace('Victoria Through Belfield Road', 'Victoria')));
+  // AND THE ONE THAT CARRIES A NUMBER, which is the case that got past the
+  // first build: "Stanleytown Through Canal No. 2 Road" printed as the
+  // street address because Canal No. 2 Road has a digit in it.
+  check('a route with a number in it is still a route',
+    accessRouteSaid('Stanleytown Through Canal No. 2 Road', 'Stanleytown') === 'Canal No. 2 Road',
+    String(accessRouteSaid('Stanleytown Through Canal No. 2 Road', 'Stanleytown')));
+  check('and the door reader refuses it, digit and all',
+    doorSaidWithThePlace('Stanleytown Through Canal No. 2 Road', 'Stanleytown') === null,
+    String(doorSaidWithThePlace('Stanleytown Through Canal No. 2 Road', 'Stanleytown')));
+  // BUT THE SAME ROAD, SAID AS AN ADDRESS, IS ONE.
+  check('the same road with a lot number on it is an address',
+    doorSaidWithThePlace('45 Canal No. 2 Road, Stanleytown', 'Stanleytown') === '45 Canal No. 2 Road',
+    String(doorSaidWithThePlace('45 Canal No. 2 Road, Stanleytown', 'Stanleytown')));
+  check('and carries no routing',
+    accessRouteSaid('45 Canal No. 2 Road, Stanleytown', 'Stanleytown') === null);
+
+  check('nothing is read out of a plain village',
+    accessRouteSaid('Victoria', 'Victoria') === null);
+  check('nor out of a word that routes nobody',
+    accessRouteSaid('Victoria through there', 'Victoria') === null,
+    String(accessRouteSaid('Victoria through there', 'Victoria')));
+  check('nor out of the village said twice',
+    accessRouteSaid('Victoria through Victoria', 'Victoria') === null);
+  // AN ORDINARY ADDRESS IS STILL AN ADDRESS and carries no routing.
+  check('an address is not mistaken for a route',
+    accessRouteSaid('Lot 12 Sheriff Street, Campbellville', 'Campbellville') === null);
+
+  // WRITTEN WHERE THE ASSOCIATE READS IT, and merged so nothing is lost.
+  const wayPhone = '5926150901';
+  repo.saveCustomer(wayPhone, { name: 'Shawn Harry', address: '' });
+  repo.setCheckoutNote(wayPhone, '');
+  check('the way in is written down',
+    rememberTheWayIn(wayPhone, 'Belfield Road') &&
+      repo.checkoutNote(wayPhone) === 'Come through Belfield Road',
+    repo.checkoutNote(wayPhone));
+  check('and is not written twice',
+    rememberTheWayIn(wayPhone, 'Belfield Road') === false &&
+      repo.checkoutNote(wayPhone) === 'Come through Belfield Road',
+    repo.checkoutNote(wayPhone));
+  repo.setCheckoutNote(wayPhone, 'Ring twice');
+  check('a note they already gave survives it',
+    rememberTheWayIn(wayPhone, 'Belfield Road') &&
+      repo.checkoutNote(wayPhone) === 'Ring twice. Come through Belfield Road',
+    repo.checkoutNote(wayPhone));
+
+  // A NAME IS NOT A SENTENCE.
+  //
+  // Reported live: a job card reading "For *Shawn. Harry*". Four places
+  // write a name and none tidied it. An initial and a title keep their
+  // stop, because that is how people write their own names.
+  check('a stop after a whole word comes off',
+    tidyPersonName('Shawn. Harry') === 'Shawn Harry', tidyPersonName('Shawn. Harry'));
+  check('and one on the end',
+    tidyPersonName('Shawn Harry.') === 'Shawn Harry', tidyPersonName('Shawn Harry.'));
+  check('an initial keeps its stop',
+    tidyPersonName('J. Persaud') === 'J. Persaud', tidyPersonName('J. Persaud'));
+  check('and so does a title',
+    tidyPersonName('Mrs. Anita Persaud') === 'Mrs. Anita Persaud' &&
+      tidyPersonName('Dr. Singh') === 'Dr. Singh', tidyPersonName('Mrs. Anita Persaud'));
+  check('a trailing comma comes off',
+    tidyPersonName('Anita Persaud,') === 'Anita Persaud', tidyPersonName('Anita Persaud,'));
+  check('an ordinary name is untouched',
+    tidyPersonName('Jean-Paul Khan') === 'Jean-Paul Khan' &&
+      tidyPersonName("O'Brien") === "O'Brien", tidyPersonName('Jean-Paul Khan'));
+
+  // AND WHAT IS ALREADY STORED PRINTS CLEAN, without being rewritten.
+  // The writers only tidy what arrives from today; a live record already
+  // held "Shawn. Harry" and nothing rewrites a name once it is down.
+  const namePhone = '5926150902';
+  // Written raw on purpose: `saveCustomer` stores what it is handed, and
+  // the tidying lives at the call sites - so this is exactly the row a
+  // live base already holds.
+  repo.saveCustomer(namePhone, { name: 'Shawn. Harry' });
+  check('a name already in the database reads clean',
+    repo.getCustomer(namePhone).name === 'Shawn Harry',
+    String(repo.getCustomer(namePhone).name));
+  repo.saveCustomer(namePhone, { name: 'J. Persaud' });
+  check('and an initial still survives the read',
+    repo.getCustomer(namePhone).name === 'J. Persaud',
+    String(repo.getCustomer(namePhone).name));
 
   // AND CANCELLING LEAVES NO PRICE BEHIND IT.
   //

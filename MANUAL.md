@@ -7688,6 +7688,89 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### Shawn. Harry
+
+A job card printed the customer's name with a full stop in the middle of
+it. Four places write a name — two in the checkout, one when the model
+saves the customer's details, one when a recipient is named for somebody
+else's delivery — and not one of them tidied anything. The name was
+trimmed, cut to length, and stored exactly as it arrived.
+
+Which of the four let it through is not knowable from the card, and does
+not matter: a full stop after a whole word is never right in a name. It
+comes off at all four, from one function.
+
+**Tidied on the way out as well as in.** The writers only tidy what
+arrives from today, and nothing rewrites a name once it is down — so
+without this the only customers with a clean card would be the ones who
+happen to give their name again. Others are already in the database and
+nobody would know. The row is left exactly as the customer sent it; what
+changes is what a card prints.
+
+**An initial keeps its stop, and so does a title.** "J. Persaud" is how a
+great many people write their own name, and an associate reading "J
+Persaud" at a gate is reading something the customer did not send. The
+test is what the stop follows — one letter is an initial, two or more is
+a word with no business carrying one — with a short list of titles (Mr,
+Mrs, Ms, Dr, Rev, St and a few more) that keep theirs as well.
+
+#### A canal between the village and the road that reaches it
+
+Reported from the live base. The customer was asked where the order was
+going and answered **"Victoria Through Belfield Road"**. The base priced
+Victoria, $4,300, correctly — and then asked for the street address at
+Victoria, of somebody who had just said how to get there.
+
+Patrice, who knows the country: **the house is in Victoria, the road
+that reaches it is in Belfield, and a canal runs between them.** A
+number of villages here sit like this, where the address is reachable
+only from the adjoining village.
+
+So "Belfield Road" is three things at once, and only one of them is
+right:
+
+- Not a second destination. The base agrees: two peer villages named
+  bare — "Victoria Belfield" — make it decline and offer the list to
+  tap rather than guess, and the moment "Road" follows Belfield it stops
+  reading Belfield as a village at all.
+- Not the street address. Writing it down as one tells the associate the
+  house is on Belfield Road, which is false, and makes it look as though
+  the door question had been answered.
+- **The way in.** Which is what the associate needs, on its own line.
+
+It is now read from the customer's own words — *through*, *via*, *come
+through*, *entrance from* — and kept as a delivery note, which already
+prints on its own line on the job card and is translated. The village is
+untouched and still prices the delivery. The street question is still
+asked, because routing is not a door.
+
+Read back in the chat and printed on the price card:
+
+> For **Patrice Jacobs**, at Victoria opposite the big tree.
+> No exact spot sent — your associate will ring when they are close.
+> **For the associate:** *Come through Belfield Road*
+
+**A route that carries a number is still a route.** Reported live while
+the above was being built: "Stanleytown Through Canal No. 2 Road"
+printed as
+
+> For **Shawn Harry**, at Through Canal No. 2 Road, Stanleytown.
+
+Canal No. 2 Road has a digit in it, and the door reader asks for a
+digit, so it took the phrase — while the route reader took it too. Both
+were right by their own rule and the card was wrong. The word in front
+is the whole difference, and the two readers now read it off ONE list,
+so a phrase cannot be a route and an address at the same time. The same
+road said as an address — "45 Canal No. 2 Road, Stanleytown" — is still
+an address.
+
+**The sentence never reached the base.** Worth recording on its own. The
+customer typed the whole thing; the model read the village out of it and
+handed over the single word "Victoria", and the rest was gone before any
+rule could look at it. Two of the three routes that settle a destination
+already read the customer's real words; the model's route did not. All
+three do now.
+
 #### Opposite which big tree
 
 A delivery changed to Bagotville, the map skipped, and "opposite the big

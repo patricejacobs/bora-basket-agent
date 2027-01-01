@@ -9,6 +9,7 @@ import { zoneFeeFor } from '../zones.ts';
 import { isStreetTypeWord, nearestByName, streetKey, streetPhrasesIn } from '../street-memory.ts';
 import { soundalike, distance, allowance, findZone } from '../zones.ts';
 import { inShoppingOrder } from '../categories.ts';
+import { tidyPersonName } from '../person-name.ts';
 import { pointsFor, rewardsIn, REWARD_POINTS, REWARD_VALUE } from '../rewards.ts';
 import { waitingCharge } from '../taxi.ts';
 
@@ -1491,7 +1492,16 @@ export function getCustomer(phone: string): Customer {
   }
   return {
     phone: row.phone,
-    name: row.name,
+    // TIDIED ON THE WAY OUT AS WELL AS IN.
+    //
+    // The writers tidy what arrives from today; this is for what is
+    // already stored. A live record held "Shawn. Harry" and printed it on
+    // a job card, and nothing rewrites a name once it is down - so
+    // without this the only customers who get a clean card are the ones
+    // who happen to give their name again. Others are in there and nobody
+    // would know. See `tidyPersonName`; an initial and a title keep their
+    // stop.
+    name: row.name === null ? null : tidyPersonName(row.name),
     address: row.address,
     contactPhone: row.contact_phone,
     location: pinFromRow(row),
