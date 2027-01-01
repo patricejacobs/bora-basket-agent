@@ -332,8 +332,22 @@ export function askPlace(
       // Straight to the gate where there is a door on file as well, because
       // `nextAfter` asks only for what is missing.
       repo.setCheckoutStep(phone, 'pin');
+
+      // UNLESS THE ORDER REPLY ALREADY SAID BOTH.
+      //
+      // A ticked order off a menu page is now answered in full - the address
+      // and the delivery price, there and then. Arriving here one message
+      // later and opening with "Using your usual address - Anil, 13 Prince
+      // William Street, Plaisance. *Plaisance* - got it, delivery is $2,100"
+      // tells them the same two things twice. The promise the page makes is
+      // that the address is read back BEFORE anything is sent, and it was.
+      // Only the question that has not been asked is left.
+      const toldAlready = repo.usualQuoteShown(phone) === settled.place;
+      repo.clearUsualQuoteShown(phone);
+
       const ask = spotAsk('drop', settled.place, lang, money(settled.fee), false,
-        repo.basketDetails(phone).recipientName);
+        repo.basketDetails(phone).recipientName, toldAlready);
+      if (toldAlready) return ask;
 
       // AND THE ADDRESS ITSELF IS READ BACK, not just the village.
       //

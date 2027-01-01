@@ -636,6 +636,14 @@ export function spotAsk(
    * ordinary delivery, which is almost all of them.
    */
   forWhom = '',
+  /**
+   * True when the place and the fee have ALREADY been said to this customer.
+   *
+   * The sentence otherwise opens "*Plaisance* - got it, delivery is $2,100",
+   * which is the right thing to say once and a strange thing to say twice in
+   * consecutive messages. Only the question itself is left.
+   */
+  alreadySaid = false,
 ): OutboundMessage {
   // A DELIVERY asks for the map directly: WhatsApp's own location request,
   // whose single button opens the map picker itself.
@@ -668,7 +676,9 @@ export function spotAsk(
         side === 'drop'
           ? forWhom.trim() !== '' && !journeyOnly
             ? t('spot_ask_drop_for', lang, { place, fee, who: forWhom.trim() })
-            : t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
+            : alreadySaid && !journeyOnly
+              ? t('spot_ask_drop_again', lang)
+              : t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
           : t('spot_ask_from', lang, { place }),
     };
   }

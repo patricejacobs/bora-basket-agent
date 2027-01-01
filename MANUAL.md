@@ -7500,6 +7500,53 @@ never merged into it.
 quoted fee: *"we don't have an address on file for you yet, so I'll need
 to know where it's going."*
 
+#### Three things wrong with one reply
+
+The first live ticked order came back like this:
+
+> Food comes to **$30,800**. Delivery to **13 Prince William St** is
+> **$2,100** — tell us if you've moved.
+>
+> Anything else, or shall we take the delivery details?
+
+**"Tell us if you've moved" was an instruction showing through.** The
+base told the model to read the address back "so they can catch it if
+they have moved", and the model put that on the screen almost word for
+word. A read-back does not need a prod attached; it reads as a shop
+doubting its customer. The instruction now says so plainly: read it
+back, do not ask them to answer for it.
+
+**The question asked for what had just been given.** Worse, it could not
+take an answer: measured, a customer replying "yes" to "anything else,
+or shall we take the delivery details?" got *"did you want to add
+something else, or shall we go ahead with the delivery details?"* — the
+same either/or, because a yes cannot choose between two halves. It is
+one question now, with a way out of it:
+
+> Anything else you'd like? If not, reply **go** and we'll get it moving
+> — and if it's going somewhere else today, just say where.
+
+The chance to correct the address sits in the question, as an offer,
+where somebody would naturally act on it.
+
+**And the address was read out twice.** One message later the checkout
+opened with *"Using your usual address — Anil, 13 Prince William Street,
+Plaisance. Plaisance — got it, delivery is $2,100."* Both facts again,
+back to back. That read-back was written for a flow where nothing had
+been said yet; now something has. The base writes down which place it
+has quoted, and the checkout skips straight to the only thing still
+outstanding — the exact spot. The promise the page makes, that the
+address is read back before anything is sent, is kept: it is said once,
+in full, at the moment the order is taken.
+
+The note is cleared the moment it is used, so it can silence one telling
+and never a second.
+
+**One promise it must not make.** "Reply go and we'll send it straight
+to the kitchen" was answered by a question about their exact spot, which
+is the one thing still missing. It says "we'll get it moving", because
+that is what happens.
+
 #### What the foot of a menu says
 
 > Prices are for the food only. Delivery depends on where you are and is

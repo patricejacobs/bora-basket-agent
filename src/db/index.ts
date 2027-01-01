@@ -850,6 +850,15 @@ addColumnIfMissing('customers', 'taxi_pick_to', "TEXT NOT NULL DEFAULT ''");
 // A fare is a promise. Whether one was made is the shop's own record, not the
 // model's recollection.
 addColumnIfMissing('customers', 'taxi_fare_shown', 'INTEGER NOT NULL DEFAULT -1');
+// THE PLACE WHOSE DELIVERY HAS ALREADY BEEN QUOTED TO THIS CUSTOMER.
+//
+// Set when a ticked order off a menu page is answered with the address and
+// the fee, and read by the checkout so it does not say both a second time.
+// Measured: "delivery to 13 Prince William Street, Plaisance is $2,100",
+// then one message later "Using your usual address - Anil, 13 Prince
+// William Street, Plaisance. *Plaisance* - got it, delivery is $2,100."
+// Cleared the moment it is used, so it can only ever silence one telling.
+addColumnIfMissing('customers', 'usual_quote_shown', "TEXT NOT NULL DEFAULT ''");
 
 // Which end of a taxi the passenger is in the middle of TYPING, if any.
 //

@@ -1072,6 +1072,34 @@ export function setTaxiFareShown(phone: string, fee: number): void {
   ).run(phone, Math.max(0, Math.round(fee)), nowIso(), nowIso());
 }
 
+/**
+ * Remembers that this customer has ALREADY been told the address and the
+ * delivery price, so the checkout does not tell them again.
+ *
+ * See the column's note in db/index.ts.
+ */
+export function setUsualQuoteShown(phone: string, place: string): void {
+  db.prepare(
+    `INSERT INTO customers (phone, usual_quote_shown, created_at, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(phone) DO UPDATE SET usual_quote_shown = excluded.usual_quote_shown,
+       updated_at = excluded.updated_at`,
+  ).run(phone.replace(/[^0-9]/gu, ''), String(place ?? '').trim(), nowIso(), nowIso());
+}
+
+/** The place already quoted to this customer, or '' if none was. */
+export function usualQuoteShown(phone: string): string {
+  const row = db
+    .prepare(`SELECT usual_quote_shown AS place FROM customers WHERE phone = ?`)
+    .get(phone.replace(/[^0-9]/gu, '')) as { place: string } | undefined;
+  return (row?.place ?? '').trim();
+}
+
+/** Forgets it, so it can only ever silence one telling. */
+export function clearUsualQuoteShown(phone: string): void {
+  setUsualQuoteShown(phone, '');
+}
+
 /** The fare this passenger has been shown, or -1 if none ever was. */
 export function taxiFareShown(phone: string): number {
   const row = db

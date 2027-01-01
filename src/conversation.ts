@@ -2141,6 +2141,8 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
           // was asked for.
           const lived = asksForTheUsualAddress(carried.rest) ? repo.addressZone(msg.phone) : '';
           const toTheirDoor = lived ? quoteDeliveryPlace(msg.phone, lived) : null;
+          // AND WRITTEN DOWN AS SAID, so the checkout does not say it again.
+          if (toTheirDoor) repo.setUsualQuoteShown(msg.phone, toTheirDoor.place);
           const onFile = (repo.getCustomer(msg.phone).address ?? '').trim();
           // THE BASE WROTE IT DOWN; THE MODEL ONLY WORDS IT. The ordinary
           // note orders a welcome and the whole menu "straight away", which
@@ -2183,11 +2185,29 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
               // they live should not have to ask what it costs to get there.
               (toTheirDoor
                 ? `AND THEY TICKED "deliver to my usual address", which the base has read: ` +
-                  `${onFile ? `*${onFile}*` : `*${toTheirDoor.place}*`}. SAY THAT ADDRESS BACK ` +
-                  `so they can catch it if they have moved, and then say delivery there is ` +
-                  `${money(toTheirDoor.fee)}. KEEP THE TWO FIGURES APART - the food is ` +
-                  `${money(cart.subtotal)} and the delivery is ${money(toTheirDoor.fee)} - and do ` +
-                  `not add them into one total. Then ask whether they want anything else. `
+                  `${onFile ? `*${onFile}*` : `*${toTheirDoor.place}*`}. SAY THAT ADDRESS BACK, ` +
+                  `plainly, and say delivery there is ${money(toTheirDoor.fee)}. KEEP THE TWO ` +
+                  `FIGURES APART - the food is ${money(cart.subtotal)} and the delivery is ` +
+                  `${money(toTheirDoor.fee)} - and do not add them into one total. ` +
+                  // NO PROD ON THE END OF THE READ-BACK. "...is $2,100 - tell us if
+                  // you've moved" was the instruction below showing through to the
+                  // customer, and it reads as a shop doubting them. The chance to
+                  // correct it belongs in the question, as an offer.
+                  `DO NOT tell them to let you know if they have moved, and do not ask them ` +
+                  `to confirm the address - it is read back so they can catch it, not so they ` +
+                  `must answer for it. ` +
+                  // ONE QUESTION, NOT TWO. "Anything else, or shall we take the
+                  // delivery details?" asked for what they had just given, and a
+                  // customer who answered "yes" got the same either/or back, because
+                  // a yes cannot choose between two halves.
+                  `CLOSE WITH ONE QUESTION ONLY: ask whether they want anything else, and say ` +
+                  // AND NO PROMISE THE NEXT STEP BREAKS. "Reply go and we'll send
+                  // it straight to the kitchen" was answered with a question about
+                  // their exact spot, which is the one thing still outstanding.
+                  // Say you will get it moving, because that is what happens.
+                  `that if not they can reply *go* and you will get it moving. Offer ` +
+                  `in the same breath that if it is going somewhere else today they can just ` +
+                  `say where. DO NOT ask whether to take the delivery details - you have them. `
                 : lived === '' && asksForTheUsualAddress(carried.rest)
                   ? `THEY TICKED "deliver to my usual address" AND THE BASE HAS NO ADDRESS ON ` +
                     `FILE for them. Say so plainly and ask where it is going - do not quote a ` +

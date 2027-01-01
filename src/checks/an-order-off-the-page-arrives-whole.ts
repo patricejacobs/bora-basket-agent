@@ -1,6 +1,8 @@
 import { orderInWords } from '../order-in-words.ts';
 import { USUAL_ADDRESS_CLAUSE, asksForTheUsualAddress, orderMessageFor, scanThenMore } from '../outlet-qr.ts';
 import { quoteDeliveryPlace } from '../delivery-place.ts';
+import { spotAsk } from '../place-picker.ts';
+import type { OutboundMessage } from '../channels/types.ts';
 import * as repo from '../db/repo.ts';
 
 type Section = (title: string) => void;
@@ -148,6 +150,36 @@ export function anOrderOffThePageArrivesWhole(section: Section, check: Check): v
   // the customer so rather than inventing an address.
   check('a number with no address has no area to price',
     repo.addressZone('5920000444') === '');
+
+  // AND IT IS SAID ONCE, NOT TWICE.
+  //
+  // The order reply now states the address and the delivery price. The
+  // checkout used to open with both again, one message later: "Using your
+  // usual address - Anil, 13 Prince William Street, Plaisance. *Plaisance*
+  // - got it, delivery is $2,100." Same two facts, back to back.
+  repo.setUsualQuoteShown(who, 'Campbellville');
+  check('the base remembers what it has already told them',
+    repo.usualQuoteShown(who) === 'Campbellville', repo.usualQuoteShown(who));
+  repo.clearUsualQuoteShown(who);
+  check('and forgets it once used, so it silences only one telling',
+    repo.usualQuoteShown(who) === '', repo.usualQuoteShown(who));
+
+  const fresh = spotAsk('drop', 'Campbellville', 'en', '$500', false, '', false);
+  const again = spotAsk('drop', 'Campbellville', 'en', '$500', false, '', true);
+  const words = (m: OutboundMessage): string => ('text' in m && typeof m.text === 'string' ? m.text : '');
+  check('told for the first time, the question carries the place and the price',
+    words(fresh).includes('Campbellville') && words(fresh).includes('$500'), words(fresh).slice(0, 80));
+  check('told again, it carries neither',
+    !words(again).includes('Campbellville') && !words(again).includes('$500'), words(again).slice(0, 80));
+  check('but it still asks the question', words(again).toLowerCase().includes('spot'), words(again).slice(0, 80));
+
+  // IN EVERY LANGUAGE, or the line is not finished.
+  for (const lang of ['en', 'es', 'pt', 'zh'] as const) {
+    const said = words(spotAsk('drop', 'Campbellville', lang, '$500', false, '', true));
+    check(`the question without the price exists in ${lang}`,
+      said.trim() !== '' && !said.includes('{') && !said.includes('spot_ask_drop_again'),
+      said.slice(0, 60));
+  }
 
   repo.deleteOutletByCode('ZZPAGE');
 }
