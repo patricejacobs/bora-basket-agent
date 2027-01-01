@@ -26002,6 +26002,7 @@ await (await import('./checks/a-kitchen-sets-its-prices.ts')).aKitchenSetsItsPri
 await (await import('./checks/a-kitchen-sends-a-photo.ts')).aKitchenSendsAPhoto(section, check);
 (await import('./checks/every-kitchen-code-opens-its-own-menu.ts')).everyKitchenCodeOpensItsOwnMenu(section, check);
 (await import('./checks/an-order-off-the-page-arrives-whole.ts')).anOrderOffThePageArrivesWhole(section, check);
+(await import('./checks/three-ways-to-answer-an-order.ts')).threeWaysToAnswerAnOrder(section, check);
 { const m = await import('./checks/a-house-number-is-not-a-village.ts'); m.aHouseNumberIsNotAVillage(section, check); m.theUsualAddressOffered(section, check); }
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);

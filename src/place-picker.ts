@@ -295,6 +295,17 @@ export function endPicker(
    * assembled in this function and should stay assembled in one place.
    */
   lead = '',
+  /**
+   * True when they have just asked to send it SOMEWHERE ELSE.
+   *
+   * The picker's first row, and the line above it, offer the address on
+   * file - which is the right thing to offer almost always and exactly the
+   * wrong thing to offer here. Measured: tapping *Change address* answered
+   * "where is it going instead?" and then, underneath, "Same place as last
+   * time? Your usual address is 13 Prince William Street, Plaisance." The
+   * shop had heard them and offered them the thing they had just refused.
+   */
+  notTheUsual = false,
 ): OutboundMessage {
   const rows: { id: string; title: string; description?: string }[] = [];
 
@@ -357,7 +368,7 @@ export function endPicker(
   // deciding whether to tap wants to see the door they will be sent to and
   // what it costs, not the name of their village, which they know.
   let usualDoor = '';
-  if (savedZone?.kind === 'found') {
+  if (savedZone?.kind === 'found' && !notTheUsual) {
     const place = savedZone.match.place;
     const priced = side === 'drop' ? priceDelivery(place) : null;
     if (side === 'drop' && priced?.kind === 'priced') {

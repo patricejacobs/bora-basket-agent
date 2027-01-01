@@ -7547,6 +7547,51 @@ to the kitchen" was answered by a question about their exact spot, which
 is the one thing still missing. It says "we'll get it moving", because
 that is what happens.
 
+#### Three buttons under the order
+
+The reply that comes back from a menu-page order now carries three
+things to tap: **Place the order**, **Edit the order**, **Change
+address**.
+
+They replace a typed word. The question used to end "reply *go* and
+we'll get it moving", which works and depends on the model reading one
+word correctly; before that it ended with an either/or that could not
+take a yes, and a customer who answered one got the same question back.
+A tap cannot be misread — WhatsApp hands the id straight back, the base
+compares it, and all three answer in no time at all with the model not
+asked anything. The question stays in words above them, because somebody
+who types their answer is still answering.
+
+**Place the order** goes to the one thing still outstanding, the exact
+spot.
+
+**Edit the order** asks them to say what to change — *"take off the
+snapper"*, *"make it two soups"*. Deliberately not a link back to the
+menu page: the page composes a fresh order and the base ADDS what it
+reads to what is already in the cart, so somebody who opened it to
+remove one dish would come back holding two orders. The test carts
+holding $30,000 of food are that same behaviour, repeated.
+
+**Change address** drops into the ordinary "where are we delivering"
+question, which prices the new place itself. It had to be taught not to
+be helpful: the picker's first row offers the address on file, so the
+first version answered "where is it going instead?" and then, underneath,
+*"Same place as last time? Your usual address is 13 Prince William
+Street, Plaisance."* The shop had heard them and offered back the thing
+they had just refused. That row and its line are suppressed when the
+customer has asked for somewhere else.
+
+**A customer with no address on file sees two buttons, not three.** A
+button offering to change an address that was never known offers
+nothing, and they are about to be asked for one anyway.
+
+**And the buttons follow the basket, not the message.** Attached only to
+the reply that answered the order, they vanished the moment anything
+else was said — somebody who tapped *Edit the order*, took a chowmein
+off and was shown the new total had nothing left to press. Every reply
+that finds food in the cart and no checkout underway carries them now,
+and a reply that brought its own buttons is left exactly as it is.
+
 #### What the foot of a menu says
 
 > Prices are for the food only. Delivery depends on where you are and is

@@ -347,7 +347,19 @@ export function askPlace(
 
       const ask = spotAsk('drop', settled.place, lang, money(settled.fee), false,
         repo.basketDetails(phone).recipientName, toldAlready);
-      if (toldAlready) return ask;
+      if (toldAlready) {
+        // THE LEAD, WHICH THIS BRANCH USED TO DROP ON THE FLOOR.
+        //
+        // Every other way into the place question opens with a line of its
+        // own - "A car it is", "Right, let us get it moving" - and this one
+        // silently threw it away, so tapping *Place the order* answered with
+        // a bare instruction about a map and no acknowledgement that
+        // anything had been pressed.
+        if (lead.trim() !== '' && 'text' in ask && typeof ask.text === 'string') {
+          return { ...ask, text: `${lead.trim()}${nl}${nl}${ask.text}` };
+        }
+        return ask;
+      }
 
       // AND THE ADDRESS ITSELF IS READ BACK, not just the village.
       //

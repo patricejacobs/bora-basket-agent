@@ -1,3 +1,5 @@
+import { isOrderChoiceId, withOrderChoices, ORDER_PLACE, ORDER_EDIT, ORDER_ADDRESS }
+  from './order-choices.ts';
 import {
   asksForACar, endsNote, isAName, placeNamedAlone, readEnds, resolveEnd, resolveEnds,
   withoutNamedPlaces,
@@ -490,6 +492,19 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
   ];
 }
 
+function maybeOrderChoices(phone: string, out: OutboundMessage[]): OutboundMessage[] {
+  // Not mid-checkout: the questions there have their own answers, and
+  // "Place the order" under "what is the house number?" is an invitation to
+  // skip the thing being asked for.
+  if (repo.checkoutStep(phone)) return out;
+  const shop = repo.getBrowsingOutlet(phone);
+  if (!shop || shop.kind !== 'restaurant') return out;
+  if (repo.getCart(phone).itemCount <= 0) return out;
+  // No address on file means no address to change, and they are about to be
+  // asked for one anyway.
+  return withOrderChoices(out, languageFor(phone), repo.addressZone(phone) !== '');
+}
+
 function withLanguageWayOut(phone: string, out: OutboundMessage[]): OutboundMessage[] {
   const line = languageWayOut(phone);
   if (!line || out.length === 0) return out;
@@ -804,6 +819,14 @@ export function handleIncoming(msg: IncomingMessage): Promise<OutboundMessage[]>
     // menu, so a taxi or parcel scan - whose language is guessed from the
     // sticker's own words just as much - was given a guess and no way out of
     // it. One exit, one place to say it, and no path that can forget.
+    // THE THREE CHOICES BELONG TO AN OPEN BASKET, not to the one message
+    // that opened it. Attached in the branch that answers a menu-page order,
+    // they vanished the moment anything else was said: somebody who tapped
+    // *Edit the order*, took a chowmein off and was shown the new total had
+    // no buttons left to press. Here every reply that finds food in the cart
+    // and no checkout underway carries them, and a reply that brought its
+    // own buttons is left alone.
+    .then((out) => maybeOrderChoices(msg.phone, out))
     .then((out) => withLanguageWayOut(msg.phone, out))
     // And what is on their screen now, so the next message can be read
     // against it. Written after the footnote, so the buttons remembered are
@@ -1469,6 +1492,48 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
     const reply = serviceMenuReply(msg.phone);
     for (const out of reply) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
     return reply;
+  }
+
+  /* ------------------------------------------- the order, answered by tap */
+
+  // THREE BUTTONS UNDER THE ORDER REPLY, and this is where a tap lands.
+  //
+  // Early, because an id is a string like any other and everything below
+  // would happily read "order:address" as a street. Nothing here needs the
+  // model: each of the three goes somewhere the shop already knows how to
+  // go, which is the point of a button over a word.
+  if (isOrderChoiceId(text)) {
+    const lang = languageFor(msg.phone);
+    const tapped =
+      text === ORDER_PLACE ? t('order_btn_place', lang)
+      : text === ORDER_EDIT ? t('order_btn_edit', lang)
+      : t('order_btn_address', lang);
+
+    // EDITING IS SAYING WHAT TO CHANGE.
+    //
+    // Not reopening the page: the page composes a fresh order and the base
+    // ADDS what it reads to what is already in the cart, so somebody who
+    // opened it to take one dish off would come back with two orders. The
+    // carts holding $30,000 of test food are that same behaviour. Words
+    // cannot do that, and the base already reads them.
+    if (text === ORDER_EDIT) {
+      return shopAnswered(msg, [{ kind: 'text', text: t('order_edit_how', lang) }], tapped);
+    }
+
+    // SOMEWHERE ELSE TODAY. Deliberately not `askPlace`, which would see
+    // "usual address" still sitting in their recent words and helpfully
+    // put back the very address they have just said they do not want.
+    if (text === ORDER_ADDRESS) {
+      repo.clearUsualQuoteShown(msg.phone);
+      repo.setCheckoutStep(msg.phone, 'place');
+      return shopAnswered(
+        msg,
+        [endPicker(msg.phone, 'drop', lang, t('order_address_where', lang), true)],
+        tapped,
+      );
+    }
+
+    return shopAnswered(msg, [askPlace(msg.phone, lang, t('order_place_lead', lang))], tapped);
   }
 
   /* -------------------------------------------------------------- ratings */
@@ -2200,14 +2265,15 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
                   // delivery details?" asked for what they had just given, and a
                   // customer who answered "yes" got the same either/or back, because
                   // a yes cannot choose between two halves.
-                  `CLOSE WITH ONE QUESTION ONLY: ask whether they want anything else, and say ` +
-                  // AND NO PROMISE THE NEXT STEP BREAKS. "Reply go and we'll send
-                  // it straight to the kitchen" was answered with a question about
-                  // their exact spot, which is the one thing still outstanding.
-                  // Say you will get it moving, because that is what happens.
-                  `that if not they can reply *go* and you will get it moving. Offer ` +
-                  `in the same breath that if it is going somewhere else today they can just ` +
-                  `say where. DO NOT ask whether to take the delivery details - you have them. `
+                  // AND THE THREE BUTTONS BELOW SAY THE REST. They are attached
+                  // by the base after this is worded, so the question must leave
+                  // room for them rather than ask for a typed word instead.
+                  `CLOSE WITH ONE SHORT QUESTION ONLY, then stop: ask whether that is everything. ` +
+                  `There are three buttons UNDER your message - *Place the order*, *Edit the ` +
+                  `order* and *Change address* - so point at them in a few words rather than ` +
+                  `asking them to type anything. DO NOT list the buttons one by one, DO NOT ` +
+                  `ask whether to take the delivery details - you have them - and DO NOT ask ` +
+                  `them to confirm anything. `
                 : lived === '' && asksForTheUsualAddress(carried.rest)
                   ? `THEY TICKED "deliver to my usual address" AND THE BASE HAS NO ADDRESS ON ` +
                     `FILE for them. Say so plainly and ask where it is going - do not quote a ` +
