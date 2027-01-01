@@ -7396,6 +7396,27 @@ A customer near the restaurant pays $500 however they write where they
 live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
 Georgetown zone.
 
+#### Two columns where there is room for two
+
+A 57-dish menu in one narrow column is a very long scroll on a laptop
+while two thirds of the screen sits empty. Above 940 pixels the sheet
+widens and the dishes lay out in two columns, which roughly halves the
+scroll.
+
+**Below 940 pixels nothing changes at all.** That threshold is wider than
+any phone held upright and wider than most held sideways, which is
+deliberate: a phone is about 390 pixels across, and two columns there
+would leave each dish under 190 pixels to fit a name, a price and a
+quantity stepper on one line. The phone keeps the single column the rest
+of the page was built around.
+
+A dish cannot be split down the middle by a column boundary. Each section
+keeps its heading across the full width, so Mains and Combo are never set
+side by side with dishes shuffled between them — the page still reads in
+the order the board reads. The bar at the foot holding the total and the
+order button widens to match, rather than sitting in a narrow strip under
+a wide page.
+
 #### A kitchen photographs its own food
 
 The photo shelf existed and was reachable only by somebody with a shell on

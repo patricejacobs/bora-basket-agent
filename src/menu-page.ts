@@ -291,6 +291,20 @@ export function menuPageHtml(
      "screen and" - a narrow printout must not lose it. */
   @media screen and (max-width: 700px) { .on-a-big-screen { display:none; } }
 
+  /* TWO COLUMNS WHERE THERE IS ROOM FOR TWO, and never otherwise.
+     A 57-dish menu in one 34rem column is a very long scroll on a laptop
+     while two thirds of the screen sit empty. The threshold is deliberately
+     high: 940px is wider than any phone held upright and wider than most
+     held sideways, so a customer on a phone keeps the single column the
+     rest of this page was built around. A dish is already marked
+     break-inside:avoid, so none is split down the middle, and each section
+     keeps its own heading across the full width rather than being cut in
+     half by a column boundary. */
+  @media screen and (min-width: 940px) {
+    .sheet, .bar-in, .usual { max-width:56rem; }
+    ul.menu { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem; }
+  }
+
   @media print {
     body { background:#fff; padding:0; font-size:11pt; }
     .no-print, .bar { display:none !important; }
