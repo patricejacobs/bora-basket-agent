@@ -7396,6 +7396,34 @@ A customer near the restaurant pays $500 however they write where they
 live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
 Georgetown zone.
 
+#### The code on a menu opens that menu
+
+At the foot of every restaurant page there is a square, and it now holds
+that restaurant's own address — scan Back Yard's and Back Yard's menu
+opens on the phone. Each kitchen's is its own; no two are alike.
+
+The block it sits in is hidden on phones, so it only ever shows to
+somebody at a laptop or a desk. What that person wants is this menu in
+their hand, on the device they actually message from.
+
+**It used to bounce a scan to WhatsApp** with "Menu for Back Yard
+Barbecue & Grill, please." already typed. That is right for a sticker on
+a door, where there is no page to open and starting a conversation is the
+whole point, and a door sticker still does exactly that. On the menu page
+it answered a question nobody was asking: the person scanning is looking
+at the menu.
+
+The WhatsApp sentence has not gone — it is still written out under the
+code for anybody who would rather type it.
+
+**Checked by decoding the squares the page printed**, not by trusting the
+address handed to the encoder: the check reads the code back the way a
+phone camera does, confirms it is that kitchen's menu and not the door
+sticker's link, and confirms no two kitchens print the same square. A
+code is a promise made in ink — printed on a table card, taped in a
+window, photographed and passed on — and nobody ever rescans one that
+took them somewhere odd.
+
 #### Two columns where there is room for two
 
 A 57-dish menu in one narrow column is a very long scroll on a laptop

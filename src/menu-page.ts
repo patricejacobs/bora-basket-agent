@@ -144,9 +144,23 @@ export function menuPageHtml(
   // and sending an order. See orderMessageFor.
   const ordering = orderMessageFor(outlet);
 
-  // The code holds the shop's own short link where there is one to hold, so
-  // a printed page and a printed sticker send people the same way.
-  const codeHolds = baseUrl ? qrLinkFor(outlet, baseUrl) : '';
+  // THE CODE ON A MENU PAGE HOLDS THAT MENU'S OWN ADDRESS, and nothing else.
+  //
+  // This block is hidden on a phone: it only ever shows to somebody at a
+  // laptop or a desk, and what they want is this menu in their hand. So the
+  // code carries /menu/<CODE> and a scan opens the page on the phone, where
+  // they can tap the dishes and send the order from the number they actually
+  // message with.
+  //
+  // It used to carry /r/<CODE>, which bounces a scan to WhatsApp with "Menu
+  // for <shop>, please." typed out - right for a STICKER on a door, where
+  // there is no page to open and starting a conversation is the whole point,
+  // and still what a sticker does. On the menu page it answered a question
+  // nobody was asking: the person scanning is LOOKING AT the menu.
+  //
+  // Each code is its own restaurant's address, so two kitchens never share
+  // one. A grocery has no menu page, so it keeps the short link.
+  const codeHolds = baseUrl ? (menuLinkFor(outlet, baseUrl) ?? qrLinkFor(outlet, baseUrl)) : '';
   const qr = codeHolds
     ? qrSvg(encodeQr(codeHolds), { moduleSize: 6, quiet: 3, label: outlet.name })
     : '';
@@ -352,9 +366,10 @@ ${sections}
 ${ask}
 
     <section class="order on-a-big-screen">
-      <h2>Or just message us</h2>
+      <h2>Take this menu with you</h2>
       ${qr}
-      <p class="say">Scan the code, or send a WhatsApp message saying<br>
+      <p class="say">Scan the code to open this menu on your phone.</p>
+      <p class="say">Or send us a WhatsApp message saying<br>
         <strong>&ldquo;${esc(sentence)}&rdquo;</strong></p>
     </section>
 
