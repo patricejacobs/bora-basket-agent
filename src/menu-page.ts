@@ -25,10 +25,13 @@ import { encodeQr, qrSvg } from './qr.ts';
 import { money } from './config.ts';
 import { config } from './config.ts';
 import { menuLinkFor } from './outlet-qr.ts';
+import { imagePathFor } from './product-images.ts';
 
 export type Orderable = {
   /** Exactly the words the shop reads back: "Chicken Fried Rice (Large)". */
   words: string;
+  /** Which dish this line came from, so its photograph can be found. */
+  sku: string;
   /** What it says on the page. */
   name: string;
   choice: string;
@@ -36,6 +39,20 @@ export type Orderable = {
   description: string;
   category: string;
 };
+
+/**
+ * The photograph for a dish, or '' when it has none.
+ *
+ * Reuses the shop's own photo shelf: a file named after the SKU on the
+ * persistent disk, served from /images. A URL set in the catalogue CSV
+ * still wins, which is how a supplier's picture and a kitchen's own
+ * photograph coexist without either knowing about the other.
+ */
+function photoFor(sku: string): string {
+  if (!sku) return '';
+  const stored = repo.getProductBySku(sku)?.imageUrl ?? '';
+  return stored || imagePathFor(sku);
+}
 
 function esc(s: string): string {
   return String(s ?? '')
@@ -65,6 +82,7 @@ export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout:
     if (simple) {
       lines.push({
         words: dish.name,
+        sku: dish.sku,
         name: dish.name,
         choice: '',
         price: dish.price,
@@ -77,6 +95,7 @@ export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout:
       for (const choice of groups[0]!.choices) {
         lines.push({
           words: `${dish.name} (${choice.label})`,
+          sku: dish.sku,
           name: dish.name,
           choice: choice.label,
           price: dish.price + choice.surcharge,
@@ -147,7 +166,18 @@ export function menuPageHtml(
           const id = i++;
           const label = r.choice ? `${esc(r.name)} <span class="ch">${esc(r.choice)}</span>` : esc(r.name);
           const note = r.description ? `<p class="note">${esc(r.description)}</p>` : '';
-          return `      <li class="dish" data-i="${id}">
+          // A PHOTOGRAPH WHERE THERE IS ONE, AND A PLAIN ROW WHERE THERE IS
+          // NOT. Nobody needs a picture of potato chips, and every photo on
+          // the page is weight on a phone paying for its data - so the
+          // kitchen photographs the dishes worth showing and the rest stay
+          // as they are. `loading="lazy"` keeps the ones further down the
+          // page off the wire until somebody scrolls to them.
+          const shot = photoFor(r.sku);
+          const photo = shot
+            ? `<img class="shot" src="${esc(shot)}" alt="" loading="lazy" decoding="async" width="72" height="72">`
+            : '';
+          return `      <li class="dish${shot ? ' with-shot' : ''}" data-i="${id}">
+        ${photo}
         <div class="dish-head">
           <span class="dish-name">${label}</span>
           <span class="dots" aria-hidden="true"></span>
@@ -202,6 +232,14 @@ export function menuPageHtml(
     font-family:system-ui,sans-serif; color:var(--accent); }
   ul.menu { list-style:none; margin:0; padding:0; }
   .dish { padding:.7rem 0; border-bottom:1px solid var(--rule); break-inside:avoid; }
+  /* A DISH WITH A PHOTOGRAPH lays out as a row: the picture on the left,
+     everything that was already there to the right of it, unchanged. A
+     dish without one is untouched, so a menu with four photographs on it
+     does not look like a menu that is missing fifty-three. */
+  .dish.with-shot { display:grid; grid-template-columns:72px 1fr; gap:.75rem; align-items:start; }
+  .dish.with-shot .dish-head, .dish.with-shot .note, .dish.with-shot .pick { grid-column:2; }
+  .shot { grid-row:1 / span 3; width:72px; height:72px; object-fit:cover; border-radius:8px;
+          background:var(--rule); }
   .dish:last-child { border-bottom:none; }
   .dish-head { display:flex; align-items:baseline; gap:.5rem; }
   .dish-name { font-size:1.1rem; }

@@ -7,7 +7,8 @@
  */
 import { bookingRefusal } from './blocked-numbers.ts';
 import { config, money, dutyLimits } from './config.ts';
-import { savePhotoFor, skusWithLocalImages } from './product-images.ts';
+import { savePhotoFor, skusWithLocalImages, productImageUrl } from './product-images.ts';
+import { menuLinkFor } from './outlet-qr.ts';
 import * as repo from './db/repo.ts';
 import { openTheKitchen, saysItIsOpen } from './kitchen-open.ts';
 import {
@@ -1542,6 +1543,10 @@ const OUTLET_HELP = [
   '`pause` — stop new orders coming',
   '`open` — start taking them again. "We are open" does the same',
   '`sold out <SKU>` / `back <SKU>` — one dish off and on the menu',
+  '*A photo of a dish* — send the picture with the dish name as the',
+  '    caption: `photo grilled salmon`. It goes straight on your menu',
+  '    page. Send a better one any time and it replaces the old one.',
+  '',
   '`price snapper stew 2800` — change what a dish costs. The name works,',
   '    or the code. I read it back first,',
   '    and nothing moves until you send `yes`. Your price then stands:',
@@ -1647,10 +1652,18 @@ function dishTheyMean(
   // Narrowest first: the whole name, then the start of it, then anywhere
   // inside it. "snapper" finds Snapper Stew; "stew" would too, and if a
   // second stew is ever added it asks instead of choosing.
+  // The last tier takes the words in ANY ORDER and with gaps between them,
+  // because "chicken stir fry" is how a cook says "Chicken & Walnut Stir
+  // Fry" and no amount of substring matching will find it.
+  const words = asked.split(' ').filter(Boolean);
   for (const matching of [
     mine.filter((p) => fold(p.name) === asked),
     mine.filter((p) => fold(p.name).startsWith(asked)),
     mine.filter((p) => fold(p.name).includes(asked)),
+    mine.filter((p) => {
+      const has = fold(p.name).split(' ');
+      return words.every((w) => has.some((h) => h === w || h.startsWith(w)));
+    }),
   ]) {
     if (matching.length === 1) return { item: matching[0] };
     if (matching.length > 1) return { several: matching };
@@ -1658,17 +1671,49 @@ function dishTheyMean(
   return {};
 }
 
-/** Her menu, with the codes, for when nothing matched. */
-function herDishes(outlet: repo.Outlet): string {
-  return repo
-    .outletMenu(outlet.id)
-    .map((p) => `\`${p.sku}\`  ${p.name} — ${money(p.price)}`)
-    .join(chr10);
+/**
+ * WHAT TO SAY WHEN A DISH NAME MATCHES NOTHING - a few, not all of them.
+ *
+ * This listed the whole menu. Measured on Back Yard's 57 dishes: 2,800
+ * characters, a wall of text on a phone, and close enough to WhatsApp's
+ * 4,096-character ceiling that a larger kitchen's list would be cut off or
+ * refused outright. It read fine when the only kitchen on the base had
+ * five dishes, which is exactly how a fault like this survives.
+ *
+ * So: the nearest few by the words they actually typed, a count of the
+ * rest, and a link to their own menu page, which is the right place to
+ * read fifty-seven of anything.
+ */
+function herDishes(outlet: repo.Outlet, like = ''): string {
+  const fold = (t: string): string =>
+    String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim();
+  const all = repo.outletMenu(outlet.id);
+  const words = fold(like).split(' ').filter((w) => w.length >= 3);
+  const score = (name: string): number => {
+    const n = fold(name);
+    return words.reduce((sum, w) => sum + (n.includes(w) ? w.length : 0), 0);
+  };
+
+  const near = words.length
+    ? all.filter((d) => score(d.name) > 0).sort((a, b) => score(b.name) - score(a.name))
+    : [];
+  const show = (near.length ? near : all).slice(0, 6);
+  const rest = all.length - show.length;
+
+  const link = menuLinkFor(outlet);
+  return [
+    near.length ? 'Did you mean one of these?' : 'Some of what you have:',
+    '',
+    ...show.map((d) => `\`${d.sku}\`  ${d.name} — ${money(d.price)}`),
+    ...(rest > 0 ? ['', `…and ${rest} more.`] : []),
+    ...(link ? ['', `Your whole menu: ${link}`] : []),
+  ].join(chr10);
 }
 
 export async function handleOutletMessage(
   outlet: repo.Outlet,
   text: string,
+  image?: IncomingImage,
 ): Promise<OutboundMessage[]> {
   const reply = (t: string): OutboundMessage[] => [{ kind: 'text', text: t }];
   const trimmed = text.trim();
@@ -1678,6 +1723,57 @@ export async function handleOutletMessage(
   // delivered while it was shut are handed over now, before the message itself
   // is answered, so a kitchen replying to a nudge gets the order it is about.
   await flushOutletTickets(outlet.id);
+
+  // A PHOTOGRAPH OF A DISH, SENT FROM THE KITCHEN THAT COOKS IT.
+  //
+  // Read before any other command, because a photo arrives WITH words on
+  // it - the caption - and those words name the dish rather than asking
+  // for anything. The shop's photo shelf already existed and was reachable
+  // only by somebody with a shell on the server: "drop BY-012.jpg in the
+  // folder" is not an instruction you can give a cook.
+  if (image) {
+    const caption = trimmed.replace(/^\s*(?:photo|picture|pic|foto|image)\s*(?:of|for)?\s*[:\-]?\s*/iu, '').trim();
+    if (!caption) {
+      return reply(
+        [
+          'Which dish is that a photo of?',
+          '',
+          'Send it again with the name in the caption, like `photo grilled salmon`.',
+        ].join(chr10),
+      );
+    }
+    const { item, several } = dishTheyMean(outlet, caption);
+    if (several) {
+      return reply(
+        [
+          `More than one dish answers to "${caption}":`,
+          '',
+          several.map((d) => `\`${d.sku}\`  ${d.name}`).join(chr10),
+          '',
+          'Send the photo again with the code, or more of the name.',
+        ].join(chr10),
+      );
+    }
+    if (!item) {
+      return reply(
+        [`No dish called "${caption}" on your menu.`, '', herDishes(outlet, caption)].join(chr10),
+      );
+    }
+    const done = savePhotoFor(item.sku, image);
+    if (!done.saved) return reply(`Could not save that photo: ${done.reason}.`);
+    const shown = repo.outletMenu(outlet.id).filter((d) => productImageUrl(d.sku, d.imageUrl ?? '') !== '');
+    return reply(
+      [
+        `${done.replaced ? 'Replaced' : 'Saved'} the photo for *${item.name}*.`,
+        '',
+        'It is on your menu page now.',
+        `${shown.length} of your ${repo.outletMenu(outlet.id).length} dishes have a photo.`,
+        ...(config.publicBaseUrl
+          ? []
+          : ['', 'PUBLIC_BASE_URL is not set, so customers cannot see it yet.']),
+      ].join(chr10),
+    );
+  }
 
   if (/^(help|\?|commands)$/i.test(trimmed)) return reply(OUTLET_HELP);
 
@@ -2373,7 +2469,9 @@ export async function handleOutletMessage(
       );
     }
     if (!item) {
-      return reply([`No dish called "${named}" on your menu.`, '', herDishes(outlet)].join(chr10));
+      return reply(
+        [`No dish called "${named}" on your menu.`, '', herDishes(outlet, named)].join(chr10),
+      );
     }
     const sku = item.sku;
     const asked = Math.round(Number((priceAsked[2] ?? '').replace(/,/gu, '')));

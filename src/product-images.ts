@@ -91,6 +91,21 @@ export function productImageUrl(sku: string, storedUrl: string): string {
   return `${base}/images/${encodeURIComponent(file)}`;
 }
 
+/**
+ * The file on the shelf for a SKU, or '' - for our OWN pages.
+ *
+ * `productImageUrl` builds an absolute URL because WhatsApp fetches the
+ * picture from Meta's servers, where a relative path would resolve against
+ * Meta. A page we serve ourselves is the opposite case: a relative path is
+ * correct, and an absolute one makes the photo vanish whenever
+ * PUBLIC_BASE_URL happens to be unset. Measured: the menu page showed no
+ * photographs at all under a base with no public URL.
+ */
+export function imagePathFor(sku: string): string {
+  const file = currentIndex().get(sku.toLowerCase());
+  return file ? `/images/${encodeURIComponent(file)}` : '';
+}
+
 /** Which SKUs have a photo on disk — used to report coverage honestly. */
 export function skusWithLocalImages(): string[] {
   return [...currentIndex().keys()];

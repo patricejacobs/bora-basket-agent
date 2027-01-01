@@ -25999,6 +25999,7 @@ await (await import('./checks/a-word-the-shop-said.ts')).aWordTheShopSaid(sectio
 (await import('./checks/a-plain-yes.ts')).aPlainYes(section, check);
 await (await import('./checks/a-kitchen-sets-its-prices.ts')).aKitchenSetsItsPrices(section, check);
 (await import('./checks/every-open-kitchen-can-be-ordered-from.ts')).everyOpenKitchenCanBeOrderedFrom(section, check);
+await (await import('./checks/a-kitchen-sends-a-photo.ts')).aKitchenSendsAPhoto(section, check);
 { const m = await import('./checks/a-house-number-is-not-a-village.ts'); m.aHouseNumberIsNotAVillage(section, check); m.theUsualAddressOffered(section, check); }
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);

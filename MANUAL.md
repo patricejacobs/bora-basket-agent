@@ -7361,6 +7361,56 @@ A customer near the restaurant pays $500 however they write where they
 live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
 Georgetown zone.
 
+#### A kitchen photographs its own food
+
+The photo shelf existed and was reachable only by somebody with a shell on
+the server. "Drop `BY-012.jpg` into the folder on the persistent disk" is
+not an instruction you can give a cook, so the menu pages showed no
+pictures at all, of anything, ever.
+
+Now the kitchen sends the picture from its own number with the dish's name
+written on it as the caption:
+
+```
+[photo]  photo grilled salmon
+
+    Saved the photo for *Grilled Salmon*.
+
+    It is on your menu page now.
+    1 of your 57 dishes have a photo.
+```
+
+A better photograph sent later replaces the first and says so — a cook who
+shoots the salmon twice means the second one, and anything else leaves
+them wondering which the customer is seeing.
+
+**A photo where there is one, a plain row where there is not.** Nobody
+needs a picture of potato chips, and every photograph is weight on a phone
+paying for its own data. A dish with a picture lays out as a row: a
+72-pixel thumbnail on the left, the name, description, price and stepper
+exactly where they already were. A dish without one is untouched, so a
+menu with four photographs does not look like a menu missing fifty-three.
+Pictures further down the page are not fetched until somebody scrolls to
+them, and each is given its size so the row never jumps under a thumb.
+
+**It asks rather than guesses.** No caption asks which dish. A name
+fitting two dishes lists them and writes nothing — the wrong picture on the
+wrong dish is found out by a customer at the door, holding the wrong food.
+
+**The name is read the way a cook says it.** The whole name, the start of
+it, any part of it, and failing those, all the words in any order with
+gaps between: `chicken stir fry` finds Chicken & Walnut Stir Fry, and
+`large seafood platter` finds Seafood Platter (Large). This applies to the
+price command too.
+
+**And an answer fits in one message.** Telling a kitchen its dish was not
+found used to list the whole menu. On Back Yard's 57 dishes that was 2,800
+characters — a wall of text on a phone, and close enough to WhatsApp's
+4,096-character ceiling that a larger menu would have been cut off or
+refused. It reads fine with five dishes, which is exactly how a fault like
+that survives. The reply now offers the nearest few by the words actually
+typed, a count of the rest, and a link to the kitchen's own menu page.
+
 #### A kitchen sets its own prices
 
 Fatima could take a dish off the menu and put it back, pause the kitchen

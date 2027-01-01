@@ -1021,7 +1021,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       ? () => handleDriverMessage(msg.text, msg.phone, msg.location)
       : (() => {
           const outlet = repo.outletByWhatsapp(msg.phone);
-          return outlet ? () => handleOutletMessage(outlet, msg.text) : null;
+          return outlet ? () => handleOutletMessage(outlet, msg.text, msg.image) : null;
         })();
 
   if (operator) {
