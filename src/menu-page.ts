@@ -374,8 +374,8 @@ ${ask}
     </section>
 
     <footer>
-      Delivery is charged by area and added when you give your address.<br>
-      ${outlet.prepMinutes ? `Allow about ${outlet.prepMinutes} minutes for cooking.` : ''}
+      Prices are for the food only. Delivery depends on where you are and is
+      added when you give your address.
     </footer>
   </div>
 
@@ -721,7 +721,8 @@ export function kitchensPageHtml(
     </header>
 ${rows}
     <footer>
-      Delivery is charged by area and added when you give your address.<br>
+      Prices are for the food only. Delivery depends on where you are and is
+      added when you give your address.<br>
       Tap a kitchen to see its menu and build your order.
     </footer>
   </div>

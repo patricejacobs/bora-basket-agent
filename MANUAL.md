@@ -7396,6 +7396,28 @@ A customer near the restaurant pays $500 however they write where they
 live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
 Georgetown zone.
 
+#### What the foot of a menu says
+
+> Prices are for the food only. Delivery depends on where you are and is
+> added when you give your address.
+
+Three things a customer needs before they tap a price: that the figure
+beside the dish is not the figure they will pay, that the difference
+depends on where they live, and when they will find out what it is. The
+sentence before it — "Delivery is charged by area" — said the second of
+those in our words rather than theirs, and left the first to be inferred.
+
+**The card that lists every kitchen says it the same way.** One sentence
+in two voices is how a page starts to sound assembled rather than
+written.
+
+**And the cooking estimate is gone from the page.** "Allow about 20
+minutes for cooking" was a promise made before anybody knew what had been
+ordered, on a page that cannot know whether the kitchen is empty or has
+nine orders ahead. The number has not been deleted — it still reaches the
+customer in chat, where it is said at a moment when it means something,
+and it still rides out on the kitchen's own order notice.
+
 #### The code on a menu opens that menu
 
 At the foot of every restaurant page there is a square, and it now holds
