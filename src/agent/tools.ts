@@ -38,6 +38,7 @@ import {
   quoteDeliveryPlace,
   savedStreetIsIn,
   sizeWrittenDown,
+  doorWithPlace,
 } from '../delivery-place.ts';
 import { sizeList, sizeOf, isParcelSize, upliftFor } from '../parcel-size.ts';
 import { bookingRefusal, warningNote } from '../blocked-numbers.ts';
@@ -2431,8 +2432,14 @@ export function executeTool(name: string, rawInput: unknown, ctx: ToolContext): 
       // village is the honest line; the map link beside it is the precision.
       const pinLabel = (doorPin?.label ?? '').trim();
       const plusCode = /^[A-Z0-9]{4,}\+[A-Z0-9]{2,}/i.test(pinLabel);
-      const addressForCard =
-        deliveryAddress || (doorPin ? (plusCode ? goingTo : pinLabel || goingTo) : '');
+      // THE VILLAGE TRAVELS WITH THE DOOR. "opposite the big tree" reached
+      // the associate's job card exactly like that, with the village only
+      // in the zone the order was priced by - which is not printed as the
+      // address. See `doorWithPlace`.
+      const addressForCard = doorWithPlace(
+        deliveryAddress || (doorPin ? (plusCode ? goingTo : pinLabel || goingTo) : ''),
+        goingTo,
+      );
 
       if (!deliveryAddress && !doorPin) {
         return fail(

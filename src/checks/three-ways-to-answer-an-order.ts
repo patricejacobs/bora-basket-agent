@@ -3,7 +3,8 @@ import {
   isOrderChoiceId, orderChoiceButtons, withOrderChoices,
 } from '../order-choices.ts';
 import { endPicker } from '../place-picker.ts';
-import { askPlace, priceGate, saysCancel } from '../delivery-checkout.ts';
+import { doorWithPlace } from '../delivery-place.ts';
+import { askPlace, cancelCheckout, priceGate, saysCancel } from '../delivery-checkout.ts';
 import { t, type Language } from '../language.ts';
 import * as repo from '../db/repo.ts';
 import type { OutboundMessage } from '../channels/types.ts';
@@ -140,6 +141,71 @@ export function threeWaysToAnswerAnOrder(section: Section, check: Check): void {
     onIt.length === 3, onIt.join(', '));
   check('and it says in words how to stop',
     words(card).includes('cancel'), words(card).slice(-90));
+
+  // A DESCRIPTION AND AN AREA ARE AN ADDRESS. Either half alone is not.
+  //
+  // Reported live: "opposite the big tree" written down at Bagotville, and
+  // both the card and the associate's job read it without the village.
+  // Opposite which big tree. Plenty of customers never give a street name,
+  // and never will; the area is what makes a description findable.
+  // AND THE VILLAGE LEADS, because that is the order somebody drives it in.
+  check('a landmark is led by its village',
+    doorWithPlace('opposite the big tree', 'Bagotville') === 'Bagotville opposite the big tree',
+    doorWithPlace('opposite the big tree', 'Bagotville'));
+  check('and so is a bare description',
+    doorWithPlace('behind the school', 'Diamond') === 'Diamond behind the school',
+    doorWithPlace('behind the school', 'Diamond'));
+  // BUT A STREET ADDRESS USUALLY CARRIES ITS OWN, and saying it twice is
+  // the fault this guard exists to avoid.
+  // BUT AN ADDRESS IS WRITTEN THE WAY THIS COUNTRY WRITES ONE.
+  check('a lot and a road takes its village after a comma',
+    doorWithPlace('Lot 3 Mosque Road', 'Beterverwagting') === 'Lot 3 Mosque Road, Beterverwagting',
+    doorWithPlace('Lot 3 Mosque Road', 'Beterverwagting'));
+  check('and so does a street with no lot',
+    doorWithPlace('45 Public Road', 'Diamond') === '45 Public Road, Diamond',
+    doorWithPlace('45 Public Road', 'Diamond'));
+  // A NUMBER IS NOT AN ADDRESS. "3rd gate after the church" is directions.
+  check('a numbered description is still a description',
+    doorWithPlace('3rd gate after the church', 'Bagotville')
+      === 'Bagotville 3rd gate after the church',
+    doorWithPlace('3rd gate after the church', 'Bagotville'));
+
+  check('an address that already names the village is left alone',
+    doorWithPlace('13 Prince William Street, Plaisance', 'Plaisance')
+      === '13 Prince William Street, Plaisance',
+    doorWithPlace('13 Prince William Street, Plaisance', 'Plaisance'));
+  check('nothing is invented out of an empty door',
+    doorWithPlace('', 'Bagotville') === '', doorWithPlace('', 'Bagotville'));
+  check('nor out of an empty village',
+    doorWithPlace('opposite the big tree', '') === 'opposite the big tree',
+    doorWithPlace('opposite the big tree', ''));
+
+  // AND CANCELLING LEAVES NO PRICE BEHIND IT.
+  //
+  // The cart prices delivery from the ZONE; cancelling cleared only the
+  // agreed FEE. So a cancelled checkout still carried a delivery charge
+  // while the checkout believed nothing was settled - the same two beliefs
+  // the cleared fee exists to prevent, the other way round. Measured: a
+  // customer cancelled, asked what was in their basket, and was told
+  // "$5,600 for the food, and $2,100 delivery", then asked where they were
+  // delivering. The basket itself is untouched, which is the promise.
+  const before = repo.getCart(cardPhone);
+  cancelCheckout(cardPhone);
+  const after = repo.getCart(cardPhone);
+  check('cancelling forgets the agreed fee', repo.feeAgreed(cardPhone) < 0,
+    String(repo.feeAgreed(cardPhone)));
+  check('and the destination it was agreed for',
+    (repo.getCustomer(cardPhone).deliveryZone ?? '') === '',
+    repo.getCustomer(cardPhone).deliveryZone ?? '');
+  check('so no delivery is quoted for an order nobody is placing',
+    after.deliveryFee === 0, String(after.deliveryFee));
+  check('but the food is exactly where they left it',
+    after.itemCount === before.itemCount && after.subtotal === before.subtotal,
+    `${before.itemCount}/${before.subtotal} -> ${after.itemCount}/${after.subtotal}`);
+  // THE ADDRESS ON FILE IS NOT THE DESTINATION OF ONE ORDER. Forgetting
+  // where this order was going must not forget where they live.
+  check('and the address on file survives it',
+    repo.addressZone(cardPhone) === 'Campbellville', repo.addressZone(cardPhone));
 
   // THE RUNNING FIGURE, in every language and with nothing left unfilled.
   for (const lang of LANGS) {

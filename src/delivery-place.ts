@@ -13,7 +13,7 @@
  * customer, because a parcel goes where the customer is not.
  */
 import * as repo from './db/repo.ts';
-import { findZone, findZoneForDelivery, fareBetween, zones } from './zones.ts';
+import { findZone, findZoneForDelivery, fareBetween, plain, zones } from './zones.ts';
 import { priceableEnd } from './taxi.ts';
 import { upliftFor } from './parcel-size.ts';
 
@@ -152,6 +152,62 @@ function schemeALotNumberIsOn(said: string): Extract<DeliveryPrice, { kind: 'pri
   // blanket version, and it is the whole guard.
   const own = priceDelivery(best.place);
   return own.kind === 'priced' ? own : null;
+}
+
+/**
+ * A door with its village on it.
+ *
+ * Reported from the live base: a delivery changed to Bagotville, the map
+ * skipped, "opposite the big tree" written down as the door. The price card
+ * read "at opposite the big tree" and the associate's job read "Take to:
+ * opposite the big tree" - opposite which big tree, in a country of them.
+ *
+ * Not every customer knows a street name, and plenty never will: a
+ * description and the area is a perfectly good address between the two of
+ * them and useless as either half alone. So the village travels with the
+ * door everywhere the door is printed, and leads it.
+ *
+ * Asked first whether the door already says it, because a full street
+ * address usually carries its own - "13 Prince William Street, Plaisance" -
+ * and every one of those would otherwise read "..., Plaisance, Plaisance".
+ *
+ * Here rather than at either caller, so the card the customer reads and the
+ * job the associate is sent cannot drift apart.
+ */
+/**
+ * Whether a door is written as an ADDRESS rather than as directions.
+ *
+ * The test is a lot marker or a road word, and deliberately not "does it
+ * start with a number": "3rd gate after the church" starts with one and is
+ * directions, while every real address here carries a road word or a lot -
+ * "Lot 3 Mosque Road", "13 Prince William Street", "45 Diamond Public
+ * Road". Wrong either way it is only a comma and a word order, never a
+ * wrong address.
+ *
+ * English words only, because addresses in this country are written in
+ * English whatever language the conversation is in.
+ */
+function looksLikeAStreet(said: string): boolean {
+  return /\blot\b|\b(?:street|st|road|rd|avenue|ave|drive|lane|ln|highway|hwy|dam|scheme|crescent|circle|close|terrace|boulevard|blvd|walk|alley|path|gardens?|field|block)\b/iu
+    .test(said);
+}
+
+export function doorWithPlace(door: string, place: string): string {
+  const said = String(door ?? '').trim();
+  const where = String(place ?? '').trim();
+  if (said === '' || where === '') return said;
+  if (plain(said).includes(plain(where))) return said;
+
+  // WHICH SIDE THE VILLAGE GOES DEPENDS ON WHAT THE DOOR IS.
+  //
+  // A description is directions, and directions run in the order somebody
+  // drives them: get to Bagotville, then look for the tree. "Bagotville
+  // opposite the big tree".
+  //
+  // A lot and a road is an address, and an address is written the way this
+  // country writes one: "Lot 3 Mosque Road, Beterverwagting". Leading the
+  // village on one of those reads wrong to everybody who will ever hold it.
+  return looksLikeAStreet(said) ? `${said}, ${where}` : `${where} ${said}`;
 }
 
 export function quoteDeliveryPlace(phone: string, place: string): SettledPlace | null {

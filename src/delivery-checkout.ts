@@ -33,6 +33,7 @@ import {
   savedStreetIsIn,
   streetNamesElsewhere,
   quoteDeliveryPlace,
+  doorWithPlace,
   settleDeliveryPlace,
   type SettledPlace, priceDelivery} from './delivery-place.ts';
 import { coordsFor, straightKm } from './place-coords.ts';
@@ -823,8 +824,24 @@ export function priceGate(phone: string, lang: Language): OutboundMessage {
   const doorIsHere = door.street !== '';
   const label = door.pin ?? '';
 
+  // AND THE VILLAGE WITH IT, unless the door already names it.
+  //
+  // Reported from the live base: a delivery changed to Bagotville, the map
+  // skipped, and "opposite the big tree" written down as the door. The card
+  // then read "For Shawn Harry, at opposite the big tree." - opposite which
+  // big tree, in a country of them. The village was on the card, one line
+  // up in "Delivery to Bagotville - $2,300", but that line reads as the
+  // money and nobody looking for the address reads it there.
+  //
+  // Not every customer knows a street name. Plenty give a description and
+  // the area, which is a perfectly good address between the two of them and
+  // useless as either half alone. A full street address usually carries its
+  // own village - "13 Prince William Street, Plaisance" - so it is asked
+  // first, or every one of those would read "..., Plaisance, Plaisance".
+  const doorAndPlace = doorWithPlace(door.street, place);
+
   const where = doorIsHere
-    ? `${door.street}${label ? ` (${label})` : ''}`
+    ? `${doorAndPlace}${label ? ` (${label})` : ''}`
     : pinIsHere
       ? t('checkout_at_pin', lang, { place })
       : place;
@@ -1050,6 +1067,32 @@ export function endCheckout(phone: string): void {
   // the agreement is over, and the next one is quoted on its own merits -
   // which matters most when the next delivery is somewhere else entirely.
   repo.clearFeeAgreed(phone);
+}
+
+/**
+ * Cancelled, which is not the same as parked.
+ *
+ * `endCheckout` forgets the agreed fee and is called for several reasons -
+ * the customer walked off to the service menu, the shop parked the order
+ * until an associate clocked on. A shopper waiting to be told a car is free
+ * still means to send her food to the place she named, and the suite caught
+ * me taking it from her: she tapped *Place it* twenty minutes later and the
+ * price card came back without the destination she had already agreed.
+ *
+ * THIS is for the one case where she has said stop. The cart prices
+ * delivery from the DESTINATION, not from the agreed fee, so clearing only
+ * the fee left a cancelled checkout still carrying a delivery charge while
+ * the checkout believed nothing was settled. MEASURED: cancel, ask what is
+ * in the basket, hear "$5,600 for the food, and $2,100 delivery", then tap
+ * *Place the order* and be asked where it is going.
+ *
+ * The basket is untouched, which is what the cancel message promises, and
+ * the address ON FILE is untouched too: forgetting where one order was
+ * going must not forget where somebody lives.
+ */
+export function cancelCheckout(phone: string): void {
+  endCheckout(phone);
+  if (repo.getService(phone) !== 'parcel') repo.setDeliveryZone(phone, '');
 }
 
 /**

@@ -130,7 +130,12 @@ export async function basketDetailsChecks(section: Section, check: Check): Promi
     const card = words(await c.say('Lot 3 Mosque Road'));
     check('the new door is the one shown', card.includes('Lot 3 Mosque Road') && !card.includes('Lot 9'), card);
     await c.say('drop:gate:book');
-    check('and the one on the order', c.order()?.address === 'Lot 3 Mosque Road', c.order()?.address);
+    // WITH THE VILLAGE ON IT, after the comma, because a lot and a road is
+    // an address and this is how the country writes one. The door was typed
+    // as "Lot 3 Mosque Road" and the order carries where that road is - the
+    // associate reads this line and nothing else. See `doorWithPlace`.
+    check('and the one on the order, with its village',
+      c.order()?.address === 'Lot 3 Mosque Road, Beterverwagting', c.order()?.address);
     check("the buyer's own address is untouched", repo.getCustomer(c.phone).address === '4 Diamond EBD');
   }
 

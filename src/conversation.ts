@@ -113,6 +113,7 @@ import {
   nextAfter,
   priceGate,
   saysCancel,
+  cancelCheckout,
   cannotBeADoor,
   looksLikeAPersonsName,
   looksLikeARequest,
@@ -2816,7 +2817,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // The price, answered.
       if (isGateId(text)) {
         if (text === GATE_CANCEL) {
-          endCheckout(msg.phone);
+          cancelCheckout(msg.phone);
           return shopAnswered(msg, [{ kind: 'text', text: t('checkout_cancelled', lang) }], text);
         }
         if (text === GATE_CHANGE) {
@@ -2843,7 +2844,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // ends the checkout and leaves the basket alone, which is what the
       // button always did, and says so.
       if (saysCancel(text)) {
-        endCheckout(msg.phone);
+        cancelCheckout(msg.phone);
         return shopAnswered(msg, [{ kind: 'text', text: t('checkout_cancelled', lang) }], text);
       }
 

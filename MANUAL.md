@@ -7667,6 +7667,87 @@ same address, in no time at all.
 
 The parcel card keeps Cancel. There is no basket behind it to edit.
 
+#### A delivery charge for an order nobody is placing
+
+Cancelling clears the agreed fee, deliberately: a fee belongs to an
+order, not to a person, and a stale one once had the base believing a
+delivery was already priced for the next basket.
+
+It cleared the fee and kept the destination. The cart prices delivery
+from the DESTINATION, not from the agreed fee — so a cancelled checkout
+still carried a delivery charge while the checkout itself believed
+nothing was settled. The same two beliefs, the other way round.
+
+Measured: cancel, then ask what is in the basket — *"$5,600 for the
+food, and $2,100 delivery"* — then tap **Place the order** and be asked
+where it is going. A price quoted and then asked about.
+
+Cancelling now forgets the destination along with its price. The basket
+is untouched, which is the promise the cancel message makes, and the
+address ON FILE survives: forgetting where one order was going must not
+forget where somebody lives. A placed order keeps its address too — the
+order is written before the checkout ends.
+
+#### Opposite which big tree
+
+A delivery changed to Bagotville, the map skipped, and "opposite the big
+tree" written down as the door. The card read:
+
+> For **Shawn Harry**, at opposite the big tree.
+
+Opposite which big tree, in a country of them. The associate's job card
+read the same — *Take to: opposite the big tree* — so this was not a
+cosmetic fault: the person driving there had the description and not the
+village.
+
+The village was on the customer's card all along, one line up in
+"Delivery to Bagotville — $2,300". But that line reads as the money, and
+nobody looking for an address reads it there. The associate's card did
+not carry it at all.
+
+**Not every customer knows a street name, and plenty never will.** A
+description and an area is a perfectly good address between the two of
+them and useless as either half alone. So the village now travels with
+the door wherever the door is printed — on the card the customer reads
+and on the job the associate is sent, from ONE rule both of them call,
+so the two cannot drift apart.
+
+**Which side the village goes depends on what the door is.**
+
+A description is directions, and directions run in the order somebody
+drives them:
+
+> For **Shawn Harry**, at Bagotville opposite the big tree.
+
+A lot and a road is an address, and an address is written the way this
+country writes one:
+
+> For **Shawn Harry**, at Lot 3 Mosque Road, Beterverwagting.
+
+The test is a lot marker or a road word — deliberately not "does it start
+with a number", because "3rd gate after the church" starts with one and
+is directions. Wrong either way it costs a comma and a word order, never
+a wrong address.
+
+It asks first whether the door already says it. A full street address
+usually carries its own village, and every one of those would otherwise
+read "..., Plaisance, Plaisance".
+
+#### A slow reply that is only slow in testing
+
+Worth recording so it is not "fixed" twice. A reply in a test
+conversation took 28.8 seconds where every other step took none. The
+model was not involved: the answer is one of the base's own sentences.
+
+The cost is the landmark book, 1,275 entries, read from disk on first
+use — about 14 seconds, and nothing on every call after. On the live
+base nobody pays it: `/health` reports the landmark count, which is what
+loads the book, and `render.yaml` names `/health` as the health check,
+so it is read before traffic is routed. The live base reports 1,275
+landmarks loaded.
+
+It is a test-harness cost only. Left alone.
+
 #### Two sets of buttons, not one set changing
 
 Worth saying plainly, because it reads as a bug: while the order is being
