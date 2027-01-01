@@ -7320,6 +7320,47 @@ it with no address on file is told so — *"I do not have an address on file
 for you yet"* — and then asked as usual. Being asked is fine; being asked
 with no explanation reads as the shop having lost their address.
 
+#### Back Yard Barbecue & Grill
+
+510 Mandela Avenue, West Ruimveldt, Georgetown. David & Suzette,
+223 3332 or 746 0739. Registered as **BY**, with its menu page at
+`/menu/BY` and its own place on the restaurant card.
+
+Fifty-seven dishes, transcribed from the photographs of the menu in the
+restaurant, in nine sections as the menu itself reads them: Chicken,
+Seafood, Burgers, Grills, Platters, Bruschetta, Thai Curry, Wraps, Side
+Orders.
+
+**A sixth shelf on the card.** The five were Guyanese home cooking, roti
+and curry, Chinese and chowmein, bakery and sweets, snacks and fast food.
+A grill with an $11,500 seafood platter is none of those, and filing it
+under snacks would put it where nobody looking for a steak would read, so
+*Barbecue and grill* was added. The list is fixed on purpose — two
+spellings of one shelf make two headings with one kitchen under each — and
+the new one was checked against the matcher that prevents it.
+
+**Two things off the menu are not in the base.** Lobster Tail is priced
+"ask staff, depends on size", so it has no row; a customer asking for it
+is told to ask. And the wrap prices sit at the cut-off edge of the
+photograph — read as $1,600 for veggi, $2,200 for pork, beef, chicken and
+snapper, $3,500 for prawns. Shark Bites carries the $1,800 on its sticker,
+not the $1,700 written in the margin.
+
+Any of those David or Suzette can now correct themselves in two messages
+from 746 0739, without anybody touching this repository.
+
+**The pickup pin is 6.792343, -58.160947**, taken from the restaurant's
+own Google Maps entry. It lands exactly on a
+"backyard bar and grill" we already carried in the landmark file, with the
+West Ruimveldt Full Gospel Church 200 m away, so the point is confirmed by
+two sources rather than one. The landmark file files the spot under Laing
+Avenue while the menu cover prints 510 Mandela Avenue; the printed address
+is kept as the restaurant writes it.
+
+A customer near the restaurant pays $500 however they write where they
+live — "West Ruimveldt", "Laing Avenue" and "Ruimveldt" all read as the
+Georgetown zone.
+
 #### A kitchen sets its own prices
 
 Fatima could take a dish off the menu and put it back, pause the kitchen

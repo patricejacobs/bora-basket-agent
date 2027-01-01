@@ -174,6 +174,15 @@ export async function talkingChecks(section: Section, check: Check): Promise<voi
       .filter((r) => r.o !== null);
     check(`and none of ${notAShop.length} messages that name no shop opens one`,
       wrong.length === 0, wrong.map((r) => `${r.o?.name} <- ${r.m}`).join(' | '));
+
+    // AND THE CHECK'S KITCHEN GOES AWAY AGAIN.
+    //
+    // It was left on the base, and it is a kitchen with no food: open,
+    // named on the card, and an empty menu behind it. The check that asks
+    // whether every cooking kitchen can actually be ordered from found it
+    // and was right to. A fixture nobody clears is a fixture every later
+    // check has to work around.
+    repo.deleteOutletByCode('PNT');
   }
 
   section('A price written the Portuguese way is still a price');

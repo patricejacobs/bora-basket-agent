@@ -33,3 +33,60 @@ FK,FK-002,Snapper Stew,"A full meal, prepared and served in a box",Main Dishes,,
 FK,FK-003,Smoke Fish & Dhall,"A full meal, prepared and served in a box",Main Dishes,,2500,,smoke smoked fish dhall dal meal box boxed,1
 FK,FK-004,Chowmein with Beef,"A full meal, prepared and served in a box",Main Dishes,,2500,,chowmein chow mein beef noodles meal box boxed,1
 FK,FK-005,Black Eye Cook-up with Baked Chicken,"A full meal, prepared and served in a box",Main Dishes,,2500,,black eye blackeye cook-up cookup baked chicken meal box boxed,1
+BY,BY-001,Honey Mustard Wings,Six wing pieces dipped in our Back Yard honey mustard sauce. Served with garden salad,Chicken,,2200,,honey mustard wings chicken,1
+BY,BY-002,Buffalo Wings,Six wing pieces dipped in our spicy Back Yard buffalo sauce. Served with garden salad,Chicken,,2200,,buffalo wings spicy chicken hot,1
+BY,BY-003,Chicken Nuggets,Fresh and tender pieces of breaded chicken breast. Served with garden salad,Chicken,,2000,,chicken nuggets breaded,1
+BY,BY-004,Chicken Salad,"Fresh garden salad with olives, croutons and parmesan cheese, topped with grilled tender chicken breast",Chicken,,3500,,chicken salad garden olives croutons parmesan,1
+BY,BY-005,Chicken Pasta,Pasta tossed in creamy white sauce and topped with tender grilled chicken. Served with garden salad,Chicken,,3000,,chicken pasta creamy white sauce,1
+BY,BY-006,Chicken Tenders,"Strips of tender chicken breast, seasoned and breaded. Served with garden salad",Chicken,,2200,,chicken tenders strips breaded,1
+BY,BY-007,Grilled Chicken Breast,"Seasoned, sliced and grilled tender chicken breast. Served with garden salad",Chicken,,2500,,grilled chicken breast,1
+BY,BY-008,Chicken & Walnut Stir Fry,Strips of chicken breast stir fried with walnuts and vegetables. Served with garden salad,Chicken,,3500,,chicken walnut stir fry vegetables,1
+BY,BY-009,Fried Butterfish,Butterfish fried in Back Yard batter. Served with garden salad,Seafood,,1800,,fried butterfish fish batter,1
+BY,BY-010,Fried Shark Bites,Shark bites fried in Back Yard batter. Served with garden salad,Seafood,,1800,,shark bites fried batter fish,1
+BY,BY-011,Grilled Snapper,Fresh snapper grilled. Served with garden salad,Seafood,,3000,,grilled snapper fish,1
+BY,BY-012,Grilled Salmon,Fresh salmon grilled. Served with garden salad,Seafood,,4500,,grilled salmon fish,1
+BY,BY-013,Grilled Tuna Steak,Fresh tuna steak grilled. Served with garden salad,Seafood,,3500,,grilled tuna steak fish,1
+BY,BY-014,Grilled Prawns,King prawns grilled. Served with garden salad,Seafood,,4000,,grilled prawns king shrimp,1
+BY,BY-015,Breaded Prawns,Choice king prawns seasoned and breaded. Served with garden salad,Seafood,,4000,,breaded prawns king shrimp,1
+BY,BY-016,Prawn Pasta,Pasta tossed in creamy Alfredo sauce and topped with grilled king prawns. Served with garden salad,Seafood,,4500,,prawn pasta alfredo shrimp,1
+BY,BY-017,Prawn Salad,"Fresh garden salad with olives, croutons and parmesan cheese, topped with grilled king prawns",Seafood,,4500,,prawn salad shrimp garden olives croutons,1
+BY,BY-018,Beef Burger,"Seasoned and grilled prime ground beef, with toasted bread, mayonnaise, lettuce, tomato, pickle, grilled pineapple, onion rings and sweet relish",Burgers,,1900,,beef burger,1
+BY,BY-019,Chicken Burger,"Seasoned and grilled tender chicken breast, with toasted bread, mayonnaise, lettuce, tomato, pickle, grilled pineapple, onion rings and sweet relish",Burgers,,1900,,chicken burger,1
+BY,BY-020,Fish Burger,"Seasoned and grilled snapper fillet, with toasted bread, mayonnaise, lettuce, tomato, pickle, grilled pineapple, onion rings and sweet relish",Burgers,,1900,,fish burger snapper,1
+BY,BY-021,Bad-Ass Burger,The beef burger with cheese and bacon added,Burgers,,2400,,bad ass badass burger cheese bacon beef,1
+BY,BY-022,Veggi Burger,"A mix of black beans and oats, with toasted bread, mayonnaise, lettuce, tomato, pickle, grilled pineapple, onion rings and sweet relish",Burgers,,1900,,veggi veggie vegetarian burger black beans oats,1
+BY,BY-023,Grilled Pork,Prime pork steak grilled in Back Yard pork sauce. Served with garden salad,Grills,,3000,,grilled pork steak,1
+BY,BY-024,Pork Ribs,Four oven-roasted ribs in our Back Yard pork sauce. Served with garden salad,Grills,,4700,,pork ribs oven roasted bbq,1
+BY,BY-025,Grilled Beef,"Prime beef steak, premium or top sirloin, grilled to your preference. Served with garden salad",Grills,,4700,,grilled beef steak sirloin,1
+BY,BY-026,Seafood Platter (Small),"Grilled prawns, salmon and snapper, three pieces of each, served with salad, cheese and olives",Platters,,7000,,seafood platter small prawns salmon snapper,1
+BY,BY-027,Seafood Platter (Large),"Grilled prawns, salmon and snapper, six pieces of each, served with salad, cheese and olives",Platters,,11500,,seafood platter large prawns salmon snapper,1
+BY,BY-028,Meat Platter (Small),"Grilled chicken, pork and beef, three pieces of each, served with salad, cheese and olives",Platters,,6000,,meat platter small chicken pork beef,1
+BY,BY-029,Meat Platter (Large),"Grilled chicken, pork and beef, six pieces of each, served with salad, cheese and olives",Platters,,9000,,meat platter large chicken pork beef,1
+BY,BY-030,Cheese Platter,A collection of four cheeses with garden salad and grapes,Platters,,6000,,cheese platter grapes,1
+BY,BY-031,Veggi Bruschetta,"Toasted French bread with tomato, garlic and basil topping",Bruschetta,,1400,,veggi veggie bruschetta bruchette french bread tomato garlic basil,1
+BY,BY-032,Chicken Bruschetta,"Toasted French bread with tomato, garlic and basil, and chopped grilled chicken breast",Bruschetta,,2000,,chicken bruschetta bruchette french bread,1
+BY,BY-033,Prawn Bruschetta,"Toasted French bread with tomato, garlic and basil, and chopped grilled prawns",Bruschetta,,3000,,prawn bruschetta bruchette french bread shrimp,1
+BY,BY-034,Massaman Curry with Meat,"Thai curry with lemon grass, galangal, cumin, lime leaves and coriander, served with basmati rice",Thai Curry,,3500,,massaman thai curry meat beef pork chicken basmati,1
+BY,BY-035,Massaman Curry with Fish,"Thai curry with lemon grass, galangal, cumin, lime leaves and coriander, served with basmati rice",Thai Curry,,3800,,massaman thai curry fish basmati,1
+BY,BY-036,Massaman Curry with Prawns,"Thai curry with lemon grass, galangal, cumin, lime leaves and coriander, served with basmati rice",Thai Curry,,4500,,massaman thai curry prawns shrimp basmati,1
+BY,BY-037,Calibrase Sausage,"Pork calibrase sausage, sliced and grilled with onions",Thai Curry,,2000,,calibrase calabrese sausage pork onions,1
+BY,BY-038,Veggi Wrap,"A lightly grilled tortilla wrap with grilled vegetables, Thai curry paste and garden salad",Wraps,,1600,,veggi veggie vegetarian wrap tortilla,1
+BY,BY-039,Pork Wrap,"A lightly grilled tortilla wrap with pork, Thai curry paste and garden salad",Wraps,,2200,,pork wrap tortilla,1
+BY,BY-040,Beef Wrap,"A lightly grilled tortilla wrap with beef, Thai curry paste and garden salad",Wraps,,2200,,beef wrap tortilla,1
+BY,BY-041,Chicken Wrap,"A lightly grilled tortilla wrap with chicken, Thai curry paste and garden salad",Wraps,,2200,,chicken wrap tortilla,1
+BY,BY-042,Snapper Wrap,"A lightly grilled tortilla wrap with snapper, Thai curry paste and garden salad",Wraps,,2200,,snapper fish wrap tortilla,1
+BY,BY-043,Prawn Wrap,"A lightly grilled tortilla wrap with prawns, Thai curry paste and garden salad",Wraps,,3500,,prawn shrimp wrap tortilla,1
+BY,BY-044,Potato Chips,,Side Orders,,800,,potato chips fries side,1
+BY,BY-045,Potato Wedges,,Side Orders,,800,,potato wedges side,1
+BY,BY-046,Herbal Sweet Potato,,Side Orders,,800,,herbal sweet potato side,1
+BY,BY-047,Potato Salad,,Side Orders,,800,,potato salad side,1
+BY,BY-048,Basmati Rice,,Side Orders,,800,,basmati rice side,1
+BY,BY-049,Garden Salad,,Side Orders,,800,,garden salad side,1
+BY,BY-050,Plantain Chips,,Side Orders,,800,,plantain chips side,1
+BY,BY-051,Plantain Wedges,,Side Orders,,800,,plantain wedges side,1
+BY,BY-052,Grilled Breadfruit,,Side Orders,,800,,grilled breadfruit side,1
+BY,BY-053,Coleslaw,,Side Orders,,800,,coleslaw cole slaw side,1
+BY,BY-054,Stir Fried Vegetables,,Side Orders,,1000,,stir fried vegetables veg side,1
+BY,BY-055,Steamed Vegetables,,Side Orders,,1000,,steamed vegetables veg side,1
+BY,BY-056,Thai Rice,Basmati rice cooked Thai style,Side Orders,,1000,,thai rice basmati side,1
+BY,BY-057,Back Yard Salad,"Garden salad with tomato, croutons, olives, feta cheese and pineapple",Side Orders,,1500,,back yard salad feta pineapple side,1

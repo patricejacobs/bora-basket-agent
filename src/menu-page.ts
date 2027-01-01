@@ -435,6 +435,13 @@ export const KITCHEN_SHELVES = [
   'Guyanese home cooking',
   'Roti and curry',
   'Chinese and chowmein',
+  // The sixth shelf, added for Back Yard Barbecue & Grill. A grill with an
+  // $11,500 seafood platter is not "Snacks and fast food", and filing it
+  // there to avoid a new heading would put it where nobody looking for a
+  // steak would read. Checked against flattenShelf, as the note below that
+  // function asks: it collapses to "barbecueandgrill", which collides with
+  // none of the other five.
+  'Barbecue and grill',
   'Bakery and sweets',
   'Snacks and fast food',
 ] as const;

@@ -57,12 +57,20 @@ export function kitchensOnOnePage(section: Section, check: Check): void {
       ...over,
     }) as Outlet;
 
+  // ONE FIXTURE PER SHELF, BUILT FROM THE LIST ITSELF.
+  //
+  // These were written out by hand, one kitchen per shelf, and a sixth
+  // shelf - Barbecue and grill, added for Back Yard - broke two checks
+  // here that had nothing wrong with them: the list had grown and the
+  // fixtures had not. Built from KITCHEN_SHELVES, the seventh shelf
+  // arrives already covered.
+  //
+  // ZZK1 keeps its own line because checks further down name it.
   const mine = [
     kitchen({ code: 'ZZK1', name: 'Check Home Pot', category: 'Guyanese home cooking' }),
-    kitchen({ code: 'ZZK2', name: 'Check Roti Hut', category: 'Roti and curry' }),
-    kitchen({ code: 'ZZK3', name: 'Check Wok', category: 'Chinese and chowmein' }),
-    kitchen({ code: 'ZZK4', name: 'Check Bakery', category: 'Bakery and sweets' }),
-    kitchen({ code: 'ZZK5', name: 'Check Snackette', category: 'Snacks and fast food' }),
+    ...KITCHEN_SHELVES.filter((shelf) => shelf !== 'Guyanese home cooking').map((shelf, i) =>
+      kitchen({ code: `ZZS${i + 1}`, name: `Check ${shelf} Kitchen`, category: shelf }),
+    ),
     kitchen({ code: 'ZZK6', name: 'Check Shut Kitchen', category: 'Roti and curry', active: 0 }),
     kitchen({ code: 'ZZK7', name: 'Check Unfiled Kitchen', category: '' }),
   ];
@@ -70,7 +78,7 @@ export function kitchensOnOnePage(section: Section, check: Check): void {
 
   check('every shelf in the list has its heading on the page',
     KITCHEN_SHELVES.every((s) => html.includes(`<h2>${s}</h2>`)),
-    KITCHEN_SHELVES.filter((s) => !html.includes(`<h2>${s}</h2>`)).join(', ') || 'all five');
+    KITCHEN_SHELVES.filter((s) => !html.includes(`<h2>${s}</h2>`)).join(', ') || 'every shelf');
 
   check('the shelves run in the order the list sets, not alphabetically',
     KITCHEN_SHELVES.map((s) => html.indexOf(`<h2>${s}</h2>`))
@@ -79,7 +87,7 @@ export function kitchensOnOnePage(section: Section, check: Check): void {
 
   check('every kitchen reaches the page, open or closed',
     mine.every((o) => html.includes(o.name)),
-    mine.filter((o) => !html.includes(o.name)).map((o) => o.code).join(', ') || 'all seven');
+    mine.filter((o) => !html.includes(o.name)).map((o) => o.code).join(', ') || 'every one');
 
   const around = (name: string): string => {
     const at = html.indexOf(name);
