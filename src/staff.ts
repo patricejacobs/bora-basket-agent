@@ -1542,7 +1542,8 @@ const OUTLET_HELP = [
   '`pause` — stop new orders coming',
   '`open` — start taking them again. "We are open" does the same',
   '`sold out <SKU>` / `back <SKU>` — one dish off and on the menu',
-  '`price FK-002 2800` — change what a dish costs. I read it back first,',
+  '`price snapper stew 2800` — change what a dish costs. The name works,',
+  '    or the code. I read it back first,',
   '    and nothing moves until you send `yes`. Your price then stands:',
   '    the menu page and the chat both use it, and an import cannot',
   '    overwrite it.',
@@ -1617,6 +1618,53 @@ const STREETY =
  * is the right failure for money.
  */
 const priceWaiting = new Map<number, { sku: string; name: string; was: number; now: number }>();
+
+/**
+ * THE DISH THEY MEAN, BY ITS NAME OR BY ITS CODE.
+ *
+ * The codes are not printed anywhere Fatima can see. They live in a CSV in
+ * this repository, so "price FK-002 2800" asks a cook to hold a column of
+ * a spreadsheet in her head while the fish money is on her mind. She knows
+ * what the dish is called; that is the thing she actually has.
+ *
+ * Her own menu only, and never a guess between two dishes: a wrong match
+ * here sets the wrong price on the wrong food and nobody finds out until
+ * an order comes in cheap. Where more than one dish answers, it asks.
+ */
+function dishTheyMean(
+  outlet: repo.Outlet,
+  said: string,
+): { item?: repo.Product; several?: repo.Product[] } {
+  const fold = (text: string): string =>
+    String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/gu, ' ').trim();
+  const asked = fold(said);
+  if (asked.length < 2) return {};
+
+  const mine = repo.outletMenu(outlet.id);
+  const byCode = mine.find((p) => fold(p.sku) === asked);
+  if (byCode) return { item: byCode };
+
+  // Narrowest first: the whole name, then the start of it, then anywhere
+  // inside it. "snapper" finds Snapper Stew; "stew" would too, and if a
+  // second stew is ever added it asks instead of choosing.
+  for (const matching of [
+    mine.filter((p) => fold(p.name) === asked),
+    mine.filter((p) => fold(p.name).startsWith(asked)),
+    mine.filter((p) => fold(p.name).includes(asked)),
+  ]) {
+    if (matching.length === 1) return { item: matching[0] };
+    if (matching.length > 1) return { several: matching };
+  }
+  return {};
+}
+
+/** Her menu, with the codes, for when nothing matched. */
+function herDishes(outlet: repo.Outlet): string {
+  return repo
+    .outletMenu(outlet.id)
+    .map((p) => `\`${p.sku}\`  ${p.name} — ${money(p.price)}`)
+    .join(chr10);
+}
 
 export async function handleOutletMessage(
   outlet: repo.Outlet,
@@ -2305,11 +2353,29 @@ export async function handleOutletMessage(
   //
   // READ BACK BEFORE IT TAKES EFFECT, because it is money and a slipped
   // digit is a $3,000 dish sold at $300. Nothing is written until `yes`.
-  const priceAsked = trimmed.match(/^price\s+([A-Za-z0-9-]+)\s+\$?\s*([0-9][0-9,.]*)$/i);
+  // The dish is whatever stands between the word and the figure, so a name
+  // with spaces in it - "black eye cook-up with baked chicken" - is read
+  // exactly as a code is. The figure is the LAST number, which is what lets
+  // a dish whose own name ends in one still be named.
+  const priceAsked = trimmed.match(/^price\s+(.+?)\s+\$?\s*([0-9][0-9,.]*)$/i);
   if (priceAsked) {
-    const sku = priceAsked[1] ?? '';
-    const item = repo.getProductBySku(sku);
-    if (!item || item.outletId !== outlet.id) return reply(`No item ${sku} on your menu.`);
+    const named = (priceAsked[1] ?? '').trim();
+    const { item, several } = dishTheyMean(outlet, named);
+    if (several) {
+      return reply(
+        [
+          `More than one dish answers to "${named}":`,
+          '',
+          several.map((p) => `\`${p.sku}\`  ${p.name} — ${money(p.price)}`).join(chr10),
+          '',
+          'Send the code, or more of the name.',
+        ].join(chr10),
+      );
+    }
+    if (!item) {
+      return reply([`No dish called "${named}" on your menu.`, '', herDishes(outlet)].join(chr10));
+    }
+    const sku = item.sku;
     const asked = Math.round(Number((priceAsked[2] ?? '').replace(/,/gu, '')));
     if (!Number.isFinite(asked) || asked <= 0) {
       return reply(`${asked} is not a price I can put on ${item.name}. Send \`price ${item.sku} 2800\` for $2,800.`);

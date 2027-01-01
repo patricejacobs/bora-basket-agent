@@ -108,16 +108,70 @@ export async function aKitchenSetsItsPrices(section: Section, check: Check): Pro
       sku: 'ZZQ-001', name: 'Someone Else Dish', description: '', category: 'Main Dishes',
       unit: '', price: 1000, stock: 0, active: 1, keywords: '', outletId: other.id,
     });
+    // Refused, and answered with HER menu rather than a bare no - the codes
+    // are not printed anywhere else she can see them.
     const notMine = await said('price ZZQ-001 50');
     check('a kitchen cannot price another kitchen\'s dish',
-      notMine.includes('No item') && repo.getProductBySku('ZZQ-001')?.price === 1000,
+      notMine.includes('on your menu') && repo.getProductBySku('ZZQ-001')?.price === 1000,
       notMine.slice(0, 60));
+    check('and is shown its own dishes instead',
+      notMine.includes('ZZP-001'), notMine.slice(0, 60));
   }
 
   // And a figure that is not a figure.
   const silly = await said('price ZZP-001 0');
   check('zero is refused rather than sold',
     repo.getProductBySku('ZZP-001')?.price === 2800, silly.slice(0, 60));
+
+  // BY THE NAME OF THE DISH, which is the thing she actually has.
+  //
+  // The codes are not printed anywhere a cook can see them - they live in a
+  // CSV in this repository - so "price FK-002 2800" asks her to hold a
+  // column of a spreadsheet in her head while the fish money is on her
+  // mind.
+  repo.upsertProduct({
+    sku: 'ZZP-002', name: 'Check Snapper Stew', description: '', category: 'Main Dishes',
+    unit: '', price: 3000, stock: 0, active: 1, keywords: '', outletId: outlet.id,
+  });
+  await said('price check snapper stew 2650');
+  await said('yes');
+  check('the whole name of a dish sets its price',
+    repo.getProductBySku('ZZP-002')?.price === 2650,
+    `still ${repo.getProductBySku('ZZP-002')?.price}`);
+
+  await said('price snapper 2600');
+  await said('yes');
+  check('and so does enough of the name to be sure',
+    repo.getProductBySku('ZZP-002')?.price === 2600,
+    `still ${repo.getProductBySku('ZZP-002')?.price}`);
+
+  // NEVER A GUESS BETWEEN TWO DISHES. A wrong match sets the wrong price on
+  // the wrong food, and nobody finds out until an order comes in cheap.
+  repo.upsertProduct({
+    sku: 'ZZP-003', name: 'Check Beef Stew', description: '', category: 'Main Dishes',
+    unit: '', price: 2900, stock: 0, active: 1, keywords: '', outletId: outlet.id,
+  });
+  const twoOfThem = await said('price stew 2000');
+  check('two dishes answering to one word is a question, not a guess',
+    twoOfThem.includes('More than one') && twoOfThem.includes('ZZP-002') && twoOfThem.includes('ZZP-003'),
+    twoOfThem.slice(0, 90));
+  check('and neither price moves while it asks',
+    repo.getProductBySku('ZZP-002')?.price === 2600 && repo.getProductBySku('ZZP-003')?.price === 2900,
+    'an ambiguous answer must change nothing');
+
+  // A NAME SHE DOES NOT HAVE COMES BACK WITH THE ONES SHE DOES, codes and
+  // all - the one place those codes are visible to her at all.
+  const nothing = await said('price fried rice 1500');
+  check('an unknown dish is answered with her own menu',
+    nothing.includes('No dish called') && nothing.includes('ZZP-002') && nothing.includes('Check Beef Stew'),
+    nothing.slice(0, 90));
+
+  // And the code still works, because a printed list is easier to copy.
+  await said('price ZZP-003 2750');
+  await said('yes');
+  check('the code still does what it always did',
+    repo.getProductBySku('ZZP-003')?.price === 2750,
+    `still ${repo.getProductBySku('ZZP-003')?.price}`);
 
   repo.deleteOutletByCode('ZZPRICE');
   repo.deleteOutletByCode('ZZOTHER');

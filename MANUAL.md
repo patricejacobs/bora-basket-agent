@@ -7328,10 +7328,10 @@ through a CSV in this repository, which means through whoever runs this
 base, which means a shop could not raise a price on the morning the fish
 did.
 
-From her own registered number:
+From her own registered number, naming the dish or its code:
 
 ```
-price FK-002 2800
+price snapper stew 2800
 
     *Snapper Stew*
     $3,000 → *$2,800*
@@ -7361,8 +7361,41 @@ of that column list for exactly this reason; `owner_price_at` now does the
 same for the price. Everything else in the row — name, description,
 category — still follows the file.
 
-A kitchen can only price its own dishes; another shop's SKU answers "No
-item on your menu", as it already did for sold-out.
+**The name of the dish works, not just the code.** The codes live in a CSV
+in this repository and are printed nowhere a cook can see them, so
+`price FK-002 2800` asks Fatima to hold a spreadsheet column in her head
+while the fish money is on her mind. `price snapper stew 2800` does the
+same job, and so does enough of the name to be sure of it — `price cook-up
+2700` finds Black Eye Cook-up with Baked Chicken.
+
+**It never guesses between two dishes.** If a second stew joins the menu,
+"stew" stops and asks:
+
+```
+More than one dish answers to "stew":
+
+`FK-002`  Snapper Stew — $3,000
+`FK-009`  Beef Stew — $2,900
+
+Send the code, or more of the name.
+```
+
+That refusal is the point. A wrong match sets the wrong price on the wrong
+food and nobody finds out until an order comes in cheap.
+
+A name she does not have comes back with the ones she does, codes and all
+— the only place those codes are visible to her:
+
+```
+No dish called "fried rice" on your menu.
+
+`FK-001`  Mixed Meat Soup — $2,800
+`FK-002`  Snapper Stew — $3,000
+...
+```
+
+A kitchen can only price its own dishes; another shop's code is not found
+on her menu and is answered the same way.
 
 #### The door is read back wherever the base settles an address
 
