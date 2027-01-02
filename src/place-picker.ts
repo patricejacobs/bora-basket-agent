@@ -691,6 +691,11 @@ export function spotAsk(
               ? t('spot_ask_drop_again', lang)
               : t(journeyOnly ? 'spot_ask_drop_journey' : 'spot_ask_drop', lang, { place, fee })
           : t('spot_ask_from', lang, { place }),
+      // So the map can be offered beside the right ask. WhatsApp's
+      // location request holds one button and nothing else, so the map
+      // has to travel as a second message, and the funnel that adds it
+      // needs to know which end this is.
+      side,
     };
   }
 

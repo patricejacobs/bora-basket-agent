@@ -7753,8 +7753,21 @@ flows into the handler that files it against the order, checks it
 against where the delivery is going, and tells the associate. The work
 was the page and the offer.
 
-**It is offered wherever the shop asks for the spot** - at checkout, and
-at the ask an associate triggers from a door they cannot find. That
+**It is offered wherever the shop asks for the spot** - and the first
+attempt was not. Patrice tested it and saw nothing, because the offer
+had been hung on the asks I happened to find: somebody who had scanned
+a door code, and a customer an associate had queried. Never an ordinary
+checkout, which is the path almost every delivery travels.
+
+The rule now lives at the one funnel every outbound message passes
+through: **an ask for the door carries the map beside it**. The ask
+itself says which end it means, so a taxi pickup - which has its own
+offer beside the picker - does not get a second one, and no path gets
+two. Stated once, where it is true for every caller instead of the
+three I could see.
+
+It reaches checkout, and the ask an associate triggers from a door they
+cannot find. That
 second one is where it earns most: WhatsApp sends where the phone THINKS
 you are and gives no way to correct it, so a customer whose phone puts
 them on the main road when they live up a dam can tap *Send spot* all

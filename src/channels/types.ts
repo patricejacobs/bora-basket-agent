@@ -53,7 +53,19 @@ export type OutboundMessage =
    * rather than shortening it. `url` is sent as written.
    */
   | { kind: 'link_button'; text: string; label: string; url: string }
-  | { kind: 'location_request'; text: string }
+  | {
+      kind: 'location_request';
+      text: string;
+      /**
+       * Which end this asks about, where the asker knows.
+       *
+       * Only so the map can be offered beside the right ask. The channel
+       * ignores it: WhatsApp's location request carries one button and no
+       * room for anything else, which is the whole reason the map has to
+       * travel as a second message.
+       */
+      side?: 'drop' | 'from';
+    }
   /**
    * A pin we send out, for the delivery associate. Arrives in WhatsApp as a map card that
    * opens straight in their maps app. `text` is what a channel without map

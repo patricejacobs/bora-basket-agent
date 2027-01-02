@@ -269,9 +269,42 @@ function shopAnswered(
   outbound: OutboundMessage[],
   said: string,
 ): OutboundMessage[] {
-  for (const out of outbound) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
-  repo.rememberExchange(msg.phone, said, outbound.map(outboundLogBody).join(chr10));
-  return outbound;
+  const sending = withTheMapBeside(outbound, languageFor(msg.phone));
+  for (const out of sending) repo.logMessage(msg.phone, 'out', msg.channel, outboundLogBody(out));
+  repo.rememberExchange(msg.phone, said, sending.map(outboundLogBody).join(chr10));
+  return sending;
+}
+
+/**
+ * The map, put beside every ask for a delivery spot.
+ *
+ * HERE RATHER THAN AT THE ASKS, because the first attempt wired it to the
+ * asks and missed the one that matters. There are four ways the shop
+ * asks for a door and I found three of them: the map was offered to
+ * somebody who had scanned a door code and to a customer an associate
+ * had queried, and never once during an ordinary checkout, which is the
+ * path almost every delivery travels. Patrice tested it and saw nothing.
+ *
+ * Every one of those asks goes out through here, so this is the only
+ * place the rule can be stated once and be true.
+ *
+ * A SECOND MESSAGE, because WhatsApp's location request carries exactly
+ * one button - its own, with a label Meta chooses. Two notifications for
+ * one question is a real cost, paid because the map is the only way a
+ * customer whose phone puts them on the wrong road can say "not there,
+ * here".
+ *
+ * Only for the DOOR. A taxi pickup has its own offer beside the picker,
+ * and a second one here would put two maps in front of one passenger.
+ */
+export function withTheMapBeside(outbound: OutboundMessage[], lang: Language): OutboundMessage[] {
+  const asksTheDoor = outbound.some(
+    (out) => out.kind === 'location_request' && out.side === 'drop',
+  );
+  if (!asksTheDoor) return outbound;
+  // Never twice: a path that already offered it keeps its own.
+  if (outbound.some((out) => out.kind === 'link_button')) return outbound;
+  return [...outbound, ...deliveryPinOffer(lang)];
 }
 
 /**
@@ -1312,8 +1345,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         // test run of 15 December, on a job whose card read "NO PIN FOR THE
         // DOOR - ring before you set off" while she was holding the answer.
         repo.wantPinFor(msg.phone, holding.orderNo);
-        out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
-        out.push(...deliveryPinOffer(lang));
+        out.push({ kind: 'location_request', text: t('spot_prompt_to', lang), side: 'drop' });
       }
       return shopAnswered(msg, out, text);
     }
@@ -1784,7 +1816,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         // waiting for the better answer.
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang), side: 'drop' }],
           describeTap(text),
         );
       }
@@ -1835,7 +1867,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
       if (text === ADDR_PIN) {
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang), side: 'drop' }],
           describeTap(text),
         );
       }
@@ -3116,7 +3148,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         }
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang), side: 'drop' }],
           describeTap(text),
         );
       }

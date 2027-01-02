@@ -9,6 +9,8 @@
 import { coordinatesSaid, formatCoordinates, tripPinsSaid } from '../location.ts';
 import { pinPageHtml, pinPageLink, PIN_PATH } from '../pin-page.ts';
 import { LANGUAGES, t, type Language } from '../language.ts';
+import { withTheMapBeside } from '../conversation.ts';
+import { spotAsk } from '../place-picker.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -275,6 +277,59 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   } finally {
     if (wasParse === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
     else process.env.GOOGLE_MAPS_BROWSER_KEY = wasParse;
+  }
+
+  /* --------------------------- the map reaches the ask people travel */
+
+  // WIRED TO THE WRONG ASKS THE FIRST TIME. There are four ways the shop
+  // asks for a door and the offer was hung on three of them: somebody who
+  // scanned a door code, and a customer an associate had queried. Never
+  // an ordinary checkout, which is the path almost every delivery
+  // travels. Patrice tested it and saw nothing, which is how it was
+  // found - no check of mine was looking.
+  //
+  // So the rule lives at the funnel every outbound message goes through,
+  // and this asks it there: an ask for the DOOR carries the map, an ask
+  // for a taxi PICKUP does not, and neither gets it twice.
+  const wasFunnel = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    const door = withTheMapBeside(
+      [{ kind: 'location_request', text: 'Where does it go?', side: 'drop' }],
+      'en',
+    );
+    check('an ask for the door carries the map beside it',
+      door.length === 2 && door[1]?.kind === 'link_button',
+      door.map((m) => m.kind).join(' + '));
+
+    const pickup = withTheMapBeside(
+      [{ kind: 'location_request', text: 'Where are you?', side: 'from' }],
+      'en',
+    );
+    check('a taxi pickup ask does not, having its own beside the picker',
+      pickup.length === 1, pickup.map((m) => m.kind).join(' + '));
+
+    const already = withTheMapBeside(
+      [
+        { kind: 'location_request', text: 'Where does it go?', side: 'drop' },
+        { kind: 'link_button', text: 'a map', label: 'Map', url: 'https://example.test/pin' },
+      ],
+      'en',
+    );
+    check('and a path that already offered one is left alone',
+      already.length === 2, 'never two maps for one question');
+
+    // THE ASK ITSELF MUST SAY WHICH END, or the rule above sees nothing.
+    // This is the link that was missing, checked where it breaks.
+    const dropAsk = spotAsk('drop', 'Kitty', 'en', '$1,300');
+    check('the checkout spot ask names itself as the door',
+      dropAsk.kind === 'location_request' && dropAsk.side === 'drop', dropAsk.kind);
+    const fromAsk = spotAsk('from', 'Kitty', 'en');
+    check('and the taxi pickup ask names itself as the pickup',
+      fromAsk.kind === 'location_request' && fromAsk.side === 'from', fromAsk.kind);
+  } finally {
+    if (wasFunnel === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasFunnel;
   }
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
