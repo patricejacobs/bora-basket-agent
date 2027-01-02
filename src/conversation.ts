@@ -2543,7 +2543,31 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
     // sending the menu back to it threw away both ends of a trip the
     // customer had already given, making them say it twice to a shop that
     // had just proved it was not listening.
-    const picked = answered ?? namesOneService(forChoosing);
+    // AND A PAIR OF PINS NAMES IT WITHOUT A WORD.
+    //
+    // Reported from the live base with a screenshot. Both ends marked on
+    // the map, sent to a conversation where no service had been chosen
+    // yet, and the shop answered:
+    //
+    //     I have both points you sent - one for collection and one for
+    //     the drop-off. To price the trip I need to know the areas by
+    //     name, since bare coordinates don't tell me the village.
+    //
+    // The base could name both villages the whole time. Annandale and
+    // Bachelor's Adventure, priced at $1,200. What it never did was
+    // LOOK: the two-ended branch sits below this menu, so with no
+    // service chosen the coordinates went to the model as raw numbers
+    // with no note at all, and the model - having nothing - asked for
+    // the one thing the base already knew.
+    //
+    // Only a journey has two ends. A pin pair cannot be groceries, or
+    // lunch, or a parcel, so there is nothing here to be ambiguous
+    // about and no reason to make somebody answer a menu first.
+    const marksATrip =
+      Boolean(text) && !msg.location && tripPinsSaid(text) !== null &&
+      !repo.taxiAwaitingItsPin(msg.phone);
+
+    const picked = answered ?? namesOneService(forChoosing) ?? (marksATrip ? 'taxi' : null);
 
     if (!picked) {
       // COUNTED BEFORE IT IS ANSWERED, because the answer is the thing in
@@ -2717,7 +2741,12 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
     // than left to the agent to pass on. The reader is the base's and the
     // words are the customer's; asking twice for something already said is
     // the shop proving it was not listening.
-    if (picked === 'taxi' && text) {
+    // NOT FROM A PIN PAIR'S TEXT. "Pickup pin: 6.78, -58.03" is
+    // coordinates, not a name, and anything this reader made of those
+    // words would be written to `taxiPicks` - which OUTRANKS the pins
+    // themselves in `endsKnown`. The pins are filed by the branch below,
+    // from the numbers, which is where they belong.
+    if (picked === 'taxi' && text && !marksATrip) {
       const opening = resolveEnds(text);
       for (const side of ['from', 'to'] as const) {
         const end = opening[side];

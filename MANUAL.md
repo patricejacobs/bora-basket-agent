@@ -7908,6 +7908,31 @@ from, with nothing said.
 An announced place still lands: *take me to Ogle instead*, *Kitty to
 Diamond*, *I'm at Bloomfield*. What is dropped is the bare guess.
 
+**A pin pair names the service without a word.** The same map page,
+one message earlier. Both ends marked and sent to a conversation where
+no service had been chosen, and the shop answered: *"I have both
+points you sent - one for collection and one for the drop-off. To
+price the trip I need to know the areas by name, since bare
+coordinates don't tell me the village."*
+
+It could name both villages the whole time - Annandale and Bachelor's
+Adventure, $1,200. What it never did was look. The two-ended branch
+sits below the service menu, so with no service chosen the coordinates
+went to the model as raw numbers with no note at all, and the model,
+having nothing, asked for the one thing the base already knew.
+
+Only a journey has two ends. A pin pair cannot be groceries, lunch or
+a parcel, so it now chooses the taxi itself - the same way *"I need a
+car from Regent Street to Timehri"* already did.
+
+**Still open: a SINGLE pin sent before a service is chosen.** Measured
+at the same time: one written pin, bare coordinates, or WhatsApp's own
+location, all sent cold, get *"Pick a number first and then send that
+again"* - the shop asking for something it was just given. Unlike the
+pair, one pin cannot say which service it is for, so this one needs a
+decision rather than a fix: hold the spot against whichever service
+they pick, or keep asking. Awaiting Patrice.
+
 **Two silences, and they are not the same silence.** My first attempt
 read "the caller did not say which end" as "no end is outstanding",
 and 31 checks failed: *friendship*, *prospect* and *belladrum*, asked

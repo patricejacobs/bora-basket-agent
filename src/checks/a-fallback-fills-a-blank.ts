@@ -1,4 +1,6 @@
 import { resolveEnds, endsNote, type Wanted } from '../taxi-ends.ts';
+import { tripPinsSaid } from '../location.ts';
+import { namesOneService } from '../services.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -107,6 +109,35 @@ export function aFallbackFillsABlank(section: Section, check: Check): void {
   const bare = ends('ogle', 'none');
   check('but a bare word no longer overwrites a settled end',
     bare.from === null && bare.to === null, JSON.stringify(bare));
+
+  /* ------------- and a pin pair names the service without a word */
+
+  // THE SAME SCREENSHOT, ONE MESSAGE EARLIER. Both ends marked on the
+  // map and sent to a conversation where no service had been chosen,
+  // and the shop said: "I have both points you sent ... To price the
+  // trip I need to know the areas by name, since bare coordinates don't
+  // tell me the village." It could name both villages the whole time -
+  // Annandale and Bachelor's Adventure, $1,200 - but the two-ended
+  // branch sits BELOW the service menu, so the coordinates went to the
+  // model as raw numbers with no note, and the model asked for the one
+  // thing the base already knew.
+  const PAIR = 'Pickup pin: 6.784293, -58.033601\nDrop-off pin: 6.77462, -57.998539';
+  check('the page message still reads as two pins', tripPinsSaid(PAIR) !== null, PAIR);
+  // Only a journey has two ends: no menu can make that ambiguous.
+  check('and no service word is needed to know what it is',
+    namesOneService(PAIR) === null,
+    'the words name nothing - the PAIR is what names it');
+  const pins = tripPinsSaid(PAIR);
+  check('both ends of the pair are read, pickup first',
+    pins !== null && Math.abs(pins.from.latitude - 6.784293) < 1e-6 &&
+      Math.abs(pins.to.latitude - 6.77462) < 1e-6, JSON.stringify(pins));
+
+  // AND THE WORDS OF A PIN PAIR ARE NOT A PLACE. Anything this reader
+  // made of "Pickup pin: 6.78, -58.03" would be written to taxiPicks,
+  // which OUTRANKS the pins themselves.
+  const fromPinWords = ends(PAIR.split(String.fromCharCode(10))[0] ?? '', '');
+  check('the words of a pin line settle no end of their own',
+    fromPinWords.from === null && fromPinWords.to === null, JSON.stringify(fromPinWords));
 
   // AND THE QUESTION BEING ASKED STILL AIMS IT, which is what `wanted` was
   // written for and must not be undone here.
