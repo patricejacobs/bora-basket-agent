@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { config, assertWhatsAppConfigured, money, dutyLimits } from './config.ts';
 import { isLanguage, type Language } from './language.ts';
+import { pinPageHtml, PIN_PATH, browserMapKey } from './pin-page.ts';
 import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, unansweredCount, listOutlets, everyKitchen, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
 import { topics } from './knowledge.ts';
 import { importCsvText } from './catalog/import-csv.ts';
@@ -524,6 +525,27 @@ const kitchensPage = (req: Request, res: Response): void => {
     .send(kitchensPageHtml(everyKitchen(), config.publicBaseUrl ?? '', pageLanguage(req)));
 };
 
+/**
+ * The map a customer moves under a pin to say exactly where they are.
+ *
+ * Carries nothing about them: no token, no name, nothing to look anybody
+ * up with. It takes a pin and hands it straight back to the phone that is
+ * holding it, through WhatsApp, which is the only road out of a page.
+ */
+const pinPage = (req: Request, res: Response): void => {
+  const number = whatsappNumber();
+  if (!number) {
+    res.status(503).type('text/plain').send('The shop does not know its own WhatsApp number yet.');
+    return;
+  }
+  res
+    .status(200)
+    .type('text/html; charset=utf-8')
+    .set('Cache-Control', 'no-store')
+    .send(pinPageHtml(number, pageLanguage(req)));
+};
+
+app.get(PIN_PATH, pinPage);
 app.get(MENU_PATH, kitchensPage);
 app.get(`${MENU_PATH}/:code`, menuPage);
 
@@ -635,6 +657,10 @@ app.get('/health', (_req: Request, res: Response) => {
       // a working one: every landmark simply goes unrecognised, and a fare
       // that was never quoted leaves no trace.
       landmarks: landmarkCount(),
+      // WHETHER, NOT WHAT. A key is a secret and /health is public; this
+      // says only that one is set, which is the thing anybody needs to
+      // know when the map page shows its apology instead of a map.
+      mapPage: browserMapKey() !== '',
       // The circle, which now judges only a pin the tariff cannot place.
       // Reported because the two rules used to disagree silently, and the
       // first question when they do is what the circle actually is.

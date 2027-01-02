@@ -7688,6 +7688,56 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### A pin the customer can move
+
+Patrice, on taxi booking: could a page on Render take the information? For
+the standard hail, probably not — a taxi is two facts, where from and
+where to, and a person standing on a road wanting a car now is the worst
+candidate for "open a web page". He picked the one case where a page earns
+its place: **a draggable pickup pin**.
+
+It fixes a fault we already hit. WhatsApp can *send* a location but not
+*correct* one, so somebody whose phone put them fifty yards out — or the
+wrong side of a canal, which is exactly the Victoria and Belfield case —
+has no way to say so.
+
+**The pin sits still and the map moves under it.** A marker dragged by a
+thumb is under the thumb, which is the one place it cannot be seen.
+
+**The page carries nothing about the customer.** No token, no name,
+nothing to look anybody up with — the same rule the menu links follow, for
+the same reason: a link that could fetch somebody's front door hands it
+over the moment it is forwarded.
+
+**And it hands the pin back through WhatsApp**, because a page cannot send
+a WhatsApp location. It opens the chat with the coordinates written out
+for the customer to send, and the base reads them back into a real pin —
+so every handler that already knows what to do with one, either taxi end,
+a delivery door, an associate at a gate, works unchanged. One reader, not
+a second road beside the old one.
+
+The reader is deliberately narrow. **The message must BE the pin**, not
+merely contain one, which is what stops an order quantity, a price or a
+phone number being read as a place. **And it must be in Guyana** — in
+Guyana latitude is always positive and longitude always negative, so a
+pair written back to front is not ambiguous and is put right rather than
+refused.
+
+**A dragged pin survives a reload.** One lost to a stray refresh, at the
+kerb, waiting for a car, is worse than never having offered one.
+
+**The browser key is not the server key.** The base already has a Google
+key for pricing roads; a key in a page is public the moment the page is
+served, so that one must never go here. The page takes its own, restricted
+to the site's domain, from `GOOGLE_MAPS_BROWSER_KEY`.
+
+**Until that key exists nothing changes for anybody.** The page says so in
+plain words instead of drawing a grey box, offers the way back to the chat
+rather than a dead send button, and the map is not offered beside the
+place picker at all — a button to an apology spends a tap and teaches that
+our buttons go nowhere. `/health` reports whether the key is set, never
+what it is.
+
 #### A dish described in the reader's language
 
 The pages answer in four languages, but the line that actually tells a

@@ -193,6 +193,47 @@ export function formatDistance(km: number): string {
 }
 
 /** Six decimal places is about 10cm — more than a doorstep needs, and all WhatsApp sends. */
+/**
+ * A pin that arrived as words rather than as a WhatsApp location.
+ *
+ * THE MAP PAGE HANDS ITS PIN BACK THIS WAY. A page cannot send a WhatsApp
+ * location message; what it can do is open WhatsApp with the coordinates
+ * written out, which the customer sends themselves. That keeps the page
+ * carrying nothing about them - no token, nobody to look up - which is the
+ * rule the menu links already follow.
+ *
+ * READ HERE AND TURNED INTO A REAL PIN, so every handler that already
+ * knows what to do with one - the taxi ends, a delivery door, an associate
+ * standing at a gate - works unchanged. One reader, not a new road beside
+ * the old one.
+ *
+ * THE MESSAGE MUST BE THE PIN, not merely contain one. The same discipline
+ * a kitchen's name is held to: a lead-in is allowed because a page writes
+ * one, but a sentence with numbers in it is a sentence.
+ *
+ * AND IT MUST BE IN GUYANA. That is what stops an order quantity, a price
+ * or a phone number being read as a place. In Guyana latitude is always
+ * positive and longitude always negative, so a pair written the wrong way
+ * round is not ambiguous - it is corrected rather than refused.
+ */
+export function coordinatesSaid(said: string): Coordinates | null {
+  const whole = String(said ?? '').trim();
+  if (whole === '') return null;
+  const hit = whole.match(
+    /^(?:[a-z\u00c0-\u024f \u2019'.,:-]{0,28}?[:\s])?\(?\s*(-?\d{1,2}\.\d{3,8})\s*[,;]\s*(-?\d{1,3}\.\d{3,8})\s*\)?$/iu,
+  );
+  if (!hit) return null;
+  let lat = Number(hit[1]);
+  let lon = Number(hit[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (lat < 0 && lon > 0) [lat, lon] = [lon, lat];
+  // Guyana, whole country rather than the coast we serve: somebody may pin
+  // a place the book has never heard of, and that is worth reading.
+  if (lat < 1.1 || lat > 8.7) return null;
+  if (lon < -61.5 || lon > -56.4) return null;
+  return { latitude: lat, longitude: lon };
+}
+
 export function formatCoordinates(c: Coordinates): string {
   const round = (n: number): string => String(Number(n.toFixed(6)));
   return `${round(c.latitude)}, ${round(c.longitude)}`;

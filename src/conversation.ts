@@ -40,6 +40,8 @@ import {
   wantsServiceMenu,
 } from './services.ts';
 import { findZone, plain } from './zones.ts';
+import { coordinatesSaid } from './location.ts';
+import { pinPageLink, browserMapKey } from './pin-page.ts';
 import { endMeant, changingTheirMind } from './which-end.ts';
 import { destAnswerFromButtonId } from './order-status.ts';
 import {
@@ -503,6 +505,33 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
  * The same message the opening used to be, button and all, so the road back
  * is the whole road and not a shortened copy of it.
  */
+/**
+ * The map, offered beside the place picker.
+ *
+ * A PLACE IS USUALLY ENOUGH AND THE MAP IS NOT THE FIRST ASK. Most people
+ * are collected from somewhere the base already knows by name, and a map
+ * put in front of that is a detour. This sits under the picker for the
+ * ones where a name will not do it - a spot on a dam, a house the road
+ * reaches from the next village, a pin that landed the wrong side of a
+ * canal.
+ *
+ * NOT OFFERED UNTIL THERE IS A MAP TO OPEN. Without a browser key the
+ * page can only apologise, and a button to an apology is worse than no
+ * button: it spends a tap and teaches that our buttons go nowhere.
+ */
+function mapPinOffer(lang: Language): OutboundMessage[] {
+  const link = pinPageLink();
+  if (!link || browserMapKey() === '') return [];
+  return [
+    {
+      kind: 'link_button',
+      text: t('pin_title', lang),
+      label: t('pin_send', lang),
+      url: link,
+    },
+  ];
+}
+
 function kitchensSpeltOut(phone: string, lang: Language): OutboundMessage[] {
   const knownBefore = repo.addressZone(phone) !== '';
   const listed: OutboundMessage = {
@@ -1020,7 +1049,26 @@ function orderTheyHold(
   return lines.join(chr10) + doorCodeLine(order, lang, true);
 }
 
-async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> {
+async function processMessage(incoming: IncomingMessage): Promise<OutboundMessage[]> {
+  // A PIN WRITTEN OUT IS STILL A PIN.
+  //
+  // The map page cannot send a WhatsApp location; what it can do is open
+  // WhatsApp with the coordinates written out for the customer to send.
+  // Turned into a real pin here, BEFORE anything reads the message, so
+  // every handler that already knows what to do with one - either taxi
+  // end, a delivery door, an associate standing at a gate - works
+  // unchanged. A second road beside the old one is a second road to keep
+  // right.
+  //
+  // The words are kept as they were. The log should show what was sent.
+  const written = !incoming.location && incoming.text ? coordinatesSaid(incoming.text) : null;
+  const msg: IncomingMessage = written
+    // NO LABEL. A WhatsApp pin can carry a place name the sender's phone
+    // put on it; this one carries nothing but the two numbers, and saying
+    // otherwise would invent a name nobody typed.
+    ? { ...incoming, location: { ...written, label: '' } }
+    : incoming;
+
   const logBody = msg.location
     ? `[pin] ${formatCoordinates(msg.location)}${msg.location.label ? ` ${msg.location.label}` : ''}`
     : msg.image
@@ -2647,7 +2695,7 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
       // question it replaced.
       const reply: OutboundMessage[] =
         picked === 'taxi' && pickerAvailable()
-          ? [endPicker(msg.phone, 'from', lang, t('opening_taxi_picked', lang))]
+          ? [endPicker(msg.phone, 'from', lang, t('opening_taxi_picked', lang)), ...mapPinOffer(lang)]
           : picked === 'grocery'
             ? // A shop's answer to "what do you sell?" is its aisles. The
               // sentence that used to open this - "tell me what you need" -
