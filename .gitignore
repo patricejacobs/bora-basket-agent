@@ -50,3 +50,10 @@ data/maps-cache/
 photo-review.html
 photo-review.json
 data/photo-review/
+
+# Lot numbers and GPS pins taken off the map for npm run streets. Almost all
+# of it is hotels, taxis and government offices and harmless; one row is
+# marked "my home" and carries six decimal places. A lot number, a street and
+# a pin is where somebody lives, and this repository is public - so it is kept
+# out for the same reason as the backups above. Regenerable either way.
+georgetown-lot-numbers.csv
