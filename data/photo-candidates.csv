@@ -1,1 +1,61 @@
 sku,our_product,off_product,off_brand,score,accepted,image_url,off_barcode
+RIC-002,White Rice,White Rice,great-value,1.00,yes,https://images.openfoodfacts.org/images/products/000/787/423/5204/front_en.3.400.jpg,0007874235204
+RIC-003,Brown Rice,Brown Basmati Rice,Dunar Nutritia,1.00,yes,https://images.openfoodfacts.org/images/products/890/366/200/1519/front_en.3.400.jpg,8903662001519
+GRA-001,Split Peas,Split peas,,1.00,yes,https://images.openfoodfacts.org/images/products/063/835/377/7586/front_en.3.400.jpg,0638353777586
+GRA-003,Red Kidney Beans,Red kidney beans,,1.00,yes,https://images.openfoodfacts.org/images/products/001/272/995/0061/front_en.3.400.jpg,0012729950061
+FLR-001,All Purpose Flour,All-purpose unbleached baking flour,Lehi Mills,1.00,yes,https://images.openfoodfacts.org/images/products/002/282/520/1080/front_en.3.400.jpg,0022825201080
+FLR-002,Self Rising Flour,Self Rising Flour,Publix,1.00,yes,https://images.openfoodfacts.org/images/products/004/141/502/4137/front_en.3.400.jpg,0041415024137
+SUG-002,White Granulated Sugar,Granulated White Sugar,Happy Belly,1.00,yes,https://images.openfoodfacts.org/images/products/084/237/916/5276/front_en.3.400.jpg,0842379165276
+OIL-001,Vegetable Cooking Oil,Vegetable cooking oil,Rosa,1.00,yes,https://images.openfoodfacts.org/images/products/03783911/front_en.12.400.jpg,03783911
+OIL-002,Coconut Oil,Coconut Oil,Simple Truth Organic,1.00,yes,https://images.openfoodfacts.org/images/products/001/111/078/6579/front_en.4.400.jpg,0011110786579
+SLT-001,Table Salt,Iodised table salt,Woolworths,1.00,yes,https://images.openfoodfacts.org/images/products/930/063/300/4897/front_en.21.400.jpg,9300633004897
+SEA-001,Green Seasoning,Green Seasoning,Caribbean Trading Corporation Of Orlando,1.00,yes,https://images.openfoodfacts.org/images/products/004/881/700/0967/front_en.6.400.jpg,0048817000967
+SEA-002,Curry Powder,Curry Powder,Badia,1.00,yes,https://images.openfoodfacts.org/images/products/003/384/400/2008/front_en.7.400.jpg,0033844002008
+SEA-003,Black Pepper Ground,"Black Pepper, Ground 33g",Schwartz,1.00,yes,https://images.openfoodfacts.org/images/products/200/000/001/1696/front_en.3.400.jpg,2000000011696
+SAU-001,Tomato Ketchup,Tomato Ketchup,"kania, Lidl",1.00,yes,https://images.openfoodfacts.org/images/products/405/648/930/6078/front_en.72.400.jpg,4056489306078
+SAU-002,Pepper Sauce,Pepper sauce,"McIhenny Company, Tabasco",1.00,yes,https://images.openfoodfacts.org/images/products/001/121/000/0155/front_en.37.400.jpg,0011210000155
+SAU-003,Soy Sauce,Soy Sauce,The Kroger Co.,1.00,yes,https://images.openfoodfacts.org/images/products/001/111/070/2098/front_en.6.400.jpg,0011110702098
+MET-001,Whole Chicken,British whole chicken,tesco,1.00,yes,https://images.openfoodfacts.org/images/products/505/200/367/2017/front_en.3.400.jpg,5052003672017
+MET-002,Chicken Breast,Chicken Breast Fillets with Rib Meat,butcher-s-speciality,1.00,yes,https://images.openfoodfacts.org/images/products/222/675/101/2415/front_en.3.400.jpg,2226751012415
+MET-003,Chicken Wings,Hot and Spicy Chicken wings,centra,1.00,yes,https://images.openfoodfacts.org/images/products/509/983/967/1524/front_en.3.400.jpg,5099839671524
+MET-005,Pork Chops,Pork chops,tesco,1.00,yes,https://images.openfoodfacts.org/images/products/505/426/895/6284/front_en.3.400.jpg,5054268956284
+FSH-002,Snapper,White Snapper Fish Fillet,Seaco,1.00,yes,https://images.openfoodfacts.org/images/products/888/500/559/0853/front_en.3.400.jpg,8885005590853
+FSH-003,Shrimp,king prawns,ocean sea,0.00,no,https://images.openfoodfacts.org/images/products/433/561/943/2253/front_de.3.400.jpg,4335619432253
+DAI-001,Fresh Milk,Fresh Milk,Galpo,1.00,yes,https://images.openfoodfacts.org/images/products/405/648/919/0042/front_en.4.400.jpg,4056489190042
+DAI-002,Powdered Milk,Powdered Milk,Cowbell,1.00,yes,https://images.openfoodfacts.org/images/products/600/815/501/8929/front_en.3.400.jpg,6008155018929
+DAI-004,Cheddar Cheese,Cheddar Cheese,Cheswick,1.00,yes,https://images.openfoodfacts.org/images/products/005/193/402/9216/front_en.3.400.jpg,0051934029216
+DAI-005,Eggs,5 Dozen Eggs,dutt-wagner-of-virginia,1.00,yes,https://images.openfoodfacts.org/images/products/002/685/512/3824/front_en.5.400.jpg,0026855123824
+BRD-001,Sliced White Bread,White Toaster Thick Sliced,Tesco,0.67,yes,https://images.openfoodfacts.org/images/products/500/043/681/2524/front_en.16.400.jpg,5000436812524
+BRD-002,Whole Wheat Bread,Whole Wheat Bread,Lewis,1.00,yes,https://images.openfoodfacts.org/images/products/002/412/600/8931/front_en.9.400.jpg,0024126008931
+BRD-003,Tennis Rolls,Tennis Rolls,shivram-s-bakery,1.00,yes,https://images.openfoodfacts.org/images/products/085/000/634/1085/front_en.5.400.jpg,0850006341085
+VEG-002,Onions,"Onion bagels, onion",David's Deli,0.00,no,https://images.openfoodfacts.org/images/products/007/592/540/1232/front_en.5.400.jpg,0075925401232
+VEG-003,Garlic,Garlic Garni Seasoning,garlic-festival-foods,1.00,yes,https://images.openfoodfacts.org/images/products/001/340/280/8303/front_en.9.400.jpg,0013402808303
+VEG-004,Potatoes,Potatoes,sainsbury-s,1.00,yes,https://images.openfoodfacts.org/images/products/00177481/front_en.8.400.jpg,00177481
+VEG-005,Carrots,Carrots,Earth's Best,1.00,yes,https://images.openfoodfacts.org/images/products/002/392/330/0309/front_en.6.400.jpg,0023923300309
+VEG-008,Plantain,Plantain Chips: Green Plantain,Olu Olu Gourmet,1.00,yes,https://images.openfoodfacts.org/images/products/600/650/210/0150/front_en.12.400.jpg,6006502100150
+FRU-001,Bananas,Organic bananas,Tesco,1.00,yes,https://images.openfoodfacts.org/images/products/03341148/front_en.50.400.jpg,03341148
+FRU-002,Oranges,Summer Halos,"Wonderful, Wonderful Halos",0.00,no,https://images.openfoodfacts.org/images/products/007/224/057/6218/front_en.14.400.jpg,0072240576218
+FRU-003,Watermelon,H2 melon watermelon,,1.00,yes,https://images.openfoodfacts.org/images/products/933/965/509/8126/front_en.6.400.jpg,9339655098126
+FRU-004,Pineapple,Pineapple Fruit Tea,lace,1.00,yes,https://images.openfoodfacts.org/images/products/086/001/046/8678/front_en.3.400.jpg,0860010468678
+BEV-002,Pepsi,Pepsi Cola,Pepsi,1.00,yes,https://images.openfoodfacts.org/images/products/87156836/front_en.9.400.jpg,87156836
+BEV-003,Orange Juice,Orange Juice,Texsun,1.00,yes,https://images.openfoodfacts.org/images/products/001/630/022/0307/front_en.10.400.jpg,0016300220307
+BEV-004,Bottled Water,Bottled Water,,1.00,yes,https://images.openfoodfacts.org/images/products/065/722/710/1258/front_en.3.400.jpg,0657227101258
+BEV-005,Coffee,Instant Coffee,Folgers,1.00,yes,https://images.openfoodfacts.org/images/products/002/800/046/2987/front_en.24.400.jpg,0028000462987
+BEV-006,Black Tea Bags,Black Tea bags,Food Lion,1.00,yes,https://images.openfoodfacts.org/images/products/003/582/609/5237/front_en.3.400.jpg,0035826095237
+SNK-001,Plantain Chips,plantain chips,,1.00,yes,https://images.openfoodfacts.org/images/products/00002591/front_en.10.400.jpg,00002591
+SNK-002,Cassava Chips,Cassava Chips (Mogo Chips),Taj,1.00,yes,https://images.openfoodfacts.org/images/products/786/113/990/0196/front_en.4.400.jpg,7861139900196
+SNK-003,Cream Biscuits,Cookies & Cream Biscuits,asda,1.00,yes,https://images.openfoodfacts.org/images/products/505/478/171/0691/front_en.18.400.jpg,5054781710691
+SNK-004,Salted Peanuts,Milk chocolate with salted peanuts & toffee,The Co-operative,1.00,yes,https://images.openfoodfacts.org/images/products/500/012/895/8691/front_en.8.400.jpg,5000128958691
+CAN-001,Canned Sardines,Sardine (Canned),dobella,0.50,no,https://images.openfoodfacts.org/images/products/622/300/688/2997/front_en.3.400.jpg,6223006882997
+CAN-002,Corned Beef,Corned beef,lidl,1.00,yes,https://images.openfoodfacts.org/images/products/405/648/967/7321/front_en.26.400.jpg,4056489677321
+CAN-003,Baked Beans,baked beans,heinz,1.00,yes,https://images.openfoodfacts.org/images/products/00002549/front_en.3.400.jpg,00002549
+CAN-004,Tuna Chunks,King Fish Light Meat Tuna Chunks,,1.00,yes,https://images.openfoodfacts.org/images/products/885/267/102/2667/front_en.3.400.jpg,8852671022667
+PAS-001,Spaghetti,Spaghetti Pasta,la-molisana,1.00,yes,https://images.openfoodfacts.org/images/products/003/721/210/1539/front_en.34.400.jpg,0037212101539
+PAS-002,Macaroni,Macaroni,Carrefour,1.00,yes,https://images.openfoodfacts.org/images/products/356/007/032/8949/front_fr.49.400.jpg,3560070328949
+HOU-002,Dish Liquid,Dish liquid,great-value,1.00,yes,https://images.openfoodfacts.org/images/products/007/874/227/6670/front_en.3.400.jpg,0078742276670
+HOU-003,Bleach,Clorox Bleach 5.30L,,1.00,yes,https://images.openfoodfacts.org/images/products/628/106/501/1291/front_en.3.400.jpg,6281065011291
+HOU-004,Toilet Paper,Toilet paper,,1.00,yes,https://images.openfoodfacts.org/images/products/005/400/010/1830/front_en.3.400.jpg,0054000101830
+HOU-005,Garbage Bags,garbage bag 30g med,sanita,0.50,no,https://images.openfoodfacts.org/images/products/628/101/729/8701/front_en.3.400.jpg,6281017298701
+PER-001,Bath Soap,Dettol Bath Soap,dettol,1.00,yes,https://images.openfoodfacts.org/images/products/600/110/612/8425/front_en.5.400.jpg,6001106128425
+PER-003,Shampoo,Hair Care Shampoo,Virtue Curl,1.00,yes,https://images.openfoodfacts.org/images/products/081/702/302/4483/front_en.3.400.jpg,0817023024483
+BAB-002,Baby Wipes,Baby Wipes,wellkids,1.00,yes,https://images.openfoodfacts.org/images/products/086/001/124/3618/front_en.3.400.jpg,0860011243618
