@@ -148,6 +148,81 @@ export function thePagesSpeakFourLanguages(section: Section, check: Check): void
   check('and the kitchens keep their own names there as well',
     (all.get('zh') ?? '').includes("Zelda"), 'a kitchen renamed cannot be asked for');
 
+  // A DISH DESCRIBED IN THE READER'S LANGUAGE.
+  //
+  // The line that actually tells somebody what they are eating is the
+  // kitchen's own words, and it was English to everybody. Translated once,
+  // stored in the menu sheet, and the English stands wherever there is
+  // none - a kitchen is not asked to write its menu four times.
+  repo.upsertProduct({
+    sku: 'ZL1-001',
+    name: 'Zelda Cook-up',
+    description: 'Does not include roti',
+    descriptionEs: 'No incluye roti',
+    descriptionPt: 'N\u00e3o inclui roti',
+    descriptionZh: '\u4e0d\u542b roti',
+    category: 'Main Dishes',
+    unit: '',
+    price: 2500,
+    stock: 0,
+    active: 1,
+    keywords: '',
+    outletId: outlet.id,
+  });
+  // One with no translations at all, which is the ordinary case.
+  repo.upsertProduct({
+    sku: 'ZL1-002',
+    name: 'Zelda Pepperpot',
+    description: 'Served with plait bread',
+    category: 'Main Dishes',
+    unit: '',
+    price: 3000,
+    stock: 0,
+    active: 1,
+    keywords: '',
+    outletId: outlet.id,
+  });
+  const dishes = repo.outletMenu(outlet.id);
+  const one = dishes.find((d) => d.sku === 'ZL1-001');
+  const none = dishes.find((d) => d.sku === 'ZL1-002');
+  check('a translated description is read in the reader\u2019s language',
+    one !== undefined && repo.describedIn(one, 'es') === 'No incluye roti' &&
+      repo.describedIn(one, 'zh') === '\u4e0d\u542b roti',
+    one ? repo.describedIn(one, 'es') : 'no dish');
+  check('and the English stands where there is no translation',
+    none !== undefined && repo.describedIn(none, 'es') === 'Served with plait bread' &&
+      repo.describedIn(none, 'zh') === 'Served with plait bread',
+    none ? repo.describedIn(none, 'es') : 'no dish');
+
+  // A BLANK MUST NOT WIPE ONE THAT IS THERE. A kitchen editing a price from
+  // its phone sends no translations, and an import that took that blank
+  // literally would clear work somebody had read and approved.
+  repo.upsertProduct({
+    sku: 'ZL1-001',
+    name: 'Zelda Cook-up',
+    description: 'Does not include roti',
+    category: 'Main Dishes',
+    unit: '',
+    price: 2600,
+    stock: 0,
+    active: 1,
+    keywords: '',
+    outletId: outlet.id,
+  });
+  const after = repo.outletMenu(outlet.id).find((d) => d.sku === 'ZL1-001');
+  check('a later edit that carries none does not wipe them',
+    after !== undefined && repo.describedIn(after, 'es') === 'No incluye roti',
+    after ? repo.describedIn(after, 'es') : 'no dish');
+  check('while the edit itself lands', after?.price === 2600, String(after?.price));
+
+  // AND THE DISH'S NAME IS NEVER TRANSLATED. It is what the customer types
+  // to order, what the base matches on, and what goes on the job card.
+  const esPage = menuPageHtml(outlet, '5920000000', base, true, 'es');
+  check('the page shows the Spanish description',
+    esPage.includes('No incluye roti'), 'description');
+  check('and the dish name exactly as the kitchen wrote it',
+    esPage.includes('Zelda Cook-up'), 'a renamed dish cannot be ordered');
+
   repo.deleteOutletByCode(shutCode);
   repo.deleteOutletByCode(code);
 }

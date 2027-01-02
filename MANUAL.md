@@ -7688,6 +7688,36 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### A dish described in the reader's language
+
+The pages answer in four languages, but the line that actually tells a
+customer what they are eating — *"Thai curry with lemon grass, galangal,
+cumin, lime leaves and coriander"* — is the kitchen's own words, and was
+English to everybody.
+
+**The dish's NAME is never translated.** It is what the customer types to
+order, what the base matches on, and what goes on the kitchen's job card.
+Translate *Chowmein with Beef* and the order stops matching — and half of
+them do not translate anyway. Cook-up is cook-up.
+
+**The descriptions are, but stored, not translated on the fly.** Of the 53
+distinct lines across the menus, two are *"Vegetarian"* and *"Does not
+include roti dhal puri or rice"*. Getting those wrong is not a wording
+fault; it is a dispute at the door, or somebody eating what they said they
+would not. A machine translation nobody has read is the wrong way to carry
+that.
+
+So they live in `data/menu.csv` beside the English, in three new columns, where
+a kitchen can correct its own. Of 133 rows, 69 carry one; the other 64 have
+no description at all.
+
+**The English stands wherever a translation is missing**, and a kitchen is
+never asked to write its menu four times.
+
+**A blank does not wipe one that is there.** A kitchen editing a price from
+its phone sends no translations, and an import that took that blank
+literally would clear work somebody had read and approved.
+
 #### The shop welcomes the customer, not the kitchen
 
 Patrice, reading a reply that opened *"Good evening, and welcome to Back

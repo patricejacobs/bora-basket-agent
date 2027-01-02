@@ -19,6 +19,7 @@
  */
 import type { Outlet, Product } from './db/repo.ts';
 import * as repo from './db/repo.ts';
+import { describedIn } from './db/repo.ts';
 import { parseOptionSpec } from './menu-options.ts';
 import { qrMessageFor, orderMessageFor, qrLinkFor, USUAL_ADDRESS_CLAUSE } from './outlet-qr.ts';
 import { encodeQr, qrSvg } from './qr.ts';
@@ -71,7 +72,13 @@ function esc(s: string): string {
  * the menu is honest about what the kitchen cooks, but without a price the
  * page cannot promise and a button the sentence cannot carry.
  */
-export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout: Product[] } {
+export function orderableLines(
+  menu: Product[],
+  // Which language to take each dish's description in. The dish's NAME is
+  // never translated: it is what the customer types to order, what the base
+  // matches on and what goes on the kitchen's job card.
+  lang = 'en',
+): { lines: Orderable[]; askAbout: Product[] } {
   const lines: Orderable[] = [];
   const askAbout: Product[] = [];
 
@@ -87,7 +94,7 @@ export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout:
         name: dish.name,
         choice: '',
         price: dish.price,
-        description: dish.description ?? '',
+        description: describedIn(dish, lang),
         category: dish.category || 'Menu',
       });
       continue;
@@ -100,7 +107,7 @@ export function orderableLines(menu: Product[]): { lines: Orderable[]; askAbout:
           name: dish.name,
           choice: choice.label,
           price: dish.price + choice.surcharge,
-          description: dish.description ?? '',
+          description: describedIn(dish, lang),
           category: dish.category || 'Menu',
         });
       }
@@ -152,7 +159,7 @@ export function menuPageHtml(
   lang: Language = 'en',
 ): string {
   const menu = repo.outletMenu(outlet.id).filter((p) => p.active !== 0 && !p.soldOut);
-  const { lines, askAbout } = orderableLines(menu);
+  const { lines, askAbout } = orderableLines(menu, lang);
   const sentence = qrMessageFor(outlet);
   // Two sentences, because the message has two jobs: asking to see the menu
   // and sending an order. See orderMessageFor.

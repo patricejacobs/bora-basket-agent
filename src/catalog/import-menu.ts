@@ -54,6 +54,11 @@ const MENU_HEADERS: Record<string, string> = {
   sku: 'sku', code: 'sku', item_code: 'sku',
   name: 'name', item: 'name', dish: 'name',
   description: 'description', desc: 'description',
+  // The same line in the other three. A kitchen that sends none still
+  // imports: the English stands in their place.
+  description_es: 'description_es', descripcion: 'description_es', spanish: 'description_es',
+  description_pt: 'description_pt', descricao: 'description_pt', portuguese: 'description_pt',
+  description_zh: 'description_zh', chinese: 'description_zh',
   category: 'category', section: 'category', course: 'category',
   unit: 'unit', size: 'unit', serving: 'unit',
   price: 'price', unit_price: 'price',
@@ -367,6 +372,9 @@ export function importMenuText(text: string): MenuImportResult {
         sku,
         name,
         description: get('description'),
+        descriptionEs: get('description_es'),
+        descriptionPt: get('description_pt'),
+        descriptionZh: get('description_zh'),
         category: get('category') || 'Menu',
         // A BLANK UNIT IS A DECISION, not an omission to be filled in. A tin
         // is sold as a 400 g tin and rice as a 5 kg bag, but a Snapper Stew is

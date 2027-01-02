@@ -579,6 +579,24 @@ function addColumnIfMissing(table: string, column: string, definition: string): 
 
 addColumnIfMissing('orders', 'updated_at', "TEXT NOT NULL DEFAULT ''");
 
+// A DISH DESCRIBED IN THE READER'S LANGUAGE.
+//
+// The pages answer in four languages, but the line that actually tells a
+// customer what they are eating - "Thai curry with lemon grass, galangal,
+// cumin, lime leaves and coriander" - is the kitchen's own words and was
+// English to everybody.
+//
+// STORED, NOT TRANSLATED ON THE FLY. Two of these lines are "Vegetarian"
+// and "Does not include roti dhal puri or rice". Getting those wrong is
+// not a wording fault; it is a dispute at the door, or somebody eating
+// what they said they would not. A translation nobody has read is the
+// wrong way to carry that, so they are written in the menu sheet where a
+// kitchen can correct its own, and the English stands wherever one is
+// missing.
+for (const lang of ['es', 'pt', 'zh']) {
+  addColumnIfMissing('products', `description_${lang}`, "TEXT NOT NULL DEFAULT ''");
+}
+
 // The WhatsApp profile name is a hint, not the customer's name — it is often a
 // nickname, a business, or the relative whose phone it is. Kept apart from the
 // delivery name so it can be offered for confirmation rather than assumed.

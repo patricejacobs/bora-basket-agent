@@ -20,6 +20,10 @@ export type Product = {
   sku: string;
   name: string;
   description: string;
+  /** The same line in the other three, blank where the kitchen sent none. */
+  description_es?: string;
+  description_pt?: string;
+  description_zh?: string;
   category: string;
   unit: string;
   price: number;
@@ -1374,10 +1378,35 @@ export function searchProducts(
   return searchCatalog(query, category, limit, scope).results;
 }
 
+/**
+ * A dish's description in the reader's language, or the kitchen's own.
+ *
+ * THE ENGLISH IS THE FALLBACK AND THAT IS THE POINT. A kitchen is not
+ * asked to write its menu four times; most lines have no translation and
+ * are shown as written. Where one exists it has been read by somebody,
+ * because these lines carry what is NOT in the dish and whether it is
+ * vegetarian - things a customer acts on.
+ */
+export function describedIn(dish: Product, lang: string): string {
+  const said =
+    lang === 'es' ? dish.description_es :
+    lang === 'pt' ? dish.description_pt :
+    lang === 'zh' ? dish.description_zh : '';
+  return String(said ?? '').trim() || String(dish.description ?? '');
+}
+
 export function upsertProduct(p: {
   sku: string;
   name: string;
   description: string;
+  /**
+   * The same line in the other three languages, where the kitchen has sent
+   * one. Blank is normal and means the English stands: a kitchen is not
+   * asked to write its menu four times.
+   */
+  descriptionEs?: string;
+  descriptionPt?: string;
+  descriptionZh?: string;
   category: string;
   unit: string;
   price: number;
@@ -1397,11 +1426,22 @@ export function upsertProduct(p: {
 }): void {
   db.prepare(
     `INSERT INTO products
-       (sku, name, description, category, unit, price, stock, active, keywords, image_url,
+       (sku, name, description, description_es, description_pt, description_zh,
+        category, unit, price, stock, active, keywords, image_url,
         outlet_id, options, track_stock, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(sku) DO UPDATE SET
-       name = excluded.name, description = excluded.description, category = excluded.category,
+       name = excluded.name, description = excluded.description,
+       -- A BLANK DOES NOT WIPE ONE THAT IS THERE. A kitchen editing a price
+       -- from its phone sends no translations, and an import that took the
+       -- blank literally would clear work somebody had checked.
+       description_es = CASE WHEN excluded.description_es != '' THEN excluded.description_es
+                             ELSE products.description_es END,
+       description_pt = CASE WHEN excluded.description_pt != '' THEN excluded.description_pt
+                             ELSE products.description_pt END,
+       description_zh = CASE WHEN excluded.description_zh != '' THEN excluded.description_zh
+                             ELSE products.description_zh END,
+       category = excluded.category,
        unit = excluded.unit,
        -- THE OWNER'S PRICE WINS. Everything else in the row is the shop's
        -- to restate; this one column belongs to the kitchen the moment the
@@ -1416,6 +1456,9 @@ export function upsertProduct(p: {
     p.sku,
     p.name,
     p.description,
+    p.descriptionEs ?? '',
+    p.descriptionPt ?? '',
+    p.descriptionZh ?? '',
     p.category,
     p.unit,
     p.price,
