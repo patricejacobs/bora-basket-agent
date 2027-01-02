@@ -7726,6 +7726,27 @@ refused.
 **A dragged pin survives a reload.** One lost to a stray refresh, at the
 kerb, waiting for a car, is worse than never having offered one.
 
+**And the two steps now say what they are.** Patrice sent two
+screenshots and found four faults in them, none of which any check was
+asking about - the page was correct and unreadable.
+
+*The readout is labelled per step.* Step two printed a bare coordinate
+under a line reading *Pickup: 6.803022, -58.1286*, and before the map
+was moved those were the same number: the page showed the pickup twice
+and nothing said which one the button would send.
+
+*The waiting button says why it is waiting.* The same-spot guard was
+working and silent, and a pale button with no explanation reads as
+broken rather than as a guard.
+
+*The button names the action, not the next screen.* Step one confirms
+with *Pickup is here* instead of announcing *Next: where to*.
+
+*No button changes identity between steps.* **Use my location** kept
+its slot and turned into **Back to pickup** on step two - one slot
+doing two unrelated jobs, which is a button a thumb learns wrong. Back
+is now its own small link under the title.
+
 **The browser key is not the server key.** The base already has a Google
 key for pricing roads; a key in a page is public the moment the page is
 served, so that one must never go here. The page takes its own, restricted

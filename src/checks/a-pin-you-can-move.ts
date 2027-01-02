@@ -366,6 +366,48 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   check('and with no key the taxi is offered no map at all',
     mapPinOffer('en').length === 0, 'a button to an apology spends a tap');
 
+  /* ------------------------- what the two steps say for themselves */
+
+  // FOUR FAULTS PATRICE SAW IN TWO SCREENSHOTS, none of which any check
+  // of mine was asking about. The page was correct and unreadable.
+  const wasUi = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    const trip = pinPageHtml('5926184477', 'en', 'trip');
+
+    // 1. TWO IDENTICAL NUMBERS, ONE LABELLED. Step two printed a bare
+    // coordinate under a line reading "Pickup: 6.803022, -58.1286" - and
+    // before the map was moved they were the same number, so the page
+    // showed the pickup twice and nothing said which the button sends.
+    check('the readout is labelled for the step it is on',
+      trip.includes("WORDS.toIs.replace") && trip.includes("WORDS.fromIs.replace"),
+      'never two bare numbers');
+    check('and the drop-off label is a label, not a bare figure',
+      t('pin_to_is', 'en').includes('{coords}') && t('pin_to_is', 'en') !== '{coords}',
+      t('pin_to_is', 'en'));
+
+    // 2. A PALE BUTTON THAT SAID NOTHING. The same-spot guard was
+    // working and silent, which reads as broken rather than as a guard.
+    check('the waiting button says why it is waiting',
+      trip.includes('WORDS.moveIt'), 'a silent guard reads as a fault');
+
+    // 3. THE BUTTON NAMED THE NEXT SCREEN, not the thing being done.
+    check('step one confirms the pickup rather than announcing step two',
+      trip.includes('Pickup is here') && !/id="send"[^>]*>Next: where to/u.test(trip),
+      'name the action, not the destination screen');
+
+    // 4. ONE SLOT, TWO JOBS. "Use my location" became "Back to pickup"
+    // between steps - a button a thumb learns wrong.
+    check('back to pickup has its own control',
+      trip.includes('id="stepback"'), 'out of the action row');
+    check('and use my location keeps its slot on both steps',
+      !trip.includes("back.dataset.back") && !trip.includes("here.dataset.back"),
+      'no button changes identity between steps');
+  } finally {
+    if (wasUi === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasUi;
+  }
+
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',
     pinPageLink('') === null, String(pinPageLink('')));

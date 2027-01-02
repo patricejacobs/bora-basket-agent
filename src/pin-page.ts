@@ -118,6 +118,13 @@ export function pinPageHtml(
   footer { padding:.8rem 1rem 1.1rem; border-top:1px solid var(--rule); background:var(--paper); }
   .at { margin:0 0 .6rem; font-size:.8rem; color:var(--soft); font-variant-numeric:tabular-nums; }
   .from { margin:.35rem 0 0; font-size:.8rem; color:var(--accent); font-variant-numeric:tabular-nums; }
+  /* Out of the action row on purpose: the slot beside the send button
+     belongs to "Use my location", and a button that changes identity
+     between steps is one a thumb learns wrong. */
+  .goback { margin:.3rem 0 0; }
+  .goback button { background:none; border:0; padding:0; font:inherit; font-size:.85rem;
+                   color:var(--soft); text-decoration:underline; cursor:pointer; }
+  .why { margin:0 0 .6rem; font-size:.8rem; color:var(--accent); }
   .row { display:flex; gap:.6rem; }
   a.send, button.here {
     flex:1 1 auto; display:block; text-align:center; padding:.85rem 1rem; border-radius:.6rem;
@@ -133,11 +140,15 @@ export function pinPageHtml(
   <header>
     <h1 id="title">${esc(t(drop ? 'pin_title_drop' : 'pin_title', lang))}</h1>
     <p class="how" id="how">${esc(t(drop ? 'pin_drag_drop' : 'pin_drag', lang))}</p>
-    ${bothEnds ? `<p class="from" id="from" hidden></p>` : ''}
+    ${bothEnds
+      ? `<p class="from" id="from" hidden></p>
+    <p class="goback" id="goback" hidden><button type="button" id="stepback">${esc(t('pin_step_back', lang))}</button></p>`
+      : ''}
   </header>
   <div class="wrap">${key ? map : noMap}</div>
   <footer>
     <p class="at" id="at"></p>
+    <p class="why" id="why" hidden></p>
     <div class="row">
       ${key
         // WITHOUT A MAP THERE IS NOTHING TO SEND. The send button is filled
@@ -145,7 +156,7 @@ export function pinPageHtml(
         // there dead - a button that spends a tap and does nothing, under an
         // apology that has already said what to do instead. A plain way back
         // to the chat is the honest thing in its place.
-        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t(bothEnds ? 'pin_next' : drop ? 'pin_send_drop' : 'pin_send', lang))}</a>
+        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t(bothEnds ? 'pin_here_is' : drop ? 'pin_send_drop' : 'pin_send', lang))}</a>
       <button class="here" id="here" type="button">${esc(t('pin_here', lang))}</button>`
         : `<a class="send" href="https://wa.me/${esc(number)}">${esc(t('pin_back', lang))}</a>`}
     </div>
@@ -162,24 +173,43 @@ export function pinPageHtml(
     sendBoth: t('pin_send_both', lang),
     stepBack: t('pin_step_back', lang),
     fromIs: t('pin_from_is', lang),
+    toIs: t('pin_to_is', lang),
+    moveIt: t('pin_move_it', lang),
+    sendBothLabel: t('pin_send_both', lang),
+    titleFrom: t('pin_title', lang),
+    howFrom: t('pin_drag', lang),
+    nextLabel: t('pin_here_is', lang),
   })};
   var step = 'from';
   var pickedUpAt = '';
   var at = document.getElementById('at');
+  var why = document.getElementById('why');
   var send = document.getElementById('send');
   var here = null;
   if (!send || !at) return;
+  if (!why) why = { hidden: true, textContent: '' };
 
   function round(n) { return Math.round(n * 1e6) / 1e6; }
 
   function settle(lat, lon) {
     var coords = round(lat) + ', ' + round(lon);
-    at.textContent = coords;
+    // LABELLED, ALWAYS, AND PER STEP. On the second step this used to
+    // print a bare number under a line reading "Pickup: 6.803022,
+    // -58.1286" - and before the map was moved the two were the same
+    // number, so the page showed the pickup twice and nothing said
+    // which one the button would send.
+    at.textContent = BOTH && step === 'to'
+      ? WORDS.toIs.replace('{coords}', coords)
+      : WORDS.fromIs.replace('{coords}', coords);
     if (BOTH && step === 'from') {
       // Step one of two: the button carries no message yet, because the
       // trip is not a trip until both ends are marked.
       send.setAttribute('href', '#next');
     } else if (BOTH && coords === pickedUpAt) {
+      // AND IT SAYS WHY IT IS WAITING. A pale button with no
+      // explanation reads as broken; this is a guard, so it speaks.
+      why.hidden = false;
+      why.textContent = WORDS.moveIt;
       // AND THE PAGE DOES NOT LET THEM SEND IT IN THE FIRST PLACE.
       //
       // The base now answers two identical pins properly, but being told
@@ -197,6 +227,7 @@ export function pinPageHtml(
         : SAID.replace('__COORDS__', coords);
       send.setAttribute('href', 'https://wa.me/' + NUMBER + '?text=' + encodeURIComponent(body));
     }
+    if (why) why.hidden = true;
     send.setAttribute('aria-disabled', 'false');
     // SURVIVES A RELOAD. A dragged pin lost to a stray refresh, at the
     // kerb, waiting for a car, is worse than never having offered one.
@@ -250,29 +281,31 @@ export function pinPageHtml(
         from.textContent = WORDS.fromIs.replace('{coords}', pickedUpAt);
         from.hidden = false;
         send.textContent = WORDS.sendBoth;
-        var back = document.getElementById('here');
-        if (back) { back.textContent = WORDS.stepBack; back.dataset.back = '1'; }
+        // USE MY LOCATION KEEPS ITS SLOT. It used to be overwritten with
+        // "Back to pickup" - one button doing two unrelated jobs between
+        // steps, which is a button a thumb learns wrong.
+        document.getElementById('goback').hidden = false;
         settle(c.lat(), c.lng());
+      });
+
+      document.getElementById('stepback').addEventListener('click', function () {
+        // Back to step one with the pickup under the pin, to be
+        // corrected rather than started again.
+        var was = pickedUpAt.split(',');
+        step = 'from';
+        document.getElementById('goback').hidden = true;
+        document.getElementById('from').hidden = true;
+        document.getElementById('title').textContent = WORDS.titleFrom;
+        document.getElementById('how').textContent = WORDS.howFrom;
+        send.textContent = WORDS.nextLabel;
+        map.setCenter({ lat: parseFloat(was[0]), lng: parseFloat(was[1]) });
+        settle(parseFloat(was[0]), parseFloat(was[1]));
       });
     }
 
     here = document.getElementById('here');
     if (here && navigator.geolocation) {
       here.addEventListener('click', function () {
-        if (here.dataset.back === '1') {
-          // Back to step one, with the pickup put back under the pin so
-          // it can be corrected rather than started again.
-          var was = pickedUpAt.split(',');
-          step = 'from';
-          delete here.dataset.back;
-          here.textContent = ${JSON.stringify(t('pin_here', lang))};
-          send.textContent = ${JSON.stringify(t('pin_next', lang))};
-          document.getElementById('title').textContent = ${JSON.stringify(t('pin_title', lang))};
-          document.getElementById('how').textContent = ${JSON.stringify(t('pin_drag', lang))};
-          document.getElementById('from').hidden = true;
-          map.setCenter({ lat: parseFloat(was[0]), lng: parseFloat(was[1]) });
-          return;
-        }
         navigator.geolocation.getCurrentPosition(function (pos) {
           map.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           map.setZoom(18);
