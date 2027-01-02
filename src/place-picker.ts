@@ -44,6 +44,8 @@ import type { Meant } from './did-you-mean.ts';
 import { settleDeliveryPlace, priceDelivery } from './delivery-place.ts';
 import { sizeList, isParcelSize } from './parcel-size.ts';
 import { priceableEnd } from './taxi.ts';
+import { landmarkAsAName } from './landmark-memory.ts';
+import { pinPageLink, browserMapKey } from './pin-page.ts';
 import type { OutboundMessage } from './channels/types.ts';
 
 /**
@@ -440,6 +442,11 @@ export function endPicker(
 
   return {
     kind: 'list',
+    // WHICH END THIS ASKS ABOUT, so `withTheMapBeside` can put the map
+    // beside the delivery village question the same way it does beside
+    // the spot request. Without it a customer must name a village in
+    // words before a pin is read at all.
+    side,
     // THE PICKUP ASKS FOR THE WHOLE ADDRESS. A village name prices the
     // trip, which is why this line used to ask for no more than one -
     // but the chauffeur has to reach a door, and "Diamond" is four
@@ -823,7 +830,20 @@ export function askTheSpotOf(phone: string, side: 'from' | 'to'): boolean {
   // A PICKUP THE SHOP CAN NAME. There is nothing to read back and nothing to
   // collect from until there is, and the first question of the booking is
   // already "where are we collecting you from".
-  return endsKnown(phone).from !== '';
+  //
+  // AND NOT WHILE THE OTHER END IS MISSING. Now that the destination is
+  // asked for with a map of its own, a named pickup produced TWO pin
+  // asks in one turn - "send your exact pickup spot" and "mark where
+  // you are going" - which is two buttons and a passenger choosing
+  // which question to answer. The refinement is worth having and it is
+  // not worth having first: nothing can be priced without a
+  // destination, and `repo.taxiSpotAsked` has not recorded an ask yet,
+  // so this comes back the moment both ends are known.
+  //
+  // Here rather than at the three callers, because all three consult
+  // this and a rule with three copies is a rule with two bugs.
+  const known = endsKnown(phone);
+  return known.from !== '' && known.to !== '';
 }
 
 /**
@@ -866,7 +886,30 @@ export function afterAnEndSettles(
     // The read-back rides in the next question's body rather than in a
     // message of its own. Where there is no next question — both ends
     // settled — `nextStep` returns a note and the read-back is the model's.
-    return nextStep(phone, lang, t('end_noted', lang, { place }));
+    const step = nextStep(phone, lang, t('end_noted', lang, { place }));
+
+    // AND THE PICKUP'S DOORSTEP IS ASKED FOR ON THE TURN THAT COMPLETES
+    // THE TRIP.
+    //
+    // It used to be asked the moment a pickup was named, which meant two
+    // pin questions in one turn once the destination got a map of its
+    // own - so `askTheSpotOf` now holds it back until both ends are
+    // known. Held back, and then never asked: nothing consults it again,
+    // because settling the SECOND end asks about that end and this one
+    // returns before any of it. A passenger who typed both villages got
+    // no doorstep at all and the chauffeur went back to hunting.
+    //
+    // So here, on the only turn where both ends are known and there is
+    // still no pin: WhatsApp's own location button, beside the model's
+    // reply rather than instead of it.
+    if (side === 'to' && askTheSpotOf(phone, 'from')) {
+      const pinAsk = spotAsk('from', landmarkAsAName(endsKnown(phone).from), lang);
+      repo.markTaxiSpotAsked(phone);
+      return step.kind === 'reply'
+        ? { kind: 'reply', outbound: [...step.outbound, pinAsk] }
+        : { kind: 'note', note: step.note, before: [pinAsk] };
+    }
+    return step;
   }
 
   const ask = spotAsk(side, place, lang);
@@ -950,6 +993,47 @@ export function pinStillTrue(updatedAt: string | null | undefined): boolean {
   return age <= config.associateLocationTtlMinutes * 60 * 1000;
 }
 
+/**
+ * The taxi's way of asking for an end: a map, not a list of villages.
+ *
+ * PATRICE'S CALL, looking at the picker: "remove this from the taxi
+ * conversation altogether and only use the location pin for pickup and
+ * destination." A village name prices a trip and a pin says where a car
+ * actually stops, and he would rather have the second.
+ *
+ * ONE MAP FOR A TRIP THAT HAS NOTHING, which asks for both ends at
+ * once, and one for a trip that only wants the other end. Two pages
+ * rather than one because re-marking a pickup already given is the
+ * "I put in my pickup and it still asks" complaint wearing a map.
+ *
+ * THE PICKER IS STILL THE FALLBACK and it is not decoration: this page
+ * needs a Google key, the key is on a billing account, and a taxi that
+ * can only be booked through a map is a taxi nobody can book on the day
+ * that key lapses. Where there is no map, the question goes back to
+ * being a question.
+ *
+ * Words still work either way. What is removed is the ASKING, not the
+ * reading: somebody who types "Diamond" is understood exactly as before.
+ */
+export function taxiMapAsk(
+  side: 'from' | 'to',
+  lang: Language,
+  lead = '',
+): OutboundMessage[] {
+  if (browserMapKey() === '') return [];
+  const link = pinPageLink(config.publicBaseUrl, side === 'to' ? 'destination' : 'trip');
+  if (!link) return [];
+  const ask = t(side === 'to' ? 'taxi_map_to' : 'taxi_map_both', lang);
+  return [
+    {
+      kind: 'link_button',
+      text: lead ? `${lead}\n\n${ask}` : ask,
+      label: t('pin_both_label', lang),
+      url: link,
+    },
+  ];
+}
+
 export function endsKnown(phone: string): { from: string; to: string } {
   const picks = repo.taxiPicks(phone);
   const draft = repo.getParcelDraft(phone);
@@ -1014,8 +1098,22 @@ export function nextStep(
   // which may be the kerb outside or a point slid across a map.
   const { from, to } = endsKnown(phone);
 
-  if (!from) return { kind: 'reply', outbound: [endPicker(phone, 'from', lang, lead)] };
-  if (!to) return { kind: 'reply', outbound: [endPicker(phone, 'to', lang, lead)] };
+  // THE MAP ASKS, WHERE THERE IS A MAP. See `taxiMapAsk`: the picker is
+  // what is left when the key is gone, not the first choice.
+  if (!from) {
+    const map = taxiMapAsk('from', lang, lead);
+    return {
+      kind: 'reply',
+      outbound: map.length > 0 ? map : [endPicker(phone, 'from', lang, lead)],
+    };
+  }
+  if (!to) {
+    const map = taxiMapAsk('to', lang, lead);
+    return {
+      kind: 'reply',
+      outbound: map.length > 0 ? map : [endPicker(phone, 'to', lang, lead)],
+    };
+  }
   const picksNow = { from, to };
 
   const fare = fareBetween(picksNow.from, picksNow.to);
@@ -1172,11 +1270,23 @@ export function handlePick(phone: string, id: string, lang: Language = 'en'): Pi
   }
 
   if (pick.kind === 'spot') {
+    // WRITE THE PICKUP ASK DOWN. This button asks where they are
+    // standing and nothing recorded that, so the pin that answered it
+    // arrived looking like an unprompted one - and the slot rule, which
+    // fills whichever end is missing, filed it as the DESTINATION
+    // because the pickup already had a name. The chauffeur would have
+    // been sent to where the passenger was going.
+    //
+    // `markTaxiSpotAsked` is the memory of having asked, which is
+    // exactly what this is, so it also stops the shop asking again a
+    // turn later.
+    if (pick.side === 'from') repo.markTaxiSpotAsked(phone);
     return {
       kind: 'reply',
       outbound: [
         {
           kind: 'location_request',
+          side: pick.side === 'from' ? 'from' : 'drop',
           text: t(pick.side === 'from' ? 'spot_prompt_from' : 'spot_prompt_to', lang),
         },
       ],

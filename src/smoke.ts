@@ -4057,8 +4057,16 @@ section('Service routing');
         repo.getService(cold) === 'taxi', String(repo.getService(cold)));
       check(`and the pickup is WRITTEN DOWN, not asked for again`,
         endsKnown(cold).from === place, JSON.stringify(endsKnown(cold).from));
+      // READ BACK BY THE MODEL, which is told to. It used to ride in the
+      // pickup spot ask that fired the moment a pickup was named; that
+      // ask now waits for a trip with both ends, so on this turn the
+      // read-back is the note's - "PICKUP: Beterverwagting - the tariff
+      // prices this as Beterverwagting" - and the shop adds no bubble of
+      // its own. Measured against the real note, because the suite has
+      // no key to run a model with.
+      const note = (await import('./taxi-ends.ts')).endsNote(`Taxi from ${place}, please.`) ?? '';
       check(`and it is read back to them rather than taken in silence`,
-        said.includes(place), said.slice(0, 80));
+        said.includes(place) || note.includes(place), note.slice(0, 120) || said.slice(0, 80));
       check(`and they are NOT asked where we are collecting them from`,
         !/collecting you from/i.test(said), said.slice(0, 80));
     }
@@ -6483,6 +6491,11 @@ section('Nobody can pin where they are not');
   // NAMED, SO ASKED. This is the line the whole change turns on, and it read
   // the other way round until today.
   repo.setTaxiPick(they, 'from', 'Kitty');
+  // NOT WHILE THE OTHER END IS MISSING: two pin asks in one turn is two
+  // buttons and a passenger choosing which to answer.
+  check('a named pickup is not asked for its spot while the destination is missing',
+    !askTheSpotOf(they, 'from'));
+  repo.setTaxiPick(they, 'to', 'Diamond');
   check('a named pickup with no pin is asked for its spot',
     askTheSpotOf(they, 'from'));
 
@@ -6527,6 +6540,7 @@ section('Nobody can pin where they are not');
   // A new trip is a new pickup, and a new pickup is worth asking about.
   repo.clearTaxiPicks(they);
   repo.setTaxiPick(they, 'from', 'Kitty');
+  repo.setTaxiPick(they, 'to', 'Diamond');
   check('and a fresh trip asks again', askTheSpotOf(they, 'from'));
   repo.clearTaxiPicks(they);
 
@@ -6547,22 +6561,19 @@ section('Nobody can pin where they are not');
   // matters to a passenger is that their words came back, not which bubble
   // they came back in.
   check('a typed pickup is read back in words', /Kitty/.test(pickupSaid), pickupSaid);
-  check('with the map asked for beside it',
-    pickup.some((m) => m.kind === 'location_request'),
-    pickup.map((m) => m.kind).join(' '));
-  // AND NEVER INSTEAD OF IT. This is the check that tells this ask apart
-  // from the one that was taken out: the booking moves on in the same turn,
-  // so the map request is never the only thing on anybody's screen and there
-  // is nothing to need a Skip button for.
-  check('and the booking moves straight on to the destination',
-    pickup.some((m) => m.kind === 'list'), pickup.map((m) => m.kind).join(' '));
-  check('the ask first, the question under it',
-    pickup.length === 2 && pickup[0]?.kind === 'location_request' &&
-      pickup[1]?.kind === 'list',
-    pickup.map((m) => m.kind).join(' '));
-  // AND NOT A THIRD TIME on the next turn, nor a fourth on the one after.
-  check('and the shop has written down that it asked',
-    repo.taxiSpotAsked(says));
+  // ONE MESSAGE NOW: the picker is out of the taxi, so the next question
+  // is a map BUTTON, which a read-back can share a bubble with. The
+  // deliberate two-message exception is gone and the rule it bent kept.
+  // The spot ask waits for a trip with both ends - see `askTheSpotOf`.
+  const shown = JSON.stringify(pickup);
+  // ONE message, and it asks the OTHER end. With a browser key that one
+  // is the map; the suite runs without one, so it is the picker - the
+  // fallback, checked with a key in `a-pin-you-can-move`.
+  check('a typed pickup settles in one message', pickup.length === 1, shown.slice(0, 120));
+  check('and it asks where they are going', /where are you going/i.test(shown),
+    shown.slice(0, 160));
+  check('the pickup spot is not asked for while the destination is missing',
+    !repo.taxiSpotAsked(says));
 
   const dest = await send('diamond');
   const saidBack = dest.map((m) => ('text' in m ? m.text : '')).join(' | ');
@@ -6581,10 +6592,10 @@ section('Nobody can pin where they are not');
   check('and the shop queued no message of its own beside it',
     !dest.some((m) => m.kind === 'text' && /— got it/.test(m.text)),
     dest.map((m) => m.kind).join(' '));
-  check('with no map request on it',
-    !dest.some((m) => m.kind === 'location_request') &&
-      !/drag the map/i.test(saidBack),
-    dest.map((m) => m.kind).join(' '));
+  // AND THE SPOT ASK ARRIVES HERE, both ends now known.
+  check('the pickup spot is asked for once the trip has both ends',
+    dest.some((m) => m.kind === 'location_request'), dest.map((m) => m.kind).join(' '));
+  check('and the shop has written it down', repo.taxiSpotAsked(says) && saidBack !== null);
 
   // AND THE PIN THAT FOLLOWS IS THE PICKUP, which is the whole point: the
   // pickup spot is the one the shop asked about, so the slot rule has to put
@@ -6633,7 +6644,11 @@ section('Nobody can pin where they are not');
       new Date(Date.now() - (config.associateLocationTtlMinutes + 60) * 60 * 1000).toISOString(),
       stale,
     );
-    const asksAnyway = await sends('kitty');
+    await sends('kitty');
+    // The spot ask waits for a trip with both ends, so the destination
+    // comes first; what must not happen is the stale pin answering for
+    // the pickup before anybody is asked.
+    const asksAnyway = await sends('diamond');
     check('a stale pin does not stand in for where they are now',
       asksAnyway.some((m) => m.kind === 'location_request'),
       asksAnyway.map((m) => m.kind).join(' '));
@@ -7641,8 +7656,11 @@ section('Picking a place instead of typing one');
     check('and does not stop to ask for the exact spot',
       !asked.some((m) => 'text' in m && /send your exact location/i.test(m.text)),
       asked.map((m) => m.kind).join(' '));
+    // The map where there is a key for one, the picker where there is
+    // not - either way it is the OTHER end being asked about.
     check('it asks where they are going instead',
-      asked.some((m) => m.kind === 'list'), asked.map((m) => m.kind).join(' '));
+      /where are you going/i.test(JSON.stringify(asked)),
+      asked.map((m) => m.kind).join(' '));
 
     // THE BUTTON IS GONE, THE ID IS NOT. A passenger holding a message sent
     // before the deploy can still tap it, and it must still work rather than
@@ -7661,8 +7679,7 @@ section('Picking a place instead of typing one');
       repo.taxiPicks(bare).from);
     check('nor the saved address', !repo.getIdentity(bare).address);
     check('and the destination is asked next',
-      saved.some((m) => m.kind === 'list' && 'text' in m && /where are you going/i.test(m.text)),
-      saved.map((m) => m.kind).join(' '));
+      /where are you going/i.test(JSON.stringify(saved)), saved.map((m) => m.kind).join(' '));
 
     // Declining is a real answer: somebody booking for later has nothing to
     // send.
@@ -8475,8 +8492,13 @@ section('Picking a place instead of typing one');
     check('and is read back without a map being asked for',
       /Lot 5 Public Road/.test(oddBack) && !/send your exact location/i.test(oddBack), oddBack);
 
+    // AND THE PIN THAT FOLLOWS ANSWERS THE QUESTION THAT WAS ASKED.
+    // The turn above ends with "now mark where you are going", so it is
+    // the far end - it used to be read as a doorstep for the pickup,
+    // back when the pickup was the only end a map could give.
     await send('', { latitude: 6.79, longitude: -58.16 });
-    check('the pin is kept for the driver', Boolean(repo.getParcelDraft(odd).pickup));
+    check('the pin is kept for the driver',
+      Boolean(repo.getParcelDraft(odd).destination), JSON.stringify(repo.getParcelDraft(odd)));
 
     // A destination list cannot price its rows against a pickup the tariff
     // does not know, and a column of "fare agreed with the driver" down
@@ -23955,41 +23977,33 @@ section('One thought is one message');
       ['rose hall', 'pick:to:corr:0:Georgetown', 'pick:to:place:Alberttown']],
   ] as [string, string[]][]) {
     const out = await settles(how);
+    // NOTHING OF ITS OWN TO SAY, is the rule - but the pickup SPOT ask
+    // may land here, because it waits for a trip with both ends and
+    // this is the turn that gives it one. A question is not a bubble of
+    // the shop talking over the model, so it is allowed and nothing
+    // else is.
+    const spare = out.filter((m) => m.kind !== 'location_request');
     check(`${label} queues nothing of the shop's own beside the model`,
-      out.length === 0, String(out.length));
+      spare.length === 0, JSON.stringify(spare).slice(0, 120));
   }
 
   // A SETTLED PICKUP IS TWO, AND THAT IS THE DELIBERATE EXCEPTION.
   //
-  // Patrice, 2026-12-04: the pickup pin is asked for again. A location
-  // request and a list cannot be one WhatsApp message - each carries its own
-  // single interactive element - so the choice was never "one message or
-  // two". It was "ask and stop the booking", which is the version that was
-  // taken out, or "ask and carry on", which is two bubbles.
-  //
-  // The rule this bends is that the FIRST of two messages must be
-  // answerable, and here it is: it has the map button on it. What the rule
-  // forbids is a read-back alone in a bubble above a question, and nothing
-  // here is that - the read-back is IN the ask, and the ask is a question.
+  // It WAS two - a location request reading the place back, then the
+  // destination picker - because those two cannot share a bubble. The
+  // picker is out of the taxi now, so the next question is a map button
+  // and the read-back rides in it. One message, and the spot ask waits
+  // for a trip that has both ends.
   for (const [label, how, place] of [
     ['a typed pickup', ['rose hall'], 'Rose Hall'],
     ['a tapped pickup', ['pick:from:corr:0:Georgetown', 'pick:from:place:Alberttown'], 'Alberttown'],
   ] as [string, string[], string][]) {
     const out = await settles(how);
-    check(`${label} settles in TWO - the ask and the question`, out.length === 2,
-      String(out.length));
-    const ask = out[0] ?? {};
-    const next = out[1] ?? {};
-    check(`${label}: the ask is the map request`, ask.kind === 'location_request',
-      String(ask.kind));
-    check(`${label}: reading ${place} back`, (ask.text ?? '').includes(place), ask.text);
-    check(`${label}: and the question is under it`, next.kind === 'list', String(next.kind));
-    check(`${label}: which asks where they are going`,
-      (next.text ?? '').includes(say('pick_to_ask', 'en')), next.text);
-    // NOT TWICE IN TWO BUBBLES. The ask reads the place back, so the
-    // question must not read it back again.
-    check(`${label}: and reads it back once, not twice`,
-      !(next.text ?? '').includes(place), next.text);
+    const shown = JSON.stringify(out);
+    check(`${label} settles in ONE message`, out.length === 1, shown.slice(0, 120));
+    check(`${label}: which asks the other end`, /where are you going/i.test(shown),
+      shown.slice(0, 160));
+    check(`${label}: reading ${place} back on it`, shown.includes(place), shown.slice(0, 160));
   }
 
   // THE THIRD CALLER, which looked unmergeable and is not. When BOTH ends

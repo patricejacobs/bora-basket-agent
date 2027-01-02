@@ -63,7 +63,7 @@ export function browserMapKey(): string {
  * canal, and the destination is asked in words unless the passenger has
  * no name to give.
  */
-export type PinPurpose = 'pickup' | 'trip' | 'delivery';
+export type PinPurpose = 'pickup' | 'trip' | 'delivery' | 'destination';
 
 export function pinPageHtml(
   waNumber: string,
@@ -74,18 +74,30 @@ export function pinPageHtml(
   const number = String(waNumber ?? '').replace(/[^0-9]/gu, '');
   const bothEnds = purpose === 'trip';
   const drop = purpose === 'delivery';
+  // WHERE THE PASSENGER IS GOING, on its own.
+  //
+  // The two-ended page asks for both at once and is what the taxi opens
+  // with; this one is for the trip that already has a pickup and wants
+  // only the other end. It needs no words of its own: the two-ended
+  // page's SECOND STEP has been saying exactly this in four languages
+  // since it was built.
+  const going = purpose === 'destination';
+  const title = going ? 'pin_title_to' : drop ? 'pin_title_drop' : 'pin_title';
+  const how = going ? 'pin_drag_to' : drop ? 'pin_drag_drop' : 'pin_drag';
+  const sendIt = going ? 'pin_there_is' : drop ? 'pin_send_drop' : 'pin_send';
+  const readBack = going ? 'pin_said_to' : drop ? 'pin_said_drop' : 'pin_said';
   // THE DOOR IS NOT THE KERB. A delivery pin is asked for in its own
   // words because the thing being marked is different: a passenger marks
   // where a car can reach them, and somebody expecting food marks the
   // door it is handed to. The same sentence for both is how a rider ends
   // up at the roadside of a yard with six houses in it.
-  const said = t(drop ? 'pin_said_drop' : 'pin_said', lang, { coords: '__COORDS__' });
+  const said = t(readBack, lang, { coords: '__COORDS__' });
   const saidTo = t('pin_said_to', lang, { coords: '__COORDS__' });
 
   const noMap = `<p class="none">${esc(t('pin_no_map', lang))}</p>`;
 
   const map = `
-  <div id="map" aria-label="${esc(t(drop ? 'pin_title_drop' : 'pin_title', lang))}"></div>
+  <div id="map" aria-label="${esc(t(title, lang))}"></div>
   <div id="pin" aria-hidden="true">
     <svg viewBox="0 0 24 34" width="34" height="48">
       <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22c0-6.6-5.4-12-12-12z" fill="#8c3b1e"/>
@@ -138,8 +150,8 @@ export function pinPageHtml(
 </head>
 <body>
   <header>
-    <h1 id="title">${esc(t(drop ? 'pin_title_drop' : 'pin_title', lang))}</h1>
-    <p class="how" id="how">${esc(t(drop ? 'pin_drag_drop' : 'pin_drag', lang))}</p>
+    <h1 id="title">${esc(t(title, lang))}</h1>
+    <p class="how" id="how">${esc(t(how, lang))}</p>
     ${bothEnds
       ? `<p class="from" id="from" hidden></p>
     <p class="goback" id="goback" hidden><button type="button" id="stepback">${esc(t('pin_step_back', lang))}</button></p>`
@@ -156,7 +168,7 @@ export function pinPageHtml(
         // there dead - a button that spends a tap and does nothing, under an
         // apology that has already said what to do instead. A plain way back
         // to the chat is the honest thing in its place.
-        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t(bothEnds ? 'pin_here_is' : drop ? 'pin_send_drop' : 'pin_send', lang))}</a>
+        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t(bothEnds ? 'pin_here_is' : sendIt, lang))}</a>
       <button class="here" id="here" type="button">${esc(t('pin_here', lang))}</button>`
         : `<a class="send" href="https://wa.me/${esc(number)}">${esc(t('pin_back', lang))}</a>`}
     </div>
@@ -355,6 +367,13 @@ export function pinPageLink(
 ): string | null {
   const base = String(baseUrl ?? '').replace(/\/+$/u, '');
   if (!base) return null;
-  const query = purpose === 'trip' ? '?trip=1' : purpose === 'delivery' ? '?drop=1' : '';
+  const query =
+    purpose === 'trip'
+      ? '?trip=1'
+      : purpose === 'delivery'
+        ? '?drop=1'
+        : purpose === 'destination'
+          ? '?to=1'
+          : '';
   return `${base}${PIN_PATH}${query}`;
 }

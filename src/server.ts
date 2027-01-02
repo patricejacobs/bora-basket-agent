@@ -554,7 +554,9 @@ const pinPage = (req: Request, res: Response): void => {
           ? 'trip'
           : String(req.query.drop ?? '') !== ''
             ? 'delivery'
-            : 'pickup',
+            : String(req.query.to ?? '') !== ''
+              ? 'destination'
+              : 'pickup',
       ),
     );
 };

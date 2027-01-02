@@ -11,7 +11,9 @@ import { coordinatesSaid, formatCoordinates, tripPinsSaid } from '../location.ts
 import { pinPageHtml, pinPageLink, PIN_PATH } from '../pin-page.ts';
 import { LANGUAGES, t, type Language } from '../language.ts';
 import { withTheMapBeside, mapPinOffer, deliveryPinOffer } from '../conversation.ts';
-import { spotAsk, endPicker } from '../place-picker.ts';
+import { spotAsk, endPicker, taxiMapAsk } from '../place-picker.ts';
+import { priceableEnd } from '../taxi.ts';
+import { settleDeliveryPlace } from '../delivery-place.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -275,7 +277,7 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   const wasParse = process.env.GOOGLE_MAPS_BROWSER_KEY;
   process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
   try {
-    for (const purpose of ['pickup', 'trip', 'delivery'] as const) {
+    for (const purpose of ['pickup', 'trip', 'delivery', 'destination'] as const) {
       for (const lang of LANGUAGES as readonly Language[]) {
         const page = pinPageHtml('5926184477', lang, purpose);
         // The page's own inline script, the one the browser runs.
@@ -473,6 +475,107 @@ export function aPinYouCanMove(section: Section, check: Check): void {
       !trip.includes("back.dataset.back") && !trip.includes("here.dataset.back"),
       'no button changes identity between steps');
   });
+
+  /* ------------------ the taxi asks with a map, not a list of villages */
+
+  // PATRICE, LOOKING AT THE PICKER: "remove this from the taxi
+  // conversation altogether and only use the location pin for pickup
+  // and destination."
+  withBrowserKey('ZZ-test-browser-key', () => {
+    check('the destination has a page of its own',
+      pinPageLink('https://example.test', 'destination') === 'https://example.test/pin?to=1',
+      String(pinPageLink('https://example.test', 'destination')));
+
+    for (const lang of LANGUAGES as readonly Language[]) {
+      // IT NEEDED NO NEW WORDS. The two-ended page's second step has
+      // been saying this in four languages since it was built.
+      const page = pinPageHtml('5926184477', lang, 'destination');
+      // The page escapes what it prints, so the comparison is made on
+      // the part of the line that has nothing to escape in it.
+      const plainest = (said: string): string =>
+        (said.split('{')[0] ?? '').replace(/[&<>"']/gu, '').trim();
+      check(`the ${lang} destination page asks where they are going`,
+        page.includes(plainest(t('pin_title_to', lang))), t('pin_title_to', lang));
+      check(`and reads its pin back as a drop-off in ${lang}`,
+        page.includes(plainest(t('pin_said_to', lang))), t('pin_said_to', lang));
+
+      // THE OPENING IS THE MAP. One message, one button, both ends.
+      const opening = taxiMapAsk('from', lang, 'LEAD');
+      const one = opening[0];
+      check(`the ${lang} taxi opens with one map message`,
+        opening.length === 1 && one !== undefined && one.kind === 'link_button',
+        JSON.stringify(opening.map((o) => o.kind)));
+      check(`and it carries the lead it was given in ${lang}`,
+        one !== undefined && 'text' in one && one.text.startsWith('LEAD'),
+        one && 'text' in one ? one.text : '');
+      check(`and goes to the two-ended page in ${lang}`,
+        one !== undefined && 'url' in one && String(one.url).endsWith('/pin?trip=1'),
+        one && 'url' in one ? String(one.url) : '');
+
+      // A MISSING DESTINATION GETS ITS OWN MAP, not the two-ended one:
+      // re-marking a pickup already given is the "I put in my pickup
+      // and it still asks" complaint wearing a map.
+      const going = taxiMapAsk('to', lang)[0];
+      check(`a missing destination is asked for with its own map in ${lang}`,
+        going !== undefined && 'url' in going && String(going.url).endsWith('/pin?to=1'),
+        going && 'url' in going ? String(going.url) : '');
+    }
+  });
+
+  // AND THE PICKER IS STILL THERE WHEN THE MAP CANNOT BE. The page needs
+  // a Google key on a billing account, and a taxi that can only be
+  // booked through a map is a taxi nobody can book the day it lapses.
+  withBrowserKey(undefined, () => {
+    check('with no key the taxi asks in words again',
+      taxiMapAsk('from', 'en').length === 0 && taxiMapAsk('to', 'en').length === 0,
+      'the picker is the fallback, not decoration');
+  });
+
+  /* ------------------- and a delivery can be answered with a pin alone */
+
+  // PATRICE: "for restaurant orders create the opportunity for the
+  // customer to only use a pin, similar to that used for taxi booking,
+  // to select destination for the delivery." They could not. A pin was
+  // read only at the SPOT step, which comes AFTER the village has been
+  // named in words, and the village question is a list that carried no
+  // map at all - so every delivery needed words first.
+  withBrowserKey('ZZ-test-browser-key', () => {
+    const village = endPicker('59200000001', 'drop', 'en');
+    check('the delivery village question says which end it asks about',
+      'side' in village && village.side === 'drop', JSON.stringify(village.kind));
+    const withMap = withTheMapBeside([village], 'en');
+    check('so the map goes beside it, not only beside the spot request',
+      withMap.some((m) => m.kind === 'link_button'),
+      withMap.map((m) => m.kind).join(' '));
+    check('and that map is the delivery page',
+      withMap.some((m) => 'url' in m && String(m.url).endsWith('/pin?drop=1')),
+      JSON.stringify(withMap.map((m) => ('url' in m ? m.url : m.kind))));
+
+    // A TAXI PICKER MUST NOT DRAG THE DELIVERY MAP ALONG WITH IT.
+    const pickupAsk = endPicker('59200000002', 'from', 'en');
+    check('a pickup question gets no delivery map',
+      !withTheMapBeside([pickupAsk], 'en').some((m) => m.kind === 'link_button'),
+      withTheMapBeside([pickupAsk], 'en').map((m) => m.kind).join(' '));
+  });
+
+  // AND THE PIN NAMES A VILLAGE THE TARIFF CAN PRICE, which is what
+  // lets it answer the question at all.
+  const door = priceableEnd('', { latitude: 6.784293, longitude: -58.033601 });
+  check('a delivery pin snaps to a priced village', door.place !== '', door.place);
+  const priced = door.place ? settleDeliveryPlace('59200000003', door.place) : null;
+  check('and that village carries a delivery charge',
+    priced !== null && typeof priced.fee === 'number',
+    JSON.stringify(priced));
+
+  // THE CHARGE MAY NOT BE THE ONE THEY WOULD HAVE TYPED, and that is
+  // written down rather than discovered later. Measured: a door in Mon
+  // Repos snaps to Le Ressouvenir - $2,600 against $2,700. The
+  // associate navigates by the pin so the door is exact either way, but
+  // the NAME and the CHARGE both reach the customer on the card before
+  // anything is placed, which is where a wrong snap is caught.
+  const monRepos = priceableEnd('', { latitude: 6.8124, longitude: -58.0745 });
+  check('a pinned village is read back, because it can differ from the typed one',
+    monRepos.place !== '', monRepos.place);
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',

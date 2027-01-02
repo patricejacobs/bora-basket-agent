@@ -85,6 +85,7 @@ import {
 } from './outlet-uplift.ts';
 import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
+import { priceableEnd } from './taxi.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut, menuLinkFor,
   inLanguage,
@@ -155,6 +156,7 @@ import {
   askTheSpotOf,
   endsKnown,
   endStillMissing,
+  taxiMapAsk,
   nextStep,
   pickerAvailable,
   pinStillTrue,
@@ -298,8 +300,14 @@ function shopAnswered(
  * and a second one here would put two maps in front of one passenger.
  */
 export function withTheMapBeside(outbound: OutboundMessage[], lang: Language): OutboundMessage[] {
+  // EITHER WAY THE DOOR IS ASKED FOR. It was the location request
+  // alone, which is the SPOT question - and that only comes after the
+  // village has been named in words. So the map was never beside the
+  // question it had to be beside for a pin to answer a delivery on its
+  // own, which is what Patrice asked for.
   const asksTheDoor = outbound.some(
-    (out) => out.kind === 'location_request' && out.side === 'drop',
+    (out) =>
+      (out.kind === 'location_request' || out.kind === 'list') && out.side === 'drop',
   );
   if (!asksTheDoor) return outbound;
   // Never twice: a path that already offered it keeps its own.
@@ -567,28 +575,13 @@ export function mapPinOffer(lang: Language): OutboundMessage[] {
   // somebody who NAMED their pickup and then marked a destination would
   // have had the car sent to where they were going. Two ends in one
   // message cannot be mistaken for one.
-  const link = pinPageLink(config.publicBaseUrl, 'trip');
-  if (!link || browserMapKey() === '') return [];
-  // THE BUTTON ALONE, no written address beside it.
-  //
-  // It carried both, the same as the menu offer, against an unsettled
-  // worry: a cta_url button may open WhatsApp's own browser rather than
-  // the phone's, and this page hands a pin BACK to WhatsApp through a
-  // wa.me link - WhatsApp sent into itself. The written address was the
-  // insurance, a plain tap being an ordinary browser open.
-  //
-  // Patrice tested it on a real phone and took the address out: a bare
-  // https://bora-basket-agent.onrender.com/pin?trip=1 sitting in a card
-  // is noise to a customer, and the button works. Measured beats
-  // insured.
-  return [
-    {
-      kind: 'link_button',
-      text: t('pin_both_offer', lang),
-      label: t('pin_both_label', lang),
-      url: link,
-    },
-  ];
+  // ONE COPY OF THE RULE. `taxiMapAsk` is where the taxi's map asks
+  // live now - it opens the service and it asks for a missing end -
+  // and this stays for an offer wanted beside somebody else's
+  // question. The button goes alone, with no written address beside
+  // it: Patrice tested it on a real phone and took the address out,
+  // because a bare https://... in a bubble is noise to a customer.
+  return taxiMapAsk('from', lang);
 }
 
 /**
@@ -2816,7 +2809,14 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
       // question it replaced.
       const reply: OutboundMessage[] =
         picked === 'taxi' && pickerAvailable()
-          ? [endPicker(msg.phone, 'from', lang, t('opening_taxi_picked', lang)), ...mapPinOffer(lang)]
+          ? // THE MAP OPENS THE TAXI NOW, and the picker is what is left
+            // when there is no map. See `taxiMapAsk`.
+            (() => {
+              const map = taxiMapAsk('from', lang, t('opening_taxi_picked', lang));
+              return map.length > 0
+                ? map
+                : [endPicker(msg.phone, 'from', lang, t('opening_taxi_picked', lang))];
+            })()
           : picked === 'grocery'
             ? // A shop's answer to "what do you sell?" is its aisles. The
               // sentence that used to open this - "tell me what you need" -
@@ -3202,6 +3202,53 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
           [{ kind: 'location_request', text: t('spot_prompt_to', lang), side: 'drop' }],
           describeTap(text),
         );
+      }
+
+      // A PIN ANSWERING THE VILLAGE QUESTION, which could not answer it
+      // before.
+      //
+      // PATRICE: "for restaurant orders create the opportunity for the
+      // customer to only use a pin, similar to that used for taxi
+      // booking, to select destination for the delivery." They could
+      // not: a pin was read only at the SPOT step, which comes after
+      // the village has been named, so every delivery needed words
+      // first and the map was never an answer on its own.
+      //
+      // The pin names the village itself - `priceableEnd` snaps it to
+      // the nearest priced one, which is what prices the delivery - and
+      // then stands as the door as well, so one tap answers both
+      // questions.
+      //
+      // THE VILLAGE IS READ BACK WITH ITS PRICE BEFORE ANYTHING IS
+      // PLACED, and that matters more here than for a taxi. Measured:
+      // a door in Mon Repos snaps to Le Ressouvenir, $2,600 where the
+      // typed village is $2,700. The associate navigates by the pin so
+      // the door is exact either way, but the NAME and the CHARGE can
+      // both differ from what the customer would have said - so they
+      // see them on the card and can correct them.
+      if (msg.location && step === 'place') {
+        const snapped = priceableEnd('', {
+          latitude: msg.location.latitude,
+          longitude: msg.location.longitude,
+        });
+        const settledByPin = snapped.place ? settleDeliveryPlace(msg.phone, snapped.place) : null;
+        if (settledByPin) {
+          // The door, filed exactly as the spot step files it, so one
+          // rule governs where a delivery pin is kept.
+          if (chosen === 'parcel') repo.addParcelPin(msg.phone, msg.location, 'destination');
+          else if (repo.basketDetails(msg.phone).recipientName) {
+            saveReceiverDoor(msg.phone, settledByPin.place, { pin: msg.location });
+          } else {
+            recordLocationPin(msg.phone, msg.location);
+            repo.setPinZone(msg.phone, settledByPin.place);
+          }
+          repo.setCheckoutStep(msg.phone, 'pin');
+          return ask(nextAfter(msg.phone, 'pin', lang), '(marked the delivery spot on the map)');
+        }
+        // A PIN NOWHERE NEAR A PRICED VILLAGE is not an answer, and
+        // saying so beats filing it: the question stands, with the map
+        // still beside it.
+        return ask(askPlace(msg.phone, lang), '(sent a spot with no price near it)');
       }
 
       if (msg.location && step === 'pin') {
@@ -3752,7 +3799,14 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
       // or one that arrived mangled. Start that end again rather than
       // guessing at a place — a car sent to the wrong village is a worse
       // answer than one more question.
-      return shopAnswered(msg, [endPicker(msg.phone, 'from', lang)], describeTap(text));
+      {
+        const map = taxiMapAsk('from', lang);
+        return shopAnswered(
+          msg,
+          map.length > 0 ? map : [endPicker(msg.phone, 'from', lang)],
+          describeTap(text),
+        );
+      }
     }
   }
 
@@ -4097,7 +4151,30 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
       // about one pin is how a question gets answered into the wrong slot.
       const draftNow = repo.getParcelDraft(msg.phone);
       const held = pinStillTrue(draftNow.updatedAt) ? draftNow.pickup : null;
-      const slot: 'pickup' | 'destination' = held === null ? 'pickup' : 'destination';
+      // A PICKUP GIVEN IN WORDS IS STILL A PICKUP.
+      //
+      // This read the PIN alone, so a passenger who NAMED where they
+      // were and then marked where they were going had the car sent to
+      // their destination - the trap written up in `mapPinOffer`, which
+      // is why the destination was never offered its own map.
+      //
+      // BUT A PIN ANSWERING THE SPOT ASK IS THE PICKUP, whatever else
+      // is known. The shop asks a named pickup for its exact spot -
+      // "the chauffeur will come straight to you instead of hunting
+      // around" - and my first cut at this rule sent that answer to the
+      // DESTINATION, because by then the pickup had a name. The suite
+      // caught it: "the answer to that ask is filed as the PICKUP, not
+      // the far end".
+      //
+      // `repo.taxiSpotAsked` is the same record `askTheSpotOf` keeps,
+      // so the two rules cannot drift: the shop asked, this is the
+      // answer, and it belongs to the end that was asked about.
+      const knownNow = endsKnown(msg.phone);
+      const answeringTheSpotAsk = repo.taxiSpotAsked(msg.phone) && held === null;
+      const slot: 'pickup' | 'destination' =
+        answeringTheSpotAsk || (held === null && knownNow.from === '')
+          ? 'pickup'
+          : 'destination';
 
       // A "destination" on top of the pickup is not a destination.
       //

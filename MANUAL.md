@@ -7908,6 +7908,90 @@ from, with nothing said.
 An announced place still lands: *take me to Ogle instead*, *Kitty to
 Diamond*, *I'm at Bloomfield*. What is dropped is the bare guess.
 
+**A delivery can be answered with a pin alone.** Patrice: *"for
+restaurant orders create the opportunity for the customer to only use
+a pin, similar to that used for taxi booking, to select destination
+for the delivery."* They could not. A pin was read only at the SPOT
+question, which comes after the village has been named in words, and
+the village question itself carried no map - so every delivery needed
+typing first.
+
+Now the map goes beside the village question too, and a pin sent there
+answers it: the spot snaps to the nearest priced village, which prices
+the delivery, and the same pin stands as the door. One tap answers
+both questions and the order moves straight on to the name.
+
+**And the charge may not be the one they would have typed.** Measured:
+a door in Mon Repos snaps to Le Ressouvenir - $2,600 against $2,700 -
+and Beterverwagting snaps to Mon Repos. The associate navigates by the
+pin, so the door is exact either way, but the VILLAGE NAME and the
+DELIVERY CHARGE both reach the customer on the card before anything is
+placed. That is where a snap onto a neighbour is caught and corrected.
+A pin nowhere near a priced village is not treated as an answer at
+all: the question stands, with the map still beside it.
+
+**The taxi asks with a map, not a list of villages.** Patrice, looking
+at the picker: *"remove this from the taxi conversation altogether and
+only use the location pin for pickup and destination."*
+
+The booking now opens with one message and one button - *"A car it
+is. I will tell you the fare before anything is booked. Mark both
+spots on a map - where we collect you, and where you are going."* No
+question to type an address into, no list of places to scroll.
+
+**Two maps, not one.** A trip with nothing known gets the two-ended
+page. A trip that already has a pickup gets a page for the
+destination alone, at `/pin?to=1` - re-marking a pickup already given
+is the *"I put in my pickup and it still asks"* complaint wearing a
+map. That page needed no new words: the two-ended page's second step
+has been saying *Where are you going?* in four languages since it was
+built.
+
+**One question at a time.** A named pickup used to produce two pin
+asks in the same turn - *send your exact pickup spot* and *mark where
+you are going* - which is two buttons and a passenger choosing which
+to answer. The refinement waits until both ends are known. The rule
+sits in `askTheSpotOf`, which all three paths consult, because a rule
+with three copies is a rule with two bugs.
+
+**Held back, and then nearly lost altogether.** Holding the refinement
+back was the easy half; nothing then asked for it. Settling the second
+end asks about THAT end and returns before the pickup is considered,
+so a passenger who typed both villages got no doorstep at all and the
+chauffeur was back to hunting. It now goes out on the turn that
+completes the trip, beside the model's reply: WhatsApp's own location
+button, which is itself a pin and not a list.
+
+**And the button that asks writes it down.** The *Send location*
+button asked where somebody was standing and recorded nothing, so the
+pin answering it arrived looking unprompted - and the rule that fills
+whichever end is missing filed it as the DESTINATION, because by then
+the pickup had a name. The car would have been sent to where the
+passenger was going. Whatever asks for a pickup spot now marks the
+ask, and a pin that answers an outstanding ask belongs to the end that
+was asked about, whatever else is known.
+
+**A cold opening is read back by the model, not by the shop.** *"Taxi
+from Beterverwagting, please"* used to get its read-back from the spot
+ask that fired immediately. With that ask deferred, the shop adds no
+bubble of its own - the note carries *PICKUP: "Beterverwagting" - the
+tariff prices this as Beterverwagting* and the model opens with it.
+Nothing is taken in silence; what changed is whose sentence says it.
+
+**A lone pin fills whichever end is missing.** It used to look for a
+pickup PIN, so somebody who NAMED where they were and then marked
+where they were going had the car sent to their destination. That
+trap is why the destination was never offered a map of its own. It
+counts a name now, so the destination can have one.
+
+**The picker is still there, and it is not decoration.** The map page
+needs a Google key on a billing account, and that account is a free
+trial. A taxi that can only be booked through a map is a taxi nobody
+can book the day the key lapses, so where there is no map the
+question goes back to being a question. Words are still READ either
+way - somebody who types *Diamond* is understood exactly as before.
+What is removed is the asking.
+
 **A pin pair names the service without a word.** The same map page,
 one message earlier. Both ends marked and sent to a conversation where
 no service had been chosen, and the shop answered: *"I have both
@@ -7932,6 +8016,15 @@ again"* - the shop asking for something it was just given. Unlike the
 pair, one pin cannot say which service it is for, so this one needs a
 decision rather than a fix: hold the spot against whichever service
 they pick, or keep asking. Awaiting Patrice.
+
+**`src/smoke.ts` is at TypeScript's ceiling.** Adding checks to it
+now fails the whole file with *"the containing function or module body
+is too large for control flow analysis"*, which silently turns off
+type inference everywhere in it. It is not line count but branching:
+optional chaining and casts cost most. New checks go in their own file
+under `src/checks/` and are registered at the bottom of `smoke.ts` -
+and remember to `git add` the new file, because the suite checks that
+every file it imports is tracked.
 
 **Two silences, and they are not the same silence.** My first attempt
 read "the caller did not say which end" as "no end is outstanding",

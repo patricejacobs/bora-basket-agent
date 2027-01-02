@@ -36,6 +36,14 @@ export type OutboundMessage =
       text: string;
       button: string;
       rows: { id: string; title: string; description?: string }[];
+      /**
+       * Which end of a job this list is asking about, where it asks
+       * about one. Only `drop` is read, by `withTheMapBeside`: the
+       * village question for a delivery is a LIST, and the map has to
+       * go beside that one as well as beside the spot request, or a
+       * customer can never answer with a pin alone.
+       */
+      side?: 'drop' | 'from' | 'to';
     }
   /**
    * A prompt with WhatsApp's own "Send location" button. The customer taps it
