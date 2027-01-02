@@ -9,7 +9,7 @@
 import { coordinatesSaid, formatCoordinates, tripPinsSaid } from '../location.ts';
 import { pinPageHtml, pinPageLink, PIN_PATH } from '../pin-page.ts';
 import { LANGUAGES, t, type Language } from '../language.ts';
-import { withTheMapBeside } from '../conversation.ts';
+import { withTheMapBeside, mapPinOffer } from '../conversation.ts';
 import { spotAsk } from '../place-picker.ts';
 
 type Section = (title: string) => void;
@@ -331,6 +331,40 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     if (wasFunnel === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
     else process.env.GOOGLE_MAPS_BROWSER_KEY = wasFunnel;
   }
+
+  /* ------------------------------- one button, beside the taxi picker */
+
+  // THE TAXI'S MAP GOES TO THE TWO-ENDED PAGE, not the pickup one.
+  //
+  // The obvious next move was a second map beside the destination
+  // question. Patrice chose the simpler shape: two maps in one booking
+  // is two notifications, two pages and two chances to send the wrong
+  // end. It also sidesteps a real trap - a lone destination pin is
+  // ambiguous, because a single pin fills the PICKUP when none is held,
+  // so somebody who named their pickup and then marked a destination
+  // would have had the car sent to where they were going.
+  const wasTaxi = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const offer = mapPinOffer(lang);
+      const one = offer[0];
+      check(`the ${lang} taxi offer opens the two-ended map`,
+        offer.length === 1 && one?.kind === 'link_button' && one.url.endsWith('/pin?trip=1'),
+        one && 'url' in one ? one.url : String(offer.length));
+      // THE ADDRESS IN THE WORDS AS WELL AS THE BUTTON, because a button
+      // may open WhatsApp's own browser and this page hands a pin back
+      // through a wa.me link - WhatsApp sent into itself.
+      check(`and the ${lang} one writes the address out too`,
+        one !== undefined && 'text' in one && one.text.includes('/pin?trip=1'),
+        'a plain tap opens an ordinary browser');
+    }
+  } finally {
+    if (wasTaxi === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasTaxi;
+  }
+  check('and with no key the taxi is offered no map at all',
+    mapPinOffer('en').length === 0, 'a button to an apology spends a tap');
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',

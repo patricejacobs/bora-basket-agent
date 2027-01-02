@@ -7833,8 +7833,20 @@ be the kerb outside or somewhere they slid while hunting for their own
 street. Those 4 unpriced pairs are what a pin costs.
 
 So **words stay the ask and the map is the way out when words fail** - a
-new house, a spot on a dam, somewhere the passenger cannot name. The
-plain map page is the pickup alone; `?trip=1` asks for both.
+new house, a spot on a dam, somewhere the passenger cannot name.
+
+**One button, beside the picker, going straight to the two-ended page.**
+The obvious next move was a second map beside the destination question,
+and Patrice chose the simpler shape. He is right: two maps in one
+booking is two notifications, two pages and two chances to send the
+wrong end, and a passenger who reaches for a map at all usually wants to
+point at both ends rather than type one and point at the other.
+
+It also sidesteps a real trap. **A lone destination pin is ambiguous to
+the base** - a single pin fills the PICKUP when none is held, so
+somebody who named their pickup in words and then marked a destination
+on a map would have had the car sent to where they were going. Two ends
+in one message cannot be mistaken for one.
 
 **Two steps on one page, not two pages.** Mark the pickup, tap *Next:
 where to*, mark the drop-off, tap *Send both spots*. **The pickup stays

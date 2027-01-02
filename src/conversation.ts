@@ -552,8 +552,22 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
  * page can only apologise, and a button to an apology is worse than no
  * button: it spends a tap and teaches that our buttons go nowhere.
  */
-function mapPinOffer(lang: Language): OutboundMessage[] {
-  const link = pinPageLink();
+export function mapPinOffer(lang: Language): OutboundMessage[] {
+  // BOTH ENDS ON ONE PAGE, reached by one button.
+  //
+  // It was the pickup alone, and the obvious next move was a second map
+  // beside the destination question. Patrice chose the simpler shape and
+  // he is right: two maps in one booking is two notifications, two
+  // pages and two chances to send the wrong end, and a passenger who
+  // reaches for a map at all usually wants to point at both ends rather
+  // than type one and point at the other.
+  //
+  // It also sidesteps a real trap. A lone destination pin is ambiguous
+  // to the base - a single pin fills the pickup when none is held, so
+  // somebody who NAMED their pickup and then marked a destination would
+  // have had the car sent to where they were going. Two ends in one
+  // message cannot be mistaken for one.
+  const link = pinPageLink(config.publicBaseUrl, 'trip');
   if (!link || browserMapKey() === '') return [];
   // THE ADDRESS IN THE WORDS AND THE BUTTON BESIDE IT, the same as the
   // menu offer and for the same unsettled reason: a cta_url button may
@@ -565,8 +579,8 @@ function mapPinOffer(lang: Language): OutboundMessage[] {
   return [
     {
       kind: 'link_button',
-      text: `${t('pin_title', lang)}\n\n${link}`,
-      label: t('pin_send', lang),
+      text: `${t('pin_both_offer', lang)}\n\n${link}`,
+      label: t('pin_both_label', lang),
       url: link,
     },
   ];
