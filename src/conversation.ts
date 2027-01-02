@@ -522,11 +522,48 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
 function mapPinOffer(lang: Language): OutboundMessage[] {
   const link = pinPageLink();
   if (!link || browserMapKey() === '') return [];
+  // THE ADDRESS IN THE WORDS AND THE BUTTON BESIDE IT, the same as the
+  // menu offer and for the same unsettled reason: a cta_url button may
+  // open WhatsApp's own browser rather than the phone's. That matters
+  // more here than anywhere, because this page's whole job is to hand a
+  // pin BACK to WhatsApp through a wa.me link - a page opened inside
+  // WhatsApp is WhatsApp being sent into itself. A plain tap on the
+  // written address opens an ordinary browser, which certainly works.
   return [
     {
       kind: 'link_button',
-      text: t('pin_title', lang),
+      text: `${t('pin_title', lang)}\n\n${link}`,
       label: t('pin_send', lang),
+      url: link,
+    },
+  ];
+}
+
+/**
+ * The map, offered beside a request for the delivery spot.
+ *
+ * WHATSAPP CAN SEND A LOCATION BUT NOT CORRECT ONE, and that is worse at
+ * a door than at a kerb. Somebody whose phone puts them on the main road
+ * when they live up a dam can tap Send spot all day and send the same
+ * wrong point; the rider stands at the roadside of a yard with six
+ * houses in it and rings. The map is the only way that customer has of
+ * saying "not there, here".
+ *
+ * A SECOND MESSAGE, because WhatsApp will not put a link button in the
+ * same bubble as Send spot and Skip. That is a real cost - two
+ * notifications for one question - and it buys the only correction
+ * available, so it is paid here and nowhere else.
+ *
+ * Not offered without a map to open, for the reason the taxi one is not.
+ */
+export function deliveryPinOffer(lang: Language): OutboundMessage[] {
+  const link = pinPageLink(config.publicBaseUrl, 'delivery');
+  if (!link || browserMapKey() === '') return [];
+  return [
+    {
+      kind: 'link_button',
+      text: `${t('pin_on_map', lang)}\n\n${link}`,
+      label: t('pin_send_drop', lang),
       url: link,
     },
   ];
@@ -1276,6 +1313,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         // DOOR - ring before you set off" while she was holding the answer.
         repo.wantPinFor(msg.phone, holding.orderNo);
         out.push({ kind: 'location_request', text: t('spot_prompt_to', lang) });
+        out.push(...deliveryPinOffer(lang));
       }
       return shopAnswered(msg, out, text);
     }
@@ -1746,7 +1784,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         // waiting for the better answer.
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
           describeTap(text),
         );
       }
@@ -1797,7 +1835,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
       if (text === ADDR_PIN) {
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
           describeTap(text),
         );
       }
@@ -3078,7 +3116,7 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
         }
         return shopAnswered(
           msg,
-          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }],
+          [{ kind: 'location_request', text: t('spot_prompt_to', lang) }, ...deliveryPinOffer(lang)],
           describeTap(text),
         );
       }

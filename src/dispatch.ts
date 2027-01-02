@@ -17,7 +17,8 @@ import { spokenName } from './spoken-name.ts';
 import { pinForLandmark } from './landmark-memory.ts';
 import { coordsFor } from './place-coords.ts';
 import * as repo from './db/repo.ts';
-import { sendText, sendButtons, sendTemplate } from './channels/whatsapp-send.ts';
+import { sendText, sendButtons, sendTemplate, sendLinkButton } from './channels/whatsapp-send.ts';
+import { pinPageLink, browserMapKey } from './pin-page.ts';
 import {
   acceptButton,
   takeJobButton,
@@ -2520,6 +2521,28 @@ export async function askCustomerForPin(orderNo: string): Promise<string> {
     { id: ADDR_PIN, title: t('spot_send', lang) },
     { id: ADDR_SKIP, title: t('spot_skip', lang) },
   ]);
+
+  // AND THE MAP, because this is the ask where it earns most.
+  //
+  // Somebody is already at the door and cannot find it. WhatsApp sends
+  // where the phone THINKS you are and gives no way to correct it, so a
+  // customer whose phone puts them on the main road when they live up a
+  // dam can tap Send spot all day and send the same wrong point. The
+  // rider stands at the roadside of a yard with six houses and rings.
+  //
+  // A SECOND MESSAGE, since WhatsApp will not put a link button in the
+  // same bubble as Send spot and Skip. Two notifications for one
+  // question is a real cost, paid here because it buys the only
+  // correction the customer has.
+  const mapLink = pinPageLink(config.publicBaseUrl, 'delivery');
+  if (mapLink && browserMapKey() !== '') {
+    await sendLinkButton(
+      who,
+      `${t('pin_on_map', lang)}\n\n${mapLink}`,
+      t('pin_send_drop', lang),
+      mapLink,
+    );
+  }
 
   return [
     `${order.orderNo} — asked them for the exact spot.`,

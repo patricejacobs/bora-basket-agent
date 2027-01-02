@@ -146,8 +146,8 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   const wasKey = process.env.GOOGLE_MAPS_BROWSER_KEY;
   process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
   try {
-    const one = pinPageHtml('5926184477', 'en', false);
-    const two = pinPageHtml('5926184477', 'en', true);
+    const one = pinPageHtml('5926184477', 'en', 'pickup');
+    const two = pinPageHtml('5926184477', 'en', 'trip');
     check('the plain map page asks for the pickup only',
       one.includes('var BOTH = false'), 'one end');
     check('and the two-ended one asks for both',
@@ -164,8 +164,8 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     else process.env.GOOGLE_MAPS_BROWSER_KEY = wasKey;
   }
   check('the two-ended page has its own address',
-    pinPageLink('https://example.test', true) === 'https://example.test/pin?trip=1',
-    String(pinPageLink('https://example.test', true)));
+    pinPageLink('https://example.test', 'trip') === 'https://example.test/pin?trip=1',
+    String(pinPageLink('https://example.test', 'trip')));
 
   /* ------------------ what each page sends, in the reader's language */
 
@@ -191,6 +191,80 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   check('a Chinese sentence holding a coordinate is still not a pin',
     coordinatesSaid('\u6211\u5728 6.8124, -58.1591 \u9644\u8fd1\u7684\u84dd\u8272\u5927\u95e8') === null,
     'by the blue gate near 6.8124, -58.1591');
+
+  /* ------------------------------------------- the door, not the kerb */
+
+  // A DELIVERY PIN IS A DIFFERENT THING FROM A PICKUP PIN, and is asked
+  // for in its own words. A passenger marks where a car can reach them;
+  // somebody expecting food marks the door it is handed to. The same
+  // sentence for both is how a rider ends up at the roadside of a yard
+  // with six houses in it.
+  const wasDrop = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    const door = pinPageHtml('5926184477', 'en', 'delivery');
+    check('the delivery page asks about the door',
+      door.includes('Where should we deliver?') && door.includes('on your door'),
+      'the door, not the kerb');
+    check('and it is one spot, not a journey',
+      door.includes('var BOTH = false'), 'a delivery has one end to mark');
+    check('its message says delivery, so the base files it as one',
+      door.includes('Delivery pin:'), 'the label');
+
+    // EVERY LANGUAGE, BOTH WAYS ROUND - the lesson from shipping the
+    // Chinese page broken: ask whether the base reads what the page sends.
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const line = t('pin_said_drop', lang, { coords: '6.8124, -58.1591' });
+      check(`the ${lang} delivery message is read back as a pin`,
+        coordinatesSaid(line) !== null, line);
+    }
+  } finally {
+    if (wasDrop === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasDrop;
+  }
+  check('the delivery page has its own address',
+    pinPageLink('https://example.test', 'delivery') === 'https://example.test/pin?drop=1',
+    String(pinPageLink('https://example.test', 'delivery')));
+
+  /* ------------------------------------ the page's own script parses */
+
+  // SHIPPED BROKEN, AGAIN, AND BY THE SAME KIND OF MISTAKE.
+  //
+  // The page's script is built inside a template literal, so a '\n'
+  // written in the source became a REAL newline inside a quoted
+  // JavaScript string. The whole script failed to parse, startPinMap was
+  // never defined, and the map never drew: a beige rectangle with a send
+  // button that did nothing. It went live and took the working pickup
+  // page down with it, because both pages share the script.
+  //
+  // Every check above reads the page as TEXT, and text is exactly what a
+  // broken script still looks like. So this one asks the only question
+  // that would have caught it: DOES IT PARSE.
+  const wasParse = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    for (const purpose of ['pickup', 'trip', 'delivery'] as const) {
+      for (const lang of LANGUAGES as readonly Language[]) {
+        const page = pinPageHtml('5926184477', lang, purpose);
+        // The page's own inline script, the one the browser runs.
+        const body = /<script>([\s\S]*?)<\/script>/u.exec(page)?.[1] ?? '';
+        let parses = false;
+        let why = '';
+        try {
+          // eslint-disable-next-line no-new-func
+          new Function(body);
+          parses = true;
+        } catch (err) {
+          why = err instanceof Error ? err.message : String(err);
+        }
+        check(`the ${purpose} page in ${lang} has a script a browser can run`,
+          body !== '' && parses, why || 'no script found');
+      }
+    }
+  } finally {
+    if (wasParse === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasParse;
+  }
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',

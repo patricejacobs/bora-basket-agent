@@ -7738,6 +7738,44 @@ place picker at all — a button to an apology spends a tap and teaches that
 our buttons go nowhere. `/health` reports whether the key is set, never
 what it is.
 
+#### A door the customer can move
+
+The same map, asked in its own words for a delivery. **The door is not
+the kerb**: a passenger marks where a car can reach them, somebody
+expecting food marks the door it is handed to, and the same sentence for
+both is how a rider ends up at the roadside of a yard with six houses in
+it. So `?drop=1` says *Where should we deliver?* and *Move the map until
+the pin is on your door*.
+
+**It needed no new plumbing.** A message reading *Delivery pin: 6.8124,
+-58.1591* already becomes a real pin before anything else reads it, and
+flows into the handler that files it against the order, checks it
+against where the delivery is going, and tells the associate. The work
+was the page and the offer.
+
+**It is offered wherever the shop asks for the spot** - at checkout, and
+at the ask an associate triggers from a door they cannot find. That
+second one is where it earns most: WhatsApp sends where the phone THINKS
+you are and gives no way to correct it, so a customer whose phone puts
+them on the main road when they live up a dam can tap *Send spot* all
+day and send the same wrong point. The map is the only way that customer
+has of saying "not there, here".
+
+**A second message, not a third button.** WhatsApp will not put a link
+button in the same bubble as *Send spot* and *Skip*. Two notifications
+for one question is a real cost, paid here because it buys the only
+correction available.
+
+**The address is in the words and the button beside it**, the same as the
+menu offer and for the same unsettled reason: a button may open
+WhatsApp's own browser rather than the phone's. That matters more here
+than anywhere, because the page's whole job is to hand a pin BACK to
+WhatsApp through a wa.me link - a page opened inside WhatsApp is
+WhatsApp being sent into itself. A plain tap on the written address
+opens an ordinary browser, which certainly works.
+
+Nothing appears until the map key is set, the same rule as the rest.
+
 #### The Chinese page sent a pin nobody could read
 
 Shipped broken and caught two hours later. The map page is written in
