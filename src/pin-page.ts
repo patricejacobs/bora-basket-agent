@@ -179,6 +179,16 @@ export function pinPageHtml(
       // Step one of two: the button carries no message yet, because the
       // trip is not a trip until both ends are marked.
       send.setAttribute('href', '#next');
+    } else if (BOTH && coords === pickedUpAt) {
+      // AND THE PAGE DOES NOT LET THEM SEND IT IN THE FIRST PLACE.
+      //
+      // The base now answers two identical pins properly, but being told
+      // off is worse than being stopped: the passenger is looking at the
+      // map that would fix it. So the button waits until the drop-off
+      // has moved off the pickup.
+      send.setAttribute('href', '#');
+      send.setAttribute('aria-disabled', 'true');
+      return;
     } else {
       // BOTH ENDS IN ONE MESSAGE, pickup first, each on its own line -
       // which is the only shape the base reads as a journey.

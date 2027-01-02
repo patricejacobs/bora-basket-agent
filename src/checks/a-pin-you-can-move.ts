@@ -132,8 +132,15 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     tripPinsSaid('Punto de recogida: 6.8124, -58.1591\nPunto de destino: 6.7580, -58.1040') !== null,
     'a page in four languages is four messages');
   check('one line is not a trip', tripPinsSaid('Pickup pin: 6.8124, -58.1591') === null, 'one end');
-  check('the same spot twice is not a trip',
-    tripPinsSaid('6.8124, -58.1591\n6.8124, -58.1591') === null, 'nobody travels nowhere');
+  // THE SAME SPOT TWICE IS STILL READ, and answered. Refusing it here
+  // looked tidy and was wrong: somebody who tapped through the second
+  // step without moving the map was not told anything at all, because
+  // the message fell through to the model as chatter. The conversation's
+  // fifty-metre guard holds the words for it, and could never see the
+  // clearest case of the fault it exists for.
+  check('the same spot twice is still read, so it can be answered',
+    tripPinsSaid('6.8124, -58.1591\n6.8124, -58.1591') !== null,
+    'being ignored is worse than being corrected');
   check('a pin and a sentence is not a trip',
     tripPinsSaid('Pickup pin: 6.8124, -58.1591\nI am by the blue gate') === null, 'half words');
   check('and a shopping list is not a trip',
@@ -159,6 +166,10 @@ export function aPinYouCanMove(section: Section, check: Check): void {
       two.includes('id="from"'), 'a trip sent from the wrong kerb is not visibly wrong');
     check('and its message is the shape the base reads',
       two.includes('Drop-off pin:') && two.includes('Pickup pin:'), 'two lines');
+    // The page stops it before the base has to correct it: the passenger
+    // is looking at the very map that would fix it.
+    check('the send button waits until the drop-off moves off the pickup',
+      two.includes("coords === pickedUpAt"), 'no sending the same spot twice');
   } finally {
     if (wasKey === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
     else process.env.GOOGLE_MAPS_BROWSER_KEY = wasKey;

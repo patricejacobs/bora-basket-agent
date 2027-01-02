@@ -238,9 +238,18 @@ export function tripPinsSaid(said: string): { from: Coordinates; to: Coordinates
   const from = coordinatesSaid(lines[0] ?? '');
   const to = coordinatesSaid(lines[1] ?? '');
   if (!from || !to) return null;
-  // THE SAME SPOT TWICE IS NOT A TRIP. Whether that is worth saying out
-  // loud is the conversation's business; here it is simply not two ends.
-  if (from.latitude === to.latitude && from.longitude === to.longitude) return null;
+  // THE SAME SPOT TWICE IS STILL TWO ENDS AS FAR AS THIS IS CONCERNED.
+  //
+  // It used to be refused here, which looked tidy and was wrong: a
+  // passenger who tapped through the second step without moving the map
+  // sent two identical pins, this returned nothing, and the message fell
+  // through to the model as chatter. They marked a journey and were
+  // answered about something else.
+  //
+  // The conversation already holds the rule and the words for it - the
+  // fifty-metre guard, which tells them they have marked where they are
+  // being collected FROM. Refusing the pair here is what kept that guard
+  // from ever seeing the clearest case of the fault it exists for.
   return { from, to };
 }
 

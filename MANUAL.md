@@ -7842,6 +7842,17 @@ sentence is not a trip.
 and not the other gets told so, the same as with a single pin, because
 the chauffeur is otherwise the one who finds out.
 
+**And the same spot twice is read rather than refused.** Refusing the
+pair in the reader looked tidy and was wrong: somebody who tapped
+through the second step without moving the map sent two identical pins,
+the reader returned nothing, and the message fell through to the model
+as chatter. They marked a journey and were answered about something
+else. The guard already held the words for it and could never see the
+clearest case of the fault it exists for. **The page also stops it
+happening** - the send button waits until the drop-off moves off the
+pickup, because being stopped is better than being corrected when you
+are looking at the very map that would fix it.
+
 #### A dish described in the reader's language
 
 The pages answer in four languages, but the line that actually tells a
