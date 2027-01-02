@@ -18,7 +18,7 @@ import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { hoursStatus } from './hours.ts';
 import { plain } from './zones.ts';
-import { shortName } from './outlet-qr.ts';
+import { shortName, inLanguage } from './outlet-qr.ts';
 import type { OutboundMessage } from './channels/types.ts';
 import { MENU_PATH } from './menu-path.ts';
 
@@ -325,9 +325,12 @@ export function outletListMessage(
       // say they exist, not to be tapped.
       const mine =
         kind === 'restaurant' && config.publicBaseUrl
-          ? `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}/${outlet.code}${
-              knownBefore ? '?again=1' : ''
-            }`
+          ? inLanguage(
+              `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}/${outlet.code}${
+                knownBefore ? '?again=1' : ''
+              }`,
+              lang,
+            )
           : '';
       const line = `*${number}.* ${outlet.name} — ${facts.join(' · ')}`;
       return mine === '' ? line : `${line}${'\n'}${mine}`;
@@ -363,7 +366,7 @@ export function outletListMessage(
   const card =
     kind === 'restaurant' && config.publicBaseUrl
       ? t('kitchens_page', lang, {
-          link: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
+          link: inLanguage(`${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`, lang),
           nl: '\n',
         })
       : '';

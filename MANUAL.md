@@ -7688,6 +7688,40 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### The menu pages answer in four languages
+
+The chat has answered in four languages from the start. The pages were
+English whoever opened them — so a Spanish speaker was answered in
+Spanish right up to the moment they tapped the menu, and then handed a
+page they could not read.
+
+**What turns over is the shop's own furniture**: the buttons, headings,
+instructions, the usual-address tick, the shelves kitchens are filed
+under. **What does not is the kitchen's own words** — its name, how it
+describes itself, its dishes and their descriptions. Translating those is
+putting words in somebody's mouth, and it is the same rule the chat's
+kitchen lines are held to. A shelf the shop has not filed prints exactly
+as written, because it came out of somebody else's spreadsheet.
+
+**The link the chat sends carries the language**, because the base has
+been answering that customer in it all along. English is the bare
+address: a link with nothing on the end is the one that gets printed,
+pasted and forwarded, and adding `?l=en` would mark every link in the
+commonest case to say nothing at all.
+
+It carries a language and nothing else — two letters from a list of four,
+identical for everybody reading in that language — so a forwarded link
+still tells a stranger nothing about who was sent it. Same rule the
+"deliver to my usual address" tick is held to.
+
+**A code printed on a counter carries no language.** It falls to what the
+phone's browser asks for, then English. And every page carries a row of
+the four, each named in its own language — *Español*, not *Spanish* —
+because the reader who needs that row is by definition not reading the
+language the page is in. The one being read is marked, not offered. The
+row does not print: a sheet of paper has one language, the one it was
+printed in.
+
 #### A way out of one kitchen's menu
 
 Patrice, on a customer sitting on Fatima's page: from here they should be

@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { config, assertWhatsAppConfigured, money, dutyLimits } from './config.ts';
+import { isLanguage, type Language } from './language.ts';
 import { productCount, photoCoverage, searchMissCount, menuMissCount, menuMissPeople, unansweredCount, listOutlets, everyKitchen, menuItemCount, orderCounts, associateNumbers, associatesNeverSeen, pendingHelpCount, onDutyCount, waitingCount, basesInUse } from './db/repo.ts';
 import { topics } from './knowledge.ts';
 import { importCsvText } from './catalog/import-csv.ts';
@@ -450,6 +451,30 @@ const qrRedirect = (req: Request, res: Response): void => {
  * dishes on the end, and WhatsApp carries it to the shop that already knows
  * how to take a delivery, a name and a fee.
  */
+/**
+ * Which language a page is read in.
+ *
+ * THE LINK THE CHAT SENDS KNOWS, because the base has been answering that
+ * customer in their language all along. A code printed on a counter knows
+ * nothing, so it falls to what the phone's browser asks for, and to English
+ * after that - and the row of languages on the page settles it either way.
+ *
+ * NO NAME TRAVELS. This is a two-letter word out of a list of four, the
+ * same bit-for-bit for everybody reading in that language. It tells a
+ * forwarded link nothing about who was sent it.
+ */
+export function pageLanguage(req: Request): Language {
+  const asked = String(req.query.l ?? '').trim().toLowerCase();
+  if (isLanguage(asked)) return asked;
+  // What the browser asks for, first match wins: "pt-BR,pt;q=0.9" is pt.
+  const header = String(req.get('accept-language') ?? '').toLowerCase();
+  for (const part of header.split(',')) {
+    const tag = (part.split(';')[0] ?? '').trim().split('-')[0] ?? '';
+    if (isLanguage(tag)) return tag;
+  }
+  return 'en';
+}
+
 const menuPage = (req: Request, res: Response): void => {
   const code = String(req.params.code ?? '').trim();
   const outlet = code ? getOutlet(code) : null;
@@ -478,7 +503,8 @@ const menuPage = (req: Request, res: Response): void => {
     // It is deliberately NOT a token to look anybody up with. The moment
     // this link could fetch a name or a street, forwarding it would hand
     // over a customer's front door.
-    .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? '', req.query.again === '1'));
+    .send(menuPageHtml(outlet, number, config.publicBaseUrl ?? '', req.query.again === '1',
+      pageLanguage(req)));
 };
 
 /**
@@ -491,11 +517,11 @@ const menuPage = (req: Request, res: Response): void => {
  * Registered BEFORE the per-kitchen route so that `/menu` is this page and
  * not a lookup for a kitchen with no code.
  */
-const kitchensPage = (_req: Request, res: Response): void => {
+const kitchensPage = (req: Request, res: Response): void => {
   res
     .type('html')
     .set('Cache-Control', 'no-store')
-    .send(kitchensPageHtml(everyKitchen(), config.publicBaseUrl ?? ''));
+    .send(kitchensPageHtml(everyKitchen(), config.publicBaseUrl ?? '', pageLanguage(req)));
 };
 
 app.get(MENU_PATH, kitchensPage);

@@ -85,6 +85,7 @@ import { sendText } from './channels/whatsapp-send.ts';
 import { patronTaxiScan, pickupFor } from './patron-taxi.ts';
 import {
   openOutletFromWords, outletFromWords, scanMessage, scanThenMore, languageWayOut, menuLinkFor,
+  inLanguage,
   asksForTheUsualAddress,
   hereScanPlace, hereButtonId, pointsScanned,
 } from './outlet-qr.ts';
@@ -380,7 +381,7 @@ function withMenuLink(
 
   const outlet = repo.getBrowsingOutlet(phone);
   if (!outlet) return out;
-  const link = menuLinkFor(outlet);
+  const link = inLanguage(menuLinkFor(outlet) ?? '', languageFor(phone));
   if (!link) return out;
 
   // SAID ALREADY IS NOT SAID AGAIN.
@@ -491,7 +492,7 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
       kind: 'link_button',
       text: t('order_page_tap', lang),
       label: t('kitchens_page_button', lang),
-      url: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
+      url: inLanguage(`${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`, lang),
     },
   ];
 }
@@ -515,7 +516,7 @@ function kitchensSpeltOut(phone: string, lang: Language): OutboundMessage[] {
       kind: 'link_button',
       text: t('order_page_tap', lang),
       label: t('kitchens_page_button', lang),
-      url: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
+      url: inLanguage(`${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`, lang),
     },
   ];
 }

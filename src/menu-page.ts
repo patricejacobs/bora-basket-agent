@@ -24,8 +24,9 @@ import { qrMessageFor, orderMessageFor, qrLinkFor, USUAL_ADDRESS_CLAUSE } from '
 import { encodeQr, qrSvg } from './qr.ts';
 import { money } from './config.ts';
 import { config } from './config.ts';
-import { menuLinkFor } from './outlet-qr.ts';
+import { menuLinkFor, inLanguage } from './outlet-qr.ts';
 import { imagePathFor } from './product-images.ts';
+import { t, type Language } from './language.ts';
 
 export type Orderable = {
   /** Exactly the words the shop reads back: "Chicken Fried Rice (Large)". */
@@ -136,6 +137,19 @@ export function menuPageHtml(
   waNumber: string,
   baseUrl = '',
   knownBefore = false,
+  // THE PAGE ANSWERS IN THE CUSTOMER'S LANGUAGE.
+  //
+  // The chat has answered in four languages from the start; the pages were
+  // English whoever opened them, so a Spanish speaker was answered in
+  // Spanish right up to the moment they tapped the menu. The link the chat
+  // sends carries the language; a code printed on a counter carries none
+  // and opens in English, with a row on the page to change it.
+  //
+  // THE KITCHEN'S OWN WORDS ARE NOT TRANSLATED - its name, how it describes
+  // itself, its dishes and their descriptions. Those are the shop's words
+  // about itself, and putting them through a translator is putting words in
+  // somebody's mouth. Only the furniture the shop wrote is turned over.
+  lang: Language = 'en',
 ): string {
   const menu = repo.outletMenu(outlet.id).filter((p) => p.active !== 0 && !p.soldOut);
   const { lines, askAbout } = orderableLines(menu);
@@ -199,9 +213,9 @@ export function menuPageHtml(
         </div>
         ${note}
         <div class="pick no-print">
-          <button type="button" class="step less" data-i="${id}" aria-label="One fewer ${esc(r.words)}">&minus;</button>
+          <button type="button" class="step less" data-i="${id}" aria-label="${esc(t('page_one_fewer', lang, { dish: r.words }))}">&minus;</button>
           <span class="qty" id="q${id}">0</span>
-          <button type="button" class="step more" data-i="${id}" aria-label="One more ${esc(r.words)}">+</button>
+          <button type="button" class="step more" data-i="${id}" aria-label="${esc(t('page_one_more', lang, { dish: r.words }))}">+</button>
         </div>
       </li>`;
         })
@@ -211,13 +225,13 @@ export function menuPageHtml(
     .join('\n\n');
 
   const ask = askAbout.length
-    ? `    <h2>Ask us about</h2>\n    <ul class="menu">\n` +
+    ? `    <h2>${esc(t('page_ask_about', lang))}</h2>\n    <ul class="menu">\n` +
       askAbout
         .map(
           (d) =>
             `      <li class="dish"><div class="dish-head"><span class="dish-name">${esc(d.name)}</span>` +
             `<span class="dots" aria-hidden="true"></span>` +
-            `<span class="dish-price muted">message us</span></div></li>`,
+            `<span class="dish-price muted">${esc(t('page_message_us', lang))}</span></div></li>`,
         )
         .join('\n') +
       `\n    </ul>`
@@ -230,13 +244,18 @@ export function menuPageHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(outlet.name)} — Order</title>
+<title>${esc(outlet.name)} — ${esc(t('page_order_title', lang))}</title>
 <style>
   :root { --ink:#1a1512; --soft:#6b5d52; --rule:#d9cec2; --paper:#fbf7f1; --accent:#8c3b1e; --go:#1f7a3d; }
   * { box-sizing:border-box; }
   body { margin:0; padding:2rem 1.25rem 7rem; background:var(--paper); color:var(--ink);
     font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height:1.5; }
   .sheet { max-width:34rem; margin:0 auto; }
+  .tongues { margin:0 0 1.25rem; font-size:.85rem; color:var(--soft); }
+  .tongues a { color:var(--soft); text-decoration:none; border-bottom:1px solid var(--rule); }
+  .tongues a:hover { color:var(--ink); }
+  .tongues strong { color:var(--ink); font-weight:600; }
+  @media print { .tongues { display:none; } }
   .elsewhere { margin:0 0 1rem; font-size:.9rem; }
   .elsewhere a { color:var(--soft); text-decoration:none; border-bottom:1px solid var(--rule); }
   .elsewhere a:hover { color:var(--ink); }
@@ -370,7 +389,8 @@ export function menuPageHtml(
          also when somebody on the wrong menu wants it.
          Small and quiet, and it does not print: on paper there is no
          page to go back to. -->
-    ${baseUrl ? `<p class="elsewhere"><a href="${esc(baseUrl.replace(/\/+$/u, ''))}/menu">\u2190 All kitchens</a></p>` : ''}
+    ${baseUrl ? `<p class="elsewhere"><a href="${esc(inLanguage(`${baseUrl.replace(/\/+$/u, '')}/menu`, lang))}">\u2190 ${esc(t('page_all_kitchens', lang))}</a></p>` : ''}
+${baseUrl ? languageRow(`${baseUrl.replace(/\/+$/u, '')}/menu/${outlet.code}`, lang) : ''}
     <header>
       <h1>${esc(outlet.name)}</h1>
       ${outlet.cuisine ? `<p class="trade">${esc(outlet.cuisine)}</p>` : ''}
@@ -382,16 +402,15 @@ ${sections}
 ${ask}
 
     <section class="order on-a-big-screen">
-      <h2>Take this menu with you</h2>
+      <h2>${esc(t('page_take_menu', lang))}</h2>
       ${qr}
-      <p class="say">Scan the code to open this menu on your phone.</p>
-      <p class="say">Or send us a WhatsApp message saying<br>
+      <p class="say">${esc(t('page_scan', lang))}</p>
+      <p class="say">${esc(t('page_or_whatsapp', lang))}<br>
         <strong>&ldquo;${esc(sentence)}&rdquo;</strong></p>
     </section>
 
     <footer>
-      Prices are for the food only. Delivery depends on where you are and is
-      added when you give your address.
+      ${esc(t('page_prices_food', lang))}
     </footer>
   </div>
 
@@ -414,14 +433,14 @@ ${ask}
       knownBefore
         ? `<label class="usual" id="usual-wrap">
       <input type="checkbox" id="usual" checked>
-      <span>Deliver to my usual address<small>We will read it back in the chat before anything is sent.</small></span>
+      <span>${esc(t('page_usual', lang))}<small>${esc(t('page_usual_small', lang))}</small></span>
     </label>`
         : ''
     }
     <div class="bar-in">
       <div class="tally"><span id="count">0</span><strong id="total">$0</strong></div>
-      <a class="send" id="send" href="#">Order on WhatsApp</a>
-      <button class="copy" id="copy" type="button" title="Copy the order to paste in the chat">Copy</button>
+      <a class="send" id="send" href="#">${esc(t('page_order_wa', lang))}</a>
+      <button class="copy" id="copy" type="button" title="${esc(t('page_copy_title', lang))}">${esc(t('page_copy', lang))}</button>
     </div>
   </div>
 
@@ -485,7 +504,7 @@ ${ask}
     function told() {
       var note = document.createElement('div');
       note.className = 'copied';
-      note.textContent = 'Copied. Paste it in the chat and send.';
+      note.textContent = ${JSON.stringify(t('page_copied', lang))};
       document.body.appendChild(note);
       setTimeout(function () { note.remove(); }, 3200);
     }
@@ -511,7 +530,7 @@ ${ask}
     if (done) told();
     // AND IF EVEN THAT FAILS, THE WORDS ARE PUT ON SCREEN TO BE READ. Nobody
     // is left with an order they cannot send and no idea what it said.
-    else window.prompt('Copy this and paste it in the chat:', words);
+    else window.prompt(${JSON.stringify(t('page_copy_prompt', lang))}, words);
   }
 
   document.addEventListener('click', function (e) {
@@ -556,6 +575,61 @@ export const KITCHEN_SHELVES = [
 ] as const;
 
 const UNFILED = 'More kitchens';
+
+/**
+ * The row that lets a reader change the language of the page.
+ *
+ * A LINK THE CHAT SENDS KNOWS THE LANGUAGE. A code printed on a counter
+ * does not, and neither does one somebody forwarded, so without this row a
+ * Spanish speaker who scanned a sticker would be stuck on an English page
+ * with no way off it.
+ *
+ * Each language in its OWN name - "Espanol", not "Spanish" - because the
+ * person who needs the row is by definition not reading the language the
+ * page is in. The one being read is marked and not a link.
+ *
+ * It does not print: a sheet of paper has one language, the one it was
+ * printed in.
+ */
+function languageRow(here: string, lang: Language): string {
+  const tongues: [Language, string][] = [
+    ['en', 'English'],
+    ['es', 'Espa\u00f1ol'],
+    ['pt', 'Portugu\u00eas'],
+    ['zh', '\u4e2d\u6587'],
+  ];
+  const links = tongues
+    .map(([code, name]) =>
+      code === lang
+        ? `<strong>${esc(name)}</strong>`
+        : `<a href="${esc(inLanguage(here, code))}">${esc(name)}</a>`,
+    )
+    .join(' \u00b7 ');
+  return `    <p class="tongues">${links}</p>`;
+}
+
+const SHELF_KEYS: Record<string, string> = {
+  'Guyanese home cooking': 'shelf_home_cooking',
+  'Roti and curry': 'shelf_roti_curry',
+  'Chinese and chowmein': 'shelf_chinese',
+  'Barbecue and grill': 'shelf_barbecue',
+  'Bakery and sweets': 'shelf_bakery',
+  'Snacks and fast food': 'shelf_snacks',
+  'More kitchens': 'shelf_more',
+};
+
+/**
+ * A shelf heading in the reader's language, or exactly as written.
+ *
+ * The six shelves and the catch-all are the shop's own filing, so they are
+ * translated. Anything else came out of a spreadsheet somebody else keeps
+ * and is printed untouched - a heading invented tomorrow still reads, in
+ * whatever language it was typed, rather than vanishing.
+ */
+function shelfHeading(shelf: string, lang: Language): string {
+  const key = SHELF_KEYS[shelf];
+  return key ? t(key, lang) : shelf;
+}
 
 /**
  * Loose enough that case, "&", punctuation AND SPACING do not make a second shelf.
@@ -617,6 +691,9 @@ function saysBeyondTheShelf(cuisine: string, shelf: string): string {
 export function kitchensPageHtml(
   outlets: Outlet[],
   baseUrl = config.publicBaseUrl,
+  // See menuPageHtml for why the page answers in four languages and what
+  // is deliberately left in the kitchen's own words.
+  lang: Language = 'en',
 ): string {
   const kitchens = outlets.filter((o) => o.kind === 'restaurant');
   const shelves: { shelf: string; on: Outlet[] }[] = [];
@@ -658,13 +735,13 @@ export function kitchensPageHtml(
             ? dishes
             : o.active
               ? dishes
-              : 'Not taking orders at the moment';
+              : t('page_not_taking', lang);
           const open = Boolean(o.active && !soon && link);
           const tag = open
-            ? `<a class="go" href="${esc(link ?? '')}">View menu</a>`
+            ? `<a class="go" href="${esc(link ?? '')}">${esc(t('page_view_menu', lang))}</a>`
             : soon
-              ? '<span class="shut">Coming soon</span>'
-              : '<span class="shut">Closed</span>';
+              ? `<span class="shut">${esc(t('page_coming_soon', lang))}</span>`
+              : `<span class="shut">${esc(t('page_closed', lang))}</span>`;
           // AN ACTION GOES UNDER THE KITCHEN; A STATUS STAYS IN THE CORNER.
           //
           // "View menu" is the only way into a kitchen, and on a phone a
@@ -686,7 +763,7 @@ export function kitchensPageHtml(
       </div>`;
         })
         .join('\n');
-      return `    <h2>${esc(shelf)}</h2>\n    <div class="ks">\n${lines}\n    </div>`;
+      return `    <h2>${esc(shelfHeading(shelf, lang))}</h2>\n    <div class="ks">\n${lines}\n    </div>`;
     })
     .join('\n');
 
@@ -694,13 +771,18 @@ export function kitchensPageHtml(
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kitchens delivering today</title>
+<title>${esc(t('page_kitchens_today', lang))}</title>
 <style>
   :root { --ink:#1a1512; --soft:#6b5d52; --rule:#d9cec2; --paper:#fbf7f1; --accent:#8c3b1e; --go:#1f7a3d; }
   * { box-sizing:border-box; }
   body { margin:0; padding:2rem 1.25rem 3rem; background:var(--paper); color:var(--ink);
     font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height:1.5; }
   .page { max-width:34rem; margin:0 auto; }
+  .tongues { margin:0 0 1.25rem; font-size:.85rem; color:var(--soft); }
+  .tongues a { color:var(--soft); text-decoration:none; border-bottom:1px solid var(--rule); }
+  .tongues a:hover { color:var(--ink); }
+  .tongues strong { color:var(--ink); font-weight:600; }
+  @media print { .tongues { display:none; } }
   header { text-align:center; border-bottom:2px solid var(--ink); padding-bottom:1.1rem; }
   h1 { margin:0; font-size:clamp(1.8rem,6vw,2.4rem); line-height:1.1; }
   .where { margin:.75rem 0 0; font-family:system-ui,sans-serif; font-size:.8rem;
@@ -761,13 +843,14 @@ export function kitchensPageHtml(
 </style>
 </head><body>
   <div class="page">
+${baseUrl ? languageRow(`${String(baseUrl).replace(/\/+$/u, '')}/menu`, lang) : ''}
     <header>
       <h1>Next Minute Delivery</h1>
-      <p class="where">Kitchens delivering today</p>
+      <p class="where">${esc(t('page_kitchens_today', lang))}</p>
     </header>
 ${rows}
     <footer>
-      Tap a kitchen to see its menu and build your order.
+      ${esc(t('page_tap_kitchen', lang))}
     </footer>
   </div>
 </body></html>`;

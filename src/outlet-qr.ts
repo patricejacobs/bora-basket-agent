@@ -67,6 +67,25 @@ export { MENU_PATH } from './menu-path.ts';
  * and must fail loudly. A shop with no public address of its own should go
  * on taking orders in words, not fall over mid-sentence.
  */
+/**
+ * The same address, in the language the chat is being answered in.
+ *
+ * ENGLISH IS THE BARE ADDRESS. A link with nothing on the end is the one
+ * that gets printed, pasted and forwarded, and it is what a code on a
+ * counter carries; adding "?l=en" to it would put a marking on every link
+ * in the commonest case to say nothing at all.
+ *
+ * IT CARRIES A LANGUAGE AND NOTHING ELSE. Two letters from a list of four,
+ * identical for everybody reading in that language, so a forwarded link
+ * still tells a stranger nothing about who was sent it. The same rule the
+ * "deliver to my usual address" tick is held to.
+ */
+export function inLanguage(url: string, lang: string): string {
+  const link = String(url ?? '');
+  if (link === '' || lang === 'en' || lang === '') return link;
+  return `${link}${link.includes('?') ? '&' : '?'}l=${encodeURIComponent(lang)}`;
+}
+
 export function menuLinkFor(
   outlet: Pick<Outlet, 'code' | 'kind' | 'active'>,
   baseUrl = config.publicBaseUrl,
