@@ -1,5 +1,7 @@
 import * as repo from '../db/repo.ts';
-import { outletFromWords, outletsFromWords } from '../outlet-qr.ts';
+import { outletFromWords, outletsFromWords, shortName } from '../outlet-qr.ts';
+import { outletListMessage, asksForTheKitchenList } from '../services.ts';
+import { handleIncoming } from '../conversation.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -19,7 +21,7 @@ type Check = (label: string, condition: boolean, detail?: string) => void;
  * there. So the sweep that matters counts wrong matches, and the number
  * has to be zero.
  */
-export function namingAKitchen(section: Section, check: Check): void {
+export async function namingAKitchen(section: Section, check: Check): Promise<void> {
   section('Naming a kitchen');
 
   const made = ['ZKA', 'ZKB', 'ZKC', 'ZKD'];
@@ -87,6 +89,63 @@ export function namingAKitchen(section: Section, check: Check): void {
   // NOTHING IS NOT A KITCHEN.
   check('a word that names nothing stays nothing', outletFromWords('pizza hut express') === null,
     String(outletFromWords('pizza hut express')?.name));
+
+  // NO KITCHEN IS LISTED IN THE CHAT, whatever the number of them.
+  //
+  // Patrice: the list grows with every restaurant added, and he does not
+  // want any of them named in the message - all of them under All
+  // Kitchens. Built first with a threshold, six kitchens, and he looked
+  // at that and said no. One behaviour rather than two, so there is no
+  // day when the conversation changes shape under somebody used to it.
+  const many = ['ZM1', 'ZM2', 'ZM3', 'ZM4', 'ZM5', 'ZM6', 'ZM7'];
+  for (const code of many) repo.deleteOutletByCode(code);
+
+  const few = outletListMessage('en', 'restaurant');
+  check('a handful of kitchens are not listed', !/\*1\.\*/u.test(few), few.slice(0, 80));
+  check('the name is asked for instead', /Tell me the name/u.test(few), few.slice(0, 80));
+  check('with the page alongside', /All kitchens/u.test(few), few.slice(0, 80));
+
+  for (const [i, code] of many.entries()) {
+    repo.upsertOutlet({ code, name: `Zephyr ${i + 1} Kitchen`, active: 1, hours: 'always' });
+  }
+  const long = outletListMessage('en', 'restaurant');
+  check('and a long list is not listed either', !/\*1\.\*/u.test(long), long.slice(0, 80));
+  check('nor does it claim a number it does not print',
+    !/too many/iu.test(long), long.slice(0, 80));
+  // AN EXAMPLE IS WHAT TO TYPE, not what is on the paperwork.
+  check('the example is the short name',
+    shortName('Back Yard Barbecue & Grill') === 'Back Yard' &&
+      shortName("Aunty's Pot") === "Aunty's Pot",
+    shortName('Back Yard Barbecue & Grill'));
+
+  for (const code of many) repo.deleteOutletByCode(code);
+
+  // AND THE ROAD BACK IS A REAL ROAD.
+  //
+  // A check written long before this change stopped it cold, and was right
+  // to: the numbered list is how a customer on a slow phone eats without
+  // opening a browser. Reply "2" and you are in. So asking for the kitchens
+  // in words has to hand back the whole thing - every number, and the button
+  // with it - and it is checked through the conversation, not the message
+  // builder, because a reader nothing calls is no road at all.
+  for (const said of ['kitchens', 'what do you have', 'lista', 'cozinhas', '\u5217\u8868']) {
+    check(`"${said}" asks for the list`, asksForTheKitchenList(said), 'missed');
+  }
+  for (const said of ["Fatima's Kitchen", 'backyard', 'menu', 'I want chicken']) {
+    check(`"${said}" does not`, !asksForTheKitchenList(said), 'swallowed a name');
+  }
+
+  const listPhone = '5920009977';
+  repo.chooseLanguage(listPhone, 'en');
+  repo.setService(listPhone, 'restaurant');
+  const back = (await handleIncoming({
+    phone: listPhone, text: 'kitchens', channel: 'whatsapp',
+  } as never)) as unknown as { kind: string; text?: string }[];
+  const words = back.filter((m) => m.kind === 'text').map((m) => m.text ?? '').join('\n');
+  check('asking in the chat brings every kitchen back, numbered',
+    /\*1\.\*/u.test(words), words.slice(0, 90));
+  check('and the model is not asked to do it', back.length > 0 && back.length <= 2,
+    String(back.length));
 
   for (const code of made) repo.deleteOutletByCode(code);
 }

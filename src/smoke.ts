@@ -3504,7 +3504,11 @@ section('Numbered kitchen list');
   );
 
   const { parseServiceChoice } = await import('./services.ts');
-  const message = outletListMessage();
+  // THE LIST AS A CUSTOMER WHO ASKED FOR IT READS IT. The opening names no
+  // kitchen any more - they live on the All Kitchens page - but "kitchens"
+  // or "what do you have" brings back every number, which is how somebody
+  // on a slow phone still eats without a browser.
+  const message = outletListMessage('en', 'restaurant', false, true);
   check('the list is numbered for the customer', /\*1\.\*/.test(message), message.slice(0, 80));
   // IT POINTS AT THE FASTER ROAD. Each kitchen carries its own menu address
   // now, so "just reply with the number" named the slower of the two things
@@ -3549,9 +3553,15 @@ section('Numbered kitchen list');
   check('and the tool says what the numbers mean', String(toolView.note).includes('numbered 2'), toolView.note);
 
   // The opening line used to promise a list and show nothing, leaving the
-  // customer to guess the name of a restaurant they had never seen.
+  // customer to guess the name of a restaurant they had never seen. It then
+  // showed every kitchen - and Patrice asked for them to live on the All
+  // Kitchens page instead, because the list grows with every restaurant
+  // added. So it promises nothing it does not do: it says how many are
+  // cooking, asks for the name, and points at the page.
   const opening = serviceOpening('restaurant');
-  check('choosing the service shows the kitchens at once', /\*1\.\*/.test(opening), opening.slice(0, 80));
+  check('choosing the service names no kitchen', !/\*1\.\*/.test(opening), opening.slice(0, 80));
+  check('but says how many are cooking and asks which', /cooking right now/.test(opening) &&
+    /Tell me the name/.test(opening), opening.slice(0, 80));
   check('grocery keeps its own opening', !/\*1\.\*/.test(serviceOpening('grocery')));
 
   // A closed outlet is listed but plainly marked, with when it opens.
@@ -26003,7 +26013,7 @@ await (await import('./checks/a-kitchen-sends-a-photo.ts')).aKitchenSendsAPhoto(
 (await import('./checks/every-kitchen-code-opens-its-own-menu.ts')).everyKitchenCodeOpensItsOwnMenu(section, check);
 (await import('./checks/an-order-off-the-page-arrives-whole.ts')).anOrderOffThePageArrivesWhole(section, check);
 (await import('./checks/three-ways-to-answer-an-order.ts')).threeWaysToAnswerAnOrder(section, check);
-(await import('./checks/naming-a-kitchen.ts')).namingAKitchen(section, check);
+await (await import('./checks/naming-a-kitchen.ts')).namingAKitchen(section, check);
 { const m = await import('./checks/a-house-number-is-not-a-village.ts'); m.aHouseNumberIsNotAVillage(section, check); m.theUsualAddressOffered(section, check); }
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);

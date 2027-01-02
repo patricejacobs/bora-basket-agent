@@ -74,12 +74,34 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
       listed.includes(`${base}${MENU_PATH}`),
       'the whole point: one address that shows every kitchen');
 
-    check('the numbers are STILL there, so nobody must use a browser to eat',
-      /\*1\.\*/u.test(listed) && listed.includes('Check Card Kitchen'),
-      'replacing the list would shut out every customer on a slow phone');
+    // THE LIST IS NOT SENT UNASKED ANY MORE, AND HAS NOT GONE AWAY.
+    //
+    // This check used to read "the numbers are STILL there, so nobody must
+    // use a browser to eat", and it was right to: reply "2" and you are in,
+    // and that is how somebody on a slow phone eats. Patrice then asked for
+    // the kitchens to live on the All Kitchens page only, because the list
+    // grows with every restaurant added.
+    //
+    // Both hold. The opening names no kitchen; asking for them - "kitchens",
+    // "what do you have", the same in the other three languages - gives back
+    // the numbered list, button and all. So the guarantee the old check was
+    // defending is kept by the NEXT check, not abandoned here.
+    check('the opening names no kitchen',
+      !/\*1\.\*/u.test(listed) && !listed.includes('Check Card Kitchen'),
+      listed.slice(0, 90));
 
-    check('the card sits UNDER the list, not over it',
-      listed.indexOf('Check Card Kitchen') < listed.indexOf(`${base}${MENU_PATH}`),
+    check('but asking for them still gives every number, so nobody must use a browser to eat',
+      (() => {
+        const asked = outletListMessage('en', 'restaurant', false, true);
+        return /\*1\.\*/u.test(asked) && asked.includes('Check Card Kitchen');
+      })(),
+      'the list stopped being sent unasked; it did not stop existing');
+
+    check('the card sits UNDER the list when it is asked for',
+      (() => {
+        const asked = outletListMessage('en', 'restaurant', false, true);
+        return asked.indexOf('Check Card Kitchen') < asked.indexOf(`${base}${MENU_PATH}`);
+      })(),
       'read first, the address pulls people out before they have seen the kitchens');
 
     check('the address is the one the route answers on',
@@ -128,7 +150,9 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
       'a missing setting must not take restaurant ordering down');
     // A LINK UNDER EACH KITCHEN THAT CAN COOK.
     (config as { publicBaseUrl: string }).publicBaseUrl = base;
-    const withLinks = outletListMessage('en', 'restaurant');
+    // The list as it comes back when a customer ASKS for it: the opening
+    // names no kitchen now, so the lines below are read through that door.
+    const withLinks = outletListMessage('en', 'restaurant', false, true);
     check('an open kitchen carries its own address under its name',
       withLinks.includes(`${base}${MENU_PATH}/${code}`),
       'a number means answer, wait, and be handed an address anyway');
@@ -149,7 +173,7 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
       !/delivery/iu.test(withLinks.split('\n').find((l) => l.startsWith('*1.')) ?? ''),
       withLinks.split('\n').find((l) => l.startsWith('*1.')) ?? '');
     for (const lang of LANGUAGES as readonly Language[]) {
-      const line = outletListMessage(lang, 'restaurant')
+      const line = outletListMessage(lang, 'restaurant', false, true)
         .split('\n')
         .find((l) => l.startsWith('*1.')) ?? '';
       check(`nor on the ${lang} line, where the same figure would be as wrong`,
@@ -163,7 +187,7 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
       cuisine: 'Dishes', category: 'Roti and curry', hours: '',
       pickupAddress: 'Georgetown', whatsapp: '5920000000', accepting: 0, active: 1,
     });
-    const withClosed = outletListMessage('en', 'restaurant');
+    const withClosed = outletListMessage('en', 'restaurant', false, true);
     check('a kitchen that is not cooking is listed WITHOUT a link',
       withClosed.includes('Check Closed Kitchen') &&
         !withClosed.includes(`${base}${MENU_PATH}/ZZCLOSED`),
@@ -209,9 +233,12 @@ export async function theCardOfKitchens(section: Section, check: Check): Promise
     check('and the address is still in the words, which open the real browser',
       out.some((m) => m.kind === 'text' && (m.text ?? '').includes(`${base}${MENU_PATH}`)),
       'the button is the one being tried; the words are the path that works');
-    check('the list of kitchens still comes with it',
-      out.some((m) => m.kind === 'text' && (m.text ?? '').includes('Check Card Kitchen')),
-      'a button must not replace the numbers');
+    check('the kitchens are not named in the chat',
+      !out.some((m) => m.kind === 'text' && (m.text ?? '').includes('Check Card Kitchen')),
+      'they live on the All Kitchens page now');
+    check('and the words ask for the name instead',
+      out.some((m) => m.kind === 'text' && /Tell me the name/u.test(m.text ?? '')),
+      out.map((m) => (m.text ?? '').slice(0, 40)).join(' | '));
 
     // META REJECTS THE WHOLE MESSAGE over twenty characters. Not the label -
     // the message. A customer in that language would be answered with

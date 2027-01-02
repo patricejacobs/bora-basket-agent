@@ -13,7 +13,7 @@ import {
   SESSION_TTL_MS as CONVERSATION_TTL_MS,
 } from './agent/run.ts';
 import { detectLanguage, t, type Language } from './language.ts';
-import { languageFor } from './services.ts';
+import { languageFor, outletListMessage, asksForTheKitchenList } from './services.ts';
 import {
   isStaff,
   isDriver,
@@ -483,6 +483,30 @@ function kitchensOpening(phone: string, lang: Language): OutboundMessage[] {
   const listed: OutboundMessage = {
     kind: 'text',
     text: serviceOpening('restaurant', lang, knownBefore),
+  };
+  if (!config.publicBaseUrl) return [listed];
+  return [
+    listed,
+    {
+      kind: 'link_button',
+      text: t('order_page_tap', lang),
+      label: t('kitchens_page_button', lang),
+      url: `${config.publicBaseUrl.replace(/\/+$/u, '')}${MENU_PATH}`,
+    },
+  ];
+}
+
+/**
+ * Every kitchen named and numbered, for somebody who asked to be told.
+ *
+ * The same message the opening used to be, button and all, so the road back
+ * is the whole road and not a shortened copy of it.
+ */
+function kitchensSpeltOut(phone: string, lang: Language): OutboundMessage[] {
+  const knownBefore = repo.addressZone(phone) !== '';
+  const listed: OutboundMessage = {
+    kind: 'text',
+    text: outletListMessage(lang, 'restaurant', knownBefore, true),
   };
   if (!config.publicBaseUrl) return [listed];
   return [
@@ -2317,6 +2341,26 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
             `THAT TOO rather than leaving it unanswered.]`,
         );
       }
+    }
+
+    // ASKED FOR THE LIST, SO THE LIST IS GIVEN.
+    //
+    // The opening names no kitchen any more - Patrice wanted them all under
+    // All Kitchens rather than growing down the chat with every restaurant
+    // added. A check written long before that change stopped it cold, and
+    // was right to: the numbered list is how somebody on a slow phone eats
+    // without opening a browser. Reply "2" and you are in.
+    //
+    // So the list did not go away. It stopped being sent unasked. Type
+    // "kitchens", or "what do you have", or the same in Spanish,
+    // Portuguese or Chinese, and every one of them is named and numbered as
+    // before.
+    //
+    // AFTER the name readers above and before the rest: "kitchens" is not a
+    // kitchen's name, and the words here are deliberately the words of
+    // somebody asking what there is rather than naming one.
+    if (!repo.checkoutStep(msg.phone) && asksForTheKitchenList(text)) {
+      return shopAnswered(msg, kitchensSpeltOut(msg.phone, languageFor(msg.phone)), text);
     }
 
     const opened = repo.checkoutStep(msg.phone) ? null : openOutletFromWords(msg.phone, text);

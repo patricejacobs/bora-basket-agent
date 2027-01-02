@@ -704,6 +704,24 @@ function trimTrade(form: string): string {
 }
 
 /**
+ * The name as a customer would type it, with its own capitals kept.
+ *
+ * For showing, not for matching - "tell me the name, like Back Yard"
+ * teaches what to type, where "like Back Yard Barbecue & Grill" teaches
+ * that the whole registered name is wanted, which it is not.
+ */
+export function shortName(name: string): string {
+  let words = String(name ?? '').trim().split(/\s+/u).filter(Boolean);
+  while (
+    words.length > 1 &&
+    (TRADE.has(plain(words[words.length - 1]!)) || words[words.length - 1] === '&')
+  ) {
+    words = words.slice(0, -1);
+  }
+  return words.join(' ');
+}
+
+/**
  * Every way a customer might write a kitchen's name.
  *
  * MEASURED, not guessed: nobody types "Back Yard Barbecue & Grill". They

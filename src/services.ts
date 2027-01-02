@@ -17,6 +17,8 @@ import { t, isLanguage, type Language } from './language.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
 import { hoursStatus } from './hours.ts';
+import { plain } from './zones.ts';
+import { shortName } from './outlet-qr.ts';
 import type { OutboundMessage } from './channels/types.ts';
 import { MENU_PATH } from './menu-path.ts';
 
@@ -185,6 +187,52 @@ export function welcomeMessage(phone: string): string {
 export type NumberedOutlet = { number: number; outlet: Outlet; open: boolean };
 
 /**
+ * Somebody asking to be told the kitchens, in so many words.
+ *
+ * THE ROAD BACK FOR A PHONE THAT WILL NOT OPEN A PAGE.
+ *
+ * The opening names no kitchen now, and a check written long before this
+ * change said why that is dangerous: the numbered list is how somebody on a
+ * slow phone eats without a browser. Reply "2" and you are in. So the list
+ * did not go away - it stopped being sent unasked.
+ *
+ * Deliberately narrow. These are the words of somebody asking WHAT THERE IS,
+ * not of somebody naming a kitchen: a name goes to `outletFromWords` and
+ * opens that menu, and this must never swallow one. "Kitchens" and "list"
+ * and "what do you have", in the four languages the shop answers in.
+ */
+export function asksForTheKitchenList(said: string): boolean {
+  // CHINESE FIRST, BECAUSE `plain` LEAVES NOTHING OF IT. It strips the
+  // message to bare Latin letters, so a Chinese sentence arrives as an
+  // empty string and every pattern below misses it. Caught by testing all
+  // four languages rather than the one the patterns were written in.
+  const raw = String(said ?? '').trim();
+  if (
+    /^(?:\u5217\u8868|\u9910\u5385\u5217\u8868|\u6709\u54ea\u4e9b\u9910\u5385|\u6240\u6709\u9910\u5385|\u6709\u4ec0\u4e48\u9910\u5385)[?\uff1f]?$/u.test(raw)
+  ) {
+    return true;
+  }
+  const words = plain(raw);
+  if (words === '' || words.split(' ').length > 6) return false;
+  return new RegExp(
+    '^(?:' +
+      // English
+      'list|the list|kitchens|restaurants|all kitchens|all restaurants|' +
+      'what kitchens|which kitchens|what restaurants|which restaurants|' +
+      'what do you have|what have you got|what is there|who is cooking|' +
+      'name them|tell me the kitchens|show me the kitchens|' +
+      // Spanish
+      'lista|la lista|cocinas|restaurantes|todas las cocinas|' +
+      'que cocinas|cuales cocinas|que restaurantes|que hay|' +
+      // Portuguese
+      'cozinhas|restaurante s?|todas as cozinhas|que cozinhas|' +
+      'quais cozinhas|o que tem' +
+    ')\\??$',
+    'iu',
+  ).test(words);
+}
+
+/**
  * The outlets in the order a customer sees them, each with its number.
  *
  * One ordering, used by both the message the customer reads and the tool the
@@ -226,6 +274,10 @@ export function outletListMessage(
   // a BOOLEAN and never as the address: see menuPageHtml for why a menu
   // link must never be able to fetch somebody's front door.
   knownBefore = false,
+  // Spell every kitchen out, numbered. False by default: the opening names
+  // none of them and points at the page. True when a customer has ASKED for
+  // the list, which is the road back for anybody who cannot open a browser.
+  spellItOut = false,
 ): string {
   const outlets = numberedOutlets(kind);
   if (outlets.length === 0) {
@@ -315,6 +367,45 @@ export function outletListMessage(
           nl: '\n',
         })
       : '';
+
+  /**
+   * THE KITCHENS ARE NOT LISTED HERE AT ALL.
+   *
+   * Patrice, looking at the message with three kitchens in it: this grows
+   * with every restaurant added. A customer should open the page and find
+   * theirs, or say the name and be handed the link.
+   *
+   * Built first with a threshold - keep the list while it is short,
+   * switch once it is long - and he looked at that and said no: none of
+   * them here, all of them under All Kitchens. Which is the simpler
+   * thing, and one behaviour rather than two, so there is no day when the
+   * conversation changes shape under a customer used to it.
+   *
+   * This only works because a kitchen answers to its name however it is
+   * written - "fatima", "backyard" - measured and built first. Without
+   * that, taking the list away would strand anybody who would rather not
+   * open a web page.
+   *
+   * NOT WHEN NOTHING IS COOKING. That message has its own job: it says so
+   * and points at the groceries, and "tell me the name" of a kitchen that
+   * is shut is a worse answer than the one already there.
+   */
+  if (kind === 'restaurant' && config.publicBaseUrl && cooking.length > 0 && !spellItOut) {
+    // Two real names as the example, so "tell me the name" is shown and
+    // not merely asked for. The open ones first: an example nobody can
+    // order from teaches the wrong thing.
+    const examples = cooking.map((o) => shortName(o.outlet.name));
+    return [
+      t('kitchens_many', lang, {
+        count: String(cooking.length),
+        a: examples[0] ?? '',
+        b: examples[1] ?? '',
+        nl: '\n',
+      }),
+      '',
+      card,
+    ].join('\n');
+  }
 
   return [
     cooking.length > 0 ? t('outlets_cooking_now', lang) : t('outlets_none_cooking', lang),

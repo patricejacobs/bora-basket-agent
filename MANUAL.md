@@ -7688,6 +7688,60 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### The kitchens are not listed in the chat at all
+
+Patrice, looking at the message with three kitchens in it: this grows
+with every restaurant added, and a customer should open the page and
+find theirs, or say the name and be handed the link.
+
+Built first with a threshold — keep the list while it is short, switch
+once it is long, six being about where a message stops being taken in
+at a glance. He looked at that and said no: none of them in the chat,
+all of them under All Kitchens. Which is the simpler thing, and one
+behaviour rather than two, so there is no day when the conversation
+changes shape under a customer who has got used to it.
+
+It now reads, at any number of kitchens:
+
+> 2 kitchens are cooking right now.
+>
+> **Tell me the name** of the one you want, like *Back Yard* or
+> *Fatima's*, and I will open its menu.
+>
+> ἷD **All kitchens** — see them all on one page
+
+**And the list did not go away — it stopped being sent unasked.**
+
+The suite stopped the first build of this cold, and was right to. A check
+written long before it said: *the numbers are STILL there, so nobody must
+use a browser to eat — replacing the list would shut out every customer on
+a slow phone.* Reply "2" and you are in. On a cheap phone on a weak
+signal, that is the difference between ordering and giving up.
+
+So both hold. Nothing is listed unless asked for; typing **kitchens**,
+**list**, **what do you have** — or the same in Spanish, Portuguese or
+Chinese — brings back every kitchen, numbered, with the button, exactly as
+the opening used to. No model call: the base reads the words itself.
+
+The reader is deliberately narrow, because a kitchen's NAME must never fall
+into it: *Fatima's Kitchen* opens Fatima's Kitchen, and *kitchens* lists
+them. Chinese is read before the message is stripped to bare letters,
+because that stripping leaves a Chinese sentence empty — found by testing
+all four languages rather than the one the patterns were written in.
+
+**Not when nothing is cooking.** That message has its own job — it says
+so and points at the groceries — and "tell me the name" of a kitchen
+that is shut is a worse answer than the one already there.
+
+The two examples are real kitchens that are open, and they are the SHORT forms — what
+a customer would type, not what is on the paperwork. "Like Back Yard
+Barbecue & Grill" would teach that the whole registered name is wanted,
+which it is not.
+
+This only works because a kitchen answers to its name however it is
+written, which was measured and built first. Without that, taking the
+list away would strand anybody who would rather not open a web page.
+
 #### Naming a kitchen, however you write it
 
 Groundwork for taking the list of kitchens out of the chat. That list
