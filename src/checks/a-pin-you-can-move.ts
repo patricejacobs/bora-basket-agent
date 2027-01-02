@@ -396,6 +396,19 @@ export function aPinYouCanMove(section: Section, check: Check): void {
       trip.includes('Pickup is here') && !/id="send"[^>]*>Next: where to/u.test(trip),
       'name the action, not the destination screen');
 
+    // AND THE TWO STEPS READ AS A PAIR. Step one said "Pickup is here"
+    // and step two said "Send both spots" - one naming a spot, the
+    // other an action, which is the mismatch Patrice spotted. Step two
+    // names its spot too, and the line above the button carries what
+    // the tap does, because leaving the page for WhatsApp is not a
+    // thing to spring on anybody.
+    check('step two confirms the destination the same way',
+      trip.includes('Destination is here'), 'the pair should read alike');
+    check('and the line above says the tap opens WhatsApp',
+      trip.includes('WORDS.sendsBoth') &&
+        t('pin_sends_both', 'en').toLowerCase().includes('whatsapp'),
+      t('pin_sends_both', 'en'));
+
     // 4. ONE SLOT, TWO JOBS. "Use my location" became "Back to pickup"
     // between steps - a button a thumb learns wrong.
     check('back to pickup has its own control',

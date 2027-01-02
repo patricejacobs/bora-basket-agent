@@ -179,6 +179,8 @@ export function pinPageHtml(
     titleFrom: t('pin_title', lang),
     howFrom: t('pin_drag', lang),
     nextLabel: t('pin_here_is', lang),
+    thereIs: t('pin_there_is', lang),
+    sendsBoth: t('pin_sends_both', lang),
   })};
   var step = 'from';
   var pickedUpAt = '';
@@ -227,7 +229,18 @@ export function pinPageHtml(
         : SAID.replace('__COORDS__', coords);
       send.setAttribute('href', 'https://wa.me/' + NUMBER + '?text=' + encodeURIComponent(body));
     }
-    if (why) why.hidden = true;
+    // THE LINE SPEAKS EITHER WAY ON STEP TWO. Waiting, it says what is
+    // missing; ready, it says what the tap will do - because the button
+    // now names the spot rather than the sending, and leaving the page
+    // for WhatsApp is not a thing to spring on somebody.
+    if (why) {
+      if (BOTH && step === 'to') {
+        why.hidden = false;
+        why.textContent = WORDS.sendsBoth;
+      } else {
+        why.hidden = true;
+      }
+    }
     send.setAttribute('aria-disabled', 'false');
     // SURVIVES A RELOAD. A dragged pin lost to a stray refresh, at the
     // kerb, waiting for a car, is worse than never having offered one.
@@ -280,7 +293,7 @@ export function pinPageHtml(
         // from the wrong kerb is not visibly wrong until the car comes.
         from.textContent = WORDS.fromIs.replace('{coords}', pickedUpAt);
         from.hidden = false;
-        send.textContent = WORDS.sendBoth;
+        send.textContent = WORDS.thereIs;
         // USE MY LOCATION KEEPS ITS SLOT. It used to be overwritten with
         // "Back to pickup" - one button doing two unrelated jobs between
         // steps, which is a button a thumb learns wrong.

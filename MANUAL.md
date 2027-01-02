@@ -7742,6 +7742,14 @@ broken rather than as a guard.
 *The button names the action, not the next screen.* Step one confirms
 with *Pickup is here* instead of announcing *Next: where to*.
 
+*And the two steps read as a pair.* Step one named a spot and step two
+named an action - *Send both spots* - which Patrice spotted as a
+mismatch. Step two says *Destination is here* like its twin, and the
+line above the button carries what the tap actually does: **Tapping
+this opens WhatsApp with both spots.** That line was already there to
+explain the waiting button; it now speaks either way, because a button
+that leaves the page for WhatsApp should not spring it on anybody.
+
 *No button changes identity between steps.* **Use my location** kept
 its slot and turned into **Back to pickup** on step two - one slot
 doing two unrelated jobs, which is a button a thumb learns wrong. Back
