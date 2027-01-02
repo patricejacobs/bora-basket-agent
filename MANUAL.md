@@ -7688,6 +7688,22 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### A way out of one kitchen's menu
+
+Patrice, on a customer sitting on Fatima's page: from here they should be
+able to get to All Kitchens. Without it the page is a dead end — the only
+road to another kitchen was back to WhatsApp to type one.
+
+So a small **← All kitchens** sits at the top left of every kitchen's menu.
+
+**Above the menu, not below it.** The page keeps nothing: quantities typed
+into it live in the page and nowhere else, so a way out sitting beside the
+order button is a way out that can cost somebody the order they just
+built. At the top it is read before anything is built — which is also
+exactly when somebody on the wrong menu wants it.
+
+It does not print. On a sheet of paper there is no page to go back to.
+
 #### The kitchens are not listed in the chat at all
 
 Patrice, looking at the message with three kitchens in it: this grows

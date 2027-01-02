@@ -41,6 +41,24 @@ export function everyKitchenCodeOpensItsOwnMenu(section: Section, check: Check):
     check(`${outlet.code} prints a code at all`, printed !== '');
     check(`${outlet.code} has a menu address`, menuUrl !== '', menuUrl);
 
+    // A WAY OUT TO THE OTHER KITCHENS.
+    //
+    // Patrice, on a customer sitting on one kitchen's menu: from here they
+    // should be able to get to All Kitchens. Without it the page is a dead
+    // end and the only road to another kitchen is back to WhatsApp.
+    //
+    // ABOVE THE MENU. The page keeps nothing - quantities typed into it
+    // live in the page and nowhere else - so a way out beside the order
+    // button is one that can cost somebody the order they just built.
+    check(`${outlet.code} page offers the way back to all kitchens`,
+      page.includes(`href="${base}/menu"`), 'a menu with no way out of it');
+    check(`${outlet.code} puts it above the kitchen's own name`,
+      page.indexOf('All kitchens') < page.indexOf('<h1>'),
+      'below the menu it is a trap for a thumb, and unread besides');
+    check(`${outlet.code} does not print the way back on paper`,
+      /@media print \{ \.elsewhere \{ display:none; \} \}/u.test(page),
+      'there is no page to go back to on a sheet of paper');
+
     // What a phone camera would read, straight back out of the squares.
     const read = decodeQr(encodeQr(menuUrl).modules).text;
     check(`${outlet.code} code reads back as its own menu`, read === menuUrl, read);

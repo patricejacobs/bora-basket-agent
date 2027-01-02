@@ -237,6 +237,10 @@ export function menuPageHtml(
   body { margin:0; padding:2rem 1.25rem 7rem; background:var(--paper); color:var(--ink);
     font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height:1.5; }
   .sheet { max-width:34rem; margin:0 auto; }
+  .elsewhere { margin:0 0 1rem; font-size:.9rem; }
+  .elsewhere a { color:var(--soft); text-decoration:none; border-bottom:1px solid var(--rule); }
+  .elsewhere a:hover { color:var(--ink); }
+  @media print { .elsewhere { display:none; } }
   header { text-align:center; border-bottom:2px solid var(--ink); padding-bottom:1.25rem; }
   h1 { margin:0; font-size:clamp(2rem,7vw,2.9rem); line-height:1.1; letter-spacing:-.01em; }
   .trade { margin:.5rem 0 0; color:var(--soft); font-size:.95rem; font-style:italic; }
@@ -355,6 +359,18 @@ export function menuPageHtml(
 </head>
 <body>
   <div class="sheet">
+    <!-- THE WAY BACK TO THE OTHER KITCHENS.
+         Patrice: from here a customer should be able to get to All
+         Kitchens. Without it this page is a dead end - the only road to
+         another kitchen was back to WhatsApp to type one.
+         ABOVE THE MENU, NOT BELOW IT. The page keeps nothing: quantities
+         typed here live in the page and nowhere else, so a link near the
+         order button is a link that can cost somebody the order they just
+         built. At the top it is read before anything is built, which is
+         also when somebody on the wrong menu wants it.
+         Small and quiet, and it does not print: on paper there is no
+         page to go back to. -->
+    ${baseUrl ? `<p class="elsewhere"><a href="${esc(baseUrl.replace(/\/+$/u, ''))}/menu">\u2190 All kitchens</a></p>` : ''}
     <header>
       <h1>${esc(outlet.name)}</h1>
       ${outlet.cuisine ? `<p class="trade">${esc(outlet.cuisine)}</p>` : ''}
