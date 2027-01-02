@@ -40,7 +40,7 @@ import {
   wantsServiceMenu,
 } from './services.ts';
 import { findZone, plain } from './zones.ts';
-import { coordinatesSaid } from './location.ts';
+import { coordinatesSaid, tripPinsSaid } from './location.ts';
 import { pinPageLink, browserMapKey } from './pin-page.ts';
 import { endMeant, changingTheirMind } from './which-end.ts';
 import { destAnswerFromButtonId } from './order-status.ts';
@@ -2716,6 +2716,56 @@ async function processMessage(incoming: IncomingMessage): Promise<OutboundMessag
     // started this — so it is skipped, and the picker with it. Nothing here
     // returns: the message falls through to whatever would have answered it
     // had the menu never been in the way.
+  }
+
+  /* ----------------------------- both ends of a trip, marked on the map */
+
+  // A JOURNEY THAT ARRIVES AS TWO LINES OF TEXT.
+  //
+  // The map page cannot send a WhatsApp location and cannot send two, so
+  // a passenger who marked both ends hands them back written out. This
+  // files them as the pins they are, which is all the rest of the base
+  // needs: `priceableEnd` snaps each to the nearest village inside the
+  // pin tolerance and the tariff prices the trip from there.
+  //
+  // BEFORE the agent and before the picker, for the same reason the
+  // driver's destination answer is: the passenger has already answered
+  // both questions, and asking either again is the "I put in my pickup
+  // and it still asks" complaint.
+  //
+  // NOT WHEN A BOOKED TRIP IS WAITING FOR ITS PIN. There the late pin
+  // belongs to the job somebody is holding, and that path reads it below
+  // - two rules about one pin is how a pin reaches the wrong trip.
+  {
+    const bothEnds = text && !msg.location ? tripPinsSaid(text) : null;
+    if (bothEnds && !repo.taxiAwaitingItsPin(msg.phone)) {
+      const lang = languageFor(msg.phone);
+      const apart = straightKm(bothEnds.from, bothEnds.to);
+      // The same guard the single pin gets, for the same fault: a trip
+      // of fifty metres is a passenger who moved one end and not the
+      // other, and the chauffeur is the one who finds out.
+      if (apart < SAME_SPOT_KM) {
+        const how = `${Math.max(10, Math.round(apart * 1000))} m`;
+        return shopAnswered(
+          msg,
+          [{ kind: 'text', text: t('spot_same_as_pickup', lang, { km: how, nl: chr10 }) }],
+          '(marked both ends on the map)',
+        );
+      }
+      repo.addParcelPin(msg.phone, { ...bothEnds.from, label: '' }, 'pickup');
+      repo.addParcelPin(msg.phone, { ...bothEnds.to, label: '' }, 'destination');
+      console.log(
+        `[taxi] ${msg.phone} marked both ends ${formatCoordinates(bothEnds.from)} -> ` +
+          `${formatCoordinates(bothEnds.to)}`,
+      );
+      // Read back through the ordinary step, so both ends are named and
+      // the fare is quoted in the one message - never taken in silence.
+      const step = nextStep(msg.phone, lang, t('spot_saved_both', lang));
+      if (step.kind === 'reply') {
+        return shopAnswered(msg, step.outbound, '(marked both ends on the map)');
+      }
+      return thenTheAgent(msg, [], step.note);
+    }
   }
 
   /* ------------------------------ a destination the driver has raised */

@@ -216,11 +216,51 @@ export function formatDistance(km: number): string {
  * positive and longitude always negative, so a pair written the wrong way
  * round is not ambiguous - it is corrected rather than refused.
  */
+/**
+ * Both ends of a trip, written out on two lines.
+ *
+ * The map page cannot send a WhatsApp location and it cannot send two, so
+ * a passenger who marks where to collect them AND where they are going
+ * hands both back as text. This reads that message, and nothing else:
+ * EXACTLY two lines, each one a pin on its own by the rule above, and the
+ * two of them apart. Anything else is a sentence that happens to hold
+ * numbers, and a sentence is not a journey.
+ *
+ * Pickup first, because that is the order a person describes a journey in
+ * and the order the page asks in.
+ */
+export function tripPinsSaid(said: string): { from: Coordinates; to: Coordinates } | null {
+  const lines = String(said ?? '')
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  if (lines.length !== 2) return null;
+  const from = coordinatesSaid(lines[0] ?? '');
+  const to = coordinatesSaid(lines[1] ?? '');
+  if (!from || !to) return null;
+  // THE SAME SPOT TWICE IS NOT A TRIP. Whether that is worth saying out
+  // loud is the conversation's business; here it is simply not two ends.
+  if (from.latitude === to.latitude && from.longitude === to.longitude) return null;
+  return { from, to };
+}
+
 export function coordinatesSaid(said: string): Coordinates | null {
   const whole = String(said ?? '').trim();
   if (whole === '') return null;
+  // THE LABEL IN FRONT OF IT IS WRITTEN IN THE CUSTOMER'S LANGUAGE, and
+  // for a while this only read three of the four. The Chinese page sent
+  // 接人位置：6.8124, -58.1591 and the base did not see a pin in it: the
+  // letters were matched as Latin only, and the colon Chinese uses is the
+  // full-width one. So a customer reading Chinese marked their spot,
+  // tapped send, and the message fell through to the model as chatter -
+  // the page built to work in four languages worked in three.
+  //
+  // CJK and full-width punctuation are allowed in the label for that
+  // reason. The guard is unchanged and is the end of the pattern, not the
+  // start: the message must BE the pin, so a Chinese sentence with a
+  // coordinate inside it is still a sentence.
   const hit = whole.match(
-    /^(?:[a-z\u00c0-\u024f \u2019'.,:-]{0,28}?[:\s])?\(?\s*(-?\d{1,2}\.\d{3,8})\s*[,;]\s*(-?\d{1,3}\.\d{3,8})\s*\)?$/iu,
+    /^(?:[a-z\u00c0-\u024f\u3000-\u303f\u4e00-\u9fff\uff08-\uff5e \u2019'.,:-]{0,28}?[:\uff1a\s])?\(?\s*(-?\d{1,2}\.\d{3,8})\s*[,\uff0c;]\s*(-?\d{1,3}\.\d{3,8})\s*\)?$/iu,
   );
   if (!hit) return null;
   let lat = Number(hit[1]);

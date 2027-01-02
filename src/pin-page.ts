@@ -50,10 +50,24 @@ export function browserMapKey(): string {
   return String(process.env.GOOGLE_MAPS_BROWSER_KEY ?? '').trim();
 }
 
-export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
+/**
+ * One end or both.
+ *
+ * WORDS FIRST, AND THE MAP AS THE WAY OUT WHEN WORDS FAIL. The base
+ * prices a trip by zone, so a destination somebody can NAME resolves
+ * exactly, while a pin has to be snapped to whatever village is nearest.
+ * `priceableEnd` says as much in its own comment: a name typed out is
+ * better evidence than a point slid across a map. So the two ends are not
+ * symmetrical and the page does not pretend they are - the pickup is
+ * where precision decides whether a car reaches the right side of a
+ * canal, and the destination is asked in words unless the passenger has
+ * no name to give.
+ */
+export function pinPageHtml(waNumber: string, lang: Language = 'en', bothEnds = false): string {
   const key = browserMapKey();
   const number = String(waNumber ?? '').replace(/[^0-9]/gu, '');
   const said = t('pin_said', lang, { coords: '__COORDS__' });
+  const saidTo = t('pin_said_to', lang, { coords: '__COORDS__' });
 
   const noMap = `<p class="none">${esc(t('pin_no_map', lang))}</p>`;
 
@@ -90,6 +104,7 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
   .none { margin:0; padding:1.25rem; color:var(--soft); }
   footer { padding:.8rem 1rem 1.1rem; border-top:1px solid var(--rule); background:var(--paper); }
   .at { margin:0 0 .6rem; font-size:.8rem; color:var(--soft); font-variant-numeric:tabular-nums; }
+  .from { margin:.35rem 0 0; font-size:.8rem; color:var(--accent); font-variant-numeric:tabular-nums; }
   .row { display:flex; gap:.6rem; }
   a.send, button.here {
     flex:1 1 auto; display:block; text-align:center; padding:.85rem 1rem; border-radius:.6rem;
@@ -103,8 +118,9 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
 </head>
 <body>
   <header>
-    <h1>${esc(t('pin_title', lang))}</h1>
-    <p class="how">${esc(t('pin_drag', lang))}</p>
+    <h1 id="title">${esc(t('pin_title', lang))}</h1>
+    <p class="how" id="how">${esc(t('pin_drag', lang))}</p>
+    ${bothEnds ? `<p class="from" id="from" hidden></p>` : ''}
   </header>
   <div class="wrap">${key ? map : noMap}</div>
   <footer>
@@ -116,7 +132,7 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
         // there dead - a button that spends a tap and does nothing, under an
         // apology that has already said what to do instead. A plain way back
         // to the chat is the honest thing in its place.
-        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t('pin_send', lang))}</a>
+        ? `<a class="send" id="send" href="#" aria-disabled="true">${esc(t(bothEnds ? 'pin_next' : 'pin_send', lang))}</a>
       <button class="here" id="here" type="button">${esc(t('pin_here', lang))}</button>`
         : `<a class="send" href="https://wa.me/${esc(number)}">${esc(t('pin_back', lang))}</a>`}
     </div>
@@ -125,6 +141,17 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
 (function () {
   var NUMBER = ${JSON.stringify(number)};
   var SAID = ${JSON.stringify(said)};
+  var BOTH = ${bothEnds ? 'true' : 'false'};
+  var SAID_TO = ${JSON.stringify(saidTo)};
+  var WORDS = ${JSON.stringify({
+    titleTo: t('pin_title_to', lang),
+    howTo: t('pin_drag_to', lang),
+    sendBoth: t('pin_send_both', lang),
+    stepBack: t('pin_step_back', lang),
+    fromIs: t('pin_from_is', lang),
+  })};
+  var step = 'from';
+  var pickedUpAt = '';
   var at = document.getElementById('at');
   var send = document.getElementById('send');
   var here = null;
@@ -135,8 +162,18 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
   function settle(lat, lon) {
     var coords = round(lat) + ', ' + round(lon);
     at.textContent = coords;
-    send.setAttribute('href', 'https://wa.me/' + NUMBER + '?text=' +
-      encodeURIComponent(SAID.replace('__COORDS__', coords)));
+    if (BOTH && step === 'from') {
+      // Step one of two: the button carries no message yet, because the
+      // trip is not a trip until both ends are marked.
+      send.setAttribute('href', '#next');
+    } else {
+      // BOTH ENDS IN ONE MESSAGE, pickup first, each on its own line -
+      // which is the only shape the base reads as a journey.
+      var body = BOTH
+        ? SAID.replace('__COORDS__', pickedUpAt) + '\n' + SAID_TO.replace('__COORDS__', coords)
+        : SAID.replace('__COORDS__', coords);
+      send.setAttribute('href', 'https://wa.me/' + NUMBER + '?text=' + encodeURIComponent(body));
+    }
     send.setAttribute('aria-disabled', 'false');
     // SURVIVES A RELOAD. A dragged pin lost to a stray refresh, at the
     // kerb, waiting for a car, is worse than never having offered one.
@@ -174,9 +211,45 @@ export function pinPageHtml(waNumber: string, lang: Language = 'en'): string {
       var c = map.getCenter();
       settle(c.lat(), c.lng());
     });
+    if (BOTH) {
+      send.addEventListener('click', function (ev) {
+        if (step !== 'from') return; // step two: let the wa.me link open
+        ev.preventDefault();
+        var c = map.getCenter();
+        pickedUpAt = round(c.lat()) + ', ' + round(c.lng());
+        step = 'to';
+        document.getElementById('title').textContent = WORDS.titleTo;
+        document.getElementById('how').textContent = WORDS.howTo;
+        var from = document.getElementById('from');
+        // THE PICKUP STAYS ON SCREEN. Somebody marking a second spot
+        // has no way to check the first one otherwise, and a trip sent
+        // from the wrong kerb is not visibly wrong until the car comes.
+        from.textContent = WORDS.fromIs.replace('{coords}', pickedUpAt);
+        from.hidden = false;
+        send.textContent = WORDS.sendBoth;
+        var back = document.getElementById('here');
+        if (back) { back.textContent = WORDS.stepBack; back.dataset.back = '1'; }
+        settle(c.lat(), c.lng());
+      });
+    }
+
     here = document.getElementById('here');
     if (here && navigator.geolocation) {
       here.addEventListener('click', function () {
+        if (here.dataset.back === '1') {
+          // Back to step one, with the pickup put back under the pin so
+          // it can be corrected rather than started again.
+          var was = pickedUpAt.split(',');
+          step = 'from';
+          delete here.dataset.back;
+          here.textContent = ${JSON.stringify(t('pin_here', lang))};
+          send.textContent = ${JSON.stringify(t('pin_next', lang))};
+          document.getElementById('title').textContent = ${JSON.stringify(t('pin_title', lang))};
+          document.getElementById('how').textContent = ${JSON.stringify(t('pin_drag', lang))};
+          document.getElementById('from').hidden = true;
+          map.setCenter({ lat: parseFloat(was[0]), lng: parseFloat(was[1]) });
+          return;
+        }
         navigator.geolocation.getCurrentPosition(function (pos) {
           map.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           map.setZoom(18);
@@ -201,8 +274,14 @@ ${key
 
 export const PIN_PATH = '/pin';
 
-/** The address of the map page, or null when the shop has no public one. */
-export function pinPageLink(baseUrl = config.publicBaseUrl): string | null {
+/**
+ * The address of the map page, or null when the shop has no public one.
+ *
+ * `bothEnds` asks for the two-ended version, which the shop offers only
+ * when a passenger cannot name where they are going.
+ */
+export function pinPageLink(baseUrl = config.publicBaseUrl, bothEnds = false): string | null {
   const base = String(baseUrl ?? '').replace(/\/+$/u, '');
-  return base ? `${base}${PIN_PATH}` : null;
+  if (!base) return null;
+  return `${base}${PIN_PATH}${bothEnds ? '?trip=1' : ''}`;
 }

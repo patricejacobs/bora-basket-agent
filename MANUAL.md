@@ -7738,6 +7738,72 @@ place picker at all — a button to an apology spends a tap and teaches that
 our buttons go nowhere. `/health` reports whether the key is set, never
 what it is.
 
+#### The Chinese page sent a pin nobody could read
+
+Shipped broken and caught two hours later. The map page is written in
+four languages, so the message it hands back is too - and the Chinese
+one, \u63a5\u4eba\u4f4d\u7f6e\uff1a6.8124, -58.1591, was not read as a pin at all. Two
+reasons, both in the reader: the label in front of the numbers was
+matched as Latin letters only, and the colon Chinese uses is the
+full-width one.
+
+So a customer reading Chinese marked their spot, tapped send, and the
+message fell through to the model as chatter. The page built to work in
+four languages worked in three.
+
+The reader now allows CJK and full-width punctuation in the label. **The
+guard is unchanged**: it sits at the END of the pattern, so the message
+must still BE the pin - a Chinese sentence with a coordinate inside it is
+still a sentence.
+
+The check that would have caught it asks the question the right way
+round: not "does the reader handle Chinese" but **"does the base read
+back what each page actually sends"** - every language, both pages. A
+probe written with an English prefix is what missed it the first time.
+
+#### Both ends marked on the map
+
+Patrice asked whether the passenger could be asked to mark pickup AND
+drop-off. Measured first: **two pins already price a trip**. Fed a pickup
+pin and a drop-off pin with no words at all, the base answered
+*"Alberttown to Ogle is \$1,300"*. Of 400 real coordinates from our own
+place files, **every one** snapped to a priceable place inside the 8 km
+tolerance, landing on 177 distinct places; of 60 pairs among those, 56
+produced a fare and 4 did not.
+
+So the pricing was already there. What was missing was the page.
+
+**But the two ends are not symmetrical, and the page does not pretend
+they are.** The fare is by zone, so a destination somebody can NAME
+resolves exactly, while a pin has to be snapped to whatever village is
+nearest. `priceableEnd` already says this in its own comment: a name
+typed out is better evidence than a point slid across a map, which may
+be the kerb outside or somewhere they slid while hunting for their own
+street. Those 4 unpriced pairs are what a pin costs.
+
+So **words stay the ask and the map is the way out when words fail** - a
+new house, a spot on a dam, somewhere the passenger cannot name. The
+plain map page is the pickup alone; `?trip=1` asks for both.
+
+**Two steps on one page, not two pages.** Mark the pickup, tap *Next:
+where to*, mark the drop-off, tap *Send both spots*. **The pickup stays
+on screen** through the second step, because somebody marking a second
+spot has no other way to check the first, and a trip sent from the wrong
+kerb is not visibly wrong until the car arrives. *Back to pickup* puts
+the first one back under the pin to be corrected rather than started
+again.
+
+**It comes back as two lines of text**, pickup first, because a page
+cannot send a WhatsApp location and certainly cannot send two. The base
+reads exactly that shape - two lines, each a pin on its own, the two of
+them apart - and files them as the pins they are. One line is not a
+trip, the same spot twice is not a trip, and a pin followed by a
+sentence is not a trip.
+
+**The fifty-metre guard comes with it.** A passenger who moved one end
+and not the other gets told so, the same as with a single pin, because
+the chauffeur is otherwise the one who finds out.
+
 #### A dish described in the reader's language
 
 The pages answer in four languages, but the line that actually tells a

@@ -542,7 +542,11 @@ const pinPage = (req: Request, res: Response): void => {
     .status(200)
     .type('text/html; charset=utf-8')
     .set('Cache-Control', 'no-store')
-    .send(pinPageHtml(number, pageLanguage(req)));
+    // ?trip=1 asks for both ends. The plain page stays the pickup alone,
+    // because that is the one the place picker offers and the one most
+    // passengers need: a destination they can NAME prices better than a
+    // pin, so the two-ended page is the way out when words fail.
+    .send(pinPageHtml(number, pageLanguage(req), String(req.query.trip ?? '') !== ''));
 };
 
 app.get(PIN_PATH, pinPage);

@@ -6,9 +6,9 @@
  * correct one, so a pin that lands the wrong side of a canal cannot be
  * nudged.
  */
-import { coordinatesSaid, formatCoordinates } from '../location.ts';
+import { coordinatesSaid, formatCoordinates, tripPinsSaid } from '../location.ts';
 import { pinPageHtml, pinPageLink, PIN_PATH } from '../pin-page.ts';
-import { LANGUAGES, type Language } from '../language.ts';
+import { LANGUAGES, t, type Language } from '../language.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
@@ -115,6 +115,82 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     if (was === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
     else process.env.GOOGLE_MAPS_BROWSER_KEY = was;
   }
+
+  /* ------------------------------------------- both ends of a trip */
+
+  // A JOURNEY ARRIVES AS TWO LINES, pickup first, and nothing else counts.
+  const trip = tripPinsSaid('Pickup pin: 6.8124, -58.1591\nDrop-off pin: 6.7580, -58.1040');
+  check('two marked ends are read as a trip',
+    trip !== null && Math.abs(trip.from.latitude - 6.8124) < 1e-6 &&
+      Math.abs(trip.to.longitude - (-58.104)) < 1e-6, JSON.stringify(trip));
+  check('and the pickup is the first line, not the second',
+    trip !== null && trip.from.latitude > trip.to.latitude,
+    'pickup first is the order a person describes a journey in');
+  check('bare coordinates on two lines are a trip too',
+    tripPinsSaid('6.8124, -58.1591\n6.7580, -58.1040') !== null, 'no labels needed');
+  check('the Spanish page\'s own wording is read back',
+    tripPinsSaid('Punto de recogida: 6.8124, -58.1591\nPunto de destino: 6.7580, -58.1040') !== null,
+    'a page in four languages is four messages');
+  check('one line is not a trip', tripPinsSaid('Pickup pin: 6.8124, -58.1591') === null, 'one end');
+  check('the same spot twice is not a trip',
+    tripPinsSaid('6.8124, -58.1591\n6.8124, -58.1591') === null, 'nobody travels nowhere');
+  check('a pin and a sentence is not a trip',
+    tripPinsSaid('Pickup pin: 6.8124, -58.1591\nI am by the blue gate') === null, 'half words');
+  check('and a shopping list is not a trip',
+    tripPinsSaid('2 x rice\n3 x dhal') === null, 'numbers in a message are not places');
+
+  // THE TWO-ENDED PAGE IS A SECOND PAGE, not the default. A destination a
+  // passenger can NAME prices exactly; a pin has to be snapped to the
+  // nearest village. The map is the way out when words fail, which is why
+  // the plain address stays the pickup alone.
+  const wasKey = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
+  try {
+    const one = pinPageHtml('5926184477', 'en', false);
+    const two = pinPageHtml('5926184477', 'en', true);
+    check('the plain map page asks for the pickup only',
+      one.includes('var BOTH = false'), 'one end');
+    check('and the two-ended one asks for both',
+      two.includes('var BOTH = true'), 'both ends');
+    check('the two-ended page carries the words for the second step',
+      two.includes('Where are you going?') && two.includes('Send both spots'),
+      'step two');
+    check('it shows the pickup while the second is marked',
+      two.includes('id="from"'), 'a trip sent from the wrong kerb is not visibly wrong');
+    check('and its message is the shape the base reads',
+      two.includes('Drop-off pin:') && two.includes('Pickup pin:'), 'two lines');
+  } finally {
+    if (wasKey === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasKey;
+  }
+  check('the two-ended page has its own address',
+    pinPageLink('https://example.test', true) === 'https://example.test/pin?trip=1',
+    String(pinPageLink('https://example.test', true)));
+
+  /* ------------------ what each page sends, in the reader's language */
+
+  // SHIPPED BROKEN IN CHINESE AND CAUGHT AFTERWARDS. The page sent
+  // \u63a5\u4eba\u4f4d\u7f6e\uff1a6.8124, -58.1591 and the reader saw no pin in it: Latin
+  // letters only, and the colon Chinese uses is the full-width one. The
+  // page built for four languages worked in three, live, for two hours.
+  //
+  // So this asks the question the right way round: not "does the reader
+  // handle Chinese" but "does the base read back what each page actually
+  // sends" - every language, both pages. A probe written with an English
+  // prefix is what missed it the first time.
+  for (const lang of LANGUAGES as readonly Language[]) {
+    const one = t('pin_said', lang, { coords: '6.8124, -58.1591' });
+    check(`the ${lang} page's own message is read back as a pin`,
+      coordinatesSaid(one) !== null, one);
+    const both = `${one}\n${t('pin_said_to', lang, { coords: '6.7580, -58.1040' })}`;
+    check(`and the ${lang} two-ended message is read back as a trip`,
+      tripPinsSaid(both) !== null, both.replace('\n', ' | '));
+  }
+  // The widening must not have loosened the rule that the message IS the
+  // pin: a Chinese sentence with a coordinate in it is still a sentence.
+  check('a Chinese sentence holding a coordinate is still not a pin',
+    coordinatesSaid('\u6211\u5728 6.8124, -58.1591 \u9644\u8fd1\u7684\u84dd\u8272\u5927\u95e8') === null,
+    'by the blue gate near 6.8124, -58.1591');
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',
