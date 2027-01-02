@@ -38,7 +38,7 @@ import { config } from './config.ts';
 import { MENU_PATH } from './menu-path.ts';
 import * as repo from './db/repo.ts';
 import type { Outlet } from './db/repo.ts';
-import { plain, soundalike, zones } from './zones.ts';
+import { plain, soundalike, zones, findZone } from './zones.ts';
 import { t, type Language } from './language.ts';
 import { languageFor } from './services.ts';
 import { landmarkNames, landmarkAsAName } from './landmark-memory.ts';
@@ -678,10 +678,165 @@ function pare(said: string): string {
  * "A Taste of Guyana", and dropping the article is cheaper and far safer than
  * matching a name anywhere inside a sentence.
  */
+/**
+ * The trade a sign spells out underneath the name.
+ *
+ * "Back Yard Barbecue & Grill" is "Back Yard" to everybody who eats
+ * there, and "Rahaman's Roti Hut" is "Rahaman's". Stripped from the END
+ * only, one word at a time, and never down to nothing: a name that is
+ * ALL trade - "Roti Hut" on its own, if such a place registers - keeps
+ * every word, because the alternative is a kitchen called "".
+ */
+const TRADE = new Set([
+  'barbecue', 'bbq', 'grill', 'grille', 'kitchen', 'kitchens', 'roti', 'shop',
+  'bakery', 'restaurant', 'restaurants', 'bar', 'hut', 'corner', 'cafe', 'cafeteria',
+  'takeaway', 'take', 'away', 'eatery', 'diner', 'catering', 'foods', 'food',
+  'snackette', 'creole', 'chinese', 'and', 'the', 'place', 'spot', 'house',
+]);
+
+function trimTrade(form: string): string {
+  let words = form.split(' ').filter(Boolean);
+  while (words.length > 1 && TRADE.has(words[words.length - 1]!)) words = words.slice(0, -1);
+  // The "s" left behind when an apostrophe became a space: "fatima s
+  // kitchen" loses "kitchen" and is left holding a letter.
+  while (words.length > 1 && words[words.length - 1] === 's') words = words.slice(0, -1);
+  return words.join(' ');
+}
+
+/**
+ * Every way a customer might write a kitchen's name.
+ *
+ * MEASURED, not guessed: nobody types "Back Yard Barbecue & Grill". They
+ * type backyard, back yard, fatima, fatimas, rahaman, lotus. Before this,
+ * the only thing that matched was the full registered name with its
+ * apostrophe in the right place, and the apostrophe does not even survive
+ * normalising - "Fatima's Kitchen" is held as "fatima s kitchen", so
+ * "fatimas kitchen" missed it by a space.
+ *
+ * Whether a form is SAFE to act on is not decided here. This hands back
+ * every reading; the caller counts the kitchens that answer to it, and
+ * two is a question rather than an answer.
+ */
 function nameForms(name: string): string[] {
-  const full = bare(name);
-  const shorn = full.replace(/^(a|an|the) /, '');
-  return shorn === full ? [full] : [full, shorn];
+  // THE NAME ITSELF IS ALWAYS A WAY IN, whatever length it is. The floor
+  // and the village-and-street guard below are for SHORTENINGS I derive -
+  // a kitchen called ToGo is four letters and nobody's accident, and the
+  // first go at this dropped it, which quietly disabled the guard that
+  // stops "tog" opening the wrong kitchen.
+  const whole = new Set<string>();
+  const out = new Set<string>();
+  const add = (form: string, derived = true): void => {
+    const f = form.trim();
+    if (f === '') return;
+    if (!derived) whole.add(f);
+    out.add(f);
+    // Run together, which is how a name with a space in it gets typed on
+    // a phone: backyard, sugarcane, togo.
+    const squashed = f.replace(/ /g, '');
+    if (squashed.length >= 4) {
+      out.add(squashed);
+      if (!derived) whole.add(squashed);
+    }
+  };
+
+  for (const written of [bare(name), bare(String(name).replace(/['\u2018\u2019]/gu, ''))]) {
+    const shorn = written.replace(/^(a|an|the) /, '');
+    for (const form of new Set([written, shorn])) {
+      add(form, false);
+      add(trimTrade(form));
+    }
+  }
+
+  // A SINGLE WORD HAS TO EARN IT.
+  //
+  // The rule this replaced refused every one-word form, and the comment
+  // said why: one word is how villages and streets and products are
+  // spelled. Two checks caught me taking that away - "Kingston" opened a
+  // kitchen whose name begins with the ward, and "Sheriff" opened one
+  // named after the street. Somebody typing either means the place.
+  //
+  // So a one-word form is dropped when the base already knows that word
+  // as a village or as a street. It costs "lotus" and "rahaman", which
+  // are both streets in town; Lotus Corner and Rahaman's Roti Hut are
+  // still reached by either of their two words together, and that is the
+  // right way round - a kitchen losing a shortcut is a smaller harm than
+  // a customer asking about a street and being shown a menu.
+  const ownsItsWord = (word: string): boolean => {
+    if (word.includes(' ')) return true;
+    const zone = findZone(word);
+    if (zone?.kind === 'found' && zone.match.exact) return false;
+    return repo.streetFromBareName(word) === null;
+  };
+
+  // THE NAME BEFORE THE POSSESSIVE. An apostrophe normalises to a space,
+  // so "Aunty's Pot" is held as "aunty s pot" - and "Aunty", which is
+  // what anybody would type, matched nothing at all.
+  for (const form of [...out]) {
+    const at = form.indexOf(' s ');
+    if (at > 0) add(form.slice(0, at));
+    if (form.endsWith(' s')) add(form.slice(0, -2));
+  }
+
+  // Five letters at the least, so "back" and "roti" and "new" never stand
+  // for a whole kitchen; those are reached by the trade-trimmed form,
+  // which keeps both words.
+  return [...out].filter(
+    (form) => whole.has(form) || ((form.includes(' ') || form.length >= 5) && ownsItsWord(form)),
+  );
+}
+
+/**
+ * Every kitchen that answers to what was said - none, one, or several.
+ *
+ * SEVERAL IS THE POINT OF RETURNING A LIST. Two roti places both answer
+ * to "roti", and picking one silently sends somebody to the wrong
+ * kitchen's menu, which is worse than a short question. The caller asks.
+ */
+export function outletsFromWords(said: string): Outlet[] {
+  const words = pare(said ?? '');
+  if (!words) return [];
+
+  const outlets = repo.listOutlets();
+  if (outlets.length === 0) return [];
+
+  // THE CODE, which is what a staff member or a printed label uses - and
+  // ONLY WHERE IT IS LONG ENOUGH TO MEAN SOMETHING.
+  //
+  // MEASURED: a customer typing "by" was opening Back Yard Barbecue &
+  // Grill, because BY is its code, and "by" is an ordinary English word
+  // somebody can answer a question with. "tog" opened A Taste of Guyana
+  // rather than ToGo, which is the kitchen anybody typing those letters
+  // means. Two and three letters are a label on a sticker, not a word a
+  // customer chooses, and there is no way to tell the two apart once the
+  // message is only that long. Four and over is a name again: TOGO is
+  // nobody's accident.
+  // Two letters is never a code here: "by" is an ordinary English word
+  // somebody can answer a question with, and it was opening Back Yard
+  // Barbecue & Grill. Three is a code - KFH is nobody's word - but not
+  // when another kitchen's NAME begins with the same letters: "tog" is
+  // the code of A Taste of Guyana and the start of ToGo, and anybody
+  // typing it means the second. Shadowed like that, nothing is returned
+  // and the customer is asked, rather than sent to the wrong menu.
+  const byCode = words.length >= 3 ? outlets.find((o) => plain(o.code) === words) : undefined;
+  if (byCode) {
+    const shadowed = outlets.some(
+      (o) => o.code !== byCode.code && nameForms(o.name).some((form) => form.startsWith(words)),
+    );
+    if (!shadowed) return [byCode];
+    return [];
+  }
+
+  const squashed = words.replace(/ /g, '');
+  const hit = outlets.filter((o) =>
+    nameForms(o.name).some((form) => form === words || form === squashed),
+  );
+  if (hit.length > 0) return hit;
+
+  // AND AS IT SOUNDS, for a name long enough to be worth guessing at. The
+  // floor is the one the place book uses, measured on the soundalike form.
+  const heard = soundalike(words);
+  if (heard.length < 6) return [];
+  return outlets.filter((o) => nameForms(o.name).some((form) => soundalike(form) === heard));
 }
 
 /**
@@ -760,35 +915,27 @@ export function outletNamedAfterAPointingWord(said: string): Outlet | null {
 }
 
 export function outletFromWords(said: string): Outlet | null {
+  // ONE KITCHEN OR NONE. `outletsFromWords` knows every reading of what
+  // was said; this is the caller that will only act on a certain one, and
+  // two kitchens answering to the same word is not certain.
+  const hit = outletsFromWords(said);
+  if (hit.length === 1) return hit[0]!;
+  if (hit.length > 1) return null;
+
   const words = pare(said ?? '');
   if (!words) return null;
-
   const outlets = repo.listOutlets();
-  if (outlets.length === 0) return null;
 
-  // THE CODE, which is what a staff member or a printed label uses. Exact and
-  // case-insensitively, and never as part of a longer phrase: a three-letter
-  // code loose inside a sentence would match half the catalogue.
-  const byCode = outlets.find((o) => plain(o.code) === words);
-  if (byCode) return byCode;
-
-  const asWritten = outlets.find((o) => nameForms(o.name).includes(words));
-  if (asWritten) return asWritten;
-
-  // THE NAME ON THE SIGN, not the name on the paperwork. A restaurant
-  // registered as "A Taste of Guyana Roti Shop & Bakery" is "A Taste of
-  // Guyana" to everybody who eats there, and the part left off is the trade
-  // the sign spells out underneath. So a LEADING RUN OF WHOLE WORDS opens it,
-  // and only on all four of these at once:
+  // THE NAME ON THE SIGN, as a LEADING RUN OF WHOLE WORDS. Mostly covered
+  // now by trimming the trade off the end, but a customer can stop
+  // anywhere - "back yard barbecue" is neither the full name nor the
+  // trimmed one - so the prefix rule stays as the last way in.
   //
-  //   two words or more, and ten characters or more - so one word of a name,
-  //     which is how villages and streets and products are spelled, never does
-  //   ending on a word boundary - "Kingston Fri" is a typo, not a short form
-  //   exactly one outlet - two that begin the same way is a question
-  //
-  // Anchored at the START, which is what keeps it honest: "do you have taste
-  // of guyana sauce" is not a leading run of anything and stays a question
-  // about a jar on a shelf.
+  // Two words or more and ten characters or more, so one word of a name
+  // never does it; ending on a word boundary, so "Kingston Fri" stays a
+  // typo; and exactly one kitchen, because two that begin the same way is
+  // a question. Anchored at the START, which is what keeps it honest:
+  // "do you have taste of guyana sauce" is a question about a jar.
   const count = words.split(' ').filter(Boolean).length;
   if (count >= 2 && words.length >= 10) {
     const asSigned = outlets.filter((o) =>
@@ -796,19 +943,7 @@ export function outletFromWords(said: string): Outlet | null {
     );
     if (asSigned.length === 1) return asSigned[0]!;
   }
-
-  // AND AS IT SOUNDS, but only for a name long enough to be worth guessing
-  // at. The floor is the same one the place book uses, measured on the
-  // soundalike form rather than the spelling.
-  const heard = soundalike(words);
-  if (heard.length < 6) return null;
-  const bySound = outlets.filter((o) =>
-    nameForms(o.name).some((form) => soundalike(form) === heard),
-  );
-  // EXACTLY ONE. Two restaurants that sound alike is a question, not an
-  // answer, and sending somebody to the wrong kitchen's menu is worse than
-  // asking which they meant.
-  return bySound.length === 1 ? bySound[0]! : null;
+  return null;
 }
 
 /**

@@ -7688,6 +7688,71 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### Naming a kitchen, however you write it
+
+Groundwork for taking the list of kitchens out of the chat. That list
+grows with every restaurant added, and the plan is to replace it with
+the page plus "tell me the name" — which only works if naming works.
+
+**Measured first.** Of the obvious ways to write the kitchens then on
+the base, only the full registered name with its apostrophe in the right
+place matched anything:
+
+| typed | before |
+|---|---|
+| Fatima's Kitchen | ✓ |
+| Fatima, fatimas, fatimas kitchen | nothing |
+| Back Yard, backyard | nothing |
+| rahaman, lotus | nothing |
+
+The apostrophe was half of it: "Fatima's Kitchen" is held as `fatima s
+kitchen`, so "fatimas kitchen" missed it by a space.
+
+A kitchen now answers to its full name, its name without the
+apostrophe, its name with the trade trimmed off the end (Back Yard, for
+Back Yard Barbecue & Grill), the whole thing run together as a phone
+types it (backyard), the name before a possessive (Aunty, for Aunty's
+Pot), and a first word of five letters or more. Four letters is too
+generic to own a kitchen — "Back" stays unmatched on purpose, and is
+reached by "back yard" instead.
+
+**The danger is not missing. It is matching the WRONG kitchen,** which
+sends somebody to a menu they did not ask for and takes their order
+there. A sweep over every kitchen, in the nine ways each might be
+written, is the measurement that counts:
+
+> **58 right, 0 wrong, 0 ambiguous, 2 deliberately unmatched.**
+
+Where two kitchens answer to one word, nothing is picked: the caller is
+handed both and asks. The full name of either still wins outright.
+
+**A single word has to earn it.** The rule this replaced refused every
+one-word form, and its comment said why: one word is how villages and
+streets and products are spelled. Two checks caught me taking that away
+— *Kingston* opened a kitchen whose name begins with the ward, and
+*Sheriff* opened one named after the street. Somebody typing either
+means the place.
+
+So a one-word form is dropped when the base already knows that word as a
+village or a street. It costs *lotus* and *rahaman*, both streets in
+town; Lotus Corner and Rahaman's Roti Hut are still reached by their two
+words together. A kitchen losing a shortcut is a smaller harm than a
+customer asking about a street and being handed a menu.
+
+The floor and that guard apply only to shortenings the base DERIVES. A
+kitchen's own name is always a way in, whatever its length — the first
+attempt dropped *ToGo* for being four letters, which quietly disabled
+the guard described next.
+
+**And a short code is a label, not a word.** Found by the same sweep and
+live before any of this: typing **by** opened Back Yard Barbecue &
+Grill, because BY is its code and "by" is an ordinary English word
+somebody can answer a question with. **tog** opened A Taste of Guyana
+rather than ToGo, which is what anybody typing those letters means. Two letters is never a code here. Three is — KFH is nobody's word — but
+not when another kitchen's NAME begins with the same letters, which is
+exactly the *tog* case. Shadowed like that, nothing is returned and the
+customer is asked, rather than sent to the wrong menu.
+
 #### The kitchens page reads like a menu
 
 Two changes to the page that lists every kitchen.
