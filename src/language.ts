@@ -299,7 +299,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pin_here_is: 'Pickup is here',
     pin_to_is: 'Drop-off: {coords}',
     pin_move_it: 'Move the map to where you are going.',
-    pin_both_offer: 'Cannot name the place? Mark both spots on a map instead.',
+    pin_both_offer: 'Or mark both spots on a map — where we collect you, and where you are going.',
     pin_both_label: 'Open the map',
     pin_title_drop: 'Where should we deliver?',
     pin_drag_drop: 'Move the map until the pin is on your door. Pinch to zoom in close.',
@@ -468,6 +468,7 @@ const STRINGS: Record<Language, Dictionary> = {
     // to somebody deciding whether to open it. The examples are doing work
     // too — they say what counts as a place here, and that BV is understood.
     pick_or_type: 'Just type it — Diamond, Beterverwagting, BV. Or tap below to browse.',
+    pick_or_type_from: 'Type the full address — lot or house number, street and village. Or mark the exact spot on the map below. You can also tap to browse the list.',
     // WHAT ARRIVED, SAID BACK, above the same question asked again.
     // Three identical screens in a row is what a customer got for
     // answering with a time and then with their name.
@@ -722,7 +723,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pin_here_is: 'La recogida es aquí',
     pin_to_is: 'Destino: {coords}',
     pin_move_it: 'Mueva el mapa hasta adónde va.',
-    pin_both_offer: '¿No sabe el nombre del lugar? Marque los dos puntos en un mapa.',
+    pin_both_offer: 'O marque los dos puntos en un mapa — dónde lo recogemos y adónde va.',
     pin_both_label: 'Abrir el mapa',
     pin_title_drop: '¿Dónde entregamos?',
     pin_drag_drop: 'Mueva el mapa hasta que el pin esté en su puerta. Pellizque para acercar.',
@@ -878,6 +879,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_from_ask: '¿De dónde le recogemos?',
     pick_to_ask: '¿Y a dónde va?',
     pick_or_type: 'Solo escríbalo — Diamond, Beterverwagting, BV. O toque abajo para ver la lista.',
+    pick_or_type_from: 'Escriba la dirección completa — número de lote o casa, calle y pueblo. O marque el punto exacto en el mapa de abajo. También puede tocar para ver la lista.',
     drop_heard_time: '{said} — anotado, va en el pedido.',
     drop_wants_at: 'Lo quiere {said}.',
     drop_heard_place: 'Conozco {said} — solo necesito la zona en la que está para calcular la entrega.',
@@ -1120,7 +1122,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pin_here_is: 'A recolha é aqui',
     pin_to_is: 'Destino: {coords}',
     pin_move_it: 'Mova o mapa até onde vai.',
-    pin_both_offer: 'Não sabe o nome do local? Marque os dois pontos num mapa.',
+    pin_both_offer: 'Ou marque os dois pontos num mapa — onde o recolhemos e para onde vai.',
     pin_both_label: 'Abrir o mapa',
     pin_title_drop: 'Onde entregamos?',
     pin_drag_drop: 'Mova o mapa até o pin estar na sua porta. Junte os dedos para aproximar.',
@@ -1276,6 +1278,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_from_ask: 'Onde o vamos recolher?',
     pick_to_ask: 'E para onde vai?',
     pick_or_type: 'É só escrever — Diamond, Beterverwagting, BV. Ou toque abaixo para ver a lista.',
+    pick_or_type_from: 'Escreva a morada completa — número do lote ou da casa, rua e povoado. Ou marque o local exato no mapa abaixo. Também pode tocar para ver a lista.',
     drop_heard_time: '{said} — anotado, vai no pedido.',
     drop_wants_at: 'Quer {said}.',
     drop_heard_place: 'Conheço {said} — só preciso da zona onde fica para calcular a entrega.',
@@ -1514,7 +1517,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pin_here_is: '就在这里上车',
     pin_to_is: '下车点：{coords}',
     pin_move_it: '请移动地图到您要去的地方。',
-    pin_both_offer: '说不出地名？可以在地图上标出两个地点。',
+    pin_both_offer: '或者在地图上标出两个地点 — 接您的地方和您要去的地方。',
     pin_both_label: '打开地图',
     pin_title_drop: '送到哪里？',
     pin_drag_drop: '移动地图，让标记对准您家门口。双指缩放可以看得更清楚。',
@@ -1670,6 +1673,7 @@ const STRINGS: Record<Language, Dictionary> = {
     pick_from_ask: '请问在哪里接您？',
     pick_to_ask: '您要去哪里？',
     pick_or_type: '直接输入地名 — Diamond、Beterverwagting、BV。或点击下方浏览列表。',
+    pick_or_type_from: '请输入完整地址 — 门牌号、街道和村镇。或者在下方地图上标出准确位置。也可以点击浏览列表。',
     drop_heard_time: '{said} — 已记下，会写在订单上。',
     drop_wants_at: '希望 {said} 送达。',
     drop_heard_place: '我知道 {said} — 只需要它所在的地区就能算配送费。',

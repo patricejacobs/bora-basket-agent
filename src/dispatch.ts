@@ -2538,7 +2538,8 @@ export async function askCustomerForPin(orderNo: string): Promise<string> {
   if (mapLink && browserMapKey() !== '') {
     await sendLinkButton(
       who,
-      `${t('pin_on_map', lang)}\n\n${mapLink}`,
+      // No raw address beside the button, as on every other map card.
+      t('pin_on_map', lang),
       t('pin_send_drop', lang),
       mapLink,
     );

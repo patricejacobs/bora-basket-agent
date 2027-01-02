@@ -569,17 +569,22 @@ export function mapPinOffer(lang: Language): OutboundMessage[] {
   // message cannot be mistaken for one.
   const link = pinPageLink(config.publicBaseUrl, 'trip');
   if (!link || browserMapKey() === '') return [];
-  // THE ADDRESS IN THE WORDS AND THE BUTTON BESIDE IT, the same as the
-  // menu offer and for the same unsettled reason: a cta_url button may
-  // open WhatsApp's own browser rather than the phone's. That matters
-  // more here than anywhere, because this page's whole job is to hand a
-  // pin BACK to WhatsApp through a wa.me link - a page opened inside
-  // WhatsApp is WhatsApp being sent into itself. A plain tap on the
-  // written address opens an ordinary browser, which certainly works.
+  // THE BUTTON ALONE, no written address beside it.
+  //
+  // It carried both, the same as the menu offer, against an unsettled
+  // worry: a cta_url button may open WhatsApp's own browser rather than
+  // the phone's, and this page hands a pin BACK to WhatsApp through a
+  // wa.me link - WhatsApp sent into itself. The written address was the
+  // insurance, a plain tap being an ordinary browser open.
+  //
+  // Patrice tested it on a real phone and took the address out: a bare
+  // https://bora-basket-agent.onrender.com/pin?trip=1 sitting in a card
+  // is noise to a customer, and the button works. Measured beats
+  // insured.
   return [
     {
       kind: 'link_button',
-      text: `${t('pin_both_offer', lang)}\n\n${link}`,
+      text: t('pin_both_offer', lang),
       label: t('pin_both_label', lang),
       url: link,
     },
@@ -609,7 +614,10 @@ export function deliveryPinOffer(lang: Language): OutboundMessage[] {
   return [
     {
       kind: 'link_button',
-      text: `${t('pin_on_map', lang)}\n\n${link}`,
+      // NO RAW ADDRESS HERE EITHER. Same call as the taxi card, and the
+      // same reason: a bare https://... in a bubble is noise, and the
+      // button was measured working on a real phone.
+      text: t('pin_on_map', lang),
       label: t('pin_send_drop', lang),
       url: link,
     },

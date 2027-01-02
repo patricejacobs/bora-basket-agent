@@ -7864,6 +7864,36 @@ street. Those 4 unpriced pairs are what a pin costs.
 So **words stay the ask and the map is the way out when words fail** - a
 new house, a spot on a dam, somewhere the passenger cannot name.
 
+**The pickup asks for the whole address.** A village name prices the
+trip, which is why that line asked for no more than one - *Diamond,
+Beterverwagting, BV*. But the chauffeur has to reach a door, and
+Diamond is four thousand people. It now reads **"Type the full address
+- lot or house number, street and village. Or mark the exact spot on
+the map below."** The destination keeps the shorter line: it is priced
+by village and the passenger is in the car to direct the last of it.
+
+**The map card carries no written address.** It had one as insurance
+against a button that opens WhatsApp's own browser rather than the
+phone's - the page hands a pin back through a `wa.me` link, which is
+WhatsApp sent into itself. Patrice tested it on a real phone and took
+the address out: a bare `https://bora-basket-agent.onrender.com/pin?trip=1`
+sitting in a card is noise to a customer, and the button works.
+Measured beats insured.
+
+**The delivery map card lost its address too.** Not the taxi one: the
+single-pin card the shop sends under *Where are we delivering?* - at
+checkout, after a scanned door code, and when an associate asks a
+customer. Same untidiness, same fix, so the two cards match.
+
+**And the checks no longer depend on what the shell holds.** Three
+blocks in the pin checks read `GOOGLE_MAPS_BROWSER_KEY` and want
+opposite answers from it - one wants a card, the next wants none. Each
+had its own save-and-restore, and one of them simply assumed the key
+was unset. They share one `withBrowserKey` helper now, which sets the
+key, runs the checks and puts the environment back whatever happens.
+This is the file that went green while the live page was broken; it
+does not get to pass by luck as well.
+
 **One button, beside the picker, going straight to the two-ended page.**
 The obvious next move was a second map beside the destination question,
 and Patrice chose the simpler shape. He is right: two maps in one

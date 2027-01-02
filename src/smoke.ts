@@ -7448,8 +7448,12 @@ section('Picking a place instead of typing one');
       return screen.kind === 'list' ? screen.text : '';
     };
 
+    // The PICKUP asks for the whole address rather than a place name: a
+    // village prices the trip, but the chauffeur has to reach a door.
     check('the pickup screen says you can type it',
-      /type it/i.test(typed('from')), typed('from'));
+      /type the full address/i.test(typed('from')), typed('from'));
+    check('and the pickup asks for lot, street and village',
+      /street/i.test(typed('from')) && /village/i.test(typed('from')), typed('from'));
     check('and so does the destination screen', /type it/i.test(typed('to')), typed('to'));
     check('and the delivery one', /type it/i.test(typed('drop')), typed('drop'));
     check('the question is still the first line',
@@ -23869,7 +23873,8 @@ section('One thought is one message');
     const body = only.text ?? '';
     check(`carrying the fare promise`, body.includes(say('opening_taxi_picked', 'en')), body);
     check(`and the question`, body.includes(say('pick_from_ask', 'en')), body);
-    check(`and the line that says typing works`, body.includes(say('pick_or_type', 'en')), body);
+    check(`and the line that says typing works`,
+      body.includes(say('pick_or_type_from', 'en')), body);
     check(`with the places still tappable`, (only.rows ?? []).length > 0,
       String((only.rows ?? []).length));
     // The order matters: the promise reads as a preamble, the question as
@@ -23904,7 +23909,7 @@ section('One thought is one message');
     check(`and ${lang} says all three things`,
       merged.text.includes(say('opening_taxi_picked', lang)) &&
         merged.text.includes(say('pick_from_ask', lang)) &&
-        merged.text.includes(say('pick_or_type', lang)),
+        merged.text.includes(say('pick_or_type_from', lang)),
       merged.text.slice(0, 200));
   }
 

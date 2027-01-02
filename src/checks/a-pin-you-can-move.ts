@@ -6,14 +6,38 @@
  * correct one, so a pin that lands the wrong side of a canal cannot be
  * nudged.
  */
+import fs from 'node:fs';
 import { coordinatesSaid, formatCoordinates, tripPinsSaid } from '../location.ts';
 import { pinPageHtml, pinPageLink, PIN_PATH } from '../pin-page.ts';
 import { LANGUAGES, t, type Language } from '../language.ts';
-import { withTheMapBeside, mapPinOffer } from '../conversation.ts';
-import { spotAsk } from '../place-picker.ts';
+import { withTheMapBeside, mapPinOffer, deliveryPinOffer } from '../conversation.ts';
+import { spotAsk, endPicker } from '../place-picker.ts';
 
 type Section = (title: string) => void;
 type Check = (label: string, condition: boolean, detail?: string) => void;
+
+/**
+ * Runs `body` with the browser map key set to `value` - or to nothing, for
+ * `undefined` - and puts the environment back afterwards, whatever happens.
+ *
+ * Three blocks in here read that key and want DIFFERENT answers from it:
+ * one wants a card, the next wants none. A check that leaves it to
+ * whatever the shell happens to hold is a check that passes by luck, and
+ * this file is the one that went green while the live page was broken.
+ */
+function withBrowserKey(value: string | undefined, body: () => void): void {
+  const held = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  const put = (v: string | undefined): void => {
+    if (v === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
+    else process.env.GOOGLE_MAPS_BROWSER_KEY = v;
+  };
+  put(value);
+  try {
+    body();
+  } finally {
+    put(held);
+  }
+}
 
 export function aPinYouCanMove(section: Section, check: Check): void {
   section('A pin the customer can move');
@@ -152,9 +176,7 @@ export function aPinYouCanMove(section: Section, check: Check): void {
   // passenger can NAME prices exactly; a pin has to be snapped to the
   // nearest village. The map is the way out when words fail, which is why
   // the plain address stays the pickup alone.
-  const wasKey = process.env.GOOGLE_MAPS_BROWSER_KEY;
-  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
-  try {
+  withBrowserKey('ZZ-test-browser-key', () => {
     const one = pinPageHtml('5926184477', 'en', 'pickup');
     const two = pinPageHtml('5926184477', 'en', 'trip');
     check('the plain map page asks for the pickup only',
@@ -172,10 +194,7 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     // is looking at the very map that would fix it.
     check('the send button waits until the drop-off moves off the pickup',
       two.includes("coords === pickedUpAt"), 'no sending the same spot twice');
-  } finally {
-    if (wasKey === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
-    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasKey;
-  }
+  });
   check('the two-ended page has its own address',
     pinPageLink('https://example.test', 'trip') === 'https://example.test/pin?trip=1',
     String(pinPageLink('https://example.test', 'trip')));
@@ -352,27 +371,64 @@ export function aPinYouCanMove(section: Section, check: Check): void {
       check(`the ${lang} taxi offer opens the two-ended map`,
         offer.length === 1 && one?.kind === 'link_button' && one.url.endsWith('/pin?trip=1'),
         one && 'url' in one ? one.url : String(offer.length));
-      // THE ADDRESS IN THE WORDS AS WELL AS THE BUTTON, because a button
-      // may open WhatsApp's own browser and this page hands a pin back
-      // through a wa.me link - WhatsApp sent into itself.
-      check(`and the ${lang} one writes the address out too`,
-        one !== undefined && 'text' in one && one.text.includes('/pin?trip=1'),
-        'a plain tap opens an ordinary browser');
+      // AND NO RAW ADDRESS IN THE CARD. It carried one as insurance
+      // against a button that opens WhatsApp's own browser; Patrice
+      // tested it on a real phone and took it out, because a bare
+      // https://... sitting in a card is noise to a customer.
+      check(`and the ${lang} card shows no raw address`,
+        one !== undefined && 'text' in one && !one.text.includes('http'),
+        one && 'text' in one ? one.text : '');
     }
   } finally {
     if (wasTaxi === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
     else process.env.GOOGLE_MAPS_BROWSER_KEY = wasTaxi;
   }
-  check('and with no key the taxi is offered no map at all',
-    mapPinOffer('en').length === 0, 'a button to an apology spends a tap');
+  // THE PICKUP ASKS FOR THE WHOLE ADDRESS. A village prices the trip,
+  // which is why this line asked for no more than one - but a chauffeur
+  // has to reach a door, and "Diamond" is four thousand people.
+  for (const lang of LANGUAGES as readonly Language[]) {
+    const from = endPicker('59200000000', 'from', lang);
+    const to = endPicker('59200000000', 'to', lang);
+    check(`the ${lang} pickup question asks for the full address`,
+      'text' in from && from.text.includes(t('pick_or_type_from', lang)),
+      'lot, street and village');
+    check(`and the ${lang} destination question keeps the shorter line`,
+      'text' in to && to.text.includes(t('pick_or_type', lang)),
+      'priced by village, and they are in the car to direct the last of it');
+  }
+
+  // AND THE DELIVERY CARD IS BARE TOO, in both the places it is sent:
+  // beside the door question, and after a scanned code.
+  //
+  // THE KEY IS SET AND CLEARED HERE RATHER THAN ASSUMED. Both of these
+  // read the environment and want OPPOSITE answers from it - one wants
+  // a card, the next wants none - so leaving either to whatever the
+  // shell happens to hold is a check that passes by luck.
+  withBrowserKey('ZZ-test-browser-key', () => {
+    for (const lang of LANGUAGES as readonly Language[]) {
+      const card = deliveryPinOffer(lang)[0];
+      check(`the ${lang} delivery map card shows no raw address`,
+        card !== undefined && 'text' in card && !card.text.includes('http'),
+        card && 'text' in card ? card.text : 'no card at all');
+    }
+    const sent = fs.readFileSync('./src/dispatch.ts', 'utf8');
+    check('and the scanned-code one writes no address either',
+      !/\$\{t\('pin_on_map', lang\)\}\\n\\n\$\{mapLink\}/u.test(sent), 'dispatch.ts');
+
+  });
+
+  withBrowserKey(undefined, () => {
+    check('and with no key the taxi is offered no map at all',
+      mapPinOffer('en').length === 0, 'a button to an apology spends a tap');
+    check('nor is a delivery door', deliveryPinOffer('en').length === 0,
+      'same reason, same silence');
+  });
 
   /* ------------------------- what the two steps say for themselves */
 
   // FOUR FAULTS PATRICE SAW IN TWO SCREENSHOTS, none of which any check
   // of mine was asking about. The page was correct and unreadable.
-  const wasUi = process.env.GOOGLE_MAPS_BROWSER_KEY;
-  process.env.GOOGLE_MAPS_BROWSER_KEY = 'ZZ-test-browser-key';
-  try {
+  withBrowserKey('ZZ-test-browser-key', () => {
     const trip = pinPageHtml('5926184477', 'en', 'trip');
 
     // 1. TWO IDENTICAL NUMBERS, ONE LABELLED. Step two printed a bare
@@ -416,10 +472,7 @@ export function aPinYouCanMove(section: Section, check: Check): void {
     check('and use my location keeps its slot on both steps',
       !trip.includes("back.dataset.back") && !trip.includes("here.dataset.back"),
       'no button changes identity between steps');
-  } finally {
-    if (wasUi === undefined) delete process.env.GOOGLE_MAPS_BROWSER_KEY;
-    else process.env.GOOGLE_MAPS_BROWSER_KEY = wasUi;
-  }
+  });
 
   check('the page has one address and it is /pin', PIN_PATH === '/pin', PIN_PATH);
   check('with no public address there is no link to it',

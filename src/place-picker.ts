@@ -440,7 +440,19 @@ export function endPicker(
 
   return {
     kind: 'list',
-    text: `${opening}${ask}${nl}${usualLine}${t('pick_or_type', lang)}`,
+    // THE PICKUP ASKS FOR THE WHOLE ADDRESS. A village name prices the
+    // trip, which is why this line used to ask for no more than one -
+    // but the chauffeur has to reach a door, and "Diamond" is four
+    // thousand people. Patrice asked for the full address or the map,
+    // and both are right for the end a car physically drives to.
+    //
+    // The other ends keep the shorter line: a DESTINATION is priced by
+    // village and the passenger is in the car to direct the last of it,
+    // and a delivery door has its own questions behind this one.
+    text: `${opening}${ask}${nl}${usualLine}${t(
+      side === 'from' ? 'pick_or_type_from' : 'pick_or_type',
+      lang,
+    )}`,
     button: t('pick_button', lang),
     rows: rows.slice(0, MAX_ROWS),
   };
