@@ -26042,6 +26042,7 @@ await (await import('./checks/a-kitchen-sends-a-photo.ts')).aKitchenSendsAPhoto(
 await (await import('./checks/naming-a-kitchen.ts')).namingAKitchen(section, check);
 (await import('./checks/the-pages-speak-four-languages.ts')).thePagesSpeakFourLanguages(section, check);
 (await import('./checks/a-pin-you-can-move.ts')).aPinYouCanMove(section, check);
+  (await import('./checks/a-fallback-fills-a-blank.ts')).aFallbackFillsABlank(section, check);
 { const m = await import('./checks/a-house-number-is-not-a-village.ts'); m.aHouseNumberIsNotAVillage(section, check); m.theUsualAddressOffered(section, check); }
 await (await import('./checks/a-name-is-not-a-door.ts')).aNameIsNotADoor(section, check);
 await (await import('./checks/basket-details.ts')).basketDetailsChecks(section, check);

@@ -4177,7 +4177,10 @@ ${text}` : note;
     // that is `readEnds`' documented fallback and nothing was telling it
     // better. So "Bloomfield", typed in answer to "Where are we taking
     // you?", was reported to the model as a pickup. See `resolveEnds`.
-    const wanted = endStillMissing(msg.phone) ?? '';
+    // 'none' and not '': both ends settled is a DIFFERENT silence from a
+    // caller that did not say, and the fallback must not fill a blank
+    // that is not there. See `Wanted`.
+    const wanted = endStillMissing(msg.phone) ?? 'none';
     const ends = endsNote(text, {
       from:
         stillTrue && held.pickup && typeof held.pickup.latitude === 'number'

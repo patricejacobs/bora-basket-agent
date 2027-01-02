@@ -1814,6 +1814,27 @@ export function asksForACar(text: string): boolean {
 }
 
 /** Both ends of what they wrote, each settled, ambiguous, or unknown. */
+/**
+ * Which end the base is waiting on, where it is waiting on one.
+ *
+ * `'from'` and `'to'` aim the one-place fallback at the end being asked
+ * about. The other two are both silences and they are NOT the same
+ * silence, which is the distinction this type exists to keep:
+ *
+ *   `''`   THE CALLER DID NOT SAY. Read it as the module always did -
+ *          one place with no connective is a pickup. Every caller that
+ *          passes no third argument means this.
+ *
+ *   `'none'` THE BASE IS WAITING ON NEITHER END, because both are
+ *          settled. There is no blank for the fallback to fill, so a
+ *          bare guess is dropped rather than aimed anywhere.
+ *
+ * Conflating them is a fault I shipped into the suite and it failed 31
+ * checks: "friendship", "prospect" and "belladrum", asked about with no
+ * `wanted` at all, stopped resolving.
+ */
+export type Wanted = 'from' | 'to' | '' | 'none';
+
 export function resolveEnds(
   text: string,
   pins: { from?: Pin; to?: Pin } = {},
@@ -1836,7 +1857,7 @@ export function resolveEnds(
    * one. Passing it in is what turns the fallback from a guess into the
    * answer to the question that was actually asked.
    */
-  wanted: 'from' | 'to' | '' = '',
+  wanted: Wanted = '',
 ): Ends {
   const read = readEnds(text);
   const { from, to } = theEndTheyWereAskedFor(text, read, wanted);
@@ -1869,8 +1890,49 @@ export function resolveEnds(
 function theEndTheyWereAskedFor(
   text: string,
   read: { from: string; to: string },
-  wanted: 'from' | 'to' | '',
+  wanted: Wanted,
 ): { from: string; to: string } {
+  // NOTHING OUTSTANDING MEANS NOTHING TO FILL IN.
+  //
+  // `'none'` and not `''`: the two silences are different, and my first
+  // attempt at this treated them as one. `''` is a caller that did not
+  // say which end it was asking about - most of the suite, and every
+  // bare-name question in it - and reading those as "nothing is
+  // outstanding" stopped "friendship", "prospect" and "belladrum"
+  // resolving at all. 31 checks said so.
+  //
+  // Reported from the live base, with a screenshot. Both ends marked on
+  // the map - Annandale to Bachelor's Adventure, read back correctly -
+  // and then the shop asked how many were travelling. The passenger
+  // answered "3", and the base reported to the model:
+  //
+  //     PICKUP: "3" - the base could not place this ... ask which area
+  //     or village it is in
+  //     WHAT TO ASK FOR, and nothing else: the pickup.
+  //
+  // So the shop asked how many people, was told three, and replied by
+  // asking which village "3" is in, with both ends already settled.
+  //
+  // `readEnds` has a documented fallback - no connective, so the WHOLE
+  // MESSAGE is the one place - and `wanted` was added to aim that
+  // fallback at the end being asked about. What nobody wrote down is
+  // what it should do when NO end is being asked about: it went on
+  // aiming at the pickup, which is the oldest guess in the module.
+  //
+  // A fallback exists to fill a blank. With both ends settled there is
+  // no blank, so there is nothing for it to fill, and the message is
+  // about something else entirely - passengers, luggage, a child seat.
+  //
+  // An ANNOUNCED place still lands: "take me to Ogle instead" and
+  // "Kitty to Diamond" both survive, by `endMeant` and by the
+  // connective. What is dropped is the bare guess - and a bare word
+  // with both ends already settled was never safe to act on anyway:
+  // it would QUIETLY OVERWRITE a settled end, since a settled end is
+  // written to `taxiPicks`. "Ogle", typed by somebody wondering about
+  // a second trip, changed where their car was coming from.
+  if (wanted === 'none' && read.to === '' && read.from !== '' && endMeant(text) === null) {
+    return { from: '', to: '' };
+  }
   if (wanted !== 'to') return read;
   if (read.to !== '' || read.from === '') return read;
   if (endMeant(text) !== null) return read;
@@ -1996,7 +2058,7 @@ export function endsNote(
   text: string,
   pins: { from?: Pin; to?: Pin } = {},
   /** The end the base is waiting on. See `resolveEnds`. */
-  wanted: 'from' | 'to' | '' = '',
+  wanted: Wanted = '',
 ): string | null {
   const ends = resolveEnds(text, pins, wanted);
 

@@ -7880,6 +7880,42 @@ the address out: a bare `https://bora-basket-agent.onrender.com/pin?trip=1`
 sitting in a card is noise to a customer, and the button works.
 Measured beats insured.
 
+**A fallback fills a blank, and a settled trip has none.** Patrice
+marked both ends on the map, was read back *Annandale to Bachelor's
+Adventure*, and was then asked how many were travelling. He answered
+**3**, and the shop replied by asking which village "3" is in.
+
+The base had told the model: *PICKUP: "3" - the base could not place
+this ... WHAT TO ASK FOR, and nothing else: the pickup.*
+
+A message with no connective names one place, and which end it belongs
+to used to be a guess - always the pickup. `wanted` was added to aim
+that guess at the end being asked about, which cured a passenger's
+"Bloomfield" being read as a pickup. Nobody wrote down what it should
+do when NO end is being asked about, so it went on aiming at the
+pickup.
+
+It is a whole class. Measured before the fix, every one of these came
+back as an unplaceable pickup: **3**, **3 of us**, **two adults and a
+child**, **just me**, **one, with a big suitcase**, **no luggage** -
+six of the eight things a person says in answer to that question.
+
+And it was worse than a silly question. A settled end is written down.
+A bare placeable word - **Ogle**, from somebody wondering about a
+second trip - would have quietly changed where their car was coming
+from, with nothing said.
+
+An announced place still lands: *take me to Ogle instead*, *Kitty to
+Diamond*, *I'm at Bloomfield*. What is dropped is the bare guess.
+
+**Two silences, and they are not the same silence.** My first attempt
+read "the caller did not say which end" as "no end is outstanding",
+and 31 checks failed: *friendship*, *prospect* and *belladrum*, asked
+about with no end named at all, stopped resolving. They are separate
+states now and the code says which it means - a caller that says
+nothing gets the old behaviour, and only a settled trip drops the
+guess.
+
 **The delivery map card lost its address too.** Not the taxi one: the
 single-pin card the shop sends under *Where are we delivering?* - at
 checkout, after a scanned door code, and when an associate asks a
