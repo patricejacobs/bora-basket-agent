@@ -7688,6 +7688,32 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### The kitchens page reads like a menu
+
+Two changes to the page that lists every kitchen.
+
+**Two columns, where there is room for two.** The same rule, the same
+940px threshold and the same line down the middle as a kitchen's own
+menu page — somebody moving between the two pages should not find the
+layout changing under them. A phone keeps the single column. The shelf
+heading sits outside the columns and keeps the full width, so a shelf is
+never cut in half by a column boundary, and a shelf with an odd number
+of kitchens leaves the last one alone on the left with no line beside
+the empty half.
+
+The line is drawn as its own mark in the empty gap, not as an edge of a
+kitchen, so the rule above each kitchen stops short of it on either side
+and the page gets no ladder of little crossings down its middle. That
+was the fiddly part the first time it was done on the menu page and it
+is not worth making twice.
+
+**And the footer no longer talks about prices.** It said "Prices are for
+the food only. Delivery depends on where you are and is added when you
+give your address." on a page that shows no prices. It still says it on
+a kitchen's own menu, where there are prices to qualify. What is left
+here is the line that helps: *Tap a kitchen to see its menu and build
+your order.*
+
 #### Shawn. Harry
 
 A job card printed the customer's name with a full stop in the middle of

@@ -670,7 +670,7 @@ export function kitchensPageHtml(
       </div>`;
         })
         .join('\n');
-      return `    <h2>${esc(shelf)}</h2>\n${lines}`;
+      return `    <h2>${esc(shelf)}</h2>\n    <div class="ks">\n${lines}\n    </div>`;
     })
     .join('\n');
 
@@ -709,6 +709,36 @@ export function kitchensPageHtml(
     border:1px solid var(--go); border-radius:999px; padding:.45rem .9rem; text-decoration:none; }
   .shut { flex:0 0 auto; font-family:system-ui,sans-serif; font-size:.8rem; color:var(--soft);
     border:1px solid var(--rule); border-radius:999px; padding:.45rem .9rem; }
+  /* TWO COLUMNS WHERE THERE IS ROOM FOR TWO, and never otherwise. The
+     same rule, the same threshold and the same line as a kitchen's own
+     menu page - a customer moving between the two pages should not find
+     the layout changing under them.
+
+     940px is wider than any phone held upright and wider than most held
+     sideways, so a phone keeps the single column this page was built
+     around. The heading sits outside the group, so a shelf keeps its
+     name across the full width rather than being cut in half by a column
+     boundary. */
+  @media screen and (min-width: 940px) {
+    .page { max-width:56rem; }
+    .ks { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem; }
+
+    /* A line down the middle, so the eye knows which column it is in. IT
+       TOUCHES NOTHING: drawn as its own mark in the empty gap, not as an
+       edge of a kitchen, so the rules above each kitchen stop 1.25rem
+       short of it on either side and the page gets no ladder of little
+       crossings down its middle.
+
+       It hangs on the right-hand kitchens, so it stops where they do: a
+       shelf with an odd number leaves the last kitchen alone on the left
+       and no line is drawn beside the empty half. */
+    .ks > .k:nth-child(even) { position:relative; }
+    .ks > .k:nth-child(even)::before {
+      content:''; position:absolute; top:0; bottom:0; left:-1.25rem;
+      width:1px; background:var(--rule);
+    }
+  }
+
   footer { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--rule);
     color:var(--soft); font-size:.85rem; font-family:system-ui,sans-serif;
     text-align:center; line-height:1.7; }
@@ -721,8 +751,6 @@ export function kitchensPageHtml(
     </header>
 ${rows}
     <footer>
-      Prices are for the food only. Delivery depends on where you are and is
-      added when you give your address.<br>
       Tap a kitchen to see its menu and build your order.
     </footer>
   </div>
