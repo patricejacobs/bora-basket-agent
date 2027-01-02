@@ -25064,15 +25064,33 @@ section('A QR code that takes a customer straight to a menu');
       (note ?? '').slice(0, 90));
     check('the note says the menu is the model\'s to word',
       note !== null && /then the menu, straight away/i.test(note), (note ?? '').slice(0, 60));
-    // ANSWERING AS THE COUNTER, not as a directory describing it. Measured on
-    // a real scan: the reply opened "you're at X ... here's what THEY do".
-    check('and to answer as the restaurant, in the first person',
-      note !== null && /first person plural/i.test(note) && /Never .they./.test(note),
+    // ANSWERING AS THE SHOP, NOT AS THE KITCHEN.
+    //
+    // This said the opposite until Patrice read a reply opening "welcome to
+    // Back Yard Barbecue & Grill": we are a third-party ordering agent and
+    // the customer is not in contact with the restaurant, so it is not the
+    // restaurant's place to welcome him. A customer who thinks he is
+    // talking to the kitchen takes his complaint to somebody who never
+    // sees it.
+    //
+    // The old rule was guarding something real - a reply that opened
+    // "here's what THEY do" reads as a directory - and the answer to that
+    // is the restaurant's NAME, not "they".
+    check('the note says to answer as the shop and never as the kitchen',
+      note !== null && /NOT THE RESTAURANT/u.test(note) &&
+        /never welcome them in\s+its name/u.test(note),
       (note ?? '').slice(0, 60));
-    check('and to open with a welcome in the restaurant own name',
-      note !== null && /Welcome to Kingston Fried Hut/.test(note), (note ?? '').slice(0, 60));
-    check('and that nothing goes between the welcome and the menu',
-      note !== null && /Nothing goes between the welcome and the menu/.test(note),
+    check('and to name the restaurant rather than saying "they"',
+      note !== null && /NAME THE RESTAURANT RATHER THAN SAYING "THEY"/u.test(note),
+      (note ?? '').slice(0, 60));
+    check('and to open by saying who they are ordering from',
+      note !== null && /ordering from Kingston Fried Hut/u.test(note),
+      (note ?? '').slice(0, 60));
+    check('the old welcome in the kitchen\u2019s own name is gone',
+      note !== null && !/Welcome to Kingston Fried Hut/u.test(note),
+      (note ?? '').slice(0, 60));
+    check('and that nothing goes between that line and the menu',
+      note !== null && /Nothing goes between that line and the menu/u.test(note),
       (note ?? '').slice(0, 60));
 
     // THE LINE THAT INTRODUCES THE LIST IS THE SHOP'S, NOT THE MODEL'S. Left
@@ -25080,14 +25098,17 @@ section('A QR code that takes a customer straight to a menu');
     // do", and once "here's what our menu's split into", which is a sentence
     // about a filing system put in front of somebody who wants food.
     check('the note pins the line that introduces the list',
-      note !== null && /INTRODUCE THE LIST WITH THIS LINE, EXACTLY/.test(note) &&
-        note.includes("Here's what we're cooking:"),
+      note !== null && /INTRODUCE THE LIST WITH THIS LINE, EXACTLY/u.test(note) &&
+        // THE KITCHEN'S NAME, NOT "WE". This read "Here's what we're
+        // cooking" until Patrice pointed out we are a third-party agent
+        // and cook nothing.
+        note.includes("Here's what Kingston Fried Hut is cooking:"),
       (note ?? '').slice(0, 60));
     // A KITCHEN COOKS AND A SHOP STOCKS, which is the only thing it decides.
     const kitchen = repo.getOutlet('KFH');
     const aisles = repo.listOutlets().find((o) => o.kind !== 'restaurant');
-    check('a kitchen is cooking',
-      kitchen !== null && menuIntro(kitchen, scans) === "Here's what we're cooking:",
+    check('a kitchen is cooking, and is named rather than called "we"',
+      kitchen !== null && menuIntro(kitchen, scans) === "Here's what Kingston Fried Hut is cooking:",
       kitchen ? menuIntro(kitchen, scans) : 'no outlet');
     check('and a grocery is stocking, never cooking',
       aisles !== undefined && menuIntro(aisles, scans) === "Here's what we stock:",

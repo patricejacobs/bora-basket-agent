@@ -7688,6 +7688,38 @@ address ON FILE survives: forgetting where one order was going must not
 forget where somebody lives. A placed order keeps its address too — the
 order is written before the checkout ends.
 
+#### The shop welcomes the customer, not the kitchen
+
+Patrice, reading a reply that opened *"Good evening, and welcome to Back
+Yard Barbecue & Grill"*: this is a third-party ordering agent. While the
+customer is ordering from a particular restaurant he is not in contact
+with it, so it is not the restaurant's place to welcome him. Better to
+welcome the customer and tell him who he is ordering from.
+
+**It is more than tone.** A customer who believes he is talking to the
+kitchen takes a complaint about the food, a promise about timing or a
+question about an ingredient to somebody who never sees the chat. We
+take the money and we deliver; we should not wear a supplier's name.
+
+It now opens:
+
+> 👋 **Good evening — you're ordering from Back Yard Barbecue & Grill.**
+
+**What the old rule was for, because it was not nothing.** It said
+*answer as this restaurant, in the first person plural* — written after
+a measured reply opened *"you're at X … here's what THEY do"*, which is
+the voice of a directory rather than a shop.
+
+The answer to that is not "they". It is the restaurant's **name**.
+*Back Yard's seafood platter*, *we'll send this to Back Yard* — a shop
+that knows its kitchens. "We" stays and means us.
+
+Four places carried the old voice: the note written when somebody names
+or scans a kitchen, the note for an order carried in on a scan, the
+welcome line itself, and — the one that mattered most — the line
+introducing the menu, which read **"Here's what we're cooking:"** in all
+four languages. We cook nothing. It now names the kitchen.
+
 #### The menu pages answer in four languages
 
 The chat has answered in four languages from the start. The pages were

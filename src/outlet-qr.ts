@@ -990,9 +990,15 @@ export function outletFromWords(said: string): Outlet | null {
  * "What we're cooking" in front of a grocery's aisles would be wrong in a way
  * nobody would have to think about to notice.
  */
-export function menuIntro(outlet: Pick<Outlet, 'kind'>, phone: string): string {
+export function menuIntro(outlet: Pick<Outlet, 'kind' | 'name'>, phone: string): string {
   const lang = languageFor(phone);
-  return t(outlet.kind === 'restaurant' ? 'menu_intro_food' : 'menu_intro_shop', lang);
+  // THE KITCHEN'S NAME, NOT "WE". This line said "Here's what we're
+  // cooking", and we cook nothing: the order goes to a kitchen that never
+  // sees this chat. Naming it is also the warmer half of the rule - a shop
+  // that knows its kitchens rather than a directory that lists them.
+  return t(outlet.kind === 'restaurant' ? 'menu_intro_food' : 'menu_intro_shop', lang, {
+    name: outlet.name,
+  });
 }
 
 /**
@@ -1077,17 +1083,35 @@ export function openOutletFromWords(phone: string, said: string): string | null 
     `[The customer named *${outlet.name}* — most likely by scanning its QR code, which ` +
     `writes exactly these words. They are now ordering from it and searches return its ` +
     `menu only. ` +
-    // YOU ARE THE COUNTER, NOT SOMEBODY DESCRIBING IT. Measured: the reply
-    // opened "you're at X ... here's what THEY do", which is the voice of a
-    // directory. They scanned a sticker on this restaurant's own counter and
-    // the answer should read like the restaurant answering.
-    `ANSWER AS THIS RESTAURANT, in the first person plural: *our* menu, *we* do, ` +
-    `*we're* about twenty minutes. Never "they" or "what they do" — you are their ` +
-    `counter, not a directory describing them. Step out of it only for the delivery ` +
-    `itself, which is ${config.store.name}'s and not theirs. ` +
-    `OPEN WITH A WELCOME IN THEIR NAME — "👋 *Welcome to ${outlet.name}.*" or your own ` +
-    `words for it — and then the menu, straight away: a few categories, or the mains if ` +
-    `there are few enough to list. Nothing goes between the welcome and the menu. ` +
+    // YOU ARE THE SHOP, NOT THE KITCHEN.
+    //
+    // This said the opposite until Patrice read a reply that opened
+    // "Good evening, and welcome to Back Yard Barbecue & Grill": we are a
+    // third-party ordering agent, the customer is not in contact with the
+    // restaurant, so it is not the restaurant's place to welcome him.
+    //
+    // It is more than tone. A customer who believes he is talking to the
+    // kitchen takes a complaint about the food, a promise about timing or
+    // a question about an ingredient to somebody who never sees it. We
+    // take the money and we deliver; we should not wear a supplier's name.
+    //
+    // WHAT THE OLD RULE WAS FOR, because it was not nothing. Measured once,
+    // the reply opened "you're at X ... here's what THEY do", which is the
+    // voice of a directory rather than a shop. The answer is not "they" -
+    // it is the restaurant's NAME. "Back Yard's seafood platter" is a shop
+    // that knows its kitchens; "what they do" is a listing.
+    `YOU ARE ${config.store.name}, ORDERING ON THE CUSTOMER'S BEHALF — NOT THE ` +
+    `RESTAURANT. They are not in contact with the kitchen: everything they say reaches ` +
+    `us, we pass the order on, we take the money and we deliver it. So *we* and *our* ` +
+    `mean ${config.store.name}. NEVER speak as the kitchen and never welcome them in ` +
+    `its name. ` +
+    `NAME THE RESTAURANT RATHER THAN SAYING "THEY" — "${outlet.name}'s chowmein", ` +
+    `"we'll send this to ${outlet.name}" — which reads as a shop that knows its ` +
+    `kitchens, where "what they do" reads as a directory. ` +
+    `OPEN BY WELCOMING THEM AND SAYING WHO THEY ARE ORDERING FROM — ` +
+    `"👋 *Good evening — you're ordering from ${outlet.name}.*" or your own words ` +
+    `for it — and then the menu, straight away: a few categories, or the mains if there ` +
+    `are few enough to list. Nothing goes between that line and the menu. ` +
     // THE LINE THAT INTRODUCES THE LIST IS THE SHOP'S, NOT YOURS. Left to the
     // model it came out differently every scan - "what we've got", "what we
     // do", and once "here's what our menu's split into", which is a sentence

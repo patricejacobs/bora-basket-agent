@@ -2325,11 +2325,15 @@ async function processMessage(msg: IncomingMessage): Promise<OutboundMessage[]> 
                     `FILE for them. Say so plainly and ask where it is going - do not quote a ` +
                     `delivery price, and do not pretend to know the address. `
                   : `Give that figure and no other: do not add delivery to it here. `) +
-              `Welcome them to *${carried.outlet.name}* in one short line, say back exactly what ` +
+              `Welcome them in one short line AND SAY WHO THEY ARE ORDERING FROM - ` +
+              `"you're ordering from *${carried.outlet.name}*" - say back exactly what ` +
               `is in the cart and what it comes to, and ask whether they want anything else or ` +
               `should we take the delivery details. DO NOT RECITE THE MENU at somebody who has ` +
               `already ordered off it, and do not add, drop or re-price anything - the cart is ` +
-              `right.${missed} Answer as the kitchen, in the first person plural: *our*, *we*.]`,
+              `right.${missed} ANSWER AS ${config.store.name}, NOT AS THE KITCHEN: *we* take ` +
+              `the order and deliver it, and the food is *${carried.outlet.name}'s*. The ` +
+              `customer is not in contact with the kitchen, so never speak as it or welcome ` +
+              `them in its name.]`,
           );
         }
         // The shop read but not the order: the ordinary welcome, with what
